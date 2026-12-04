@@ -10,6 +10,128 @@ function isTauriDesktop(): boolean {
   return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 }
 
+interface ActiveShareRecord {
+  token: string;
+  shareUrl: string;
+  revokeToken?: string;
+  expiresAt?: string;
+}
+
+/** Bumped when the on-disk shape of the active-share record changes. */
+const ACTIVE_SHARE_VERSION = 2;
+
+function removeActiveShare(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage disabled
+  }
+}
+
+/**
+ * Persists the active share so the clinician can revoke it after a reload.
+ *
+ * The share URL carries the symmetric decryption key in its `#…` fragment, and
+ * the revoke token authorises deletion, so neither is ever written to
+ * `localStorage` in plaintext. Both are sealed with the device-bound draft key
+ * (IndexedDB + AES-GCM); only the opaque share token and the expiry stay clear.
+ */
+async function saveActiveShare(key: string, share: ActiveShareRecord): Promise<void> {
+  try {
+    const { encryptDraft } = await import("@workspace/browser-backend");
+    const sealed = await encryptDraft(
+      JSON.stringify({ shareUrl: share.shareUrl, revokeToken: share.revokeToken ?? null })
+    );
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        v: ACTIVE_SHARE_VERSION,
+        token: share.token,
+        expiresAt: share.expiresAt ?? null,
+        sealed,
+      })
+    );
+  } catch {
+    // No device-bound key (or storage disabled): keep the share in memory for
+    // this session only rather than writing a secret to disk.
+  }
+}
+
+async function loadActiveShare(key: string): Promise<ActiveShareRecord | null> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    removeActiveShare(key);
+    return null;
+  }
+  if (!parsed) {
+    removeActiveShare(key);
+    return null;
+  }
+
+  const expiresAt = typeof parsed.expiresAt === "string" ? parsed.expiresAt : undefined;
+  if (expiresAt) {
+    const expiryMs = new Date(expiresAt).getTime();
+    if (Number.isFinite(expiryMs) && Date.now() >= expiryMs) {
+      removeActiveShare(key);
+      return null;
+    }
+  }
+
+  // v1 records kept the whole URL — key fragment included — in plaintext.
+  // Upgrade them in place: re-seal, then continue with the same session.
+  if (typeof parsed.v !== "number") {
+    if (typeof parsed.token !== "string" || typeof parsed.shareUrl !== "string") {
+      removeActiveShare(key);
+      return null;
+    }
+    const legacy: ActiveShareRecord = {
+      token: parsed.token,
+      shareUrl: parsed.shareUrl,
+      revokeToken: typeof parsed.revokeToken === "string" ? parsed.revokeToken : undefined,
+      expiresAt,
+    };
+    await saveActiveShare(key, legacy);
+    return legacy;
+  }
+
+  if (typeof parsed.token !== "string" || typeof parsed.sealed !== "string") {
+    removeActiveShare(key);
+    return null;
+  }
+
+  try {
+    const { decryptDraft } = await import("@workspace/browser-backend");
+    const inner = JSON.parse(await decryptDraft(parsed.sealed)) as {
+      shareUrl?: unknown;
+      revokeToken?: unknown;
+    };
+    if (typeof inner.shareUrl !== "string") {
+      removeActiveShare(key);
+      return null;
+    }
+    return {
+      token: parsed.token,
+      shareUrl: inner.shareUrl,
+      revokeToken: typeof inner.revokeToken === "string" ? inner.revokeToken : undefined,
+      expiresAt,
+    };
+  } catch {
+    // Device-bound key is gone (IndexedDB cleared): the URL cannot be recovered.
+    removeActiveShare(key);
+    return null;
+  }
+}
+
 interface ShareModalProps {
   pedigreeId: number;
   pedigreeTitle: string;
@@ -40,28 +162,16 @@ export function ShareModal({
 
   // Restore active unexpired share from local storage on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(ACTIVE_SHARE_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed.token === "string" && typeof parsed.shareUrl === "string") {
-          const expiresAt = parsed.expiresAt ? new Date(parsed.expiresAt).getTime() : 0;
-          if (expiresAt === 0 || Date.now() < expiresAt) {
-            setShareData({
-              token: parsed.token,
-              shareUrl: parsed.shareUrl,
-              revokeToken: parsed.revokeToken,
-              expiresAt: parsed.expiresAt,
-            });
-          } else {
-            localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-          }
-        }
-      }
-    } catch {
-      // Ignore storage read errors
-    }
-  }, [pedigreeId, ACTIVE_SHARE_STORAGE_KEY]);
+    let cancelled = false;
+    void (async () => {
+      const restored = await loadActiveShare(ACTIVE_SHARE_STORAGE_KEY);
+      if (cancelled || !restored) return;
+      setShareData(restored);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ACTIVE_SHARE_STORAGE_KEY]);
 
   const shareMutation = useSharePedigree();
   const { data: profiles } = useListProfiles();
@@ -112,11 +222,7 @@ export function ShareModal({
             revokeToken: data.revoke_token,
             expiresAt,
           };
-          try {
-            localStorage.setItem(ACTIVE_SHARE_STORAGE_KEY, JSON.stringify(activeShare));
-          } catch {
-            // Storage quota exceeded or disabled
-          }
+          void saveActiveShare(ACTIVE_SHARE_STORAGE_KEY, activeShare);
           setShareData(activeShare);
           setRevokeSuccess(false);
           setRevokeError(null);
@@ -171,11 +277,7 @@ export function ShareModal({
     try {
       const { relayRevoke } = await import("@workspace/api-client-react");
       await relayRevoke(shareData.token, shareData.revokeToken);
-      try {
-        localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-      } catch {
-        // Storage cleanup
-      }
+      removeActiveShare(ACTIVE_SHARE_STORAGE_KEY);
       setShareData(null);
       setRevokeSuccess(true);
     } catch (err) {
@@ -348,9 +450,7 @@ export function ShareModal({
                       variant="link"
                       size="sm"
                       onClick={() => {
-                        try {
-                          localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-                        } catch {}
+                        removeActiveShare(ACTIVE_SHARE_STORAGE_KEY);
                         setShareData(null);
                         setRecipientKey("");
                       }}

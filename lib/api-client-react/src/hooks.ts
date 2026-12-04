@@ -51,6 +51,7 @@ import {
   restoreDatabase,
   rotateEncryptionKey,
 } from "./backend-client";
+import { getShareFragment, getShareSymmetricKey } from "./share-fragment";
 
 
 import type {
@@ -447,16 +448,9 @@ async function decryptRelayPayload(
     raw = new TextDecoder().decode(rawBytes);
   }
 
-  // Check URL hash for symmetric key first
-  let symKeyBase64url: string | undefined;
-  if (typeof window !== "undefined" && window.location.hash) {
-    const hash = window.location.hash.slice(1);
-    const params = new URLSearchParams(hash);
-    symKeyBase64url = params.get("key") ?? undefined;
-    if (!symKeyBase64url && hash.startsWith("key=")) {
-      symKeyBase64url = hash.slice(4);
-    }
-  }
+  // Check the cached share-link fragment for the symmetric key first. The
+  // fragment is captured on first read so it survives address-bar scrubbing.
+  const symKeyBase64url = getShareSymmetricKey();
 
   if (symKeyBase64url) {
     try {
@@ -519,17 +513,9 @@ export function useImportShared() {
         const backend = await import("@workspace/browser-backend");
         await backend.initDb();
 
-        let fallbackToken: string | undefined;
-        try {
-          const hash = window.location.hash;
-          if (hash && hash.length > 1) {
-            fallbackToken = decodeURIComponent(hash.slice(1)) || undefined;
-          }
-        } catch { /* ignore */ }
-
         return backend.import_shared({
           share_token: shareToken,
-          fallback_token: fallbackToken,
+          fallback_token: getShareFragment(),
           importer_key: importerKey
         });
       }
@@ -632,17 +618,9 @@ export function useGetSharedPedigree(token: string) {
         const backend = await import("@workspace/browser-backend");
         await backend.initDb();
 
-        let fallbackToken: string | undefined;
-        try {
-          const hash = window.location.hash;
-          if (hash && hash.length > 1) {
-            fallbackToken = decodeURIComponent(hash.slice(1)) || undefined;
-          }
-        } catch { /* ignore */ }
-
         return backend.decode_shared_pedigree({
           share_token: token,
-          fallback_token: fallbackToken,
+          fallback_token: getShareFragment(),
         });
       }
 

@@ -1,6 +1,7 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useState, useCallback, useEffect } from "react";
 import { useGetSharedPedigree, useImportShared } from "@workspace/api-client-react";
+import { getShareFragment } from "@workspace/api-client-react";
 import { ReadOnlyCanvas } from "@/features/pedigree-editor/canvas/ReadOnlyCanvas";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { ShieldAlert, KeyRound, Loader2, RefreshCw, Download } from "lucide-react";
@@ -22,13 +23,17 @@ export default function PedigreeShare() {
   const [, navigate] = useLocation();
   const importMutation = useImportShared();
   const [importAttempted, setImportAttempted] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
 
   const { data: pedigree, isLoading, isError, refetch } = useGetSharedPedigree(token ?? "");
 
-  // Auto-scrub key fragment from URL after successful decryption/load to protect against history/tab leaking
+  // Auto-scrub key fragment from URL after successful decryption/load to protect against history/tab leaking.
+  // `getShareFragment()` caches the fragment in memory first so "Save to My Pedigrees" still has the
+  // decryption material after the address bar has been cleaned.
   useEffect(() => {
     if (pedigree && !pedigree.decryptError && typeof window !== "undefined" && window.location.hash) {
+      getShareFragment();
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, [pedigree]);
@@ -41,14 +46,25 @@ export default function PedigreeShare() {
   const importAndEdit = useCallback(() => {
     if (importAttempted || importMutation.isPending) return false;
     setImportAttempted(true);
+    setImportError(null);
     importMutation.mutate(token ?? "", {
       onSuccess: (imported) => {
         const id = (imported as { id?: number }).id;
         if (id) navigate(`/pedigrees/${id}`);
+        else {
+          setImportAttempted(false);
+          setImportError("The shared pedigree could not be saved. Use Retry or ask the sender for a new link.");
+        }
       },
       onError: (err) => {
         setImportAttempted(false);
+        const message = err instanceof Error ? err.message : String(err);
         console.error("[PedigreeShare] Failed to import:", err);
+        setImportError(
+          message.includes("decrypt")
+            ? "The decryption key for this link is missing or invalid. Open the full share link (including the part after #) and try again."
+            : `Could not save this pedigree: ${message}`
+        );
       },
     });
     return true;
@@ -148,6 +164,25 @@ export default function PedigreeShare() {
           Shared {new Date(pedigree.updated_at).toLocaleDateString()}
         </div>
       </div>
+
+      {/* Import failure banner */}
+      {importError && (
+        <div className="flex items-start gap-2 px-5 py-2.5 border-b border-destructive/30 bg-destructive/5 text-destructive flex-shrink-0">
+          <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <div className="text-xs">
+            <p className="font-bold">Could not save this pedigree</p>
+            <p className="opacity-80 mt-0.5">{importError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setImportError(null)}
+            className="ml-auto text-xs font-bold opacity-70 hover:opacity-100 transition-opacity"
+            aria-label="Dismiss import error"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Canvas — uses real canvas components for pixel-perfect fidelity */}
       <div className="flex-1 overflow-hidden relative bg-background"
