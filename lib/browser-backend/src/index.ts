@@ -27,6 +27,7 @@ export {
   create_profile,
   switch_profile,
   delete_profile,
+  update_profile,
   list_patients,
   get_patient,
   create_patient,
@@ -60,6 +61,7 @@ export {
   rotate_key,
   relay_share,
   relay_receive,
+  relay_revoke,
 } from "./commands";
 
 export {
