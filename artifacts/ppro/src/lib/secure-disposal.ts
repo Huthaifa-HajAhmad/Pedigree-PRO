@@ -3,27 +3,44 @@
  *
  * Permanently wipes all client-side data, databases, private keys,
  * cache stores, and session tokens from the local browser environment.
+ *
+ * Every step is best-effort, but failures are *collected* rather than logged and
+ * forgotten: "Erase All Local Data" must not report success while clinical data
+ * (or key material) is still on disk.
  */
 
-export async function secureDispose(): Promise<void> {
+export interface SecureDisposeReport {
+  /** True only when every erase step completed. */
+  ok: boolean;
+  /** Human-readable descriptions of the steps that failed. */
+  failures: string[];
+}
+
+export async function secureDispose(): Promise<SecureDisposeReport> {
+  const failures: string[] = [];
+
   // Stop background database auto-save and close active connections
   try {
     const { stopAutoSave } = await import("@workspace/browser-backend");
     stopAutoSave();
-  } catch {}
+  } catch (err) {
+    failures.push(`stop auto-save (${describe(err)})`);
+  }
 
   // Clear all localStorage data
   try {
     localStorage.clear();
+    if (localStorage.length > 0) failures.push("localStorage still has entries");
   } catch (err) {
-    console.warn("Error clearing localStorage:", err);
+    failures.push(`localStorage (${describe(err)})`);
   }
 
   // Clear sessionStorage
   try {
     sessionStorage.clear();
+    if (sessionStorage.length > 0) failures.push("sessionStorage still has entries");
   } catch (err) {
-    console.warn("Error clearing sessionStorage:", err);
+    failures.push(`sessionStorage (${describe(err)})`);
   }
 
   // Wipe IndexedDB: explicit list of all known databases + dynamic enumeration
@@ -40,20 +57,12 @@ export async function secureDispose(): Promise<void> {
       }
     }
   } catch (err) {
-    console.warn("Error enumerating IndexedDB databases:", err);
+    failures.push(`enumerate IndexedDB (${describe(err)})`);
   }
 
   for (const name of dbNamesToWipe) {
-    try {
-      await new Promise<void>((resolve) => {
-        const req = indexedDB.deleteDatabase(name);
-        req.onsuccess = () => resolve();
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
-      });
-    } catch (err) {
-      console.warn(`Error deleting IndexedDB database ${name}:`, err);
-    }
+    const error = await deleteDatabase(name);
+    if (error) failures.push(`IndexedDB "${name}" (${error})`);
   }
 
   // Desktop mode: trigger native database, backup, and keychain wipe
@@ -63,7 +72,7 @@ export async function secureDispose(): Promise<void> {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("wipe_all_data");
     } catch (err) {
-      console.warn("Error invoking desktop wipe_all_data:", err);
+      failures.push(`desktop database wipe (${describe(err)})`);
     }
   }
 
@@ -72,11 +81,11 @@ export async function secureDispose(): Promise<void> {
     if ("caches" in window) {
       const cacheNames = await caches.keys();
       for (const name of cacheNames) {
-        await caches.delete(name);
+        if (!(await caches.delete(name))) failures.push(`cache "${name}"`);
       }
     }
   } catch (err) {
-    console.warn("Error clearing cache stores:", err);
+    failures.push(`cache stores (${describe(err)})`);
   }
 
   // Clear all cookies
@@ -89,8 +98,36 @@ export async function secureDispose(): Promise<void> {
       }
     });
   } catch (err) {
-    console.warn("Error clearing cookies:", err);
+    failures.push(`cookies (${describe(err)})`);
   }
+
+  if (failures.length > 0) {
+    console.error("[secureDispose] Erase incomplete:", failures);
+  }
+
+  return { ok: failures.length === 0, failures };
+}
+
+/**
+ * Deletes one IndexedDB database. Resolves to an error description, or null when
+ * the database is gone. A blocked deletion is reported as a failure because the
+ * data is still on disk.
+ */
+function deleteDatabase(name: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(name);
+      req.onsuccess = () => resolve(null);
+      req.onerror = () => resolve("deletion request failed");
+      req.onblocked = () => resolve("deletion blocked by an open connection");
+    } catch (err) {
+      resolve(describe(err));
+    }
+  });
+}
+
+function describe(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 export async function secureDisposalWithConfirmation(): Promise<boolean> {
@@ -105,7 +142,17 @@ export async function secureDisposalWithConfirmation(): Promise<boolean> {
   const confirmation = window.prompt("Type DELETE to confirm complete device wipe:");
   if (confirmation !== "DELETE") return false;
 
-  await secureDispose();
+  const report = await secureDispose();
+  if (!report.ok) {
+    // Do not reload into a half-wiped state or imply success.
+    window.alert(
+      "Pedigree PRO could not erase every item from this device:\n\n" +
+      report.failures.map((f) => `• ${f}`).join("\n") +
+      "\n\nClose other Pedigree PRO tabs and try again."
+    );
+    return false;
+  }
+
   window.location.reload();
   return true;
 }

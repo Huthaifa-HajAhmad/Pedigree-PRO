@@ -465,7 +465,9 @@ function SecurityTab() {
           </p>
           <button
             type="button"
-            onClick={() => secureDisposalWithConfirmation()}
+            onClick={() => {
+              void secureDisposalWithConfirmation();
+            }}
             className="px-3.5 py-2 text-xs font-medium text-destructive-foreground bg-destructive hover:bg-destructive/90 rounded-md transition-colors flex items-center gap-2"
           >
             <Trash2 className="w-3.5 h-3.5" />
