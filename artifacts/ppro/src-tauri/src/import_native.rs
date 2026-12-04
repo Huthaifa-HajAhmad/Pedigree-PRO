@@ -105,11 +105,55 @@ pub fn import_pedigree_ppro(
         .pedigree
         .ok_or("No pedigree data in export file")?;
 
-    // Verify export provenance signature if present
+    // Serialise the canvas once. Every hash below is derived from this exact
+    // string, which is also the string that gets stored, so `pedigrees.canvas_hash`
+    // always describes the bytes on disk.
+    let canvas_data_str = pedigree
+        .canvas_data
+        .as_ref()
+        .map(|v| serde_json::to_string(v).unwrap_or_default());
+    let computed_hash = canvas_data_str
+        .as_deref()
+        .map(|d| signatures::hash_sha256(d.as_bytes()));
+
+    // A recorded hash is only a claim about the payload. A mismatch means either
+    // the file was re-serialised by another runtime (map key order differs) or the
+    // canvas was edited underneath the hash; the record is re-hashed below, so the
+    // claim is never trusted for what we store.
+    let hash_matches_canvas = matches!(
+        (&pedigree.canvas_hash, &computed_hash),
+        (Some(claimed), Some(computed)) if claimed == computed
+    );
+
+    // The creator signature covers the *original* serialisation of the canvas. It
+    // is kept only when that same serialisation is what we store; otherwise the
+    // record would advertise provenance that does not vouch for its own content.
+    let mut creator_signature = export.provenance.creator_signature.clone();
+    if let (Some(sig), Some(hash)) = (&creator_signature, &computed_hash) {
+        if !hash_matches_canvas || export.provenance.creator_key.is_empty() {
+            creator_signature = None;
+        } else {
+            let valid = signatures::verify(
+                hash.as_bytes(),
+                sig,
+                &export.provenance.creator_key,
+            )?;
+            if !valid {
+                return Err(
+                    "Export signature verification failed: the .ppro file may have been tampered with"
+                        .to_string(),
+                );
+            }
+        }
+    }
+
+    // Verify the export signature over the hash we just computed for the payload,
+    // never over the hash the file merely claims.
     if let Some(ref sig) = export.provenance.export_signature {
+        let hash_for_sig = computed_hash.clone().unwrap_or_default();
         let sig_payload = format!(
             "{}||{}||{}",
-            pedigree.canvas_hash.clone().unwrap_or_default(),
+            hash_for_sig,
             export.provenance.exported_at,
             0_i64, // pedigree_id is not known at import time
         );
@@ -128,35 +172,23 @@ pub fn import_pedigree_ppro(
 
     let conn = db.lock().map_err(|e| e.to_string())?;
 
-    // Serialize canvas_data back to string for storage
-    let canvas_data_str = pedigree
-        .canvas_data
-        .as_ref()
-        .map(|v| serde_json::to_string(v).unwrap_or_default());
-
-    // Compute canvas_hash for the imported data (either use provided or compute)
-    let canvas_hash = pedigree.canvas_hash.clone().or_else(|| {
-        canvas_data_str
-            .as_ref()
-            .map(|d| signatures::hash_sha256(d.as_bytes()))
-    });
-
     // Insert pedigree row
     let new_pedigree_id = import_common::insert_pedigree(
         &conn,
         &pedigree.title,
         &canvas_data_str,
-        &canvas_hash,
+        &computed_hash,
         &pedigree.notes,
         &Some(export.provenance.creator_key.clone()),
-        &export.provenance.creator_signature,
+        &creator_signature,
     )?;
 
     // Insert version history
     for ver in &pedigree.version_history {
-        let ver_hash = ver.canvas_hash.clone().unwrap_or_else(|| {
-            signatures::hash_sha256(ver.canvas_data.as_bytes())
-        });
+        // Same rule as the head canvas: hash the stored bytes rather than the
+        // hash the file claims, so a version entry cannot carry a hash that
+        // describes some other canvas.
+        let ver_hash = signatures::hash_sha256(ver.canvas_data.as_bytes());
         import_common::insert_version(
             &conn,
             new_pedigree_id,

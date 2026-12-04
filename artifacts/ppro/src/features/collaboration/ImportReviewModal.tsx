@@ -43,7 +43,9 @@ export function ImportReviewModal({
     return computeCanvasDiff(currentCanvas, incomingCanvas);
   }, [currentCanvas, incomingCanvas]);
 
-  const isVerified = !!incomingProvenance.creator_signature;
+  // Presence of a signature is not proof of validity — this modal has no signed
+  // payload to verify against, so it must not claim verification.
+  const hasSignature = !!incomingProvenance.creator_signature;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -52,7 +54,7 @@ export function ImportReviewModal({
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <ShieldCheck className={`w-4 h-4 ${isVerified ? "text-primary" : "text-yellow-400"}`} />
+            <ShieldCheck className={`w-4 h-4 ${hasSignature ? "text-primary" : "text-yellow-400"}`} />
             <span className="font-semibold text-sm">Review Import</span>
           </div>
           <button type="button" aria-label="Close import review" onClick={onReject} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -68,7 +70,7 @@ export function ImportReviewModal({
           </div>
           <div className="text-xs text-muted-foreground">
             {new Date(incomingProvenance.timestamp).toLocaleString()}
-            {isVerified ? " · Signature verified" : " · No signature"}
+            {hasSignature ? " · Signature present (not verified)" : " · No signature"}
           </div>
         </div>
 
