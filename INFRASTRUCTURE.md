@@ -1,8 +1,26 @@
 # Pedigree PRO — Infrastructure & Zero-Cost Deployment Roadmap
 
-**Document Version:** 1.0  
-**Date:** 2026-05-03  
-**Status:** Draft — Phase 0-0 Deliverable  
+**Document Version:** 1.1  
+**Date:** 2026-05-03 (corrected 2026-12)  
+**Status:** Historical design record — see "Current architecture" below for what is actually implemented
+
+> **Correction:** this document was written while a Postgres/`DATABASE_URL` server
+> mode still existed. That mode has been removed; Pedigree PRO is now strictly
+> serverless and local-first. Statements below that mention `DATABASE_URL`,
+> `@vercel/sqlite`, OPFS, a localhost REST API, or `~/.haploclinical` are **not**
+> current. The authoritative architecture summary lives in
+> [`AGENTS.md`](./AGENTS.md#architecture).
+>
+> **Current architecture (short):**
+>
+> | Runtime | Storage | Crypto | Frontend → backend |
+> |---|---|---|---|
+> | Tauri desktop | SQLite3 Multiple Ciphers (`data.db`, SQLCipher 4 compatibility) in the app data dir | SQLCipher at rest; OS keychain (or `data.key` fallback) for the master secret | Tauri IPC `invoke` |
+> | Browser standalone | sql.js WASM in memory, encrypted blob in IndexedDB | AES-256-GCM + Web Crypto, Ed25519 via `@noble/ed25519` | `@workspace/browser-backend` commands |
+>
+> There is no HTTP API, no `DATABASE_URL`, and no server-side component. The only
+> optional network piece is the stateless Cloudflare Worker relay in
+> `services/relay/`, which stores end-to-end encrypted ciphertext only.
 
 ---
 
@@ -26,8 +44,7 @@ All Replit-specific deployment artifacts have been removed from the repository.
 
 | Artifact | Rationale |
 |---|---|
-| `scripts/post-merge.sh` / `.cmd` / `.ps1` / `.js` | Generic `pnpm install --frozen-lockfile` + `pnpm --filter db push` — no Replit coupling. Shell scripts are idiomatically named and useful for any Git hosting. |
-| `@vercel/sqlite` dependency | This is Vercel's WASM SQLite driver, not Replit-specific. It enables zero-config SQLite in browser/server environments. Keep as primary driver with `better-sqlite3` as fallback. |
+| `scripts/post-merge.sh` / `.cmd` / `.ps1` / `.js` | Generic `pnpm install --frozen-lockfile` after a merge — no Replit coupling, no database step (migrations run inside the app). |
 | Git history | Commit author emails (`@users.noreply.replit.com`) and `Replit-Commit-*` trailers remain in history. These are cosmetic and have zero runtime impact. No rebase needed unless public repository history grooming is desired. |
 
 ### Preventative Measure
@@ -38,29 +55,33 @@ All Replit-specific deployment artifacts have been removed from the repository.
 
 ## 2. Environment Variable Audit (Phase 0-0.2 — Complete)
 
-Every `process.env` access across the codebase was catalogued. **Zero Replit-specific runtime variables exist.** All are standard, platform-agnostic identifiers.
+The shipped application reads no configuration from the environment at runtime:
+storage and encryption are device-local. The only environment variables anyone
+needs to set are optional build-time overrides for the static web build.
 
-| Variable | Used In | Purpose | Required? | Post-Replit Fate |
-|---|---|---|---|---|
-| `DATABASE_URL` | `lib/db/src/index.ts`, `lib/db/drizzle.config.ts`, `scripts/init-sqlite.js`, `scripts/init-sqlite-async.mjs`, `scripts/post-merge.js` | Connection string for Postgres or `sqlite:./data/db.sqlite` for local mode | Yes | **Keep** — dual-mode DB switching is a core architectural feature |
-| `PORT` | `artifacts/api-server/`, `artifacts/haplopainter/vite.config.ts`, `artifacts/mockup-sandbox/vite.config.ts` | API server port (default 3000), Vite dev server port | Optional | **Keep** — standard Node.js/web convention |
-| `BASE_PATH` | `artifacts/haplopainter/vite.config.ts`, `artifacts/mockup-sandbox/vite.config.ts` | URL base path for deployed static assets | Optional | **Keep** — standard Vite deployment variable |
-| `NODE_ENV` | `artifacts/api-server/src/lib/logger.ts`, `.replit-artifact` (removed) | "production" mode flag | Optional | **Keep** — standard Node.js convention |
-| `LOG_LEVEL` | `artifacts/api-server/src/lib/logger.ts` | Pino logger level (default: "info") | Optional | **Keep** — standard observability |
-| `SQLITE_FILE` | `lib/db/src/sqlite-adapter.ts`, `scripts/init-sqlite.js`, `scripts/init-sqlite-async.mjs` | Alternative SQLite file path (fallback when DATABASE_URL doesn't use sqlite: prefix) | Optional | **Keep** — useful for custom DB locations |
-| `DB_CLIENT` | `scripts/post-merge.js` | Explicit driver selection (`sqlite` vs. `pg`), overrides DATABASE_URL prefix detection | Optional | **Keep** — useful for CI/CD clarity |
-| `npm_config_user_agent` | `scripts/preinstall.js` | Enforces pnpm as the package manager | Build-time | **Keep** — standard npm config, not Replit-specific |
+| Variable | Used In | Purpose | Required? |
+|---|---|---|---|
+| `VITE_RELAY_URL` | `lib/browser-backend/src/commands/sharingCommands.ts` | Endpoint of the self-hostable zero-knowledge relay used for share links | Optional (bundled default) |
+| `VITE_PUBLIC_APP_URL` | `artifacts/ppro/src/components/ShareModal.tsx` | Base URL printed into generated share links | Optional |
+| `BASE_URL` | Vite (read via `import.meta.env.BASE_URL`) | Static asset base path when hosted under a sub-path | Optional (Vite default) |
+| `npm_config_user_agent` | `scripts/preinstall.js` | Enforces pnpm as the package manager | Build-time |
+
+`lib/db/` still contains a Drizzle/better-sqlite3 adapter that reads
+`DATABASE_URL`/`SQLITE_FILE`, but nothing in the application imports it; the SQL
+migrations it ships are the ones the Rust backend embeds. Treat those variables as
+dead configuration — do not reintroduce a `DATABASE_URL`-driven mode.
 
 ### Key Finding
 
-The `.env.example` file is clean:
+`.env.example` documents only the optional `VITE_*` overrides above:
 
 ```
-DATABASE_URL=sqlite:./data/db.sqlite
-PORT=3000
+# VITE_RELAY_URL=https://pedigree-relay.example.workers.dev
+# VITE_PUBLIC_APP_URL=https://pedigree-pro.pages.dev
 ```
 
-No Replit-injected variables (e.g., `REPLIT_DB_URL`, `REPL_ID`, `REPL_SLUG`) are referenced anywhere in source code. The codebase has **zero runtime dependency on Replit infrastructure.**
+No hosted-database or server-port variables exist. The codebase has **zero runtime
+dependency on any server or hosting platform.**
 
 ---
 
@@ -70,7 +91,7 @@ No Replit-injected variables (e.g., `REPLIT_DB_URL`, `REPL_ID`, `REPL_SLUG`) are
 
 1. **Local-First by Default:** The application runs entirely on a clinician's workstation. No cloud server is required for core functionality.
 2. **Zero Mandatory Accounts:** No centralized user database. Identity is device-bound or ephemeral-token-based.
-3. **Encrypted Data-at-Rest:** The local SQLite database is encrypted (SQLCipher or application-layer via libsodium).
+3. **Encrypted Data-at-Rest:** The local database is encrypted — SQLCipher-compatible SQLite in the desktop app, AES-256-GCM over the sql.js image in the browser.
 4. **Optional Peer-to-Peer Sharing:** Colleague collaboration uses encrypted export/import or an encrypted relay — never plaintext on a server.
 5. **Free Tier Only:** Any external service used must operate within a free tier (Cloudflare Workers, GitHub Pages, Fly.io free allowance, etc.).
 
@@ -81,19 +102,19 @@ No Replit-injected variables (e.g., `REPLIT_DB_URL`, `REPL_ID`, `REPL_SLUG`) are
 │                    Tauri Desktop App                      │
 │                                                          │
 │  ┌──────────────────────┐  ┌──────────────────────────┐ │
-│  │   Frontend (React)   │  │    Rust Backend           │ │
-│  │   Vite + Tailwind    │  │    (actix-web / axum)     │ │
+│  │   Frontend (React)   │  │    Rust backend           │ │
+│  │   Vite + Tailwind    │  │    (Tauri commands)       │ │
 │  │                      │  │                           │ │
-│  │   Pedigree Canvas    │  │  REST API (localhost)     │ │
+│  │   Pedigree Canvas    │  │  Tauri IPC (invoke)       │ │
 │  │   Validation Engine  │  │  SQLite via rusqlite      │ │
-│  │   Risk Calculator    │  │  SQLCipher encryption     │ │
+│  │   Risk Calculator    │  │  SQLCipher 4 encryption   │ │
 │  │   Export/Import      │  │  Device identity mgmt     │ │
 │  │   Theme System       │  │  Encrypted export/import  │ │
 │  └──────────────────────┘  └──────────────────────────┘ │
 │                                                          │
 │                   Local SQLite File                      │
-│              Encrypted with SQLCipher                    │
-│              ~/.haploclinical/data.db                    │
+│         Encrypted with SQLite3 Multiple Ciphers          │
+│            <app data dir>/data.db (+ data.db-wal)        │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -103,16 +124,17 @@ No Replit-injected variables (e.g., `REPLIT_DB_URL`, `REPL_ID`, `REPL_SLUG`) are
 
 ### 3.3 Secondary Distribution: Static Web Frontend (Browser-Only Mode)
 
-For environments where desktop installation is blocked (locked-down hospital workstations, shared terminals), a browser-only mode using SQLite via WASM + Origin Private File System (OPFS):
+For environments where desktop installation is blocked (locked-down hospital workstations, shared terminals), a browser-only mode using SQLite compiled to WebAssembly with IndexedDB persistence:
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│              Browser (WASM SQLite Mode)                   │
+│           Browser (sql.js WASM Mode)                      │
 │                                                          │
 │  ┌──────────────────────────────────────────────────────┐│
 │  │  React + Vite SPA (Static Files)                     ││
-│  │  @vercel/sqlite (WASM) + OPFS persistence            ││
-│  │  libsodium.js for encryption                         ││
+│  │  sql.js (WASM SQLite) in memory                      ││
+│  │  AES-256-GCM encrypted blob → IndexedDB              ││
+│  │  Web Crypto + @noble/ed25519 for keys/signatures     ││
 │  │  All logic runs client-side                          ││
 │  └──────────────────────────────────────────────────────┘│
 │                                                          │
@@ -155,9 +177,9 @@ For colleague-to-colleague sharing without a central server:
 
 **Relay Service:** Cloudflare Workers (free tier: 100,000 requests/day)  
 **Cost:** $0/month  
-**Encryption:** libsodium sealed boxes (public-key authenticated encryption). The relay never possesses the private keys and cannot decrypt payloads.  
-**Discovery:** Share tokens are short, one-time-use URLs generated by the sender. The token encodes the relay endpoint + encrypted session key.  
-**Alternative:** If a relay is undesirable, direct WebRTC peer-to-peer (via STUN/TURN) eliminates the relay entirely — but requires both clinicians to be online simultaneously.
+**Encryption:** hybrid envelope encryption — an ephemeral Ed25519 keypair derives an AES-256-GCM key that seals the payload (`encryptForRecipient` in `@workspace/crypto`). The relay never holds private keys and stores ciphertext only.  
+**Discovery:** Share tokens are short, revocable URLs; the symmetric key travels in the URL fragment (`#key=…`), which browsers never send to a server.  
+**Alternative:** For same-network collaboration without any relay, direct WebRTC LAN sharing connects peers locally.
 
 ### 3.5 Cost Analysis Matrix
 
@@ -189,18 +211,18 @@ For colleague-to-colleague sharing without a central server:
 
 ```
 Primary:   Tauri Desktop App (.msi / .dmg / .AppImage)
-           └─ Rust backend + SQLite + SQLCipher
+           └─ Rust backend + SQLite3 Multiple Ciphers
            └─ React/Vite frontend
-           └─ Auto-update via GitHub Releases
+           └─ Updates via GitHub Releases (manual download; no auto-updater yet)
            └─ Cost: $0
 
 Secondary: Static Web App (GitHub Pages / Cloudflare Pages)
-           └─ WASM SQLite + OPFS + libsodium.js
+           └─ sql.js WASM + IndexedDB + Web Crypto
            └─ Cost: $0
 
 Sharing:   Encrypted Relay (Cloudflare Workers)
-           └─ libsodium sealed boxes
-           └─ OR WebRTC peer-to-peer (no relay)
+           └─ ephemeral Ed25519 + AES-256-GCM envelope
+           └─ OR WebRTC LAN sharing (no relay)
            └─ Cost: $0
 ```
 
