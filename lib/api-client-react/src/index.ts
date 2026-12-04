@@ -1,8 +1,9 @@
 // Pedigree PRO — Unified API Client (React Query Hooks + Direct Functions)
 
 // Unified API adapter (Tauri desktop + browser standalone)
-export { apiCall, detectApiMode, getBackendInitError } from "./adapter";
+export { apiCall, detectApiMode, isTauriRuntime, getBackendInitError } from "./adapter";
 export type { ApiMode } from "./adapter";
+export { getShareFragment, getShareSymmetricKey, resetShareFragmentCache } from "./share-fragment";
 
 // Direct API functions (for imperative calls, not React Query)
 export {

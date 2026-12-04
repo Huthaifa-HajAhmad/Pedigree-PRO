@@ -18,14 +18,22 @@
 
 export type ApiMode = "tauri" | "browser";
 
+/**
+ * True when the app is running inside the Tauri desktop shell.
+ *
+ * Tauri v2 exposes `__TAURI_INTERNALS__` by default; `__TAURI__` only exists when
+ * `app.withGlobalTauri` is enabled in `tauri.conf.json`. Checking only
+ * `__TAURI__` made desktop builds silently fall through to the sql.js browser
+ * backend, so both globals are recognised here.
+ */
+export function isTauriRuntime(): boolean {
+  if (typeof window === "undefined") return false;
+  const globals = window as unknown as Record<string, unknown>;
+  return "__TAURI_INTERNALS__" in globals || "__TAURI__" in globals;
+}
+
 export function detectApiMode(): ApiMode {
-  if (
-    typeof window !== "undefined" &&
-    "__TAURI__" in window
-  ) {
-    return "tauri";
-  }
-  return "browser";
+  return isTauriRuntime() ? "tauri" : "browser";
 }
 
 // =============================================================================
