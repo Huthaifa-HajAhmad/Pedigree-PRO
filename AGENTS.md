@@ -185,11 +185,15 @@ cmd /c "start /b pnpm --filter @workspace/ppro run dev"
 Get-NetTCPConnection -LocalPort 4173 | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**esbuild issues:** Missing `@esbuild/win32-x64` binary requires explicit install:
-```bash
-pnpm add -D @esbuild/win32-x64@0.27.3 --filter @workspace/ppro --ignore-scripts
-```
-This is needed because `pnpm install --ignore-scripts` skips optional binary installation.
+**esbuild / Vite on Windows:** `pnpm-workspace.yaml` used to override every
+`esbuild>@esbuild/*` platform package to `-`, which deleted the host binary
+(`@esbuild/win32-x64`) that the pinned `esbuild@0.27.3` needs. A hand-added
+`@esbuild/win32-x64@^0.28.2` dependency then produced
+`Host version "0.27.3" does not match binary version "0.28.2"`, so `vite` and
+`vitest` failed only on Windows (Linux CI passed). Both are gone: the platform
+strips are removed and the mismatched dependency is deleted, so `pnpm install`
+now provides the matching binary and no `ESBUILD_BINARY_PATH` workaround is
+needed.
 
 ## Browser Testing with Integrated Browser MCP
 
@@ -325,7 +329,7 @@ Minimal smoke tests in place. Consider: canvas interaction tests, import/export 
 ### Development Workflow
 
 **Testing cycle:**
-1. Make changes → run `pnpm --filter @workspace/ppro run dev` → test in browser at `http://localhost:5173`
+1. Make changes → run `pnpm --filter @workspace/ppro run dev` → test in browser at `http://localhost:4173`
 2. Iterate until user approves the fix/feature
 3. Only then: typecheck → commit → push
 
