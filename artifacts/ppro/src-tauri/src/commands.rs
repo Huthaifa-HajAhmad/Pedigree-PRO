@@ -1179,10 +1179,33 @@ pub fn restore_database(app: tauri::AppHandle, state: State<AppState>, backup_pa
     let _ = db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
     // Swap with an in-memory connection to release any OS file locks on data.db before file overwrite
     *db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
-    crate::db::restore_database(&app, &backup_path)?;
-    let new_conn = crate::db::init_db(&app)?;
-    *db = new_conn;
-    Ok(())
+
+    if let Err(restore_err) = crate::db::restore_database(&app, &backup_path) {
+        // The swap above left the app holding an empty in-memory database. Without
+        // reopening the on-disk one the session would keep running against a blank
+        // DB and the next auto-save could overwrite the user's real data.
+        match crate::db::init_db(&app) {
+            Ok(previous) => *db = previous,
+            Err(reopen_err) => {
+                return Err(format!(
+                    "{} (additionally, the existing database could not be reopened: {} — restart the app)",
+                    restore_err, reopen_err
+                ));
+            }
+        }
+        return Err(restore_err);
+    }
+
+    match crate::db::init_db(&app) {
+        Ok(new_conn) => {
+            *db = new_conn;
+            Ok(())
+        }
+        Err(e) => Err(format!(
+            "Restore completed but the database could not be reopened: {} — restart the app",
+            e
+        )),
+    }
 }
 
 /// Retrieves list of available pre-restore safety snapshots.
