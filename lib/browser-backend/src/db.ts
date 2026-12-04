@@ -19,6 +19,12 @@ let db: any = null;
 let dbKey: CryptoKey | null = null;
 let autoSaveInterval: ReturnType<typeof setInterval> | null = null;
 let dirty = false;
+/**
+ * Monotonic counter bumped on every mutation. `saveDb` snapshots it before
+ * serializing so it can tell whether the database changed while the export /
+ * encrypt / write sequence was in flight.
+ */
+let revision = 0;
 let saveChain: Promise<void> = Promise.resolve();
 let initPromise: Promise<void> | null = null;
 let deviceIdCache: string | null = null;
@@ -91,7 +97,9 @@ export async function initDb(): Promise<void> {
       document.addEventListener("visibilitychange", handleVisibilityChange);
 
       // Periodic idle save (every 5 seconds) to catch changes if debounce did not fire
-      autoSaveInterval = setInterval(saveIfDirty, 5_000);
+      autoSaveInterval = setInterval(() => {
+        saveIfDirty().catch((e) => console.error("[autoSave] Error persisting database:", e));
+      }, 5_000);
     } finally {
       initPromise = null; // Allow retry on next call
     }
@@ -121,6 +129,7 @@ export function debounceSave(delayMs = 500): void {
  */
 export function markDirty(): void {
   dirty = true;
+  revision += 1;
   debounceSave(500);
 }
 
@@ -178,35 +187,127 @@ export async function exportDb(): Promise<Uint8Array> {
 
 /**
  * Imports a database from a Uint8Array, replacing the current one.
+ *
+ * The replacement is constructed and validated *before* the live connection is
+ * touched, so a corrupt or unrelated SQLite file cannot leave the app without a
+ * working database. On failure the previous connection is restored untouched.
  */
 export async function importDb(data: Uint8Array): Promise<void> {
   if (!db) throw new Error("Database not initialized");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const DbCtor = (db as any).constructor;
-  db.close();
-  db = new DbCtor(data);
-  dirty = true;
-  await runMigrations();
-  await saveDb();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let candidate: any;
+  try {
+    candidate = new DbCtor(data);
+  } catch (e) {
+    throw new Error(
+      `Invalid database file: ${e instanceof Error ? e.message : String(e)}`
+    );
+  }
+
+  try {
+    validateDatabase(candidate);
+  } catch (e) {
+    candidate.close();
+    throw e;
+  }
+
+  const previous = db;
+  db = candidate;
+  try {
+    // sql.js resets PRAGMA state for a freshly opened database.
+    exec("PRAGMA foreign_keys = ON;");
+    await runMigrations();
+    dirty = true;
+    revision += 1;
+    await saveDb();
+  } catch (e) {
+    db = previous;
+    candidate.close();
+    // Force a re-save of the pre-import database on the next tick so the
+    // in-memory state and the persisted blob cannot drift apart.
+    dirty = true;
+    revision += 1;
+    debounceSave(0);
+    throw new Error(
+      `Database import failed: ${e instanceof Error ? e.message : String(e)}`
+    );
+  }
+
+  // Only dispose the old connection once the replacement is live and persisted.
+  try {
+    previous.close();
+  } catch {
+    /* non-fatal: the old handle is unreachable either way */
+  }
+}
+
+/** Tables every Pedigree PRO database must contain after migrations. */
+const REQUIRED_TABLES = [
+  "patients",
+  "pedigrees",
+  "pedigree_versions",
+  "activity_log",
+  "local_profiles",
+];
+
+/**
+ * Rejects a candidate database that is corrupt or is not a Pedigree PRO
+ * database. Throws; the caller closes the candidate.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function validateDatabase(candidate: any): void {
+  const check = candidate.exec("PRAGMA quick_check");
+  const checkResult = check?.[0]?.values?.[0]?.[0];
+  if (checkResult !== "ok") {
+    throw new Error(
+      `Database integrity check failed (${String(checkResult)}). The file is corrupt.`
+    );
+  }
+
+  const tableRows = candidate.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'table'"
+  );
+  const tableNames = new Set<string>(
+    (tableRows?.[0]?.values ?? []).map((row: unknown[]) => String(row[0]))
+  );
+  const missing = REQUIRED_TABLES.filter((t) => !tableNames.has(t));
+  if (missing.length > 0) {
+    throw new Error(
+      `Not a Pedigree PRO database: missing table(s) ${missing.join(", ")}.`
+    );
+  }
 }
 
 /**
  * Saves the current database state to IndexedDB, encrypted.
  *
  * Uses a serialized promise chain and avoids re-serializing unchanged databases.
+ * The returned promise rejects when the write fails so callers can surface the
+ * error; the internal chain still recovers so later saves are not poisoned.
  */
 export async function saveDb(): Promise<void> {
   if (!db || !dbKey) return;
-  saveChain = saveChain.then(async () => {
+  const run = saveChain.then(async () => {
     if (!dirty) return;
+    const revisionAtStart = revision;
     const data = db!.export();
     const { ciphertext, iv } = await encryptDbBlob(data, dbKey!);
     await set(DB_KEY, { ciphertext, iv }, DB_STORE);
-    dirty = false;
-  }).catch((e) => {
-    console.error("[saveDb] Error persisting database:", e);
+    // Only clear the dirty flag when nothing changed while we were exporting,
+    // encrypting and writing. Otherwise a mutation made in that window would be
+    // marked as persisted and silently lost on the next load.
+    if (revision === revisionAtStart) dirty = false;
   });
-  return saveChain;
+  saveChain = run.then(
+    () => undefined,
+    (e) => {
+      console.error("[saveDb] Error persisting database:", e);
+    }
+  );
+  return run;
 }
 
 /**
@@ -222,6 +323,7 @@ export function exec(sql: string, params?: unknown[]): void {
     db.run(sql);
   }
   dirty = true;
+  revision += 1;
   debounceSave(500);
 }
 
