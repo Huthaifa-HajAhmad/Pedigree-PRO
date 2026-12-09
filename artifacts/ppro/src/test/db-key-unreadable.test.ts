@@ -47,6 +47,25 @@ describe("reading the stored database key", () => {
     expect(await decryptDbBlob(sealed.ciphertext, sealed.iv, replacement)).toEqual(new Uint8Array([7]));
   });
 
+  it("creates a key when nothing is stored yet", async () => {
+    const key = await getOrCreateDbKey();
+
+    const stored = await get<StoredDbKey>(DB_KEY_NAME, KEY_STORE);
+    const sealed = await encryptDbBlob(new Uint8Array([9]), key);
+    const reread = await unwrapDbKeyFromStorage(stored!);
+    expect(await decryptDbBlob(sealed.ciphertext, sealed.iv, reread)).toEqual(new Uint8Array([9]));
+  });
+
+  it("refuses to create a new key when the key record is missing but a database is stored", async () => {
+    const databaseBlob = { ciphertext: new Uint8Array(32), iv: new Uint8Array(12) };
+    await set(DB_KEY, databaseBlob, DB_STORE);
+
+    await expect(getOrCreateDbKey()).rejects.toMatchObject({ name: "DatabaseKeyUnreadableError" });
+
+    expect(await get(DB_KEY_NAME, KEY_STORE)).toBeUndefined();
+    expect(await get(DB_KEY, DB_STORE)).toEqual(databaseBlob);
+  });
+
   it("keeps an unreadable key and throws a clear error when a database is stored", async () => {
     const damaged = await unreadableKeyRecord();
     const databaseBlob = { ciphertext: new Uint8Array(32), iv: new Uint8Array(12) };

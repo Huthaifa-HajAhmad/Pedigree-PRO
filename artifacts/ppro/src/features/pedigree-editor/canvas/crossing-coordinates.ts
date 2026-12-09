@@ -26,6 +26,11 @@ function keyTextOf(value: object): string {
 }
 
 // The part of a crossing cache key that depends on drawing settings, not on positions.
+// The settings are turned into text with JSON.stringify, so every value must be plain JSON: text,
+// numbers, true or false, and plain objects or arrays. A Set, a function or a class instance would
+// turn into nothing useful in the key, so two different settings could share one cached result.
+// Only the label map is converted from a Map (in keyTextOf). A setting left as undefined is dropped
+// from the text, which is harmless, because the drawing code treats undefined the same as missing.
 function drawingInputKey(autoLabels: Map<string, string> | undefined, config: object | undefined, annotations: PedigreeAnnotation[] | undefined): string {
   return [
     autoLabels ? keyTextOf(autoLabels) : "",

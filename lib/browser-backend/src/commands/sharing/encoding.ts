@@ -33,16 +33,27 @@ export async function compressString(str: string): Promise<Uint8Array> {
   return result;
 }
 
+/** Largest unpacked size accepted for a shared link. Bigger output is refused so a small link cannot fill memory. */
+const MAX_DECOMPRESSED_BYTES = 10 * 1024 * 1024;
+
 export async function decompressBytes(bytes: Uint8Array): Promise<string> {
   const stream = new DecompressionStream("gzip");
   const writer = stream.writable.getWriter();
-  writer.write(bytes as unknown as ArrayBufferView<ArrayBuffer>);
-  writer.close();
+  // Errors from the input or from a cancelled read come out of the reader below, so the writer's result is not awaited.
+  writer.write(bytes as unknown as ArrayBufferView<ArrayBuffer>).then(() => writer.close()).catch(() => {});
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
+  let unpackedBytes = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
+    unpackedBytes += value.length;
+    if (unpackedBytes > MAX_DECOMPRESSED_BYTES) {
+      await reader.cancel();
+      throw new Error(
+        `The shared data is larger than ${MAX_DECOMPRESSED_BYTES / (1024 * 1024)} MB when unpacked, so it was not opened.`,
+      );
+    }
     chunks.push(value);
   }
   const totalLength = chunks.reduce((a, b) => a + b.length, 0);

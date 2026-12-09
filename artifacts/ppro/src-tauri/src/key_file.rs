@@ -7,7 +7,10 @@
 // This build has no per-account protection for those systems, so Settings warns the user.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+#[cfg(windows)]
+mod dpapi;
 
 #[cfg(windows)]
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -22,7 +25,7 @@ const PROTECTED_HEADER: &str = "PPRO-DPAPI-V1:";
 pub fn write_key_file(path: &Path, secret_b64: &str) -> Result<(), String> {
     let blob = dpapi::protect(secret_b64.as_bytes())?;
     let text = format!("{PROTECTED_HEADER}{}", STANDARD.encode(blob));
-    fs::write(path, text).map_err(|e| format!("Failed to write key file: {}", e))
+    replace_key_file(path, &text)
 }
 
 /// Reads the base64 master secret from the key file.
@@ -56,6 +59,26 @@ pub fn read_key_file(path: &Path) -> Result<Option<String>, String> {
 /// Writes the base64 master secret to the key file with owner-only permissions.
 #[cfg(not(windows))]
 pub fn write_key_file(path: &Path, secret_b64: &str) -> Result<(), String> {
+    replace_key_file(path, secret_b64)
+}
+
+/// Replaces the key file with `text`, so the file is never left half written. The text goes to
+/// a temporary file next to the key file, which is then renamed over it. If a step fails, the
+/// old key file stays as it was and the temporary file is removed.
+fn replace_key_file(path: &Path, text: &str) -> Result<(), String> {
+    let mut temp_name = path.as_os_str().to_owned();
+    temp_name.push(".tmp");
+    let temp_path = PathBuf::from(temp_name);
+    let result = write_temp_file(&temp_path, text).and_then(|()| commit_temp_file(&temp_path, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
+}
+
+/// Creates the temporary file, writes the text and flushes it to disk. On unix the file is
+/// limited to its owner before any secret is written into it.
+fn write_temp_file(temp_path: &Path, text: &str) -> Result<(), String> {
     use std::io::Write;
 
     let mut options = fs::OpenOptions::new();
@@ -66,16 +89,32 @@ pub fn write_key_file(path: &Path, secret_b64: &str) -> Result<(), String> {
         options.mode(0o600);
     }
     let mut file = options
-        .open(path)
+        .open(temp_path)
         .map_err(|e| format!("Failed to write key file: {}", e))?;
-    file.write_all(secret_b64.as_bytes())
-        .map_err(|e| format!("Failed to write key file: {}", e))?;
-
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600))
+        // The mode given at creation does not apply to a temporary file that already existed.
+        fs::set_permissions(temp_path, fs::Permissions::from_mode(0o600))
             .map_err(|e| format!("Failed to restrict key file permissions: {}", e))?;
+    }
+    file.write_all(text.as_bytes())
+        .map_err(|e| format!("Failed to write key file: {}", e))?;
+    file.sync_all()
+        .map_err(|e| format!("Failed to save key file to disk: {}", e))
+}
+
+/// Renames the temporary file over the key file. On unix the folder is flushed as well, so the
+/// rename survives a power cut. Windows has no plain way to flush a folder, so it is skipped there.
+fn commit_temp_file(temp_path: &Path, path: &Path) -> Result<(), String> {
+    fs::rename(temp_path, path).map_err(|e| format!("Failed to replace key file: {}", e))?;
+    #[cfg(unix)]
+    {
+        if let Some(folder) = path.parent() {
+            fs::File::open(folder)
+                .and_then(|dir| dir.sync_all())
+                .map_err(|e| format!("Failed to save key file to disk: {}", e))?;
+        }
     }
     Ok(())
 }
@@ -93,85 +132,6 @@ fn read_text(path: &Path) -> Result<Option<String>, String> {
         Ok(text) => Ok(Some(text)),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(err) => Err(format!("Failed to read key file: {}", err)),
-    }
-}
-
-/// Windows' per-account data protection (DPAPI). Data protected here can only be read back
-/// by the same Windows account on the same PC.
-#[cfg(windows)]
-mod dpapi {
-    use std::ffi::c_void;
-    use std::ptr::{null, null_mut};
-    use windows_sys::Win32::Foundation::{GetLastError, LocalFree};
-    use windows_sys::Win32::Security::Cryptography::{
-        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
-    };
-
-    /// Encrypts `data` for the current Windows account. Never shows a prompt.
-    pub fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
-        let input = input_blob(data);
-        let mut output = empty_blob();
-        // SAFETY: `input` points at `data`, which lives for the whole call. Windows fills
-        // `output` with memory it allocates, and `take_output` copies it out and frees it.
-        let ok = unsafe {
-            CryptProtectData(
-                &input,
-                null(),
-                null(),
-                null(),
-                null(),
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
-        };
-        take_output(ok, output, "protect")
-    }
-
-    /// Decrypts data that `protect` made for the current Windows account.
-    pub fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
-        let input = input_blob(data);
-        let mut output = empty_blob();
-        // SAFETY: same reasoning as in `protect`.
-        let ok = unsafe {
-            CryptUnprotectData(
-                &input,
-                null_mut(),
-                null(),
-                null(),
-                null(),
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
-        };
-        take_output(ok, output, "unprotect")
-    }
-
-    fn input_blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
-        CRYPT_INTEGER_BLOB {
-            cbData: data.len() as u32,
-            pbData: data.as_ptr() as *mut u8,
-        }
-    }
-
-    fn empty_blob() -> CRYPT_INTEGER_BLOB {
-        CRYPT_INTEGER_BLOB {
-            cbData: 0,
-            pbData: null_mut(),
-        }
-    }
-
-    /// Copies a result out of Windows' memory and frees it. `ok` is the BOOL that the call returned.
-    fn take_output(ok: i32, output: CRYPT_INTEGER_BLOB, action: &str) -> Result<Vec<u8>, String> {
-        if ok == 0 {
-            // SAFETY: GetLastError only reads the error code of the calling thread.
-            let code = unsafe { GetLastError() };
-            return Err(format!("Windows could not {} the key file (error {})", action, code));
-        }
-        // SAFETY: after a successful call, `pbData` holds `cbData` bytes that stay valid until LocalFree.
-        let bytes = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec() };
-        // SAFETY: Windows allocated `pbData` with LocalAlloc, so LocalFree is the matching release.
-        unsafe { LocalFree(output.pbData.cast::<c_void>()) };
-        Ok(bytes)
     }
 }
 
@@ -193,6 +153,32 @@ mod tests {
         write_key_file(&path, "c2VjcmV0").unwrap();
 
         assert_eq!(read_key_file(&path).unwrap().as_deref().map(str::trim), Some("c2VjcmV0"));
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_old_key_file_untouched() {
+        let path = scratch_key_file();
+        write_key_file(&path, "b2xkLXNlY3JldA==").unwrap();
+        let before = fs::read(&path).unwrap();
+        // A folder where the temporary file should be makes the write fail.
+        fs::create_dir(path.with_file_name("data.key.tmp")).unwrap();
+
+        assert!(write_key_file(&path, "bmV3LXNlY3JldA==").is_err());
+
+        assert_eq!(fs::read(&path).unwrap(), before);
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn replacing_a_key_file_leaves_only_the_new_one_behind() {
+        let path = scratch_key_file();
+        write_key_file(&path, "b2xk").unwrap();
+
+        write_key_file(&path, "bmV3").unwrap();
+
+        assert_eq!(read_key_file(&path).unwrap().as_deref().map(str::trim), Some("bmV3"));
+        assert!(!path.with_file_name("data.key.tmp").exists());
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

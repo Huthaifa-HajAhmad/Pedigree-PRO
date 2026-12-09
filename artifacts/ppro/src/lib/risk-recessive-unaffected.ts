@@ -22,37 +22,45 @@ function arTransmission(parent: RCalcNode | undefined, carriage: ParentCarriage,
   return alleleFrequency(popCarrier);
 }
 
-// If an affected sibling shares a parent with the focal person, that parent is an obligate carrier.
-// Both shared parents make both parents obligate carriers; one shared parent makes only that parent one.
-function applySiblingEvidence(
+// A parent with an affected child (a sibling of the focal person is also their child) already has their chance from
+// getARCarrierProbability. That chance is an obligate carrier, except for a recorded unaffected parent with incomplete
+// penetrance. Such a parent may have two copies, so their conditioned chance is kept. This only adds the basis note,
+// and only for parents who are obligate carriers.
+function isObligate(carriage: ParentCarriage): boolean {
+  return carriage.carrier === 1 && carriage.affected === 0;
+}
+
+function noteFullSibling(name: string, c0: ParentCarriage, c1: ParentCarriage, basis: string[]): void {
+  if (!isObligate(c0) || !isObligate(c1)) return;
+  if (basis.some((b) => b.includes("inferred as obligate"))) return;
+  basis.push(`Sibling (${name}) is affected — both parents inferred as obligate carriers.`);
+}
+
+function noteHalfSibling(name: string, parent: RCalcNode, carriage: ParentCarriage, basis: string[]): void {
+  if (!isObligate(carriage)) return;
+  if (basis.some((b) => b.includes("half-sibling"))) return;
+  basis.push(`Half-sibling (${name}) is affected — ${parent.label || "shared parent"} inferred as obligate carrier.`);
+}
+
+function noteSiblingEvidence(
   ctx: RiskContext,
   p0: RCalcNode | undefined,
   p1: RCalcNode | undefined,
   carriers: { c0: ParentCarriage; c1: ParentCarriage },
   basis: string[],
-): { c0: ParentCarriage; c1: ParentCarriage } {
-  let { c0, c1 } = carriers;
-  if (!p0 || !p1) return { c0, c1 };
+): void {
+  if (!p0 || !p1) return;
   for (const sib of ctx.siblings) {
     if (!sib.affected) continue;
+    const name = sib.label || sib.id;
     const sharedParents = getParents(sib.id, ctx.edges).filter((id) => id === p0.id || id === p1.id);
     if (sharedParents.length === 2) {
-      c0 = { carrier: 1, affected: 0 };
-      c1 = { carrier: 1, affected: 0 };
-      if (!basis.some((b) => b.includes("inferred as obligate"))) {
-        basis.push(`Sibling (${sib.label || sib.id}) is affected — both parents inferred as obligate carriers.`);
-      }
+      noteFullSibling(name, carriers.c0, carriers.c1, basis);
     } else if (sharedParents.length === 1) {
-      const sharedId = sharedParents[0];
-      if (sharedId === p0.id) c0 = { carrier: 1, affected: 0 };
-      if (sharedId === p1.id) c1 = { carrier: 1, affected: 0 };
-      const sharedNode = sharedId === p0.id ? p0 : p1;
-      if (!basis.some((b) => b.includes("half-sibling"))) {
-        basis.push(`Half-sibling (${sib.label || sib.id}) is affected — ${sharedNode.label || "shared parent"} inferred as obligate carrier.`);
-      }
+      const sharedIsP0 = sharedParents[0] === p0.id;
+      noteHalfSibling(name, sharedIsP0 ? p0 : p1, sharedIsP0 ? carriers.c0 : carriers.c1, basis);
     }
   }
-  return { c0, c1 };
 }
 
 // Kinship coefficient between the two parents. Related parents with no carrier status cannot give a disease figure.
@@ -68,9 +76,9 @@ export function arUnaffectedIndex(ctx: RiskContext, popCarrier: number, basis: s
   const p0 = parents[0];
   const p1 = parents[1];
   basis.push(...statusBasis(ctx.node.figureStatus, ctx.penetrance));
-  const c0Family = p0 ? getARCarrierProbability(p0, edges, byId, basis, mathSteps, p0.label || "Parent 1", ctx.penetrance, popCarrier) : NO_CARRIAGE;
-  const c1Family = p1 ? getARCarrierProbability(p1, edges, byId, basis, mathSteps, p1.label || "Parent 2", ctx.penetrance, popCarrier) : NO_CARRIAGE;
-  const { c0, c1 } = applySiblingEvidence(ctx, p0, p1, { c0: c0Family, c1: c1Family }, basis);
+  const c0 = p0 ? getARCarrierProbability(p0, edges, byId, basis, mathSteps, p0.label || "Parent 1", ctx.penetrance, popCarrier) : NO_CARRIAGE;
+  const c1 = p1 ? getARCarrierProbability(p1, edges, byId, basis, mathSteps, p1.label || "Parent 2", ctx.penetrance, popCarrier) : NO_CARRIAGE;
+  noteSiblingEvidence(ctx, p0, p1, { c0, c1 }, basis);
 
   if (parentsRelatedWithoutCarrierStatus(ctx, p0, p1)) {
     return assumedNoRisk("Relatedness and carrier frequency alone are insufficient to determine this disease risk.");

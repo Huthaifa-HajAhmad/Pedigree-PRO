@@ -119,6 +119,19 @@ describe("restoring a backup over an unreadable key", () => {
     expect(restarted.list_patients().map((patient) => patient.first_name)).toEqual(["Restored"]);
   });
 
+  it("removes a rotation journal left over from before the restore", async () => {
+    const backup = await backupThenDamageKey();
+    await expectStartupToFail();
+    const slots = await import("../../../../lib/browser-backend/src/crypto-store/key-slots");
+    const { generateAesKey, wrapDbKeyForStorage } = await import("../../../../lib/browser-backend/src/crypto-store/db-key");
+    await set("db-key-rotation", await wrapDbKeyForStorage(await generateAesKey()), slots.KEY_STORE);
+
+    const recovery = await import("../../../../lib/browser-backend/src/db/recovery");
+    await recovery.restoreBackupWithNewKey(backup, PASSPHRASE);
+
+    expect(await get("db-key-rotation", slots.KEY_STORE)).toBeUndefined();
+  });
+
   it("explains that an older device-key backup needs this device's original key, not a page reload", async () => {
     await backupThenDamageKey();
     await expectStartupToFail();

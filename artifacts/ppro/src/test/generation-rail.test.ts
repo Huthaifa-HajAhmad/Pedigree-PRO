@@ -56,3 +56,39 @@ describe("generation rail placement", () => {
     expect(rails.map((r) => r.minX)).toEqual([100, 600]);
   });
 });
+
+// Small seeded pseudo-random generator, so the scenes below are the same on every run.
+function seededRandom(seed: number): () => number {
+  let state = seed;
+  return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+}
+
+// A scene of people in four rows, with some couples in each row and some child links between rows.
+// Positions are whole numbers, so people land exactly on the edges of a numeral box now and then.
+function randomScene(seed: number): { nodes: PedigreeNode[]; edges: PedigreeEdge[] } {
+  const random = seededRandom(seed);
+  const pick = (max: number) => Math.floor(random() * max);
+  const count = 4 + pick(30);
+  const nodes = Array.from({ length: count }, (_, i) => person(`n${i}`, 40 + pick(40) * 10, 120 + pick(4) * 120));
+  const edges: PedigreeEdge[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = pick(count);
+    const b = pick(count);
+    if (a === b) continue;
+    if (nodes[a]!.y === nodes[b]!.y && random() < 0.5) edges.push(couple(`c${i}`, nodes[a]!.id, nodes[b]!.id));
+    else edges.push({ id: `p${i}`, type: "parent-child", sourceId: nodes[a]!.id, targetId: nodes[b]!.id });
+  }
+  return { nodes, edges };
+}
+
+describe("generation rail output on random scenes", () => {
+  // Pins the rails for many scenes. Any change to how numerals are placed shows up in this snapshot.
+  it("keeps the rails for each random scene the same", () => {
+    const summary = Array.from({ length: 40 }, (_, seed) => {
+      const { nodes, edges } = randomScene(seed + 1);
+      const rails = layoutRails(buildRailStructure(nodes, edges), nodes, 44, NODE_SIZE);
+      return rails.map((r) => ({ id: r.id, minX: r.minX, entries: r.entries.map((e) => [e.roman, e.y, e.genIdx]) }));
+    });
+    expect(summary).toMatchSnapshot();
+  });
+});

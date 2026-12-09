@@ -168,11 +168,13 @@ export async function getOrCreateDbKey(
   if (stored) {
     const readable = await unwrapDbKeyFromStorage(stored).catch(() => null);
     if (readable) return readable;
-    // The key cannot be read. If an encrypted database is stored, that database needs this
-    // key, so the key is kept and the error is reported instead of replacing it.
-    if (await get(DB_KEY, DB_STORE)) {
-      throw new DatabaseKeyUnreadableError();
-    }
+  }
+  // A stored database needs a key. When the key is missing or cannot be read, the key
+  // record is kept and the error is reported, instead of replacing the key.
+  if (await get(DB_KEY, DB_STORE)) {
+    throw new DatabaseKeyUnreadableError();
+  }
+  if (stored) {
     // No database depends on the unreadable key, so a new key can take its place.
     console.warn("Clearing corrupted wrapping key, generating new one...");
     await del(DB_KEY_NAME, KEY_STORE);

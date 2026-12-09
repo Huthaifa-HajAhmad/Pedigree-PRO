@@ -22,8 +22,9 @@
 import type { LayoutNode, EdgeSubset as LayoutEdge } from "./layout-shared";
 
 import type { AdjacencyMaps, LayoutConfig } from "./layout-shared";
-import { DEFAULT_LAYOUT_CONFIG, buildAdjacency, sanitizeNodes } from "./layout-shared";
+import { DEFAULT_LAYOUT_CONFIG, buildAdjacency, isFixedNode, sanitizeNodes } from "./layout-shared";
 import type { DocumentBounds, LayoutConflict } from "./layout-bounds";
+import { liftMovableToTop } from "./layout-top-edge";
 import { buildGenerationsWith } from "./layout-generations";
 import { minimizeCrossings } from "./crossing-minimization";
 import { resolveAllCollisionsChecked } from "./layout-collisions";
@@ -102,7 +103,9 @@ function settleArrangedNodes<T extends LayoutNode>(nodes: T[], edges: LayoutEdge
   cfg: LayoutConfig, canvasWidth: number | undefined, documentBounds: DocumentBounds | undefined,
   genOf: Map<string, number>, adj: AdjacencyMaps): { ok: true; nodes: T[] } | LayoutConflict {
   const { nodeGap, genGrid, coupleSpacing, twinGapMono, twinGapDizygotic } = cfg;
-  const resolved = resolveAllCollisionsChecked(nodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth,
+  // With a document size, unpinned people above the top grid line move down onto it first, so the bounds check below sees them there.
+  const lifted = documentBounds ? liftMovableToTop(nodes, node => isFixedNode(node, pinnedIds), genGrid) : nodes;
+  const resolved = resolveAllCollisionsChecked(lifted, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth,
     twinGapMono, twinGapDizygotic, undefined, coupleSpacing, undefined, adj);
   if (!resolved.ok) return resolved;
   const swappedNodes = swapCouplePartners(resolved.nodes, edges, coupleSpacing, pinnedIds, adj);

@@ -70,6 +70,8 @@ export function backfillVersionCounts(): void {
   }
 }
 
+// Version 7 (007_profile_key_fallback) exists only in the desktop app, so this list skips it.
+// Version numbers must stay the same as the desktop numbers, because both builds record applied versions in the same _migrations table.
 export const MIGRATIONS: MigrationStep[] = [
   [1, "001_initial", MIGRATION_001],
   [2, "002_clinical_annotations", MIGRATION_002],

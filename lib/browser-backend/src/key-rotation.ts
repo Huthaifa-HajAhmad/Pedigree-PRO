@@ -16,8 +16,15 @@
  */
 
 import { get, set, del, keys, type UseStore } from "idb-keyval";
-import { DB_KEY_NAME, DRAFT_KEY_NAME, KEY_STORE, PROFILE_KEY_PREFIX } from "./crypto-store/key-slots";
 import {
+  DB_KEY_NAME,
+  DB_KEY_ROTATION_JOURNAL,
+  DRAFT_KEY_NAME,
+  KEY_STORE,
+  PROFILE_KEY_PREFIX,
+} from "./crypto-store/key-slots";
+import {
+  DatabaseKeyUnreadableError,
   decryptDbBlob,
   encryptDbBlob,
   generateAesKey,
@@ -27,9 +34,8 @@ import {
   type StoredDbKey,
 } from "./crypto-store/db-key";
 import { SAFETY_STORE } from "./db/app-store";
+import { DB_KEY, DB_STORE } from "./db/state";
 
-/** Where the new key waits until the rotation is finished. */
-const ROTATION_JOURNAL = "db-key-rotation";
 const SAFETY_PREFIX = "pre_restore_";
 
 /**
@@ -66,13 +72,13 @@ async function runRotation(rewriteDatabase: RewriteDatabase): Promise<void> {
 /** Step 1: writes the new key to the journal. The old key stays in use until the switch. */
 export async function beginDbKeyRotation(): Promise<void> {
   const newKey = await generateAesKey();
-  await set(ROTATION_JOURNAL, await wrapDbKeyForStorage(newKey), KEY_STORE);
+  await set(DB_KEY_ROTATION_JOURNAL, await wrapDbKeyForStorage(newKey), KEY_STORE);
   setStagedDbKey(newKey);
 }
 
 /** Steps 2 to 4. Safe to run again after an interruption. Does nothing when no rotation is pending. */
 export async function finishDbKeyRotation(rewriteDatabase: RewriteDatabase): Promise<void> {
-  const journal = await get<StoredDbKey>(ROTATION_JOURNAL, KEY_STORE);
+  const journal = await get<StoredDbKey>(DB_KEY_ROTATION_JOURNAL, KEY_STORE);
   if (!journal) return;
   await reencryptDbKeyRotation(rewriteDatabase);
   await promoteDbKeyRotation();
@@ -80,9 +86,14 @@ export async function finishDbKeyRotation(rewriteDatabase: RewriteDatabase): Pro
 
 /** Steps 2 and 3: re-encrypts every record, then the database blob, under the journal's key. */
 export async function reencryptDbKeyRotation(rewriteDatabase: RewriteDatabase): Promise<void> {
-  const journal = await get<StoredDbKey>(ROTATION_JOURNAL, KEY_STORE);
+  const journal = await get<StoredDbKey>(DB_KEY_ROTATION_JOURNAL, KEY_STORE);
   if (!journal) return;
-  const newKey = await unwrapDbKeyFromStorage(journal);
+  // If the journal key cannot be read while a database is stored, the database cannot be
+  // re-encrypted. Report it as an unreadable key so the recovery screen can show.
+  const newKey = await unwrapDbKeyFromStorage(journal).catch(async (error: unknown) => {
+    if (await get(DB_KEY, DB_STORE)) throw new DatabaseKeyUnreadableError();
+    throw error;
+  });
   setStagedDbKey(newKey);
   const oldKey = await storedDbKey();
   const candidates = oldKey ? [newKey, oldKey] : [newKey];
@@ -93,10 +104,10 @@ export async function reencryptDbKeyRotation(rewriteDatabase: RewriteDatabase): 
 
 /** Step 4: the new key becomes the stored key, and the journal is removed. */
 export async function promoteDbKeyRotation(): Promise<void> {
-  const journal = await get<StoredDbKey>(ROTATION_JOURNAL, KEY_STORE);
+  const journal = await get<StoredDbKey>(DB_KEY_ROTATION_JOURNAL, KEY_STORE);
   if (!journal) return;
   await set(DB_KEY_NAME, journal, KEY_STORE);
-  await del(ROTATION_JOURNAL, KEY_STORE);
+  await del(DB_KEY_ROTATION_JOURNAL, KEY_STORE);
   setStagedDbKey(null);
 }
 

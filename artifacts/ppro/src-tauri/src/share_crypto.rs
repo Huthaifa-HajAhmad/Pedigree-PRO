@@ -27,6 +27,9 @@ use std::io::Read;
 
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 const SEAL_BOX_INFO: &[u8] = b"PedigreePro-SealBox-v2";
+/// The largest payload a gzip-compressed link may expand to. Real pedigrees are far smaller,
+/// and the cap stops a tiny link from expanding into gigabytes of memory.
+const MAX_INFLATED_BYTES: u64 = 10 * 1024 * 1024;
 
 #[derive(Deserialize)]
 struct SymmetricEnvelope {
@@ -43,18 +46,39 @@ struct SealedEnvelope {
     ciphertext: String,
 }
 
+/// Why a link's payload text could not be read.
+#[derive(Debug, PartialEq, Eq)]
+pub enum TokenTextError {
+    /// The token is neither valid base64 nor valid gzip, or the gzip data is damaged.
+    Damaged,
+    /// The gzip data expands to more than `MAX_INFLATED_BYTES`.
+    TooLarge,
+}
+
 /// Reads the payload text from a link token. Accepts gzip or plain payloads.
-/// Returns None when the token is neither valid base64 nor valid gzip.
-pub fn decode_token_text(token: &str) -> Option<String> {
-    let bytes = decode_base64(token)?;
+pub fn decode_token_text(token: &str) -> Result<String, TokenTextError> {
+    let bytes = decode_base64(token).ok_or(TokenTextError::Damaged)?;
     let payload = if bytes.starts_with(&GZIP_MAGIC) {
-        let mut inflated = Vec::new();
-        GzDecoder::new(bytes.as_slice()).read_to_end(&mut inflated).ok()?;
-        inflated
+        inflate_capped(&bytes)?
     } else {
         bytes
     };
-    Some(String::from_utf8_lossy(&payload).into_owned())
+    Ok(String::from_utf8_lossy(&payload).into_owned())
+}
+
+/// Inflates gzip data, refusing output larger than `MAX_INFLATED_BYTES`.
+fn inflate_capped(gzipped: &[u8]) -> Result<Vec<u8>, TokenTextError> {
+    let mut inflated = Vec::new();
+    // Read one byte past the cap, so that a payload of exactly the cap can be told
+    // apart from a larger one.
+    GzDecoder::new(gzipped)
+        .take(MAX_INFLATED_BYTES + 1)
+        .read_to_end(&mut inflated)
+        .map_err(|_| TokenTextError::Damaged)?;
+    if inflated.len() as u64 > MAX_INFLATED_BYTES {
+        return Err(TokenTextError::TooLarge);
+    }
+    Ok(inflated)
 }
 
 /// Opens a payload with the link's key, or with one of the profile private keys
@@ -174,109 +198,4 @@ fn aes_gcm_open(key: &[u8], nonce_b64url: &str, ciphertext_b64url: &str) -> Opti
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use aes_gcm::aead::{Aead, KeyInit};
-    use aes_gcm::{Aes256Gcm, Nonce};
-    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-    use flate2::{write::GzEncoder, Compression};
-    use std::io::Write;
-
-    const KEY: [u8; 32] = [7u8; 32];
-
-    /// Encrypts like the browser's encryptAesGcm: returns (nonce, ciphertext) in base64url.
-    fn encrypt_symmetric(text: &str, key: &[u8; 32]) -> (String, String) {
-        let nonce = [9u8; 24];
-        let cipher = Aes256Gcm::new_from_slice(key).unwrap();
-        let ciphertext = cipher
-            .encrypt(Nonce::from_slice(&nonce[..12]), text.as_bytes())
-            .unwrap();
-        (URL_SAFE_NO_PAD.encode(nonce), URL_SAFE_NO_PAD.encode(ciphertext))
-    }
-
-    fn symmetric_payload(text: &str, key: &[u8; 32]) -> String {
-        let (nonce, ciphertext) = encrypt_symmetric(text, key);
-        format!(r#"{{"v":"symmetric-gcm","nonce":"{nonce}","ciphertext":"{ciphertext}"}}"#)
-    }
-
-    #[test]
-    fn decodes_a_plain_token_to_its_text() {
-        let token = URL_SAFE_NO_PAD.encode(br#"{"v":"symmetric-gcm"}"#);
-        assert_eq!(decode_token_text(&token).as_deref(), Some(r#"{"v":"symmetric-gcm"}"#));
-    }
-
-    #[test]
-    fn decodes_a_gzip_token_to_its_text() {
-        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-        encoder.write_all(b"pedigree payload").unwrap();
-        let token = URL_SAFE_NO_PAD.encode(encoder.finish().unwrap());
-        assert_eq!(decode_token_text(&token).as_deref(), Some("pedigree payload"));
-    }
-
-    #[test]
-    fn a_token_that_is_not_base64_does_not_decode() {
-        assert_eq!(decode_token_text("not base64!"), None);
-    }
-
-    #[test]
-    fn opens_a_symmetric_payload_with_its_key() {
-        let raw = symmetric_payload("hello pedigree", &KEY);
-        let key = URL_SAFE_NO_PAD.encode(KEY);
-        assert_eq!(open_payload(&raw, Some(&key), &[]).as_deref(), Some("hello pedigree"));
-    }
-
-    #[test]
-    fn a_symmetric_payload_without_a_key_does_not_open() {
-        let raw = symmetric_payload("hello pedigree", &KEY);
-        assert_eq!(open_payload(&raw, None, &[]), None);
-    }
-
-    #[test]
-    fn a_symmetric_payload_with_another_key_does_not_open() {
-        let raw = symmetric_payload("hello pedigree", &KEY);
-        let other = URL_SAFE_NO_PAD.encode([8u8; 32]);
-        assert_eq!(open_payload(&raw, Some(&other), &[]), None);
-    }
-
-    #[test]
-    fn a_symmetric_payload_with_all_fields_is_well_formed() {
-        assert!(is_well_formed_payload(&symmetric_payload("hello pedigree", &KEY)));
-    }
-
-    #[test]
-    fn a_symmetric_payload_cut_short_is_not_well_formed() {
-        assert!(!is_well_formed_payload(r#"{"v":"symmetric-gcm","nonce":"#));
-    }
-
-    #[test]
-    fn a_symmetric_payload_with_a_broken_nonce_is_not_well_formed() {
-        assert!(!is_well_formed_payload(
-            r#"{"v":"symmetric-gcm","nonce":"***","ciphertext":"AAAA"}"#
-        ));
-    }
-
-    #[test]
-    fn a_sealed_payload_missing_its_fields_is_not_well_formed() {
-        let raw = base64::engine::general_purpose::STANDARD.encode(br#"{"v":2}"#);
-        assert!(!is_well_formed_payload(&raw));
-    }
-
-    #[test]
-    fn a_plain_json_payload_is_not_treated_as_an_encrypted_one() {
-        assert_eq!(open_payload(r#"{"nodes":[]}"#, None, &[]), None);
-    }
-
-    #[test]
-    fn fragment_param_reads_named_values() {
-        let fragment = Some("token=abc123&key=xyz");
-        assert_eq!(fragment_param(fragment, "token").as_deref(), Some("abc123"));
-        assert_eq!(fragment_param(fragment, "key").as_deref(), Some("xyz"));
-        assert_eq!(fragment_param(fragment, "missing"), None);
-        assert_eq!(fragment_param(None, "key"), None);
-    }
-
-    #[test]
-    fn fragment_param_treats_an_empty_value_as_missing() {
-        assert_eq!(fragment_param(Some("key=&token=a"), "key"), None);
-    }
-}
+mod tests;

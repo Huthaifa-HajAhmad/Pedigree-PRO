@@ -13,7 +13,7 @@ import {
   wrapDbKeyForStorage,
   type StoredDbKey,
 } from "../crypto-store/db-key";
-import { DB_KEY_NAME, KEY_STORE } from "../crypto-store/key-slots";
+import { DB_KEY_NAME, DB_KEY_ROTATION_JOURNAL, KEY_STORE } from "../crypto-store/key-slots";
 import { openValidCandidate } from "./blob";
 import { loadSqlJs } from "./init";
 import { DB_KEY, DB_STORE } from "./state";
@@ -50,6 +50,8 @@ export async function restoreBackupWithNewKey(backupData: string, passphrase?: s
 
   await set(DB_KEY, sealed, DB_STORE);
   await set(DB_KEY_NAME, storedKey, KEY_STORE);
+  // A rotation journal left from before the restore holds an old key. It must not run after the restore.
+  await del(DB_KEY_ROTATION_JOURNAL, KEY_STORE);
   await del(STAGED_BLOB_NAME, DB_STORE);
   await del(STAGED_KEY_NAME, KEY_STORE);
 }

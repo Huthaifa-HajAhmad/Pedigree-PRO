@@ -83,18 +83,16 @@ function familyBarSpan(
  */
 export function assignSibshipTracks(intervals: SibshipInterval[]): SibshipTracks {
   const ordered = [...intervals].sort((a, b) => a.minX - b.minX || (a.maxX - a.minX) - (b.maxX - b.minX));
+  // trackEnds[t] is the furthest right end of the bars already on track t. The bars are visited
+  // from left to right, so a bar on track t overlaps the next bar exactly when its right end
+  // reaches that bar's left end (within the 5-pixel gap). Only the furthest end matters.
+  const trackEnds: number[] = [];
   const trackMap = new Map<string, number>();
   for (const item of ordered) {
     let track = 0;
-    while (trackTaken(item, track, ordered, trackMap)) track++;
+    while (track < trackEnds.length && trackEnds[track]! + 5 >= item.minX) track++;
+    trackEnds[track] = Math.max(trackEnds[track] ?? -Infinity, item.maxX);
     trackMap.set(item.key, track);
   }
-  let maxTrack = 0;
-  for (const t of trackMap.values()) maxTrack = Math.max(maxTrack, t);
-  return { tracks: trackMap, maxTrack };
-}
-
-function trackTaken(item: SibshipInterval, track: number, ordered: SibshipInterval[], trackMap: Map<string, number>): boolean {
-  return ordered.some((other) => trackMap.get(other.key) === track
-    && Math.max(item.minX, other.minX) <= Math.min(item.maxX, other.maxX) + 5);
+  return { tracks: trackMap, maxTrack: Math.max(0, trackEnds.length - 1) };
 }

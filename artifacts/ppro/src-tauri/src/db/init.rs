@@ -81,7 +81,7 @@ pub fn start_over(app: &AppHandle) -> Result<Connection, StartupError> {
     open_database_in(&app_dir, true)
 }
 
-/// Opens the database stored in `app_dir`. Creates the master secret on first run.
+/// Opens the database stored in `app_dir`. Creates the master secret only on first run.
 fn open_database_in(app_dir: &Path, allow_new_database: bool) -> Result<Connection, StartupError> {
     fs::create_dir_all(app_dir).map_err(|e| format!("Failed to create app data dir: {}", e))?;
 
@@ -95,8 +95,8 @@ fn open_database_in(app_dir: &Path, allow_new_database: bool) -> Result<Connecti
         }
     }
 
-    // Get or generate master secret (stored in data.key file)
-    let master_secret = get_or_create_master_secret(&key_path)?;
+    // Get the master secret. A new one is made only when there is no database yet.
+    let master_secret = get_or_create_master_secret(&key_path, db_exists)?;
     let device_id = get_or_create_device_id(&db_path)?;
 
     let derived_key = derive_key(&master_secret, &device_id);

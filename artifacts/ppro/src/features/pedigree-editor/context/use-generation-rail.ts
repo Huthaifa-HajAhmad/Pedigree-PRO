@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { GEN_GRID, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
+import { nodesNearRow } from "@/features/pedigree-editor/canvas/row-index";
 import { buildGenerations } from "@/lib/layout-generations";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -98,10 +99,13 @@ function numeralsTouchPerson(rail: GenerationRailFamily, nodes: PedigreeNode[], 
   const x0 = railLineX(rail.minX, railX) - RAIL_NUMERAL_DX;
   const x1 = x0 + NUMERAL_WIDTH;
   const reach = nodeSize / 2 + CLEARANCE;
+  // Only people within this height of a numeral can overlap it, so the row index skips the rest.
+  const nearby = NUMERAL_HALF_HEIGHT + reach;
   return rail.entries.some(({ y }) => {
     const y0 = y - NUMERAL_HALF_HEIGHT;
     const y1 = y + NUMERAL_HALF_HEIGHT;
-    return nodes.some((n) => x0 < n.x + reach && x1 > n.x - reach && y0 < n.y + reach && y1 > n.y - reach);
+    return nodesNearRow(nodes, undefined, y, nearby)
+      .some((n) => x0 < n.x + reach && x1 > n.x - reach && y0 < n.y + reach && y1 > n.y - reach);
   });
 }
 

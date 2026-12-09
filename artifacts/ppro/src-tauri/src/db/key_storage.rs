@@ -13,6 +13,11 @@ const PBKDF2_ITERATIONS: u32 = 256_000;
 pub(super) const KEY_LEN: usize = 32;
 /// The key file that holds the master secret when the keychain is not used.
 pub(crate) const KEY_FILE: &str = "data.key";
+/// Shown on the recovery screen when a database exists but its key is gone from both stores.
+const MISSING_KEY_MESSAGE: &str =
+    "No encryption key was found for the existing database, so a new key was not created.";
+/// Shown on the recovery screen when the key file exists but its text is not a valid key.
+const DAMAGED_KEY_MESSAGE: &str = "The encryption key file is damaged, so a new key was not created.";
 
 /// Reads the master secret without ever generating one.
 ///
@@ -60,8 +65,9 @@ pub(super) fn random_secret() -> Vec<u8> {
     secret
 }
 
-/// Returns the master secret, creating and storing a new one on first use.
-pub(super) fn get_or_create_master_secret(key_path: &Path) -> Result<Vec<u8>, String> {
+/// Returns the master secret. A new one is created only when no database exists yet, so that
+/// a database is never opened with a key it cannot use.
+pub(super) fn get_or_create_master_secret(key_path: &Path, database_exists: bool) -> Result<Vec<u8>, String> {
     use keyring::Entry;
 
     let service = "org.pedigreepro.app";
@@ -80,20 +86,36 @@ pub(super) fn get_or_create_master_secret(key_path: &Path) -> Result<Vec<u8>, St
         }
     }
 
-    // 2. Fall back: use the key file if it holds a secret. A file that exists but cannot
-    // be opened is an error here, because replacing it with a new key would lose the database.
-    if let Some(secret_b64) = read_key_file(key_path)? {
-        if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
+    // 2. Fall back: use the key file if it holds a secret
+    match secret_from_key_file(key_path, database_exists)? {
+        Some(secret) => {
             // Try to migrate to keyring for future launches
             if let Ok(entry) = Entry::new(service, username) {
-                let _ = entry.set_password(secret_b64.trim());
+                let _ = entry.set_password(&base64::engine::general_purpose::STANDARD.encode(&secret));
             }
-            return Ok(decoded);
+            Ok(secret)
         }
+        // 3. Nothing stored yet: make a new secret
+        None => store_new_master_secret(key_path),
     }
+}
 
-    // 3. Nothing stored yet: make a new secret
-    store_new_master_secret(key_path)
+/// Reads the secret from the key file, for when the keychain has none. Returns `Ok(None)` when
+/// a new secret may be created. While a database exists, a missing or undecodable key file is an
+/// error, and no new key may replace the one the database needs.
+fn secret_from_key_file(key_path: &Path, database_exists: bool) -> Result<Option<Vec<u8>>, String> {
+    let Some(stored) = read_key_file(key_path)? else {
+        return if database_exists {
+            Err(MISSING_KEY_MESSAGE.to_string())
+        } else {
+            Ok(None)
+        };
+    };
+    match base64::engine::general_purpose::STANDARD.decode(stored.trim()) {
+        Ok(secret) => Ok(Some(secret)),
+        Err(_) if database_exists => Err(DAMAGED_KEY_MESSAGE.to_string()),
+        Err(_) => Ok(None),
+    }
 }
 
 /// Makes a new master secret and stores it in the keychain. If the keychain refuses, it is
@@ -148,4 +170,63 @@ pub(super) fn alternate_master_secret(primary: &[u8], key_path: &Path) -> Option
     }
 
     candidates.into_iter().find(|c| c.as_slice() != primary)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::test_support::scratch_dir;
+    use std::fs;
+
+    #[test]
+    fn a_missing_key_file_with_an_existing_database_is_an_error_and_writes_nothing() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+
+        assert!(secret_from_key_file(&key_path, true).is_err());
+
+        assert!(!key_path.exists(), "no key file may be created over an existing database");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_corrupt_key_file_with_an_existing_database_is_an_error_and_keeps_its_text() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+        fs::write(&key_path, "not base64!!").unwrap();
+
+        assert!(secret_from_key_file(&key_path, true).is_err());
+
+        assert_eq!(read_key_file(&key_path).unwrap().as_deref().map(str::trim), Some("not base64!!"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_readable_key_file_with_an_existing_database_gives_its_secret() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+        fs::write(&key_path, "c2VjcmV0").unwrap();
+
+        assert_eq!(secret_from_key_file(&key_path, true).unwrap(), Some(b"secret".to_vec()));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn with_no_database_a_missing_key_file_leaves_room_for_a_new_key() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+
+        assert_eq!(secret_from_key_file(&key_path, false).unwrap(), None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn with_no_database_a_corrupt_key_file_leaves_room_for_a_new_key() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+        fs::write(&key_path, "not base64!!").unwrap();
+
+        assert_eq!(secret_from_key_file(&key_path, false).unwrap(), None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
 }

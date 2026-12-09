@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { get } from "../../../../lib/browser-backend/node_modules/idb-keyval";
+import { get, set } from "../../../../lib/browser-backend/node_modules/idb-keyval";
 import { generateEd25519Keypair } from "@workspace/crypto";
 
 /**
@@ -162,6 +162,25 @@ describe("rotating the browser database key", () => {
     const next = await restart(app);
 
     expect(next.commands.list_pedigrees().map((p) => p.title)).toContain("Failed rotation");
+  });
+
+  it("reports an unreadable rotation journal as an unreadable key when a database is stored", async () => {
+    const { commands, db, crypto: slots } = app;
+    commands.create_pedigree({ title: "Damaged journal", creator_key: "anonymous" });
+    await db.saveDb();
+    const wrappingKey = await globalThis.crypto.subtle.generateKey({ name: "AES-KW", length: 256 }, true, ["wrapKey", "unwrapKey"]);
+    const damagedJournal = {
+      wrappingKey: new Uint8Array(await globalThis.crypto.subtle.exportKey("raw", wrappingKey)),
+      wrappedKey: globalThis.crypto.getRandomValues(new Uint8Array(40)),
+    };
+    await set("db-key-rotation", damagedJournal, slots.KEY_STORE as never);
+    app.db.stopAutoSave();
+    vi.resetModules();
+
+    const backend = await import("../../../../lib/browser-backend/src/index");
+
+    await expect(backend.initDb()).rejects.toMatchObject({ name: "DatabaseKeyUnreadableError" });
+    expect(await get("db-key-rotation", slots.KEY_STORE as never)).toEqual(damagedJournal);
   });
 
   it("runs one rotation when two are requested at the same time", async () => {

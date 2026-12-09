@@ -73,6 +73,19 @@ describe("top document edge", () => {
     expect(result).toEqual({ ok: false, reason: "document_bounds_exceeded", nodeIds: ["a"] });
   });
 
+  it("arrange lifts an unpinned parent above the grid onto it before reporting bounds, with a pinned child below", () => {
+    const nodes = [
+      { id: "f", x: 300, y: 0 },
+      { id: "c", x: 300, y: GEN_GRID, pinned: true },
+    ] as PedigreeNode[];
+    const edges = [{ id: "fc", sourceId: "f", targetId: "c", type: "parent-child" }] as PedigreeEdge[];
+    const result = computeAutoLayoutChecked(nodes, edges, true, { enableCache: false }, undefined, bounds);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.nodes.find(n => n.id === "f")!.y).toBe(GEN_GRID);
+    expect(result.nodes.find(n => n.id === "c")!.y).toBe(GEN_GRID);
+  });
+
   it("accepts a normal arranged pedigree whose top row sits on the grid", () => {
     const result = computeAutoLayoutChecked(large.nodes, large.edges, false, { enableCache: false }, undefined,
       { maxX: 1e6, maxY: 1e6 });

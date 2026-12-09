@@ -93,7 +93,8 @@ export function reportBoundsExceeded<T extends LayoutNode>(nodes: T[], bounds: C
  * Moves unpinned people right so the leftmost one sits at the grid floor.
  * Pinned people never move. Returns false when that move would put an unpinned
  * person within one gap of a pinned person in the same row, so the caller can
- * report a pinned conflict. Excluded people block the move without a conflict, as before.
+ * report a pinned conflict. A person who is excluded but not pinned (such as one being dragged)
+ * blocks the move without a conflict, as before.
  */
 export function liftUnpinnedToFloor<T extends LayoutNode>(nodes: T[], fixedIds: Set<string>, genGrid: number,
   rowKeyOf: (node: LayoutNode) => number): boolean {
@@ -102,7 +103,7 @@ export function liftUnpinnedToFloor<T extends LayoutNode>(nodes: T[], fixedIds: 
     if (!isFixedNode(n, fixedIds)) minX = Math.min(minX, n.x);
   }
   if (minX >= genGrid) return true;
-  if (nodes.some(n => fixedIds.has(n.id))) return true;
+  if (nodes.some(n => fixedIds.has(n.id) && !n.pinned)) return true;
   const adjust = genGrid - minX;
   if (wouldCrowdPinnedPerson(nodes, adjust, rowKeyOf)) return false;
   for (const n of nodes) {

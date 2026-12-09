@@ -11,6 +11,7 @@ use crate::profile_key_reads;
 use crate::relay;
 use crate::share_crypto::{
     decode_token_text, fragment_param, is_symmetric_payload, is_well_formed_payload, open_payload,
+    TokenTextError,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -21,6 +22,9 @@ pub const WRONG_KEY_MESSAGE: &str = "Could not decrypt this share: the key is wr
 pub const SHORT_CODE_NOT_FOUND_MESSAGE: &str = "Invalid share link: short code not found";
 pub const SHORT_CODE_NOT_FOUND_VIEW_MESSAGE: &str = "Short code not found in this browser's database. This share link was generated on a different device or in a private/incognito session. Open it in the same browser where it was created, or ask the sender to use File → Export for cross-device transfer.";
 pub const NOT_A_PEDIGREE_MESSAGE: &str = "The shared data could not be read as a pedigree.";
+/// Shown when a link's data would expand past the size cap. Only the desktop build has this cap.
+pub const SHARE_TOO_LARGE_MESSAGE: &str =
+    "This share link is too large to open: its data expands to more than 10 MB.";
 /// Shown on the share page when the relay no longer holds the share. Same text as the browser build.
 pub const SHARE_EXPIRED_VIEW_MESSAGE: &str =
     "This share link has expired or was not found. Ask the sender for a new link.";
@@ -168,6 +172,7 @@ pub async fn import_shared_link(
         Err(PayloadError::Consumed) => return Err(relay::SHARE_CONSUMED_REASON.to_string()),
         Err(PayloadError::Unreachable) => return Err(relay::RELAY_UNREACHABLE_REASON.to_string()),
         Err(PayloadError::Damaged) => return Err(relay::SHARE_DAMAGED_REASON.to_string()),
+        Err(PayloadError::TooLarge) => return Err(SHARE_TOO_LARGE_MESSAGE.to_string()),
     };
     let json = open_link_payload(db, &raw, fragment_param(fragment, "key").as_deref())?;
     import_native::import_pedigree_ppro(db, &json, importer_key)
@@ -188,6 +193,7 @@ pub async fn decode_shared_view(
         Err(PayloadError::Consumed) => return Ok(error_view(SHARE_CONSUMED_VIEW_MESSAGE, false)),
         Err(PayloadError::Unreachable) => return Ok(error_view(relay::RELAY_UNREACHABLE_REASON, false)),
         Err(PayloadError::Damaged) => return Ok(error_view(relay::SHARE_DAMAGED_REASON, false)),
+        Err(PayloadError::TooLarge) => return Ok(error_view(SHARE_TOO_LARGE_MESSAGE, false)),
     };
     Ok(match open_link_payload(db, &raw, fragment_param(fragment, "key").as_deref()) {
         Ok(json) => pedigree_view(&json).unwrap_or_else(|| error_view(NOT_A_PEDIGREE_MESSAGE, true)),
@@ -215,6 +221,17 @@ enum PayloadError {
     Unreachable,
     /// The relay's reply or the link's own bytes cannot be read.
     Damaged,
+    /// The link's data expands past the size cap.
+    TooLarge,
+}
+
+impl From<TokenTextError> for PayloadError {
+    fn from(error: TokenTextError) -> Self {
+        match error {
+            TokenTextError::Damaged => PayloadError::Damaged,
+            TokenTextError::TooLarge => PayloadError::TooLarge,
+        }
+    }
 }
 
 /// The payload text for a token. A relay token is fetched from the relay first.
@@ -224,7 +241,7 @@ async fn payload_text(token: &str) -> Result<String, PayloadError> {
     if looks_like_relay_token(token) {
         match relay::fetch_shared_payload(token).await {
             Ok((ciphertext, _encrypted_key)) => {
-                return decode_token_text(&ciphertext).ok_or(PayloadError::Damaged);
+                return decode_token_text(&ciphertext).map_err(PayloadError::from);
             }
             Err(reason) if reason == relay::SHARE_EXPIRED_REASON => return Err(PayloadError::Expired),
             Err(reason) if reason == relay::SHARE_CONSUMED_REASON => return Err(PayloadError::Consumed),
@@ -233,7 +250,7 @@ async fn payload_text(token: &str) -> Result<String, PayloadError> {
             Err(_) => {}
         }
     }
-    decode_token_text(token).ok_or(PayloadError::Damaged)
+    decode_token_text(token).map_err(PayloadError::from)
 }
 
 #[cfg(test)]
