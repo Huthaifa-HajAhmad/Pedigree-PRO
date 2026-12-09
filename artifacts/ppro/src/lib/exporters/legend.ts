@@ -16,6 +16,7 @@ export function computeLegendItems(canvas: ExportCanvas): LegendItem[] {
     items.push({ shape: "filled",  label: "Affected" });
   }
   if (canvas.nodes.some((n) => n.carrier && !n.affected)) items.push({ shape: "carrier", label: "Carrier" });
+  if (canvas.nodes.some((n) => n.phenotypeStatus === "unknown")) items.push({ shape: "unknown-status", label: "Not examined (?)" });
   if (canvas.nodes.some((n) => n.deceased))              items.push({ shape: "slash",   label: "Deceased" });
   if (canvas.nodes.some((n) => n.proband))               items.push({ shape: "arrow",   label: "Proband" });
   if (et.has("consanguinity")) items.push({ shape: "dbl-line", label: "Consanguineous union" });

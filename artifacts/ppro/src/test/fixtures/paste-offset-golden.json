@@ -1,0 +1,14 @@
+{
+ "no mouse position": {
+  "dx": 40,
+  "dy": 40
+ },
+ "mouse on the centre": {
+  "dx": 0,
+  "dy": -20
+ },
+ "mouse far away": {
+  "dx": 680,
+  "dy": -210
+ }
+}

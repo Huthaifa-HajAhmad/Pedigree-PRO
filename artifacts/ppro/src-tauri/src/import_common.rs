@@ -1,21 +1,44 @@
 // Pedigree PRO — Shared Import Helpers
 //
-// Common database insertion functions used by both native .ppro import
-// and legacy HaploPainter SQLite migration.
+// Common database insertion functions used by the native .ppro import.
 //
-// Each helper performs a single INSERT and returns the new row ID.
+// Each helper performs a single INSERT and returns the new row ID. Helpers with many
+// columns take a row struct, so each call site names every field it fills.
 
 use rusqlite::{params, Connection};
+
+/// One saved version to store. Text fields are borrowed from the import file.
+pub struct VersionRow<'a> {
+    pub version_number: i64,
+    pub label: Option<&'a str>,
+    pub canvas_data: &'a str,
+    pub canvas_hash: Option<&'a str>,
+    pub saver_key: Option<&'a str>,
+    pub saver_signature: Option<&'a str>,
+    pub created_at: &'a str,
+}
+
+/// One clinical annotation to store for a person on a pedigree.
+pub struct AnnotationRow<'a> {
+    pub node_id: &'a str,
+    pub hpo_terms: Option<&'a str>,
+    pub omim_ids: Option<&'a str>,
+    pub variant_hgvs: Option<&'a str>,
+    pub test_results: Option<&'a str>,
+    pub clinical_notes: Option<&'a str>,
+    pub affected_status: &'a str,
+    pub carrier_status: &'a str,
+}
 
 /// Inserts a pedigree row and returns the new ID.
 pub fn insert_pedigree(
     conn: &Connection,
     title: &str,
-    canvas_data: &Option<String>,
-    canvas_hash: &Option<String>,
-    notes: &Option<String>,
-    creator_key: &Option<String>,
-    creator_signature: &Option<String>,
+    canvas_data: Option<&str>,
+    canvas_hash: Option<&str>,
+    notes: Option<&str>,
+    creator_key: Option<&str>,
+    creator_signature: Option<&str>,
 ) -> Result<i64, String> {
     conn.execute(
         "INSERT INTO pedigrees (title, canvas_data, canvas_hash, notes,
@@ -36,50 +59,29 @@ pub fn insert_pedigree(
 }
 
 /// Inserts a pedigree version row and returns the new ID.
-pub fn insert_version(
-    conn: &Connection,
-    pedigree_id: i64,
-    version_number: i64,
-    label: &Option<String>,
-    canvas_data: &str,
-    canvas_hash: &Option<String>,
-    saver_key: &Option<String>,
-    saver_signature: &Option<String>,
-    created_at: &str,
-) -> Result<i64, String> {
+pub fn insert_version(conn: &Connection, pedigree_id: i64, row: &VersionRow<'_>) -> Result<i64, String> {
     conn.execute(
         "INSERT INTO pedigree_versions (pedigree_id, version_number, label, canvas_data,
          canvas_hash, saver_key, saver_signature, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
             pedigree_id,
-            version_number,
-            label,
-            canvas_data,
-            canvas_hash,
-            saver_key,
-            saver_signature,
-            created_at,
+            row.version_number,
+            row.label,
+            row.canvas_data,
+            row.canvas_hash,
+            row.saver_key,
+            row.saver_signature,
+            row.created_at,
         ],
     )
-    .map_err(|e| format!("Failed to insert version {}: {}", version_number, e))?;
+    .map_err(|e| format!("Failed to insert version {}: {}", row.version_number, e))?;
 
     Ok(conn.last_insert_rowid())
 }
 
 /// Inserts a node annotation row.
-pub fn insert_node_annotation(
-    conn: &Connection,
-    pedigree_id: i64,
-    node_id: &str,
-    hpo_terms: &Option<String>,
-    omim_ids: &Option<String>,
-    variant_hgvs: &Option<String>,
-    test_results: &Option<String>,
-    clinical_notes: &Option<String>,
-    affected_status: &str,
-    carrier_status: &str,
-) -> Result<(), String> {
+pub fn insert_node_annotation(conn: &Connection, pedigree_id: i64, row: &AnnotationRow<'_>) -> Result<(), String> {
     conn.execute(
         "INSERT INTO pedigree_node_annotations (pedigree_id, node_id, hpo_terms, omim_ids,
          variant_hgvs, test_results, clinical_notes, affected_status, carrier_status,
@@ -87,17 +89,17 @@ pub fn insert_node_annotation(
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, datetime('now'), datetime('now'))",
         params![
             pedigree_id,
-            node_id,
-            hpo_terms,
-            omim_ids,
-            variant_hgvs,
-            test_results,
-            clinical_notes,
-            affected_status,
-            carrier_status,
+            row.node_id,
+            row.hpo_terms,
+            row.omim_ids,
+            row.variant_hgvs,
+            row.test_results,
+            row.clinical_notes,
+            row.affected_status,
+            row.carrier_status,
         ],
     )
-    .map_err(|e| format!("Failed to insert annotation for node {}: {}", node_id, e))?;
+    .map_err(|e| format!("Failed to insert annotation for node {}: {}", row.node_id, e))?;
 
     Ok(())
 }
@@ -107,10 +109,10 @@ pub fn insert_phenotype(
     conn: &Connection,
     pedigree_id: i64,
     condition_name: &str,
-    omim_id: &Option<String>,
-    hpo_terms: &Option<String>,
-    inheritance_mode: &Option<String>,
-    notes: &Option<String>,
+    omim_id: Option<&str>,
+    hpo_terms: Option<&str>,
+    inheritance_mode: Option<&str>,
+    notes: Option<&str>,
 ) -> Result<(), String> {
     conn.execute(
         "INSERT INTO pedigree_phenotypes (pedigree_id, condition_name, omim_id, hpo_terms,
@@ -121,36 +123,6 @@ pub fn insert_phenotype(
     .map_err(|e| format!("Failed to insert phenotype '{}': {}", condition_name, e))?;
 
     Ok(())
-}
-
-/// Inserts a patient row and returns the new ID.
-pub fn insert_patient(
-    conn: &Connection,
-    first_name: &str,
-    last_name: &str,
-    date_of_birth: &Option<String>,
-    sex: &Option<String>,
-    ethnicity: &Option<String>,
-    referral_reason: &Option<String>,
-    clinician_key: &Option<String>,
-) -> Result<i64, String> {
-    conn.execute(
-        "INSERT INTO patients (first_name, last_name, date_of_birth, sex, ethnicity,
-         referral_reason, clinician_key, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, datetime('now'), datetime('now'))",
-        params![
-            first_name,
-            last_name,
-            date_of_birth,
-            sex,
-            ethnicity,
-            referral_reason,
-            clinician_key,
-        ],
-    )
-    .map_err(|e| format!("Failed to insert patient: {}", e))?;
-
-    Ok(conn.last_insert_rowid())
 }
 
 /// Logs an activity entry.

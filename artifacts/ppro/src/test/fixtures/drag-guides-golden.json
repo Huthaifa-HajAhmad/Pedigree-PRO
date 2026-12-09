@@ -1,0 +1,17 @@
+[
+ {
+  "axis": "x",
+  "pos": 100,
+  "strength": "snap"
+ },
+ {
+  "axis": "y",
+  "pos": 100,
+  "strength": "near"
+ },
+ {
+  "axis": "x",
+  "pos": 140,
+  "strength": "near"
+ }
+]

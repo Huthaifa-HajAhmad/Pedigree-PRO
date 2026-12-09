@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { PedigreeNode, PedigreeEdge, PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
 import { buildAdjacency } from "@/lib/layout-shared";
-import { collectSubtree } from "@/lib/layout-engine";
+import { collectSubtree } from "@/lib/layout-subtree";
 
 // Helper function that replicates the alignment logic from PedigreeEditorProvider for testing
 function runAlignSelected(

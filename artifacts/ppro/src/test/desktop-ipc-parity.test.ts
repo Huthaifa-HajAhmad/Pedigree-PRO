@@ -1,9 +1,27 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { initDb } from "../../../../lib/browser-backend/src/db";
+import { initDb } from "../../../../lib/browser-backend/src/db/init";
 import { create_profile } from "../../../../lib/browser-backend/src/commands/profileCommands";
 import { create_patient } from "../../../../lib/browser-backend/src/commands/patientCommands";
 import { create_pedigree } from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
 import type { CreateProfileInput, CreatePatientInput, CreatePedigreeInput } from "../../../../lib/browser-backend/src/commands/types";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/** Relative paths of every .rs file under `root`, including submodule folders. */
+function rustFilesUnder(root: string, folder = ""): string[] {
+  return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
+    const relative = join(folder, entry.name);
+    if (entry.isDirectory()) return rustFilesUnder(root, relative);
+    return entry.name.endsWith(".rs") ? [relative] : [];
+  });
+}
+
+/** The text of every .rs file under `root`, joined, so a check covers submodules too. */
+function readRustSources(root: string): string {
+  return rustFilesUnder(root)
+    .map((file) => readFileSync(join(root, file), "utf-8"))
+    .join("\n");
+}
 
 describe("Desktop / Browser IPC Command Parity (C1)", () => {
   beforeEach(async () => {
@@ -94,7 +112,7 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     const srcTauriDir = path.resolve(__dirname, "../../src-tauri/src");
     if (!fs.existsSync(srcTauriDir)) return;
 
-    const files = fs.readdirSync(srcTauriDir).filter((f) => f.endsWith(".rs"));
+    const files = rustFilesUnder(srcTauriDir);
     expect(files.length).toBeGreaterThan(0);
 
     let commandCount = 0;
@@ -139,7 +157,8 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     };
 
     try {
-      const { relay_share, share_pedigree } = await import("../../../../lib/browser-backend/src/commands/sharingCommands");
+      const { relay_share } = await import("../../../../lib/browser-backend/src/commands/sharing/relay-client");
+      const { share_pedigree } = await import("../../../../lib/browser-backend/src/commands/sharing/share");
 
       // Test relay_share return shape
       const relayRes = await relay_share({ ciphertext: "test_cipher", encrypted_key: "", ttl_hours: 168 });
@@ -161,10 +180,32 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
   });
 
   it("handles safety snapshot retrieval and bounds (H7)", async () => {
-    const { get_safety_snapshots } = await import("../../../../lib/browser-backend/src/commands/importExportCommands");
+    const { get_safety_snapshots } = await import("../../../../lib/browser-backend/src/commands/safety-snapshots");
     const snapshots = await get_safety_snapshots();
     expect(Array.isArray(snapshots)).toBe(true);
     expect(snapshots.length).toBeLessThanOrEqual(2);
+  });
+
+  it("does not let JavaScript write private key material into the desktop backend", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const libRs = fs.readFileSync(path.resolve(__dirname, "../../src-tauri/src/lib.rs"), "utf-8");
+    const commandsRs = readRustSources(path.resolve(__dirname, "../../src-tauri/src/commands"));
+    const adapterTs = fs.readFileSync(path.resolve(__dirname, "../../../../lib/api-client-react/src/adapter.ts"), "utf-8");
+
+    expect(libRs).not.toMatch(/commands::store_profile_key/);
+    expect(commandsRs).not.toMatch(/pub fn store_profile_key/);
+    expect(adapterTs).not.toMatch(/store_profile_key/);
+  });
+
+  it("does not register relay_receive as a Tauri command, since nothing calls it", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const libRs = fs.readFileSync(path.resolve(__dirname, "../../src-tauri/src/lib.rs"), "utf-8");
+    const commandsRs = readRustSources(path.resolve(__dirname, "../../src-tauri/src/commands"));
+
+    expect(libRs).not.toMatch(/commands::relay_receive/);
+    expect(commandsRs).not.toMatch(/pub async fn relay_receive/);
   });
 });
 

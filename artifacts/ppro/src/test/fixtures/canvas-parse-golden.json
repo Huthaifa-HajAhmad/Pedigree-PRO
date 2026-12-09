@@ -1,0 +1,213 @@
+{
+ "null input": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "undefined input": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "empty string": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "invalid JSON": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "JSON null": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "object without nodes": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "nodes is null": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "empty canvas": {
+  "nodes": [],
+  "edges": [],
+  "annotations": [],
+  "settings": "<undefined>"
+ },
+ "old format save": {
+  "nodes": [
+   {
+    "id": "a",
+    "type": "male",
+    "affected": false,
+    "affectedLevel": "<undefined>",
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "adopted": "<undefined>",
+    "label": "",
+    "age": "",
+    "dob": "<undefined>",
+    "condition": "<undefined>",
+    "notes": "<undefined>",
+    "insideText": "<undefined>",
+    "x": 100,
+    "y": 120,
+    "pinned": false,
+    "color": "<undefined>",
+    "genotype": "<undefined>",
+    "shading": "<undefined>",
+    "genotype2": "<undefined>",
+    "additionalGenotypes": "<undefined>"
+   },
+   {
+    "id": "b",
+    "type": "unknown",
+    "affected": false,
+    "affectedLevel": "<undefined>",
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "adopted": "<undefined>",
+    "label": "",
+    "age": "",
+    "dob": "<undefined>",
+    "condition": "<undefined>",
+    "notes": "<undefined>",
+    "insideText": "<undefined>",
+    "x": 0,
+    "y": 0,
+    "pinned": false,
+    "color": "<undefined>",
+    "genotype": "<undefined>",
+    "shading": "<undefined>",
+    "genotype2": "<undefined>",
+    "additionalGenotypes": "<undefined>"
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "type": "couple",
+    "sourceId": "a",
+    "targetId": "b",
+    "twinGroup": "<undefined>",
+    "twinType": "<undefined>",
+    "inverted": "<undefined>"
+   }
+  ],
+  "annotations": [],
+  "settings": "<undefined>"
+ },
+ "malformed node values": {
+  "nodes": [
+   {
+    "id": "7",
+    "type": "unknown",
+    "affected": true,
+    "affectedLevel": "<undefined>",
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "adopted": true,
+    "label": "",
+    "age": "40",
+    "dob": "null",
+    "condition": "<undefined>",
+    "notes": "<undefined>",
+    "insideText": "<undefined>",
+    "x": 96.80000000000001,
+    "y": 0,
+    "pinned": true,
+    "color": "3",
+    "genotype": "<undefined>",
+    "shading": "<undefined>",
+    "genotype2": "<undefined>",
+    "additionalGenotypes": "<undefined>"
+   }
+  ],
+  "edges": [
+   {
+    "id": "",
+    "type": "couple",
+    "sourceId": "1",
+    "targetId": "",
+    "twinGroup": "2",
+    "twinType": "identical",
+    "inverted": true
+   }
+  ],
+  "annotations": [
+   {
+    "id": "ann",
+    "nodeId": "a",
+    "text": "",
+    "color": "",
+    "fontSize": "<NaN>",
+    "position": "below",
+    "offsetX": "<undefined>",
+    "offsetY": "<undefined>",
+    "hidden": true,
+    "bold": "<undefined>",
+    "italic": "<undefined>",
+    "uppercase": "<undefined>",
+    "x": 5,
+    "y": "<undefined>"
+   }
+  ],
+  "settings": "<undefined>"
+ },
+ "null entry inside nodes": {
+  "nodes": [],
+  "edges": [],
+  "annotations": []
+ },
+ "settings with valid values": {
+  "nodes": [],
+  "edges": [],
+  "annotations": [],
+  "settings": {
+   "themeId": "12",
+   "config": {
+    "nodeSize": 60,
+    "nodeGap": 150,
+    "annDefaultPos": "left",
+    "edgeColor": "#123456",
+    "showGenotypes": true,
+    "gridStyle": "dots",
+    "documentBounds": {
+     "maxX": 1200,
+     "maxY": 900
+    }
+   },
+   "risk": {
+    "carrierFrequency": 0.01,
+    "penetrance": 0.8
+   }
+  }
+ },
+ "settings with invalid values": {
+  "nodes": [],
+  "edges": [],
+  "annotations": [],
+  "settings": {
+   "themeId": "<undefined>",
+   "config": {}
+  }
+ },
+ "documentBounds missing maxY": {
+  "nodes": [],
+  "edges": [],
+  "annotations": [],
+  "settings": {
+   "themeId": "<undefined>",
+   "config": {}
+  }
+ }
+}

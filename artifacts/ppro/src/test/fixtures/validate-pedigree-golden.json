@@ -1,0 +1,767 @@
+{
+  "orphaned edge and self loop": {
+    "issues": [
+      {
+        "id": "orphan-orphan",
+        "type": "orphaned_edge",
+        "severity": "error",
+        "message": "Edge references a missing node",
+        "detail": "Edge \"orphan\" points to a node that no longer exists.",
+        "nodeIds": [],
+        "edgeIds": [
+          "orphan"
+        ]
+      },
+      {
+        "id": "self-self",
+        "type": "self_loop",
+        "severity": "error",
+        "message": "Individual connected to themselves",
+        "detail": "\"Node a\" has a parent-child link to itself.",
+        "nodeIds": [
+          "a"
+        ],
+        "edgeIds": [
+          "self"
+        ]
+      },
+      {
+        "id": "cycle-1",
+        "type": "cycle",
+        "severity": "error",
+        "message": "Circular ancestry detected",
+        "detail": "A node is an ancestor of itself, creating an impossible family loop. Involved: Node a.",
+        "nodeIds": [
+          "a"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-a",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child connected to only one parent in a couple",
+        "detail": "Node a has a parent-child link from only one parent (Node a) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "nodeIds": [
+          "a",
+          "a"
+        ],
+        "edgeIds": []
+      }
+    ],
+    "errorCount": 3,
+    "warningCount": 1,
+    "invalidNodeIds": [
+      "a"
+    ],
+    "invalidEdgeIds": [
+      "orphan",
+      "self"
+    ]
+  },
+  "duplicate edge and couple/parent-child conflict": {
+    "issues": [
+      {
+        "id": "dup-c2",
+        "type": "duplicate_edge",
+        "severity": "warning",
+        "message": "Duplicate couple connection",
+        "detail": "\"Node b\" and \"Node a\" are connected twice as couple.",
+        "nodeIds": [
+          "b",
+          "a"
+        ],
+        "edgeIds": [
+          "c2",
+          "c1"
+        ]
+      },
+      {
+        "id": "conflict-pc",
+        "type": "couple_parent_conflict",
+        "severity": "error",
+        "message": "Individual is both partner and parent/child",
+        "detail": "\"Node a\" and \"Node b\" are marked as both a couple and a parent-child pair.",
+        "nodeIds": [
+          "a",
+          "b"
+        ],
+        "edgeIds": [
+          "pc"
+        ]
+      },
+      {
+        "id": "single-parent-b",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child connected to only one parent in a couple",
+        "detail": "Node b has a parent-child link from only one parent (Node a) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "nodeIds": [
+          "b",
+          "a"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "incest-union-c1",
+        "type": "incest_union",
+        "severity": "error",
+        "message": "Incompatible Familial Union",
+        "detail": "\"Node a\" and \"Node b\" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.",
+        "nodeIds": [
+          "a",
+          "b"
+        ],
+        "edgeIds": [
+          "c1"
+        ]
+      }
+    ],
+    "errorCount": 2,
+    "warningCount": 2,
+    "invalidNodeIds": [
+      "b",
+      "a"
+    ],
+    "invalidEdgeIds": [
+      "c2",
+      "c1",
+      "pc"
+    ]
+  },
+  "cycle in parent-child links": {
+    "issues": [
+      {
+        "id": "cycle-1",
+        "type": "cycle",
+        "severity": "error",
+        "message": "Circular ancestry detected",
+        "detail": "A node is an ancestor of itself, creating an impossible family loop. Involved: Node a, Node c.",
+        "nodeIds": [
+          "a",
+          "c"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-b",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node b is connected to only one parent (Node a). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "b",
+          "a"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-c",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node c is connected to only one parent (Node b). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "c",
+          "b"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-a",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node a is connected to only one parent (Node c). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "a",
+          "c"
+        ],
+        "edgeIds": []
+      }
+    ],
+    "errorCount": 1,
+    "warningCount": 3,
+    "invalidNodeIds": [
+      "a",
+      "c",
+      "b"
+    ],
+    "invalidEdgeIds": []
+  },
+  "multi-couple, single parents and isolated node": {
+    "issues": [
+      {
+        "id": "multi-couple-hub",
+        "type": "multi_couple",
+        "severity": "warning",
+        "message": "Individual has more than 2 partner connections",
+        "detail": "\"Node hub\" is connected as a couple to 3 individuals. Please verify this is intentional.",
+        "nodeIds": [
+          "hub",
+          "w1",
+          "w2",
+          "w3"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "isolated-loner",
+        "type": "isolated_node",
+        "severity": "warning",
+        "message": "Individual has no connections",
+        "detail": "\"Node loner\" is not connected to any other individual in the pedigree.",
+        "nodeIds": [
+          "loner"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-kid1",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child connected to only one parent in a couple",
+        "detail": "Node kid1 has a parent-child link from only one parent (Node hub) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "nodeIds": [
+          "kid1",
+          "hub"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-kid2",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node kid2 is connected to only one parent (Node solo). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "kid2",
+          "solo"
+        ],
+        "edgeIds": []
+      }
+    ],
+    "errorCount": 0,
+    "warningCount": 4,
+    "invalidNodeIds": [
+      "hub",
+      "w1",
+      "w2",
+      "w3",
+      "loner",
+      "kid1",
+      "kid2",
+      "solo"
+    ],
+    "invalidEdgeIds": []
+  },
+  "invalid parent and partner types": {
+    "issues": [
+      {
+        "id": "multi-couple-dad",
+        "type": "multi_couple",
+        "severity": "warning",
+        "message": "Individual has more than 2 partner connections",
+        "detail": "\"Node dad\" is connected as a couple to 3 individuals. Please verify this is intentional.",
+        "nodeIds": [
+          "dad",
+          "sab",
+          "preg",
+          "still"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "invalid-parent-ip1",
+        "type": "invalid_parent_type",
+        "severity": "error",
+        "message": "Invalid parent type",
+        "detail": "\"Node preg\" is a pregnancy but is marked as a parent of \"Node kid\". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.",
+        "nodeIds": [
+          "preg"
+        ],
+        "edgeIds": [
+          "ip1"
+        ]
+      },
+      {
+        "id": "invalid-parent-ip2",
+        "type": "invalid_parent_type",
+        "severity": "error",
+        "message": "Invalid parent type",
+        "detail": "\"Node still\" is a stillbirth but is marked as a parent of \"Node kid\". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.",
+        "nodeIds": [
+          "still"
+        ],
+        "edgeIds": [
+          "ip2"
+        ]
+      },
+      {
+        "id": "invalid-parent-ip3",
+        "type": "invalid_parent_type",
+        "severity": "error",
+        "message": "Invalid parent type",
+        "detail": "\"Node unk\" is a unknown but is marked as a parent of \"Node kid\". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.",
+        "nodeIds": [
+          "unk"
+        ],
+        "edgeIds": [
+          "ip3"
+        ]
+      },
+      {
+        "id": "invalid-partner-ipt1-sab",
+        "type": "invalid_partner_type",
+        "severity": "error",
+        "message": "Invalid partner type",
+        "detail": "\"Node sab\" is a sab and cannot have partner or marriage connections.",
+        "nodeIds": [
+          "sab"
+        ],
+        "edgeIds": [
+          "ipt1"
+        ]
+      },
+      {
+        "id": "invalid-partner-ipt2-preg",
+        "type": "invalid_partner_type",
+        "severity": "error",
+        "message": "Invalid partner type",
+        "detail": "\"Node preg\" is a pregnancy and cannot have partner or marriage connections.",
+        "nodeIds": [
+          "preg"
+        ],
+        "edgeIds": [
+          "ipt2"
+        ]
+      },
+      {
+        "id": "invalid-partner-ipt3-still",
+        "type": "invalid_partner_type",
+        "severity": "error",
+        "message": "Invalid partner type",
+        "detail": "\"Node still\" is a stillbirth and cannot have partner or marriage connections.",
+        "nodeIds": [
+          "still"
+        ],
+        "edgeIds": [
+          "ipt3"
+        ]
+      },
+      {
+        "id": "too-many-parents-kid",
+        "type": "too_many_parents",
+        "severity": "error",
+        "message": "Too many parents",
+        "detail": "\"Node kid\" is connected to 3 biological parents. A child can have at most two biological parents.",
+        "nodeIds": [
+          "kid",
+          "preg",
+          "still",
+          "unk"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "same-sex-couple-ipt3",
+        "type": "same_sex_couple",
+        "severity": "warning",
+        "message": "Same-sex couple",
+        "detail": "The couple link connects two individuals of the same sex: two males (\"Node dad\" and \"Node still\").",
+        "nodeIds": [
+          "dad",
+          "still"
+        ],
+        "edgeIds": [
+          "ipt3"
+        ]
+      }
+    ],
+    "errorCount": 7,
+    "warningCount": 2,
+    "invalidNodeIds": [
+      "dad",
+      "sab",
+      "preg",
+      "still",
+      "unk",
+      "kid"
+    ],
+    "invalidEdgeIds": [
+      "ip1",
+      "ip2",
+      "ip3",
+      "ipt1",
+      "ipt2",
+      "ipt3"
+    ]
+  },
+  "too many parents and same-sex parents": {
+    "issues": [
+      {
+        "id": "dup-ss4",
+        "type": "duplicate_edge",
+        "severity": "warning",
+        "message": "Duplicate parent-child connection",
+        "detail": "\"Node gy\" and \"Node gx\" are connected twice as parent-child.",
+        "nodeIds": [
+          "gy",
+          "gx"
+        ],
+        "edgeIds": [
+          "ss4",
+          "ss3"
+        ]
+      },
+      {
+        "id": "conflict-ss3",
+        "type": "couple_parent_conflict",
+        "severity": "error",
+        "message": "Individual is both partner and parent/child",
+        "detail": "\"Node gx\" and \"Node gy\" are marked as both a couple and a parent-child pair.",
+        "nodeIds": [
+          "gx",
+          "gy"
+        ],
+        "edgeIds": [
+          "ss3"
+        ]
+      },
+      {
+        "id": "conflict-ss4",
+        "type": "couple_parent_conflict",
+        "severity": "error",
+        "message": "Individual is both partner and parent/child",
+        "detail": "\"Node gy\" and \"Node gx\" are marked as both a couple and a parent-child pair.",
+        "nodeIds": [
+          "gy",
+          "gx"
+        ],
+        "edgeIds": [
+          "ss4"
+        ]
+      },
+      {
+        "id": "cycle-1",
+        "type": "cycle",
+        "severity": "error",
+        "message": "Circular ancestry detected",
+        "detail": "A node is an ancestor of itself, creating an impossible family loop. Involved: Node gx, Node gy.",
+        "nodeIds": [
+          "gx",
+          "gy"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-gy",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child connected to only one parent in a couple",
+        "detail": "Node gy has a parent-child link from only one parent (Node gx) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "nodeIds": [
+          "gy",
+          "gx"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-gx",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child connected to only one parent in a couple",
+        "detail": "Node gx has a parent-child link from only one parent (Node gy) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "nodeIds": [
+          "gx",
+          "gy"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "invalid-parent-ss3",
+        "type": "invalid_parent_type",
+        "severity": "error",
+        "message": "Invalid parent type",
+        "detail": "\"Node gx\" is a unknown but is marked as a parent of \"Node gy\". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.",
+        "nodeIds": [
+          "gx"
+        ],
+        "edgeIds": [
+          "ss3"
+        ]
+      },
+      {
+        "id": "too-many-parents-kid",
+        "type": "too_many_parents",
+        "severity": "error",
+        "message": "Too many parents",
+        "detail": "\"Node kid\" is connected to 3 biological parents. A child can have at most two biological parents.",
+        "nodeIds": [
+          "kid",
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "same-sex-parents-sib",
+        "type": "same_sex_parents",
+        "severity": "warning",
+        "message": "Same-sex biological parents",
+        "detail": "\"Node sib\" has biological parents of the same sex: two males (\"Node ms1\" and \"Node ms2\"). Biological pedigree charts require male and female roles for genetic inheritance.",
+        "nodeIds": [
+          "sib",
+          "ms1",
+          "ms2"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "same-sex-couple-ssc",
+        "type": "same_sex_couple",
+        "severity": "warning",
+        "message": "Same-sex couple",
+        "detail": "The couple link connects two individuals of the same sex: two males (\"Node ms1\" and \"Node ms2\").",
+        "nodeIds": [
+          "ms1",
+          "ms2"
+        ],
+        "edgeIds": [
+          "ssc"
+        ]
+      },
+      {
+        "id": "incest-union-unk-couple",
+        "type": "incest_union",
+        "severity": "error",
+        "message": "Incompatible Familial Union",
+        "detail": "\"Node gx\" and \"Node gy\" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.",
+        "nodeIds": [
+          "gx",
+          "gy"
+        ],
+        "edgeIds": [
+          "unk-couple"
+        ]
+      }
+    ],
+    "errorCount": 6,
+    "warningCount": 5,
+    "invalidNodeIds": [
+      "gy",
+      "gx",
+      "kid",
+      "p1",
+      "p2",
+      "p3",
+      "sib",
+      "ms1",
+      "ms2"
+    ],
+    "invalidEdgeIds": [
+      "ss4",
+      "ss3",
+      "ssc",
+      "unk-couple"
+    ]
+  },
+  "same-sex couples and sibling marriage": {
+    "issues": [
+      {
+        "id": "sibling-marriage-sm",
+        "type": "sibling_marriage",
+        "severity": "error",
+        "message": "Incompatible biological relationship",
+        "detail": "\"Node s1\" and \"Node s2\" share biological parent(s) (Node f, Node m). Sibling and parent-child pairings are restricted in biological pedigrees.",
+        "nodeIds": [
+          "s1",
+          "s2"
+        ],
+        "edgeIds": [
+          "sm"
+        ]
+      },
+      {
+        "id": "same-sex-couple-gay",
+        "type": "same_sex_couple",
+        "severity": "warning",
+        "message": "Same-sex couple",
+        "detail": "The couple link connects two individuals of the same sex: two males (\"Node x1\" and \"Node x2\").",
+        "nodeIds": [
+          "x1",
+          "x2"
+        ],
+        "edgeIds": [
+          "gay"
+        ]
+      }
+    ],
+    "errorCount": 1,
+    "warningCount": 1,
+    "invalidNodeIds": [
+      "s1",
+      "s2",
+      "x1",
+      "x2"
+    ],
+    "invalidEdgeIds": [
+      "sm",
+      "gay"
+    ]
+  },
+  "direct lineage and avuncular unions": {
+    "issues": [
+      {
+        "id": "conflict-gp-pc",
+        "type": "couple_parent_conflict",
+        "severity": "error",
+        "message": "Individual is both partner and parent/child",
+        "detail": "\"Node grand\" and \"Node grandkid\" are marked as both a couple and a parent-child pair.",
+        "nodeIds": [
+          "grand",
+          "grandkid"
+        ],
+        "edgeIds": [
+          "gp-pc"
+        ]
+      },
+      {
+        "id": "single-parent-child",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node child is connected to only one parent (Node par). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "child",
+          "par"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "same-sex-parents-grandkid",
+        "type": "same_sex_parents",
+        "severity": "warning",
+        "message": "Same-sex biological parents",
+        "detail": "\"Node grandkid\" has biological parents of the same sex: two males (\"Node grand\" and \"Node par\"). Biological pedigree charts require male and female roles for genetic inheritance.",
+        "nodeIds": [
+          "grandkid",
+          "grand",
+          "par"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "incest-union-lineage",
+        "type": "incest_union",
+        "severity": "error",
+        "message": "Incompatible Familial Union",
+        "detail": "\"Node child\" and \"Node gp1\" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.",
+        "nodeIds": [
+          "child",
+          "gp1"
+        ],
+        "edgeIds": [
+          "lineage"
+        ]
+      },
+      {
+        "id": "incest-union-avun",
+        "type": "incest_union",
+        "severity": "error",
+        "message": "Incompatible Familial Union",
+        "detail": "\"Node uncle\" and \"Node niece\" have an avuncular relationship. Close biological family pairings are restricted in pedigrees.",
+        "nodeIds": [
+          "uncle",
+          "niece"
+        ],
+        "edgeIds": [
+          "avun"
+        ]
+      },
+      {
+        "id": "same-sex-couple-gkid",
+        "type": "same_sex_couple",
+        "severity": "warning",
+        "message": "Same-sex couple",
+        "detail": "The couple link connects two individuals of the same sex: two males (\"Node grand\" and \"Node grandkid\").",
+        "nodeIds": [
+          "grand",
+          "grandkid"
+        ],
+        "edgeIds": [
+          "gkid"
+        ]
+      },
+      {
+        "id": "incest-union-gkid",
+        "type": "incest_union",
+        "severity": "error",
+        "message": "Incompatible Familial Union",
+        "detail": "\"Node grand\" and \"Node grandkid\" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.",
+        "nodeIds": [
+          "grand",
+          "grandkid"
+        ],
+        "edgeIds": [
+          "gkid"
+        ]
+      }
+    ],
+    "errorCount": 4,
+    "warningCount": 3,
+    "invalidNodeIds": [
+      "grand",
+      "grandkid",
+      "child",
+      "par",
+      "gp1",
+      "uncle",
+      "niece"
+    ],
+    "invalidEdgeIds": [
+      "gp-pc",
+      "lineage",
+      "avun",
+      "gkid"
+    ]
+  },
+  "clean pedigree with a cousin union": {
+    "issues": [
+      {
+        "id": "single-parent-cousinA",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node cousinA is connected to only one parent (Node dad). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "cousinA",
+          "dad"
+        ],
+        "edgeIds": []
+      },
+      {
+        "id": "single-parent-cousinB",
+        "type": "single_parent",
+        "severity": "warning",
+        "message": "Child has only one parent",
+        "detail": "Node cousinB is connected to only one parent (Node aunt). Consider adding the other parent for a complete pedigree.",
+        "nodeIds": [
+          "cousinB",
+          "aunt"
+        ],
+        "edgeIds": []
+      }
+    ],
+    "errorCount": 0,
+    "warningCount": 2,
+    "invalidNodeIds": [
+      "cousinA",
+      "dad",
+      "cousinB",
+      "aunt"
+    ],
+    "invalidEdgeIds": []
+  }
+}

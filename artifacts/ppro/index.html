@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pedigree PRO</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="128x128" href="/apple-touch-icon.png" />
@@ -30,11 +30,23 @@
     </script>
     <script>
       (function() {
-        document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
-        document.addEventListener('gesturechange', function(e) { e.preventDefault(); });
-        document.addEventListener('gestureend', function(e) { e.preventDefault(); });
+        // Pinch gestures are blocked only on the pedigree canvas (its
+        // .canvas-spared area). It has its own pinch-zoom handling, so
+        // pinching elsewhere on the page can still zoom the page.
+        function isInsideCanvas(target) {
+          return target instanceof Element && target.closest('.canvas-spared') !== null;
+        }
+        document.addEventListener('gesturestart', function(e) {
+          if (isInsideCanvas(e.target)) e.preventDefault();
+        });
+        document.addEventListener('gesturechange', function(e) {
+          if (isInsideCanvas(e.target)) e.preventDefault();
+        });
+        document.addEventListener('gestureend', function(e) {
+          if (isInsideCanvas(e.target)) e.preventDefault();
+        });
         document.addEventListener('touchmove', function(e) {
-          if (e.touches.length > 1) e.preventDefault();
+          if (e.touches.length > 1 && isInsideCanvas(e.target)) e.preventDefault();
         }, { passive: false });
       })();
     </script>

@@ -1,4 +1,4 @@
-import { exec, query, queryOne, lastInsertRowId } from "../db";
+import { exec, query, queryOne, lastInsertRowId } from "../db/sql";
 import { withTransaction, type Patient, type CreatePatientInput } from "./types";
 
 export function list_patients(args?: { search?: string }): Patient[] {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { generateWizardPedigree, type PedigreeWizardConfig } from "@/features/pedigree-editor/toolbar/groups/PedigreeWizardDialog";
+import { generateWizardPedigree } from "@/features/pedigree-editor/toolbar/groups/wizard/generator";
+import type { PedigreeWizardConfig } from "@/features/pedigree-editor/toolbar/groups/wizard/types";
 
 describe("Pedigree Auto-Builder Wizard Generator", () => {
   it("generates a simple 2-generation nuclear family with 1 sibling, spouse, and 1 child", () => {
@@ -110,7 +111,7 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
       affectedDaughtersCount: 0,
     };
 
-    const { nodes, edges } = generateWizardPedigree(config, "test3_");
+    const { nodes } = generateWizardPedigree(config, "test3_");
 
     // Nodes list:
     // - Proband (1)

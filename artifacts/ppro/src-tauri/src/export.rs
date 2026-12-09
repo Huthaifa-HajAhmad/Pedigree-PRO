@@ -4,63 +4,17 @@
 // provenance. Exports are JSON documents containing pedigree data,
 // annotations, phenotypes, version history, and Ed25519 signatures.
 //
+// The format types live in ppro_format.rs; the database reads live in export/load.rs.
+//
 // IMPORTANT: Pedigree import logic has been split into:
 //   - import_native.rs  — Native .ppro import (current program files)
-//   - import_legacy.rs  — Legacy HaploPainter SQLite migration
 
-use rusqlite::params;
-use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+mod load;
 
+use crate::ppro_format::{PproExport, PproPedigreeData, PproProvenance};
 use crate::AppState;
+use std::sync::Mutex;
 use tauri::State;
-
-// =============================================================================
-// .ppro Format Type Definitions (ADR-004 §4.3)
-// =============================================================================
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproExport {
-    pub format_version: String,
-    pub export_type: String, // "pedigree" | "patient" | "profile"
-    pub pedigree: Option<PproPedigreeData>,
-    pub provenance: PproProvenance,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproPedigreeData {
-    pub title: String,
-    pub canvas_data: Option<serde_json::Value>,
-    pub canvas_hash: Option<String>,
-    pub notes: Option<String>,
-    pub node_annotations: Vec<serde_json::Value>,
-    pub phenotypes: Vec<serde_json::Value>,
-    pub version_history: Vec<PproVersionEntry>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproVersionEntry {
-    pub version_number: i64,
-    pub label: Option<String>,
-    pub canvas_data: String,
-    pub canvas_hash: Option<String>,
-    pub saver_key: Option<String>,
-    pub saver_signature: Option<String>,
-    pub created_at: String,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproProvenance {
-    pub creator_key: String,
-    pub creator_signature: Option<String>,
-    pub exported_at: String,
-    pub exported_by_key: String,
-    pub export_signature: Option<String>,
-}
-
-// =============================================================================
-// Pedigree Export
-// =============================================================================
 
 /// Exports a pedigree to the .ppro JSON format.
 ///
@@ -74,143 +28,32 @@ pub fn export_pedigree_ppro_inner(
 ) -> Result<String, String> {
     let conn = db.lock().map_err(|e| e.to_string())?;
 
-    // Load pedigree core data
-    let ped_row = conn
-        .query_row(
-            "SELECT title, canvas_data, canvas_hash, notes, creator_key, creator_signature
-             FROM pedigrees WHERE id = ?1",
-            params![pedigree_id],
-            |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, Option<String>>(1)?,
-                    row.get::<_, Option<String>>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
-                    row.get::<_, Option<String>>(5)?,
-                ))
-            },
-        )
-        .map_err(|e| format!("Pedigree not found: {}", e))?;
+    let stored = load::load_pedigree(&conn, pedigree_id)?;
+    let version_history = load::load_version_history(&conn, pedigree_id)?;
+    let node_annotations = load::load_node_annotations(&conn, pedigree_id)?;
+    let phenotypes = load::load_phenotypes(&conn, pedigree_id)?;
 
-    let (title, canvas_data_raw, canvas_hash, notes, creator_key, creator_signature) = ped_row;
-
-    // Parse canvas_data JSON
-    let canvas_data: Option<serde_json::Value> = canvas_data_raw
-        .as_ref()
+    let canvas_data: Option<serde_json::Value> = stored
+        .canvas_data
+        .as_deref()
         .and_then(|d| serde_json::from_str(d).ok());
 
-    // Load version history
-    let mut ver_stmt = conn
-        .prepare(
-            "SELECT version_number, label, canvas_data, canvas_hash, saver_key, saver_signature, created_at
-             FROM pedigree_versions
-             WHERE pedigree_id = ?1
-             ORDER BY version_number ASC",
-        )
-        .map_err(|e| format!("Failed to query versions: {}", e))?;
-
-    let version_history: Vec<PproVersionEntry> = ver_stmt
-        .query_map(params![pedigree_id], |row| {
-            Ok(PproVersionEntry {
-                version_number: row.get(0)?,
-                label: row.get(1)?,
-                canvas_data: row.get(2)?,
-                canvas_hash: row.get(3)?,
-                saver_key: row.get(4)?,
-                saver_signature: row.get(5)?,
-                created_at: row.get(6)?,
-            })
-        })
-        .map_err(|e| format!("Failed to read versions: {}", e))?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    // Load node annotations
-    let mut ann_stmt = conn
-        .prepare(
-            "SELECT node_id, hpo_terms, omim_ids, variant_hgvs, test_results, clinical_notes,
-                    affected_status, carrier_status
-             FROM pedigree_node_annotations
-             WHERE pedigree_id = ?1",
-        )
-        .map_err(|e| format!("Failed to query annotations: {}", e))?;
-
-    let node_annotations: Vec<serde_json::Value> = ann_stmt
-        .query_map(params![pedigree_id], |row| {
-            let node_id: String = row.get(0)?;
-            let hpo_terms: Option<String> = row.get(1)?;
-            let omim_ids: Option<String> = row.get(2)?;
-            let variant_hgvs: Option<String> = row.get(3)?;
-            let test_results: Option<String> = row.get(4)?;
-            let clinical_notes: Option<String> = row.get(5)?;
-            let affected_status: String = row.get(6)?;
-            let carrier_status: String = row.get(7)?;
-
-            Ok(serde_json::json!({
-                "node_id": node_id,
-                "hpo_terms": hpo_terms,
-                "omim_ids": omim_ids,
-                "variant_hgvs": variant_hgvs,
-                "test_results": test_results,
-                "clinical_notes": clinical_notes,
-                "affected_status": affected_status,
-                "carrier_status": carrier_status,
-            }))
-        })
-        .map_err(|e| format!("Failed to read annotations: {}", e))?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    // Load phenotypes
-    let mut phe_stmt = conn
-        .prepare(
-            "SELECT condition_name, omim_id, hpo_terms, inheritance_mode, notes
-             FROM pedigree_phenotypes
-             WHERE pedigree_id = ?1",
-        )
-        .map_err(|e| format!("Failed to query phenotypes: {}", e))?;
-
-    let phenotypes: Vec<serde_json::Value> = phe_stmt
-        .query_map(params![pedigree_id], |row| {
-            let condition_name: String = row.get(0)?;
-            let omim_id: Option<String> = row.get(1)?;
-            let hpo_terms: Option<String> = row.get(2)?;
-            let inheritance_mode: Option<String> = row.get(3)?;
-            let notes: Option<String> = row.get(4)?;
-
-            Ok(serde_json::json!({
-                "condition_name": condition_name,
-                "omim_id": omim_id,
-                "hpo_terms": hpo_terms,
-                "inheritance_mode": inheritance_mode,
-                "notes": notes,
-            }))
-        })
-        .map_err(|e| format!("Failed to read phenotypes: {}", e))?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    // Build provenance
-    let exported_at = chrono::Utc::now().to_rfc3339();
-
-    // Build the export document
     let export = PproExport {
         format_version: "1.0".to_string(),
         export_type: "pedigree".to_string(),
         pedigree: Some(PproPedigreeData {
-            title,
+            title: stored.title,
             canvas_data,
-            canvas_hash,
-            notes,
+            canvas_hash: stored.canvas_hash,
+            notes: stored.notes,
             node_annotations,
             phenotypes,
             version_history,
         }),
         provenance: PproProvenance {
-            creator_key: creator_key.unwrap_or_default(),
-            creator_signature,
-            exported_at,
+            creator_key: stored.creator_key.unwrap_or_default(),
+            creator_signature: stored.creator_signature,
+            exported_at: chrono::Utc::now().to_rfc3339(),
             exported_by_key: exporter_key.to_string(),
             export_signature: None, // Frontend signs the export before writing to disk
         },
@@ -227,5 +70,75 @@ pub fn export_pedigree_ppro(
     pedigree_id: i64,
     exporter_key: String,
 ) -> Result<String, String> {
-    export_pedigree_ppro_inner(&state.db, pedigree_id, &exporter_key)
+    export_pedigree_ppro_inner(state.db_mutex()?, pedigree_id, &exporter_key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::migrations::run_migrations;
+    use crate::import_native::import_pedigree_ppro;
+
+    const SOURCE: &str = r#"{
+        "format_version": "1.0",
+        "export_type": "pedigree",
+        "pedigree": {
+            "title": "Family",
+            "canvas_data": {"nodes": [{"id": "n1"}], "edges": []},
+            "canvas_hash": null,
+            "notes": "a note",
+            "node_annotations": [
+                {"node_id": "n1", "affected_status": "affected", "carrier_status": "unknown"}
+            ],
+            "phenotypes": [
+                {"condition_name": "Cystic fibrosis", "omim_id": "219700", "hpo_terms": null,
+                 "inheritance_mode": "AR", "notes": null}
+            ],
+            "version_history": [
+                {"version_number": 1, "label": "v1", "canvas_data": "{}", "canvas_hash": null,
+                 "saver_key": null, "saver_signature": null, "created_at": "2026-01-01T00:00:00Z"}
+            ]
+        },
+        "provenance": {
+            "creator_key": "",
+            "creator_signature": null,
+            "exported_at": "2026-01-01T00:00:00Z",
+            "exported_by_key": "",
+            "export_signature": null
+        }
+    }"#;
+
+    fn migrated_db() -> Mutex<rusqlite::Connection> {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        run_migrations(&conn).unwrap();
+        Mutex::new(conn)
+    }
+
+    fn count_rows(db: &Mutex<rusqlite::Connection>, table: &str) -> i64 {
+        db.lock()
+            .unwrap()
+            .query_row(&format!("SELECT COUNT(*) FROM {}", table), [], |row| row.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn an_exported_pedigree_imports_back_with_its_title_versions_annotations_and_phenotypes() {
+        let source = migrated_db();
+        let original = import_pedigree_ppro(&source, SOURCE, Some("importer")).expect("source import");
+        let json = export_pedigree_ppro_inner(&source, original.pedigree_id, "exporter").expect("export");
+
+        let target = migrated_db();
+        let outcome = import_pedigree_ppro(&target, &json, Some("importer")).expect("round-trip import");
+
+        assert!(!outcome.duplicate);
+        let title: String = target
+            .lock()
+            .unwrap()
+            .query_row("SELECT title FROM pedigrees WHERE id = ?1", [outcome.pedigree_id], |row| row.get(0))
+            .unwrap();
+        assert_eq!(title, "Family");
+        assert_eq!(count_rows(&target, "pedigree_versions"), 1);
+        assert_eq!(count_rows(&target, "pedigree_node_annotations"), 1);
+        assert_eq!(count_rows(&target, "pedigree_phenotypes"), 1);
+    }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveCouplePair } from "@/features/pedigree-editor/panels/properties/BulkSelectionSection";
+import { resolveCouplePair } from "@/features/pedigree-editor/panels/properties/couple-pair";
 
 describe("resolveCouplePair (bulk 'Add Relationship')", () => {
   it("never returns the same id twice for unknown + male", () => {

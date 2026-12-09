@@ -1,0 +1,8 @@
+-- ============================================================================
+-- backfill version counts (data only, no schema change)
+-- ============================================================================
+-- Versions saved before migration 006 have nodes_count and couple_count set to 0.
+-- The counts are worked out in code, not here: the partnership edge types come
+-- from lib/browser-backend/src/couple-edge-types.json, which SQL cannot read.
+-- The backfill runs inside the same transaction as this file (see db.rs and
+-- lib/browser-backend/src/db.ts).

@@ -23,7 +23,7 @@ function makeEdge(id: string, sourceId: string, targetId: string, type: "couple"
 
 describe("validatePedigree", () => {
   it("passes an empty pedigree", () => {
-    const result = validatePedigree({ nodes: [], edges: [], annotations: [] });
+    const result = validatePedigree({ nodes: [], edges: [] });
     expect(result.errorCount).toBe(0);
     expect(result.warningCount).toBe(0);
     expect(result.issues).toHaveLength(0);
@@ -34,7 +34,7 @@ describe("validatePedigree", () => {
     const edges = [
       makeEdge("e1", "n1", "n1", "parent-child"),
     ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const result = validatePedigree({ nodes, edges });
     const selfLoop = result.issues.find((i) => i.type === "self_loop");
     expect(selfLoop).toBeTruthy();
     expect(result.errorCount).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ describe("validatePedigree", () => {
       makeEdge("e1", "n1", "n2", "couple"),
       makeEdge("e2", "n1", "n2", "couple"),
     ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const result = validatePedigree({ nodes, edges });
     const dup = result.issues.find((i) => i.type === "duplicate_edge");
     expect(dup).toBeTruthy();
   });
@@ -56,7 +56,7 @@ describe("validatePedigree", () => {
     const edges = [
       makeEdge("e1", "n1", "ghost", "parent-child"),
     ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const result = validatePedigree({ nodes, edges });
     const orphaned = result.issues.find((i) => i.type === "orphaned_edge");
     expect(orphaned).toBeTruthy();
   });
@@ -67,7 +67,7 @@ describe("validatePedigree", () => {
       makeNode("n2", { type: "female" }),
       makeNode("n3", { type: "unknown" }),
     ];
-    const result = validatePedigree({ nodes, edges: [], annotations: [] });
+    const result = validatePedigree({ nodes, edges: [] });
     // The validator may flag isolated nodes as warnings — that's fine
     // We just verify there are no errors
     expect(result.errorCount).toBe(0);
@@ -82,7 +82,7 @@ describe("validatePedigree", () => {
       makeEdge("e1", "n1", "n2", "parent-child"),
       makeEdge("e2", "n2", "n1", "parent-child"),
     ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const result = validatePedigree({ nodes, edges });
     const cycle = result.issues.find((i) => i.type === "cycle");
     expect(cycle).toBeTruthy();
   });
@@ -203,6 +203,17 @@ describe("validatePedigree", () => {
     expect(incestUnion).toBeTruthy();
     expect(incestUnion?.severity).toBe("error");
     expect(incestUnion?.detail).toContain("direct lineage");
+  });
+
+  it("rejects a union with an ancestor more than three generations away", () => {
+    const nodes = Array.from({ length: 6 }, (_, i) => makeNode(`n${i}`));
+    const edges = nodes.slice(1).map((node, i) =>
+      makeEdge(`parent-${i}`, nodes[i]!.id, node.id, "parent-child"),
+    );
+    edges.push(makeEdge("union", "n0", "n5"));
+
+    const issue = validatePedigree({ nodes, edges }).issues.find((item) => item.type === "incest_union");
+    expect(issue?.edgeIds).toContain("union");
   });
 
   it("flags avuncular incest (uncle-niece)", () => {

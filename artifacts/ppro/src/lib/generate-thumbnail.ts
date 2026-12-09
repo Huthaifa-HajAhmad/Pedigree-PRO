@@ -1,4 +1,4 @@
-import type { PedigreeNode, PedigreeAnnotation } from "@/pages/pedigree-canvas";
+import type { PedigreeNode, PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
 
 interface Edge {
   id: string;
@@ -13,6 +13,8 @@ interface Canvas {
   annotations?: PedigreeAnnotation[];
 }
 
+interface Point { x: number; y: number }
+
 const W = 160;
 const H = 100;
 const PAD = 12;
@@ -21,7 +23,9 @@ const BG   = "#f8f9fa";
 const LINE = "#94a3b8";
 const NODE_FILL = "#ffffff";
 const NODE_STROKE = "#334155";
+const DECEASED_MARK = "#9ca3af";
 
+// Maps canvas coordinates to thumbnail coordinates, fitting the whole pedigree into the frame.
 function makeMapper(nodes: PedigreeNode[]) {
   if (nodes.length === 0) {
     return {
@@ -46,7 +50,7 @@ function makeMapper(nodes: PedigreeNode[]) {
 }
 
 // ---------------------------------------------------------------------------
-// SVG path helpers
+// SVG shape helpers
 // ---------------------------------------------------------------------------
 function svgRect(x: number, y: number, s: number, fill: string, stroke: string, sw = 0.8) {
   return `<rect x="${(x - s).toFixed(1)}" y="${(y - s).toFixed(1)}" width="${(s*2).toFixed(1)}" height="${(s*2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
@@ -63,9 +67,6 @@ function svgTriangle(x: number, y: number, s: number, down: boolean, fill: strin
   return `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
 }
 
-// ---------------------------------------------------------------------------
-// Main thumbnail generator — returns a data-URL string (SVG)
-// ---------------------------------------------------------------------------
 function svgDiamond(x: number, y: number, s: number, fill: string, stroke: string, sw = 0.8) {
   const pts = `${x.toFixed(1)},${(y - s).toFixed(1)} ${(x + s).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + s).toFixed(1)} ${(x - s).toFixed(1)},${y.toFixed(1)}`;
   return `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
@@ -73,6 +74,64 @@ function svgDiamond(x: number, y: number, s: number, fill: string, stroke: strin
 
 function svgLine(x1: number, y1: number, x2: number, y2: number, color: string, sw = 0.6) {
   return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${sw}"/>`;
+}
+
+// ---------------------------------------------------------------------------
+// Drawing: edges and people
+// ---------------------------------------------------------------------------
+
+// The lines for one edge. Couples, divorces and separations are a single line; consanguinity is a double line;
+// parent-child links are an elbow down to the child.
+function edgeParts(type: Edge["type"], sp: Point, tp: Point, s: number, scale: number): string[] {
+  if (type === "couple" || type === "divorced" || type === "separated") {
+    return [svgLine(sp.x + s * 0.5, sp.y, tp.x - s * 0.5, tp.y, LINE)];
+  }
+  if (type === "consanguinity") {
+    return [
+      svgLine(sp.x + s * 0.5, sp.y - 1.2 * scale, tp.x - s * 0.5, tp.y - 1.2 * scale, LINE, 0.5),
+      svgLine(sp.x + s * 0.5, sp.y + 1.2 * scale, tp.x - s * 0.5, tp.y + 1.2 * scale, LINE, 0.5),
+    ];
+  }
+  const dropY = sp.y + s * 0.6 + 4 * scale;
+  return [
+    svgLine(sp.x, sp.y + s * 0.6, sp.x, dropY, LINE),
+    svgLine(sp.x, dropY, tp.x, dropY, LINE),
+    svgLine(tp.x, dropY, tp.x, tp.y - s * 0.6, LINE),
+  ];
+}
+
+// The outline of one person, shaped by their type.
+function symbolPart(type: PedigreeNode["type"], x: number, y: number, s: number, fill: string, stroke: string): string {
+  if (type === "male") return svgRect(x, y, s, fill, stroke);
+  if (type === "female") return svgCircle(x, y, s, fill, stroke);
+  if (type === "sab") return svgTriangle(x, y, s, false, fill, stroke);
+  // Pregnancy and unknown sex are both diamonds.
+  return svgDiamond(x, y, s, fill, stroke);
+}
+
+// Fill and outline colours. Affected people are solid green; deceased people get a grey outline.
+function coloursOf(node: PedigreeNode): { fill: string; stroke: string } {
+  return {
+    fill: node.affected ? NEON : node.type === "sab" ? "#e2e8f0" : NODE_FILL,
+    stroke: node.affected ? NEON : node.deceased ? DECEASED_MARK : NODE_STROKE,
+  };
+}
+
+// Everything drawn for one person: the symbol, then the carrier dot, deceased slash and proband arrow.
+function nodeParts(node: PedigreeNode, at: Point, s: number, scale: number): string[] {
+  const { x, y } = at;
+  const { fill, stroke } = coloursOf(node);
+  const nodeS = node.stillbirth ? s * 0.65 : s;
+
+  const parts = [symbolPart(node.type, x, y, nodeS, fill, stroke)];
+  if (node.carrier && !node.affected) parts.push(svgCircle(x, y, nodeS * 0.28, NEON, "none"));
+  if (node.deceased || node.stillbirth) {
+    parts.push(svgLine(x - nodeS - 1 * scale, y + nodeS + 1 * scale, x + nodeS + 1 * scale, y - nodeS - 1 * scale, DECEASED_MARK, 0.7));
+  }
+  if (node.proband) {
+    parts.push(`<text x="${(x - nodeS - 3 * scale).toFixed(1)}" y="${(y + 3 * scale).toFixed(1)}" font-family="monospace" font-size="${Math.max(4, 8 * scale)}" fill="${NEON}" text-anchor="end">→</text>`);
+  }
+  return parts;
 }
 
 // ---------------------------------------------------------------------------
@@ -87,72 +146,20 @@ export function generateThumbnail(canvas: Canvas): string {
 
   const { map, scale } = makeMapper(canvas.nodes);
   const byId = new Map(canvas.nodes.map(n => [n.id, n]));
-  const parts: string[] = [];
-
-  // Dynamic node half-size, scaled down for larger pedigrees but constrained
+  // Node half-size: scaled down for larger pedigrees, but kept within a readable range.
   const s = Math.max(2.5, Math.min(9, 14 * scale));
 
-  // Background
-  parts.push(`<rect width="${W}" height="${H}" fill="${BG}"/>`);
-
-  // Edges
+  const parts: string[] = [`<rect width="${W}" height="${H}" fill="${BG}"/>`];
   for (const edge of canvas.edges) {
     const src = byId.get(edge.sourceId);
     const tgt = byId.get(edge.targetId);
     if (!src || !tgt) continue;
-    const sp = map(src.x, src.y);
-    const tp = map(tgt.x, tgt.y);
-
-    if (edge.type === "couple" || edge.type === "divorced" || edge.type === "separated") {
-      parts.push(svgLine(sp.x + s * 0.5, sp.y, tp.x - s * 0.5, tp.y, LINE));
-    } else if (edge.type === "consanguinity") {
-      parts.push(svgLine(sp.x + s * 0.5, sp.y - 1.2 * scale, tp.x - s * 0.5, tp.y - 1.2 * scale, LINE, 0.5));
-      parts.push(svgLine(sp.x + s * 0.5, sp.y + 1.2 * scale, tp.x - s * 0.5, tp.y + 1.2 * scale, LINE, 0.5));
-    } else {
-      // parent-child: elbow
-      const dropY = sp.y + s * 0.6 + 4 * scale;
-      parts.push(svgLine(sp.x, sp.y + s * 0.6, sp.x, dropY, LINE));
-      parts.push(svgLine(sp.x, dropY, tp.x, dropY, LINE));
-      parts.push(svgLine(tp.x, dropY, tp.x, tp.y - s * 0.6, LINE));
-    }
+    parts.push(...edgeParts(edge.type, map(src.x, src.y), map(tgt.x, tgt.y), s, scale));
   }
-
-  // Nodes
   for (const node of canvas.nodes) {
-    const { x, y } = map(node.x, node.y);
-    const fill   = node.affected ? NEON : node.type === "sab" ? "#e2e8f0" : NODE_FILL;
-    const stroke = node.affected ? NEON : node.deceased ? "#9ca3af" : NODE_STROKE;
-
-    const nodeS = node.stillbirth ? s * 0.65 : s;
-    if (node.type === "male") {
-      parts.push(svgRect(x, y, nodeS, fill, stroke));
-    } else if (node.type === "female") {
-      parts.push(svgCircle(x, y, nodeS, fill, stroke));
-    } else if (node.type === "pregnancy") {
-      parts.push(svgDiamond(x, y, nodeS, fill, stroke));
-    } else if (node.type === "sab") {
-      parts.push(svgTriangle(x, y, nodeS, false, fill, stroke));
-    } else {
-      parts.push(svgDiamond(x, y, nodeS, fill, stroke));
-    }
-
-    // Carrier dot
-    if (node.carrier && !node.affected) {
-      parts.push(svgCircle(x, y, nodeS * 0.28, NEON, "none"));
-    }
-
-    // Deceased slash
-    if (node.deceased || node.stillbirth) {
-      parts.push(svgLine(x - nodeS - 1 * scale, y + nodeS + 1 * scale, x + nodeS + 1 * scale, y - nodeS - 1 * scale, "#9ca3af", 0.7));
-    }
-
-    // Proband arrow
-    if (node.proband) {
-      parts.push(`<text x="${(x - nodeS - 3 * scale).toFixed(1)}" y="${(y + 3 * scale).toFixed(1)}" font-family="monospace" font-size="${Math.max(4, 8 * scale)}" fill="${NEON}" text-anchor="end">→</text>`);
-    }
+    parts.push(...nodeParts(node, map(node.x, node.y), s, scale));
   }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`;
-
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

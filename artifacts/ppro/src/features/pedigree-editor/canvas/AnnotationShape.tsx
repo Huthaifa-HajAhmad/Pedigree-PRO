@@ -1,6 +1,10 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import type { PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
-import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import { useCanvasConfig, type CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+
+// Empty space between an annotation's text and the edge of its box, in canvas units.
+export const ANNOTATION_PAD_X = 7;
+export const ANNOTATION_PAD_Y = 4;
 
 export function getAnnotationBaseOffset(
   position: PedigreeAnnotation["position"],
@@ -23,6 +27,48 @@ export function getAnnotationBaseOffset(
   return baseOffsets[position] ?? baseOffsets.above ?? { dx: 0, dy: 0 };
 }
 
+// The width and height of the box that holds an annotation's text.
+export function annotationBoxSize(ann: PedigreeAnnotation): { boxW: number; boxH: number } {
+  const textW = Math.max(24, ann.text.length * (ann.fontSize * 0.62));
+  return { boxW: textW + ANNOTATION_PAD_X * 2, boxH: ann.fontSize + ANNOTATION_PAD_Y * 2 };
+}
+
+// The text to show and the CSS that draws it. An annotation's own bold, uppercase and italic settings
+// win over the canvas defaults.
+export function annotationText(ann: PedigreeAnnotation, config: CanvasConfig): { text: string; style: CSSProperties } {
+  const isBold = ann.bold !== undefined ? ann.bold : config.annBold;
+  const isUppercase = ann.uppercase !== undefined ? ann.uppercase : config.annUppercase;
+  const isItalic = ann.italic ?? false;
+  return {
+    text: isUppercase ? ann.text.toUpperCase() : ann.text,
+    style: {
+      fontFamily: config.annFontFamily,
+      userSelect: "none",
+      pointerEvents: "none",
+      fontWeight: isBold ? 600 : 400,
+      fontStyle: isItalic ? "italic" : "normal",
+      textTransform: isUppercase ? "uppercase" : "none",
+    },
+  };
+}
+
+// Where an annotation's box sits, in canvas units. A free annotation is centred on its own point;
+// an attached one is placed beside its person, with any user offset added.
+function annotationBox(
+  ann: PedigreeAnnotation,
+  nodeX: number,
+  nodeY: number,
+  nodeSize: number,
+  stackIndex: number,
+  labelBelowHeight: number | undefined,
+): { bx: number; by: number; boxW: number; boxH: number } {
+  const { boxW, boxH } = annotationBoxSize(ann);
+  const { dx, dy } = ann.nodeId
+    ? getAnnotationBaseOffset(ann.position, boxW, boxH, nodeSize, stackIndex, labelBelowHeight)
+    : { dx: -boxW / 2, dy: -boxH / 2 };
+  return { bx: nodeX + dx + (ann.offsetX ?? 0), by: nodeY + dy + (ann.offsetY ?? 0), boxW, boxH };
+}
+
 export function AnnotationShape({
   ann, nodeX, nodeY, isSelected, stackIndex = 0, onClick, onDragStart, onDoubleClick, snapPreview, labelBelowHeight,
 }: {
@@ -38,32 +84,11 @@ export function AnnotationShape({
   labelBelowHeight?: number;
 }) {
   const cfg = useCanvasConfig();
-  const S   = cfg.config.nodeSize;
-  const fs  = ann.fontSize;
-  const charW = fs * 0.62;
-  const textW = Math.max(24, ann.text.length * charW);
-  const padX  = 7;
-  const padY  = 4;
-  const boxW  = textW + padX * 2;
-  const boxH  = fs + padY * 2;
-
-  const isFree = !ann.nodeId;
-  const offset = isFree
-    ? { dx: -boxW / 2, dy: -boxH / 2 }
-    : getAnnotationBaseOffset(ann.position, boxW, boxH, S, stackIndex, labelBelowHeight);
-  const { dx, dy } = offset;
-
-  const bx = nodeX + dx + (ann.offsetX ?? 0);
-  const by = nodeY + dy + (ann.offsetY ?? 0);
-
-  const lx1 = bx + boxW / 2;
-  const ly1 = by + boxH / 2;
-
   if (ann.hidden) return null;
 
-  const isBold = ann.bold !== undefined ? ann.bold : cfg.config.annBold;
-  const isUppercase = ann.uppercase !== undefined ? ann.uppercase : cfg.config.annUppercase;
-  const isItalic = ann.italic ?? false;
+  const { bx, by, boxW, boxH } = annotationBox(ann, nodeX, nodeY, cfg.config.nodeSize, stackIndex, labelBelowHeight);
+  const isFree = !ann.nodeId;
+  const { text, style } = annotationText(ann, cfg.config);
 
   return (
     <g
@@ -77,23 +102,17 @@ export function AnnotationShape({
         <rect x={nodeX + snapPreview.dx} y={nodeY + snapPreview.dy} width={boxW} height={boxH} rx={3}
           fill="none" stroke={ann.color} strokeWidth={0.8} strokeDasharray="4 3" opacity={0.4} />
       )}
-      {isSelected && !isFree && <line x1={lx1} y1={ly1} x2={nodeX} y2={nodeY} stroke={`${ann.color}45`} strokeWidth={1} strokeDasharray="3 2" />}
+      {isSelected && !isFree && (
+        <line x1={bx + boxW / 2} y1={by + boxH / 2} x2={nodeX} y2={nodeY} stroke={`${ann.color}45`} strokeWidth={1} strokeDasharray="3 2" />
+      )}
       <rect x={bx} y={by} width={boxW} height={boxH} rx={3}
         fill="transparent" stroke="none" />
       {isSelected && (
         <rect x={bx - 1} y={by - 1} width={boxW + 2} height={boxH + 2} rx={4}
           fill="none" stroke={ann.color} strokeWidth={0.8} strokeDasharray="3 2" opacity={0.6} />
       )}
-      <text x={bx + padX} y={by + padY + fs * 0.78} fontSize={fs} fill={ann.color}
-        style={{
-          fontFamily: cfg.config.annFontFamily,
-          userSelect: "none",
-          pointerEvents: "none",
-          fontWeight: isBold ? 600 : 400,
-          fontStyle: isItalic ? "italic" : "normal",
-          textTransform: isUppercase ? "uppercase" : "none"
-        }}>
-        {isUppercase ? ann.text.toUpperCase() : ann.text}
+      <text x={bx + ANNOTATION_PAD_X} y={by + ANNOTATION_PAD_Y + ann.fontSize * 0.78} fontSize={ann.fontSize} fill={ann.color} style={style}>
+        {text}
       </text>
     </g>
   );

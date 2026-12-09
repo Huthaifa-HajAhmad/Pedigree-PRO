@@ -16,13 +16,18 @@ export function AutoLockModal({ isOpen, onUnlock }: AutoLockModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-background/95 backdrop-blur-md px-4">
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="auto-lock-title"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-background/95 backdrop-blur-md px-4"
+    >
       <div className="max-w-md w-full p-8 rounded-xl border border-border bg-card shadow-2xl text-center flex flex-col items-center">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-5 text-primary">
           <Lock className="w-8 h-8" />
         </div>
-        
-        <h2 className="text-xl font-bold text-foreground mb-2">Workstation Privacy Lock</h2>
+
+        <h2 id="auto-lock-title" className="text-xl font-bold text-foreground mb-2">Workstation Privacy Lock</h2>
         <p className="text-xs text-muted-foreground mb-6 max-w-sm">
           Pedigree PRO display obscured due to inactivity to protect patient privacy and clinical records from shoulder-surfing.
         </p>

@@ -1,0 +1,67 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`computeExportViewBox > sizes the frame for a date of birth only 1`] = `
+{
+  "h": 400,
+  "w": 600,
+  "x": -300,
+  "y": -200,
+}
+`;
+
+exports[`computeExportViewBox > sizes the frame for a long label 1`] = `
+{
+  "h": 400,
+  "w": 600,
+  "x": -300,
+  "y": -200,
+}
+`;
+
+exports[`computeExportViewBox > sizes the frame for an age and a condition 1`] = `
+{
+  "h": 400,
+  "w": 600,
+  "x": -300,
+  "y": -200,
+}
+`;
+
+exports[`computeExportViewBox > sizes the frame for proband status 1`] = `
+{
+  "h": 400,
+  "w": 600,
+  "x": -300,
+  "y": -200,
+}
+`;
+
+exports[`computeExportViewBox > sizes the frame for two spread-out people 1`] = `
+{
+  "h": 420,
+  "w": 1160,
+  "x": -580,
+  "y": -60,
+}
+`;
+
+exports[`prepareSvgForExport > strips editor chrome and sets a padded view box from the measured bounds 1`] = `
+"<svg data-canvas-svg="true" viewBox="-6 4 232 132" width="232" height="132"><rect x="-6" y="4" width="232" height="132" fill="#FFFFFF"></rect>
+  
+  
+  
+  
+  
+  
+  
+  <rect x="3" y="3" width="10" height="10" fill="rgb(0, 0, 0)" stroke="rgba(0, 0, 0, 0)"></rect>
+  <g data-generation-rail="true"></g>
+  
+  <circle cx="6" cy="6" r="3" opacity="1"></circle>
+  
+  
+  <line x1="0" y1="20" x2="50" y2="20" stroke-dasharray="2 2"></line>
+  <text x="10" y="30" style="font-family: 'JetBrains Mono', monospace; font-size: 9px;" font-family="&quot;JetBrains Mono&quot;, monospace">Ann</text>
+  <path d="M 0 0 L 9 9" onmousemove="x()"></path>
+</svg>"
+`;

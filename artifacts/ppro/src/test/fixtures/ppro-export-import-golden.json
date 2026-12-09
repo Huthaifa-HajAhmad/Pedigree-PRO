@@ -1,0 +1,261 @@
+{
+  "sanitizeMessy": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "male",
+        "label": "A",
+        "notes": "n",
+        "affected": true,
+        "deceased": false,
+        "phenotypeStatus": "affected",
+        "affectedLevel": 2,
+        "x": 10,
+        "y": 20,
+        "additionalGenotypes": [
+          "x",
+          "3"
+        ],
+        "age": "",
+        "carrier": false,
+        "proband": false
+      },
+      {
+        "id": "42",
+        "type": "female",
+        "label": "",
+        "age": "",
+        "x": 0,
+        "y": 0,
+        "affected": false,
+        "carrier": false,
+        "deceased": false,
+        "proband": false
+      },
+      {
+        "id": "n3",
+        "color": "7",
+        "genotype": "AA",
+        "pinned": true,
+        "stillbirth": true,
+        "type": "unknown",
+        "label": "",
+        "age": "",
+        "x": 0,
+        "y": 0,
+        "affected": false,
+        "carrier": false,
+        "deceased": false,
+        "proband": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "type": "parent-child",
+        "sourceId": "n1",
+        "targetId": "n3",
+        "twinGroup": "T1",
+        "twinType": "m",
+        "inverted": true
+      },
+      {
+        "id": "e3",
+        "type": "couple",
+        "sourceId": "1",
+        "targetId": "2"
+      }
+    ],
+    "annotations": [
+      {
+        "id": "a1",
+        "nodeId": "n1",
+        "text": "hello",
+        "color": "",
+        "fontSize": 14,
+        "position": "above",
+        "offsetX": 3,
+        "hidden": true
+      }
+    ],
+    "settings": {
+      "themeId": "dark",
+      "config": {
+        "nodeSize": 40,
+        "annBold": true,
+        "gridStyle": "dots",
+        "showEdgeBridges": false
+      },
+      "risk": {
+        "carrierFrequency": 0.05
+      }
+    }
+  },
+  "sanitizeNull": {
+    "nodes": [],
+    "edges": [],
+    "annotations": []
+  },
+  "validateValid": {
+    "format_version": "1.0",
+    "export_type": "pedigree",
+    "pedigree": {
+      "title": "Family",
+      "canvas_data": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "male",
+            "label": "A",
+            "notes": "n",
+            "affected": true,
+            "deceased": false,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "x": 10,
+            "y": 20,
+            "additionalGenotypes": [
+              "x",
+              "3"
+            ],
+            "age": "",
+            "carrier": false,
+            "proband": false
+          },
+          {
+            "id": "42",
+            "type": "female",
+            "label": "",
+            "age": "",
+            "x": 0,
+            "y": 0,
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false
+          },
+          {
+            "id": "n3",
+            "color": "7",
+            "genotype": "AA",
+            "pinned": true,
+            "stillbirth": true,
+            "type": "unknown",
+            "label": "",
+            "age": "",
+            "x": 0,
+            "y": 0,
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1",
+            "type": "parent-child",
+            "sourceId": "n1",
+            "targetId": "n3",
+            "twinGroup": "T1",
+            "twinType": "m",
+            "inverted": true
+          },
+          {
+            "id": "e3",
+            "type": "couple",
+            "sourceId": "1",
+            "targetId": "2"
+          }
+        ],
+        "annotations": [
+          {
+            "id": "a1",
+            "nodeId": "n1",
+            "text": "hello",
+            "color": "",
+            "fontSize": 14,
+            "position": "above",
+            "offsetX": 3,
+            "hidden": true
+          }
+        ],
+        "settings": {
+          "themeId": "dark",
+          "config": {
+            "nodeSize": 40,
+            "annBold": true,
+            "gridStyle": "dots",
+            "showEdgeBridges": false
+          },
+          "risk": {
+            "carrierFrequency": 0.05
+          }
+        }
+      },
+      "canvas_hash": "abc",
+      "notes": null,
+      "node_annotations": [
+        {
+          "node_id": "n1",
+          "hpo_terms": "5",
+          "omim_ids": null,
+          "variant_hgvs": null,
+          "test_results": null,
+          "clinical_notes": "note",
+          "affected_status": "affected",
+          "carrier_status": "unknown"
+        }
+      ],
+      "phenotypes": [
+        {
+          "condition_name": "Disease",
+          "omim_id": "123",
+          "hpo_terms": null,
+          "inheritance_mode": null,
+          "notes": null
+        }
+      ],
+      "version_history": [
+        {
+          "version_number": 2,
+          "label": "v2",
+          "canvas_data": "{\"nodes\":[{\"id\":\"n1\",\"type\":\"male\",\"label\":\"A\",\"notes\":\"n\",\"affected\":true,\"deceased\":false,\"phenotypeStatus\":\"affected\",\"affectedLevel\":2,\"x\":10,\"y\":20,\"additionalGenotypes\":[\"x\",\"3\"],\"age\":\"\",\"carrier\":false,\"proband\":false},{\"id\":\"42\",\"type\":\"female\",\"label\":\"\",\"age\":\"\",\"x\":0,\"y\":0,\"affected\":false,\"carrier\":false,\"deceased\":false,\"proband\":false},{\"id\":\"n3\",\"color\":\"7\",\"genotype\":\"AA\",\"pinned\":true,\"stillbirth\":true,\"type\":\"unknown\",\"label\":\"\",\"age\":\"\",\"x\":0,\"y\":0,\"affected\":false,\"carrier\":false,\"deceased\":false,\"proband\":false}],\"edges\":[{\"id\":\"e1\",\"type\":\"parent-child\",\"sourceId\":\"n1\",\"targetId\":\"n3\",\"twinGroup\":\"T1\",\"twinType\":\"m\",\"inverted\":true},{\"id\":\"e3\",\"type\":\"couple\",\"sourceId\":\"1\",\"targetId\":\"2\"}],\"annotations\":[{\"id\":\"a1\",\"nodeId\":\"n1\",\"text\":\"hello\",\"color\":\"\",\"fontSize\":14,\"position\":\"above\",\"offsetX\":3,\"hidden\":true}],\"settings\":{\"themeId\":\"dark\",\"config\":{\"nodeSize\":40,\"annBold\":true,\"gridStyle\":\"dots\",\"showEdgeBridges\":false},\"risk\":{\"carrierFrequency\":0.05}}}",
+          "canvas_hash": "h2",
+          "saver_key": null,
+          "saver_signature": null,
+          "created_at": "2026-01-02T00:00:00Z"
+        },
+        {
+          "version_number": 1,
+          "label": null,
+          "canvas_data": "",
+          "canvas_hash": null,
+          "saver_key": null,
+          "saver_signature": null,
+          "created_at": "2026-01-04T00:00:00Z"
+        }
+      ]
+    },
+    "provenance": {
+      "creator_key": "k1",
+      "creator_signature": "sig",
+      "exported_at": "2026-01-03T00:00:00Z",
+      "exported_by_key": "k2",
+      "export_signature": null
+    }
+  },
+  "rejections": {
+    "notObject": "Invalid import data: not an object",
+    "badVersion": "Unsupported format version: 2.0",
+    "badType": "Invalid export type: family",
+    "noPedigree": "Invalid import data: missing pedigree details",
+    "tooManyNodes": "Import rejected: node or edge count exceeds limit (10,000)",
+    "badVersionJson": "Invalid version history canvas data: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    "tooManyVersions": "Import rejected: version history count exceeds limit (100)"
+  },
+  "hashCandidates": [
+    "5b3540cb0ae78a5a1b25199f5e2e6dc3b1b4b360ef6f9146d50650546744adf4",
+    "ea18e06483669c8631a41d4793d239de6c9b2ba023e039abf14f115714e71c76"
+  ]
+}

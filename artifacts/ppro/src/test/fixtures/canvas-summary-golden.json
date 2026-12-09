@@ -1,0 +1,93 @@
+{
+ "empty canvas": [],
+ "every sex and special person": [
+  {
+   "key": "male",
+   "label": "Male"
+  },
+  {
+   "key": "female",
+   "label": "Female"
+  },
+  {
+   "key": "unknown",
+   "label": "Unknown sex"
+  },
+  {
+   "key": "pregnancy",
+   "label": "Pregnancy"
+  },
+  {
+   "key": "sab",
+   "label": "Spontaneous Abortion (SAB)"
+  },
+  {
+   "key": "stillbirth",
+   "label": "Stillbirth (SB)"
+  }
+ ],
+ "affected, carrier, deceased, proband and unknown phenotype": [
+  {
+   "key": "male",
+   "label": "Male"
+  },
+  {
+   "key": "female",
+   "label": "Female"
+  },
+  {
+   "key": "affected",
+   "label": "Affected"
+  },
+  {
+   "key": "carrier",
+   "label": "Carrier"
+  },
+  {
+   "key": "phenotype-unknown",
+   "label": "Not examined (?)"
+  },
+  {
+   "key": "deceased",
+   "label": "Deceased"
+  },
+  {
+   "key": "proband",
+   "label": "Proband"
+  }
+ ],
+ "affected with a condition is not listed as plain affected": [
+  {
+   "key": "male",
+   "label": "Male"
+  }
+ ],
+ "shading: solid, named and unnamed": [
+  {
+   "key": "male",
+   "label": "Male"
+  },
+  {
+   "key": "shading-solid",
+   "label": "Ataxia"
+  },
+  {
+   "key": "shading-q1",
+   "label": "Eye"
+  },
+  {
+   "key": "shading-q2",
+   "label": "Ear"
+  }
+ ],
+ "consanguineous union": [
+  {
+   "key": "male",
+   "label": "Male"
+  },
+  {
+   "key": "consanguinity",
+   "label": "Consanguineous union"
+  }
+ ]
+}

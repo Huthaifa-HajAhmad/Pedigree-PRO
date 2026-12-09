@@ -1,0 +1,79 @@
+{
+ "no saved settings": {
+  "nodeGap": 96.80000000000001,
+  "genGrid": 120,
+  "twinGapMono": 24.200000000000003,
+  "twinGapDizygotic": 35.2,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ },
+ "saved settings without config": {
+  "nodeGap": 96.80000000000001,
+  "genGrid": 120,
+  "twinGapMono": 24.200000000000003,
+  "twinGapDizygotic": 35.2,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ },
+ "saved spacing overrides": {
+  "nodeGap": 150,
+  "genGrid": 130,
+  "twinGapMono": 60,
+  "twinGapDizygotic": 90,
+  "coupleSpacing": 75,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ },
+ "font sizes above 12 widen spacing": {
+  "nodeGap": 135.52,
+  "genGrid": 120,
+  "twinGapMono": 33.88,
+  "twinGapDizygotic": 49.28,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ },
+ "font size only in defaults": {
+  "nodeGap": 100,
+  "genGrid": 120,
+  "twinGapMono": 24.200000000000003,
+  "twinGapDizygotic": 35.2,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ },
+ "saved document bounds": {
+  "nodeGap": 96.80000000000001,
+  "genGrid": 120,
+  "twinGapMono": 24.200000000000003,
+  "twinGapDizygotic": 35.2,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 2000,
+   "maxY": 1500
+  }
+ },
+ "null saved values fall back": {
+  "nodeGap": 96.80000000000001,
+  "genGrid": 120,
+  "twinGapMono": 24.200000000000003,
+  "twinGapDizygotic": 35.2,
+  "coupleSpacing": 96.80000000000001,
+  "documentBounds": {
+   "maxX": 900,
+   "maxY": 700
+  }
+ }
+}

@@ -313,3 +313,30 @@ describe("usePedigreeCanvas spacing snap", () => {
     }
   });
 });
+
+it("keeps the latest node movement when the mouse is released before the next frame", () => {
+  refs.length = 0;
+  refIndex = 0;
+  const node = { id: "n", type: "male", x: 100, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "", age: "" };
+  const canvas = { nodes: [node], edges: [], annotations: [] };
+  const state = { canvas, selectedIds: new Set(["n"]), snapEnabled: false, snapRows: [], history: [], future: [] } as any;
+  const actions: any[] = [];
+  let coords = { x: 100, y: 150 };
+  const svgRef = { current: { createSVGPoint: () => ({ matrixTransform: () => coords }), getScreenCTM: () => ({ inverse: () => ({}) }) } } as any;
+  const hook = usePedigreeCanvas({ stateRef: { current: state }, dispatch: (action: any) => actions.push(action), svgRef,
+    lassoRef: { current: null }, isLassoingRef: { current: false }, lassoRectRef: { current: null },
+    spaceHeldRef: { current: false }, preDragCanvasRef: { current: null }, rafRef: { current: null },
+    pendingAnnDragRef: { current: null }, justCtrlSelectedNodeIdRef: { current: null } });
+  const callbacks = new Map<number, FrameRequestCallback>();
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { callbacks.set  (1, cb); return 1; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => callbacks.delete(id));
+  try {
+    hook.handleDragStart({ clientX: 100, clientY: 150 } as any, "n");
+    coords = { x: 130, y: 150 };
+    hook.handleMouseMove({ clientX: 130, clientY: 150, buttons: 1 } as any);
+    hook.handleMouseUp();
+    for (const callback of callbacks.values()) callback(0);
+    const update = actions.find((action) => action.type === "UPDATE_CANVAS");
+    expect(update?.updater(canvas).nodes[0].x).toBe(130);
+  } finally { vi.unstubAllGlobals(); }
+});

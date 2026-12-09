@@ -16,44 +16,59 @@ export interface SecureDisposeReport {
   failures: string[];
 }
 
+// Known database names, wiped even when the browser cannot list databases.
+const KNOWN_DBS = ["pedigree-pro-db", "pedigree-pro-keys", "pedigree_pro", "keyval-store"];
+
 export async function secureDispose(): Promise<SecureDisposeReport> {
   const failures: string[] = [];
+  await closeDatabaseConnections(failures);
+  clearWebStorage(failures);
+  await wipeIndexedDb(failures);
+  await wipeDesktopDatabase(failures);
+  await clearCaches(failures);
+  clearCookies(failures);
 
-  // Stop background database auto-save and close active connections
+  if (failures.length > 0) {
+    console.error("[secureDispose] Erase incomplete:", failures);
+  }
+  return { ok: failures.length === 0, failures };
+}
+
+// Stops background auto-save and closes the app's own database connections. A database cannot be
+// deleted while one of them is open.
+async function closeDatabaseConnections(failures: string[]): Promise<void> {
   try {
-    const { stopAutoSave } = await import("@workspace/browser-backend");
+    const { stopAutoSave, closeAppStores } = await import("@workspace/browser-backend");
     stopAutoSave();
+    await closeAppStores();
   } catch (err) {
-    failures.push(`stop auto-save (${describe(err)})`);
+    failures.push(`close database connections (${describe(err)})`);
   }
+}
 
-  // Clear all localStorage data
+function clearWebStorage(failures: string[]): void {
+  clearStorage("localStorage", failures);
+  clearStorage("sessionStorage", failures);
+}
+
+// The storage is read inside the try, because reading it can throw when the browser blocks storage.
+function clearStorage(kind: "localStorage" | "sessionStorage", failures: string[]): void {
   try {
-    localStorage.clear();
-    if (localStorage.length > 0) failures.push("localStorage still has entries");
+    const storage = window[kind];
+    storage.clear();
+    if (storage.length > 0) failures.push(`${kind} still has entries`);
   } catch (err) {
-    failures.push(`localStorage (${describe(err)})`);
+    failures.push(`${kind} (${describe(err)})`);
   }
+}
 
-  // Clear sessionStorage
-  try {
-    sessionStorage.clear();
-    if (sessionStorage.length > 0) failures.push("sessionStorage still has entries");
-  } catch (err) {
-    failures.push(`sessionStorage (${describe(err)})`);
-  }
-
-  // Wipe IndexedDB: explicit list of all known databases + dynamic enumeration
-  const KNOWN_DBS = ["pedigree-pro-db", "pedigree-pro-keys", "keyval-store"];
+// Deletes every known database, plus any others the browser can list.
+async function wipeIndexedDb(failures: string[]): Promise<void> {
   const dbNamesToWipe = new Set<string>(KNOWN_DBS);
-
   try {
     if (typeof indexedDB !== "undefined" && "databases" in indexedDB) {
-      const databases = await indexedDB.databases();
-      for (const db of databases) {
-        if (db.name) {
-          dbNamesToWipe.add(db.name);
-        }
+      for (const db of await indexedDB.databases()) {
+        if (db.name) dbNamesToWipe.add(db.name);
       }
     }
   } catch (err) {
@@ -64,48 +79,6 @@ export async function secureDispose(): Promise<SecureDisposeReport> {
     const error = await deleteDatabase(name);
     if (error) failures.push(`IndexedDB "${name}" (${error})`);
   }
-
-  // Desktop mode: trigger native database, backup, and keychain wipe
-  const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
-  if (isTauri) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("wipe_all_data");
-    } catch (err) {
-      failures.push(`desktop database wipe (${describe(err)})`);
-    }
-  }
-
-  // Clear CacheStorage
-  try {
-    if ("caches" in window) {
-      const cacheNames = await caches.keys();
-      for (const name of cacheNames) {
-        if (!(await caches.delete(name))) failures.push(`cache "${name}"`);
-      }
-    }
-  } catch (err) {
-    failures.push(`cache stores (${describe(err)})`);
-  }
-
-  // Clear all cookies
-  try {
-    document.cookie.split(";").forEach((c) => {
-      const name = c.split("=")[0]?.trim();
-      if (name) {
-        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=${window.location.hostname}`;
-      }
-    });
-  } catch (err) {
-    failures.push(`cookies (${describe(err)})`);
-  }
-
-  if (failures.length > 0) {
-    console.error("[secureDispose] Erase incomplete:", failures);
-  }
-
-  return { ok: failures.length === 0, failures };
 }
 
 /**
@@ -126,33 +99,44 @@ function deleteDatabase(name: string): Promise<string | null> {
   });
 }
 
-function describe(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+// Desktop mode: the native side wipes its database, backups and keychain entries.
+async function wipeDesktopDatabase(failures: string[]): Promise<void> {
+  const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+  if (!isTauri) return;
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("wipe_all_data");
+  } catch (err) {
+    failures.push(`desktop database wipe (${describe(err)})`);
+  }
 }
 
-export async function secureDisposalWithConfirmation(): Promise<boolean> {
-  const confirmed = window.confirm(
-    "Permanently wipe ALL pedigree clinical data, patient records, encryption keys, and profiles from this device?\n\n" +
-    "This action cannot be undone.\n\n" +
-    "Click OK to proceed to final confirmation."
-  );
-
-  if (!confirmed) return false;
-
-  const confirmation = window.prompt("Type DELETE to confirm complete device wipe:");
-  if (confirmation !== "DELETE") return false;
-
-  const report = await secureDispose();
-  if (!report.ok) {
-    // Do not reload into a half-wiped state or imply success.
-    window.alert(
-      "Pedigree PRO could not erase every item from this device:\n\n" +
-      report.failures.map((f) => `• ${f}`).join("\n") +
-      "\n\nClose other Pedigree PRO tabs and try again."
-    );
-    return false;
+async function clearCaches(failures: string[]): Promise<void> {
+  try {
+    if (!("caches" in window)) return;
+    for (const name of await caches.keys()) {
+      if (!(await caches.delete(name))) failures.push(`cache "${name}"`);
+    }
+  } catch (err) {
+    failures.push(`cache stores (${describe(err)})`);
   }
+}
 
-  window.location.reload();
-  return true;
+// Expires every cookie visible to the page, for the current path and for the current domain.
+function clearCookies(failures: string[]): void {
+  try {
+    document.cookie.split(";").forEach((c) => {
+      const name = c.split("=")[0]?.trim();
+      if (name) {
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=${window.location.hostname}`;
+      }
+    });
+  } catch (err) {
+    failures.push(`cookies (${describe(err)})`);
+  }
+}
+
+function describe(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }

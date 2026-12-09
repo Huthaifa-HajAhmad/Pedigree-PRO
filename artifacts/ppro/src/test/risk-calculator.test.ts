@@ -22,7 +22,7 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AD");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
     
     const childRisk = result.entries.find((e) => e.label.includes("child"));
     const siblingRisk = result.entries.find((e) => e.label.includes("sibling"));
@@ -43,7 +43,7 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AD");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
 
     const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
     const childRisk = result.entries.find((e) => e.label.includes("child"));
@@ -67,10 +67,7 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AD");
-    expect(result.confidence).toBe("inferred");
-
-    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
-    expect(affectedRisk?.value).toBe(0.25);
+    expect(result.entries).toEqual([]);
   });
 
   it("computes elevated sibling risk when index is affected and siblings are affected", () => {
@@ -89,16 +86,16 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
 
     const result = computeRisk(nodes, edges, "index", "AD");
     const siblingRisk = result.entries.find((e) => e.label.includes("sibling"));
-    expect(siblingRisk?.value).toBe(0.5); // parent carries variant with reduced penetrance
+    expect(siblingRisk).toBeUndefined();
   });
 
-  it("computes risk with no relatives affected", () => {
+  it("does not invent a risk with no family evidence", () => {
     const nodes = [makeNode("index", "male", false)];
     const result = computeRisk(nodes, [], "index", "AD");
     expect(result.confidence).toBe("assumed");
 
-    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
-    expect(affectedRisk?.value).toBe(0.01);
+    expect(result.entries).toEqual([]);
+    expect(result.basis.join(" ")).toContain("not enough information");
   });
 });
 
@@ -107,30 +104,34 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
 
   it("computes risk when index node is affected", () => {
     const nodes = [makeNode("index", "female", true)];
-    const result = computeRisk(nodes, [], "index", "AR");
+    const result = computeRisk(nodes, [], "index", "AR", POP_CARRIER);
     expect(result.confidence).toBe("strong");
 
     const affectedRisk = result.entries.find((e) => e.label === "Individual is affected");
     const childCarrierRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("carrier"));
     const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
 
+    // The untested partner passes a variant copy with chance q (was Pc / 2 before the untested-parent change).
+    const q = (1 - Math.sqrt(1 - 2 * POP_CARRIER)) / 2;
     expect(affectedRisk?.value).toBe(1);
-    expect(childCarrierRisk?.value).toBe(0.5);
-    expect(childAffectedRisk?.value).toBe(0.5 * POP_CARRIER);
+    expect(childCarrierRisk?.value).toBeCloseTo(1 - q, 10);
+    expect(childAffectedRisk?.value).toBeCloseTo(q, 10);
   });
 
   it("computes risk when index node is a confirmed carrier", () => {
     const nodes = [makeNode("index", "male", false, true)];
-    const result = computeRisk(nodes, [], "index", "AR");
+    const result = computeRisk(nodes, [], "index", "AR", POP_CARRIER);
     expect(result.confidence).toBe("strong");
 
     const carrierRisk = result.entries.find((e) => e.label === "Individual is a carrier");
     const childCarrierRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("carrier"));
     const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
 
+    // The child gets the variant with 1/2 from this carrier, and with q from the untested partner (was 0.25 × Pc).
+    const q = (1 - Math.sqrt(1 - 2 * POP_CARRIER)) / 2;
     expect(carrierRisk?.value).toBe(1);
     expect(childCarrierRisk?.value).toBe(0.5);
-    expect(childAffectedRisk?.value).toBe(0.25 * POP_CARRIER);
+    expect(childAffectedRisk?.value).toBeCloseTo(0.5 * q, 10);
   });
 
   it("computes risk when both parents are confirmed carriers", () => {
@@ -145,15 +146,17 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AR");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
 
-    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
-    const carrierRisk = result.entries.find((e) => e.label.includes("carrier"));
+    // The index is recorded as unaffected through the derived status, so the affected genotype is excluded (0),
+    // while the carrier chance was already conditioned on unaffected status here (2/3).
+    const affectedRisk = result.entries.find((e) => e.label.startsWith("Risk individual has two variant copies"));
+    const carrierRisk = result.entries.find((e) => e.label.startsWith("Risk individual is a carrier"));
     const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
 
-    expect(affectedRisk?.value).toBe(0.25);
+    expect(affectedRisk?.value).toBe(0);
     expect(carrierRisk?.value).toBe(2 / 3);
-    expect(childAffectedRisk?.value).toBe((2 / 3) * 0.25 * POP_CARRIER);
+    expect(childAffectedRisk).toBeUndefined();
   });
 
   it("computes risk when parents are obligate carriers due to affected siblings", () => {
@@ -171,10 +174,11 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AR");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
 
-    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
-    expect(affectedRisk?.value).toBe(0.25);
+    // Conditioned on the derived unaffected status, as in the test above: the affected genotype is excluded (0).
+    const affectedRisk = result.entries.find((e) => e.label.startsWith("Risk individual has two variant copies"));
+    expect(affectedRisk?.value).toBe(0);
   });
 
   it("correctly distinguishes half-siblings from full siblings for carrier inference", () => {
@@ -194,15 +198,8 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AR");
-    expect(result.confidence).toBe("strong");
-
-    const carrierRisk = result.entries.find((e) => e.label.includes("individual is a carrier"));
-    const affectedRisk = result.entries.find((e) => e.label.includes("individual is affected"));
-    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
-
-    expect(carrierRisk?.value).toBe(0.5); // 50% chance of being carrier from mother
-    expect(affectedRisk?.value).toBe(0); // cannot be affected as father is population default
-    expect(childAffectedRisk?.value).toBe(0.5 * 0.25 * POP_CARRIER);
+    expect(result.entries).toEqual([]);
+    expect(result.basis.join(" ")).toMatch(/evidence/i);
   });
 
   it("computes elevated risk for child of consanguineous first-cousin parents", () => {
@@ -231,19 +228,19 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AR");
-    const affectedRisk = result.entries.find((e) => e.label.includes("individual is affected"));
-
-    // F = 1/16 = 0.0625 for first cousins
-    // Risk = Pc^2 * 0.25 + F * Pc/2 = 0.02^2 * 0.25 + 0.0625 * 0.01 = 0.0001 + 0.000625 = 0.000725
-    expect(affectedRisk?.value).toBeCloseTo(0.000725, 6);
+    expect(result.entries).toEqual([]);
+    expect(result.basis.join(" ")).toMatch(/frequency/i);
   });
 
   it("supports custom carrier rates", () => {
     const nodes = [makeNode("index", "male", false)];
     const customRate = 1 / 100;
     const result = computeRisk(nodes, [], "index", "AR", customRate);
-    const affectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
-    expect(affectedRisk?.value).toBeCloseTo(customRate * customRate * 0.25, 7);
+    // Both untested parents pass a variant copy with chance q, so the index's own affected chance is q² (was Pc² / 4).
+    const q = (1 - Math.sqrt(1 - 2 * customRate)) / 2;
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    expect(affectedRisk?.value).toBeCloseTo(q * q, 10);
+    expect(affectedRisk?.subject).toBe("self");
   });
 });
 
@@ -332,7 +329,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
 
     const resultPaternal = computeRisk(nodesPaternal, edgesPaternal, "index", "XLR");
     const affectedRiskPaternal = resultPaternal.entries.find((e) => e.label.includes("affected"));
-    expect(affectedRiskPaternal?.value).toBe(0.001);
+    expect(affectedRiskPaternal).toBeUndefined();
   });
 
   it("infers XLR carrier status from affected maternal grandfather", () => {
@@ -367,7 +364,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "XLR");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
 
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     const carrierRisk = result.entries.find((e) => e.label === "Risk individual is a carrier");
@@ -388,7 +385,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "XLR");
-    const combinedRisk = result.entries.find((e) => e.label === "Risk child is carrier or affected");
+    const combinedRisk = result.entries.find((e) => e.label === "Risk child inherits the maternal variant");
     expect(combinedRisk?.value).toBe(0.5);
   });
 });
@@ -410,7 +407,7 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
   it("computes risk for affected female", () => {
     const nodes = [makeNode("index", "female", true)];
     const result = computeRisk(nodes, [], "index", "XLD");
-    expect(result.confidence).toBe("strong");
+    expect(result.confidence).toBe("inferred");
 
     const daughterRisk = result.entries.find((e) => e.label.includes("daughter"));
     const sonRisk = result.entries.find((e) => e.label.includes("son"));
@@ -431,7 +428,7 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "XLD");
-    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected (assumes heterozygous mother, full penetrance)");
     expect(affectedRisk?.value).toBe(0.75);
   });
 });

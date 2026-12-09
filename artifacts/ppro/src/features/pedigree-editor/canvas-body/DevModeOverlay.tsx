@@ -1,24 +1,17 @@
-import React from "react";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
-export function DevModeOverlay({
-  visibleGenRows,
-  viewBox,
-  vbW,
-  nodes,
-  nodeGap,
-}: {
+interface DevModeOverlayProps {
   visibleGenRows: number[];
   viewBox: { x: number; y: number; zoom: number };
   vbW: number;
   nodes: PedigreeNode[];
   nodeGap?: number;
-}) {
-  const nodeGapRadius = (nodeGap ?? 96.8) / 2;
+}
 
+/** A dashed line and a label for each generation row's Y position. */
+function RowGuides({ visibleGenRows, viewBox, vbW }: Pick<DevModeOverlayProps, "visibleGenRows" | "viewBox" | "vbW">) {
   return (
-    <g id="dev-mode-overlay" style={{ pointerEvents: "none" }}>
-      {/* Generation Row Y Guides */}
+    <>
       {visibleGenRows.map((rowY) => (
         <g key={`dev-row-${rowY}`}>
           <line
@@ -40,8 +33,14 @@ export function DevModeOverlay({
           </text>
         </g>
       ))}
+    </>
+  );
+}
 
-      {/* Node Bounds, Coordinates & ID overlays */}
+/** A collision circle and an ID and coordinate label for each person. */
+function NodeGuides({ nodes, nodeGapRadius }: { nodes: PedigreeNode[]; nodeGapRadius: number }) {
+  return (
+    <>
       {nodes.map((node) => (
         <g key={`dev-node-${node.id}`}>
           {/* Dashed outer collision boundary of radius NODE_GAP / 2 */}
@@ -65,6 +64,17 @@ export function DevModeOverlay({
           </text>
         </g>
       ))}
+    </>
+  );
+}
+
+/** Developer overlay: row guides and coordinate labels. Toggled with Ctrl/Cmd + Alt + D. */
+export function DevModeOverlay({ visibleGenRows, viewBox, vbW, nodes, nodeGap }: DevModeOverlayProps) {
+  const nodeGapRadius = (nodeGap ?? 96.8) / 2;
+  return (
+    <g id="dev-mode-overlay" style={{ pointerEvents: "none" }}>
+      <RowGuides visibleGenRows={visibleGenRows} viewBox={viewBox} vbW={vbW} />
+      <NodeGuides nodes={nodes} nodeGapRadius={nodeGapRadius} />
     </g>
   );
 }

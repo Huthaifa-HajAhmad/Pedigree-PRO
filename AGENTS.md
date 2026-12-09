@@ -19,6 +19,51 @@ The frontend uses a unified adapter (`lib/api-client-react/src/adapter.ts`) that
 | `lib/crypto` | Shared Ed25519, SHA-256, AES-GCM, libsodium sealed-box primitives |
 | `lib/db` | Drizzle schemas + migrations (Postgres OR SQLite depending on `DATABASE_URL`) |
 
+### Where to find things
+
+Keep files at 300 lines or less and functions at 50 lines or less. Each symbol has one import path: do not add re-export files for old paths. A component that grows gets a sibling folder (for example `ShareModal.tsx` and `share/`).
+
+`artifacts/ppro/src/`
+
+| Path | What is there |
+|---|---|
+| `pages/` | One file per route, with a folder of the same name for its parts |
+| `components/` | Shared UI: `ui/` (shadcn), `shared/`, `share/` (share dialog), `recovery/` (database recovery screen), `steps/` and `import-actions/` (import) |
+| `features/pedigree-editor/canvas/` | Drawing: person shapes, connector lines, crossing bridges, family geometry shared with the exporters |
+| `features/pedigree-editor/canvas-body/` | The parts `PedigreeCanvasBody.tsx` is built from |
+| `features/pedigree-editor/hooks/` | Pointer, touch, drag, selection and mutation hooks |
+| `features/pedigree-editor/context/` | Editor provider, reducer, saving and versions |
+| `features/pedigree-editor/utils/` | Pure editing logic (no React): placing relatives, couple and parent links, parsing saved canvases, templates |
+| `features/pedigree-editor/toolbar/`, `panels/`, `overlay/`, `modals/` | Ribbon groups, side panels, floating UI, dialogs |
+| `hooks/` | App-wide hooks, including keyboard shortcuts (`pedigree-keyboard-shortcuts.ts` is the table of rules) |
+| `lib/layout-*.ts`, `auto-layout.ts`, `crossing-*.ts` | Layout engine (see its section below) |
+| `lib/risk-*.ts`, `kinship.ts`, `inbreeding.ts` | Genetic risk calculations |
+| `lib/import-*.ts` | Reading PED, CSV and HaploPainter files |
+| `lib/validate-*.ts` | Pedigree validation rules |
+| `lib/exporters/` | SVG, PDF, PowerPoint, data and clinical report export |
+| `test/` | All unit and component tests; `test/performance/` (next to `src/`) holds the benchmarks |
+
+`lib/browser-backend/src/` (browser mode only; `index.ts` is the only public entry)
+
+| Path | What is there |
+|---|---|
+| `commands/` | One file per command group, mirroring the Rust commands; `commands/sharing/` for share links and the relay |
+| `db/` | Opening, saving, migrating and recovering the sql.js database |
+| `crypto-store/` | Database, profile and draft keys in IndexedDB |
+| `key-rotation.ts` | Changing the database key |
+
+`lib/api-client-react/src/`: `adapter.ts` (mode detection and command map), `backend-client/` (direct calls), `hooks/` (React Query).
+
+`artifacts/ppro/src-tauri/src/` (desktop mode only)
+
+| Path | What is there |
+|---|---|
+| `commands/` | Tauri command handlers; `ipc_handler.rs` is the list of registered commands |
+| `db/` | Opening, keys, migrations, backup, restore, rotation and erase. It must not import from `commands/` |
+| `records.rs`, `ppro_format.rs`, `path_guard.rs` | Shapes and checks shared by both layers |
+| `import_native*`, `export*`, `share_*`, `relay.rs` | File import and export, sharing |
+| `key_file.rs`, `profile_*.rs`, `signatures.rs`, `versions*` | Keys, signing and version history |
+
 ### Mode Detection
 
 `detectApiMode()` checks `window.__TAURI__`. If present, it uses Tauri IPC (`invoke`). Otherwise, it lazy-loads `@workspace/browser-backend` and routes to sql.js commands.
@@ -80,9 +125,46 @@ Desktop encryption uses pinned SQLite3 Multiple Ciphers 2.7.1 source, compiled s
 - WebRTC LAN sharing is direct peer-to-peer; no signaling server, no data leaves the local network.
 - Browser backups use `ppro-encrypted-backup-v2` with PBKDF2 parameters embedded for cross-device portability.
 
-## Layout Engine (`artifacts/ppro/src/lib/layout-engine.ts` + `auto-layout.ts`)
+## Layout Engine (`artifacts/ppro/src/lib/layout-*.ts`, `auto-layout.ts`, `crossing-*.ts`)
 
 The pedigree auto-layout / collision engine. Touching it requires preserving the performance and correctness constraints below.
+
+### Module map
+Each file is under 300 lines and every function is under 50 lines with complexity 10 or less. "Per-edit" means the file is on the hot path listed under the constraints. "Import/arrange" means it runs only in `computeAutoLayout`.
+
+| File | Owns | Path |
+|---|---|---|
+| `layout-engine.ts` | Per-edit entry points (re-exports), `resolveAndRecenter` | Per-edit |
+| `layout-collisions.ts` | `resolveAllCollisions`: row sweeps until stable, grid snap, bounds finish | Per-edit |
+| `layout-row-solver.ts` | `solveRow`: packs one row's couples and twins, merges overlapping groups | Per-edit |
+| `layout-family-centering.ts` | `recenterAllFamilies`: centres parents over their children, row by row | Per-edit |
+| `layout-families.ts` | Family helpers: `familiesOf`, `childRowsOf`, `isFamilyOnRow` | Per-edit |
+| `layout-recenter-parents.ts` | `recenterParents`: shifts parents over their children, couple spacing | Per-edit |
+| `layout-parent-targets.ts` | Target x for parents, given their children and couples | Per-edit |
+| `layout-recenter-children.ts` | `recenterAllChildren`: bottom-up pass moving child subtrees | Per-edit |
+| `layout-sibling-spacing.ts` | `evenOutSiblingSpacing` | Per-edit |
+| `layout-partner-order.ts` | `swapCouplePartners` | Per-edit |
+| `layout-inversion.ts` | `evaluateCostAwareInversion`: decides whether spouses swap sides | Per-edit |
+| `layout-insert.ts` | `insertNodeWithCollisionResolution` | Per-edit |
+| `layout-shift-claims.ts` | `collectShiftClaims`: which descendants move with a row's shift | Per-edit |
+| `layout-subtree.ts` | `collectSubtree`, `descendantsOf`, `anchoredSubtree` | Per-edit |
+| `layout-couple-gaps.ts` | `getCoupleGaps`: the spacing of each couple | Per-edit |
+| `layout-rows.ts` | Row keys, row tolerance, row budget | Per-edit |
+| `layout-bounds.ts` | Document-bounds checks and the pinned-conflict error | Per-edit |
+| `layout-top-edge.ts` | `liftMovableToTop`: moves unpinned people onto the top edge | Per-edit |
+| `layout-quality.ts` | `evaluateLayoutQuality`: layout metrics, used by tests | Neither |
+| `layout-kinks.ts` | `optimizeKinks`: straightens family lines | Per-edit |
+| `layout-shared.ts` | `EPSILON`, `buildAdjacency`, `sanitizeNodes`, `buildNodeMap`, `isFixedNode`, `groupFamiliesByParents` | Both |
+| `layout-cache.ts` | LRU cache of arrange results | Import/arrange |
+| `auto-layout.ts` | `computeAutoLayout`, `computeAutoLayoutChecked` | Import/arrange |
+| `layout-arrange-setup.ts`, `layout-arrange-context.ts` | Setup and shared context for an arrange call | Import/arrange |
+| `layout-arrange-groups.ts`, `layout-arrange-founders.ts` | Grouping people into families and founders | Import/arrange |
+| `layout-arrange-order.ts`, `layout-arrange-place.ts`, `layout-arrange-finish.ts` | Ordering, placing and finishing unpinned people | Import/arrange |
+| `layout-generations.ts`, `layout-generation-settle.ts` | Generation assignment, then spouse alignment, child-below-parent and compaction | Import/arrange |
+| `layout-barycenter.ts` | `applyBarycenterHeuristic`: orders each generation by its relatives | Import/arrange |
+| `crossing-minimization.ts`, `crossing-count.ts`, `crossing-initial-order.ts` | Crossing minimisation and its counting | Both |
+
+Tests for these files include `src/test/layout-engine.test.ts` and `src/test/layout-graph-reuse.test.ts`.
 
 ### No-Performance-Regression Constraints (recalibrated)
 The engine has two distinct runtime paths with different bars:
@@ -99,11 +181,14 @@ Apply to changes:
 - **C5 — call-site partition:** fixes annotating per-edit functions carry the strict bar (C1–C3); fixes annotating import/arrange carry the generous bar.
 
 ### Invariants the engine must keep
-- Couples are rigid units: `collectSubtree` glues couple partners so they shift together; the resolver never splits a couple's internal spacing (`NODE_GAP`).
+- Couples are rigid units: `collectSubtree` glues couple partners so they shift together, and the resolver never changes a couple's gap while resolving collisions.
+- Couple gap (`getCoupleGaps`): a couple snaps to the configured couple spacing (`coupleSpacing`, which defaults to the call's `nodeGap`). It keeps its input spread only when either partner is fixed (pinned or excluded), or when both partners have parents in the pedigree and nobody else in their row sits between them. Callers must pass `cfg.coupleSpacing` through.
+- Descendant shifts (`collectShiftClaims` and the code after it): a person moves with a row's shift only when every parent moved by the same amount, so a child is never pulled away from a parent that stayed put. A couple moves as one unit or not at all.
 - Generation-indexed rows: when the caller has `genOf` (the `computeAutoLayout` path), `resolveAllCollisions` must receive it as the `genIndexOf` param so generations are grouped by index, not by Y-snapping (which broke anchor-based non-multiple-of-120 Ys).
-- Termination: iterative loops terminate on the **no-collision/no-change invariant** with collision-signature non-progress detection, not on a flat iteration count. A bounded blow-up guard (`N×4`) is the last-resort fallback only.
-- Epsilon/snap unity: collisions use a single shared `EPSILON` (`0.05`) and `snap`; the `recenterAllFamilies` oscillation hash quantizes at that grid (not coarser), so it cannot declare convergence while overlaps remain.
-- Bounds: both X edges are clamped (`GEN_GRID` min; `canvasWidth-genGrid` max) and Y is clamped (`canvasHeight ?? 50×GEN_GRID`) so unsupported/failing topologies never "extend beyond visible bounds".
+- Termination: sweep loops stop when a sweep changes nothing or a position signature repeats (signature quantised at `EPSILON`). The `N×4` sweep cap is only a last-resort guard. The family re-centring loop is capped at `max(15, 3·√N)` passes.
+- Epsilon unity: every position comparison uses the single shared `EPSILON` (`0.05`) from `layout-shared.ts`. Do not add local tolerances such as `0.01`.
+- One relationship map per call: `resolveAndRecenter` and `computeAutoLayoutChecked` build the adjacency map once and pass it down through the optional trailing `adjacency` parameter (collision resolver, re-centring passes, sibling spacing, kink optimiser, crossing minimiser, `swapCouplePartners`). Never rebuild it inside a loop (C1). `src/test/layout-graph-reuse.test.ts` asserts one build per call.
+- Bounds: the left and top edges are the call's own `genGrid`. Unpinned people are never moved left of it. When a document size is set, unpinned people above the top edge are moved down so the highest one sits on the top edge, keeping rows and spacing. Pinned and excluded people above the top edge are never moved: they are reported as `document_bounds_exceeded`, and only those people are named. The right and bottom edges come from `CanvasConfig.documentBounds` (`DocumentBounds {maxX, maxY}`). They are checked, not clamped: the checked entry points return `{ ok: false, reason: "document_bounds_exceeded", nodeIds }`. A pinned conflict (`"pinned_conflict"`) takes precedence, and pinned people are never moved to make room. The reducer stores the reason and the people named, and the notice names them and says what to do. Import falls back to the unarranged positions with a warning. `canvasWidth` is now only an optional centring and clamp hint for `computeAutoLayout` callers.
 
 ### Unsupported topology handling
 Biologically/socially unsupported unions (incest: uncle-niece / avuncular, grandparent-grandchild, sibling-cross, etc.) are **rejected at the data gate**, not handled by layout logic:
@@ -127,7 +212,7 @@ pnpm --filter @workspace/ppro run test
 ## Important Rules
 
 - **Never reintroduce centralized backend server code** (e.g. `artifacts/api-server/`). The project is serverless and local-first. The Cloudflare Worker in `services/relay/` is a stateless zero-knowledge relay for ciphertext-only transit.
-- **Never use `localStorage` for key material.** Always use `storeProfilePrivateKey` / `getProfilePrivateKey` from `lib/browser-backend/src/crypto-store.ts` (browser) or OS Keychain (desktop).
+- **Never use `localStorage` for key material.** Always use `storeProfilePrivateKey` / `getProfilePrivateKey` from `lib/browser-backend/src/crypto-store/profile-keys.ts` (browser) or OS Keychain (desktop).
 - **Do not add `/api` proxies to Vite config.** The project is serverless.
 - Keep `lib/db/src/index.ts` top-level await pattern for conditional Postgres/SQLite loading, but verify bundler compatibility before changing.
 
@@ -162,12 +247,12 @@ Every feature, bug fix, or code change in `artifacts/ppro/src/` or `lib/` MUST b
 - **If a feature relies on a browser-only API** (e.g., WebRTC, `CompressionStream`, DOM `getBBox`, `<a target="_blank">`), it MUST have a Tauri-compatible fallback (e.g., Rust command, `@tauri-apps/plugin-shell`, native dialog, inline modal rendering).
 - **If a feature relies on a Tauri-only API** (e.g., filesystem, OS keychain, `tauri::api::dialog`), it MUST have a browser-compatible fallback (e.g., IndexedDB, Web Crypto, `<input type="file">`).
 - **When modifying `lib/api-client-react/src/adapter.ts` or adding a new `apiCall()` command:** you MUST update BOTH backends:
-  - Browser: `lib/browser-backend/src/commands.ts`
-  - Tauri: `artifacts/ppro/src-tauri/src/commands.rs`
+  - Browser: a file in `lib/browser-backend/src/commands/`, exported from `lib/browser-backend/src/index.ts`
+  - Tauri: a file in `artifacts/ppro/src-tauri/src/commands/`, registered in `src-tauri/src/ipc_handler.rs`
   - AND add the command name to `BrowserCommandName` / `CommandMap` in `adapter.ts`.
 - **When modifying export, share, or any file-I/O logic:** you MUST handle both the browser Blob/download path AND the Tauri native file-save path (via `tauri-apps/plugin-fs` or `tauri-apps/plugin-dialog`).
 - **Never add a command to one backend without adding it (or a meaningful fallback/error) to the other.**
-- **Test assumption:** if you cannot test Tauri locally, you MUST at minimum audit the Rust command surface in `commands.rs` for the equivalent command and document the fallback in a code comment.
+- **Test assumption:** if you cannot test Tauri locally, you MUST at minimum audit the Rust command surface in `src-tauri/src/commands/` for the equivalent command and document the fallback in a code comment.
 
 ## Development Server
 
@@ -280,7 +365,7 @@ git push origin v1.2.2
 
 **6 easy `any` types replaced:** ✅ Complete. `lib/browser-backend/src/db.ts` — `sql.js Database` type. `lib/db/src/sqlite-adapter.ts` — `BetterSQLite3`, `BetterSQLite3Database`, `declare require()` helper.
 
-**Playwright smoke tests:** ✅ Complete. `playwright.config.ts` targeting `localhost:4173`. 3 smoke tests in `test/e2e/smoke.spec.ts`.
+**Playwright smoke tests:** ✅ Complete. `playwright.config.ts` targeting `localhost:4173`. The browser tests are in `test/e2e/`.
 
 **Crypto test fixes:** ✅ Complete. Fixed Ed25519 typo (`kp.secretKey` → `kp.privateKey`). Fixed PBKDF2 determinism test (now passes salt to second call).
 
@@ -307,14 +392,7 @@ All 20 items from the `.kilo/plans/1778972218810-hidden-rocket.md` code review p
 
 ### Remaining Deferred Items
 
-**UX5 extended — ContextMenu keyboard navigation polish:**
-Arrow key handlers were added but these items remain:
-- Tab-to-focus on the menu container itself
-- Focus trap (tab/shift+tab cycles within menu)
-- Home/End keys to jump to first/last menu item
-
-**TS2 — Enable additional strict TS flags:**
-- `noUncheckedIndexedAccess` — requires audit pass (array/record access returns `T | undefined`)
+**TS2 — Enable additional strict TS flags** (`noUncheckedIndexedAccess` is already on in `tsconfig.base.json`):
 - `exactOptionalPropertyTypes` — complex, breaks optional prop patterns
 - `noPropertyAccessFromIndexSignature` — may break Drizzle ORM usage patterns
 

@@ -10,10 +10,7 @@ import * as browserBackend from "@workspace/browser-backend";
  * `detectApiMode() === "tauri"` before reaching `apiCall`.
  */
 const TAURI_ONLY_COMMANDS = new Set([
-  "store_profile_key",
-  "get_profile_key",
   "delete_profile_key",
-  "list_profile_keys",
 ]);
 
 function readBrowserCommandNames(): string[] {
@@ -38,9 +35,14 @@ describe("Browser backend command parity (A8)", () => {
   });
 
   it("exports the sharing commands used by the relay UI", () => {
-    for (const name of ["relay_share", "relay_receive", "relay_revoke"]) {
+    for (const name of ["relay_share", "relay_revoke"]) {
       expect(typeof (browserBackend as Record<string, unknown>)[name]).toBe("function");
     }
     expect(typeof browserBackend.update_profile).toBe("function");
+  });
+
+  it("does not expose relay_receive, since nothing calls it as a command", () => {
+    expect(readBrowserCommandNames()).not.toContain("relay_receive");
+    expect(Object.keys(browserBackend)).not.toContain("relay_receive");
   });
 });

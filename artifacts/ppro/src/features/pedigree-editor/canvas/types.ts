@@ -1,10 +1,13 @@
 import type { ThemeId } from "@/lib/theme";
 import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { RiskSettings } from "@/lib/risk-settings-canvas";
 
 export interface PedigreeNode {
   id: string;
   type: "male" | "female" | "unknown" | "pregnancy" | "sab";
   affected: boolean;
+  // Recorded phenotype. Absent in older pedigrees; see getPhenotypeStatus in lib/risk-phenotype.ts. Kept in step with `affected`.
+  phenotypeStatus?: "affected" | "unaffected" | "unknown";
   affectedLevel?: number;
   carrier: boolean;
   deceased: boolean;
@@ -68,6 +71,8 @@ export interface CanvasData {
   settings?: {
     themeId?: ThemeId;
     config?: Partial<CanvasConfig>;
+    // Risk calculator settings. Absent when never set, so older canvases keep the same saved text.
+    risk?: RiskSettings;
   };
 }
 

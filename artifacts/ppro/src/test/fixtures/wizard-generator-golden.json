@@ -1,0 +1,1238 @@
+{
+ "proband and parents only": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   }
+  ]
+ },
+ "affected proband with siblings": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "brother_1",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Brother 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "brother_2",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Brother 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "sister_1",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Sister 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "sister_2",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Sister 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_4",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "brother_1"
+   },
+   {
+    "id": "e_5",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "brother_1"
+   },
+   {
+    "id": "e_6",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "brother_2"
+   },
+   {
+    "id": "e_7",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "brother_2"
+   },
+   {
+    "id": "e_8",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "sister_1"
+   },
+   {
+    "id": "e_9",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "sister_1"
+   },
+   {
+    "id": "e_10",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "sister_2"
+   },
+   {
+    "id": "e_11",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "sister_2"
+   }
+  ]
+ },
+ "paternal side only, three generations": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pgf",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Grandfather",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pgm",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Grandmother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_uncle_1",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Uncle 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_uncle_2",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Uncle 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_aunt_1",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Aunt 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_4",
+    "type": "couple",
+    "sourceId": "pgf",
+    "targetId": "pgm"
+   },
+   {
+    "id": "e_5",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "father"
+   },
+   {
+    "id": "e_6",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "father"
+   },
+   {
+    "id": "e_7",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_uncle_1"
+   },
+   {
+    "id": "e_8",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_uncle_1"
+   },
+   {
+    "id": "e_9",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_uncle_2"
+   },
+   {
+    "id": "e_10",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_uncle_2"
+   },
+   {
+    "id": "e_11",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_aunt_1"
+   },
+   {
+    "id": "e_12",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_aunt_1"
+   }
+  ]
+ },
+ "maternal side only, three generations": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mgf",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Grandfather",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mgm",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Grandmother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_uncle_1",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Uncle 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_aunt_1",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Aunt 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_aunt_2",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Aunt 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_4",
+    "type": "couple",
+    "sourceId": "mgf",
+    "targetId": "mgm"
+   },
+   {
+    "id": "e_5",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_6",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_7",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_uncle_1"
+   },
+   {
+    "id": "e_8",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_uncle_1"
+   },
+   {
+    "id": "e_9",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_aunt_1"
+   },
+   {
+    "id": "e_10",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_aunt_1"
+   },
+   {
+    "id": "e_11",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_aunt_2"
+   },
+   {
+    "id": "e_12",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_aunt_2"
+   }
+  ]
+ },
+ "both sides, every relative": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "brother_1",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Brother 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "sister_1",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Sister 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pgf",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Grandfather",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pgm",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Grandmother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_uncle_1",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Uncle 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_uncle_2",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Uncle 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "pat_aunt_1",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Pat. Aunt 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mgf",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Grandfather",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mgm",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Grandmother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_uncle_1",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Uncle 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_aunt_1",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Aunt 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mat_aunt_2",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mat. Aunt 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_4",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "brother_1"
+   },
+   {
+    "id": "e_5",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "brother_1"
+   },
+   {
+    "id": "e_6",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "sister_1"
+   },
+   {
+    "id": "e_7",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "sister_1"
+   },
+   {
+    "id": "e_8",
+    "type": "couple",
+    "sourceId": "pgf",
+    "targetId": "pgm"
+   },
+   {
+    "id": "e_9",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "father"
+   },
+   {
+    "id": "e_10",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "father"
+   },
+   {
+    "id": "e_11",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_uncle_1"
+   },
+   {
+    "id": "e_12",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_uncle_1"
+   },
+   {
+    "id": "e_13",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_uncle_2"
+   },
+   {
+    "id": "e_14",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_uncle_2"
+   },
+   {
+    "id": "e_15",
+    "type": "parent-child",
+    "sourceId": "pgf",
+    "targetId": "pat_aunt_1"
+   },
+   {
+    "id": "e_16",
+    "type": "parent-child",
+    "sourceId": "pgm",
+    "targetId": "pat_aunt_1"
+   },
+   {
+    "id": "e_17",
+    "type": "couple",
+    "sourceId": "mgf",
+    "targetId": "mgm"
+   },
+   {
+    "id": "e_18",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_19",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_20",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_uncle_1"
+   },
+   {
+    "id": "e_21",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_uncle_1"
+   },
+   {
+    "id": "e_22",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_aunt_1"
+   },
+   {
+    "id": "e_23",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_aunt_1"
+   },
+   {
+    "id": "e_24",
+    "type": "parent-child",
+    "sourceId": "mgf",
+    "targetId": "mat_aunt_2"
+   },
+   {
+    "id": "e_25",
+    "type": "parent-child",
+    "sourceId": "mgm",
+    "targetId": "mat_aunt_2"
+   }
+  ]
+ },
+ "lineage flags are ignored in a two-generation tree": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   }
+  ]
+ },
+ "partner with children": {
+  "nodes": [
+   {
+    "id": "proband",
+    "type": "unknown",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "partner",
+    "type": "unknown",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Spouse",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "son_1",
+    "type": "male",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Son 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "son_2",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Son 2",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "daughter_1",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Daughter 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_1",
+    "type": "couple",
+    "sourceId": "father",
+    "targetId": "mother"
+   },
+   {
+    "id": "e_2",
+    "type": "parent-child",
+    "sourceId": "father",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_3",
+    "type": "parent-child",
+    "sourceId": "mother",
+    "targetId": "proband"
+   },
+   {
+    "id": "e_4",
+    "type": "couple",
+    "sourceId": "proband",
+    "targetId": "partner"
+   },
+   {
+    "id": "e_5",
+    "type": "parent-child",
+    "sourceId": "proband",
+    "targetId": "son_1"
+   },
+   {
+    "id": "e_6",
+    "type": "parent-child",
+    "sourceId": "partner",
+    "targetId": "son_1"
+   },
+   {
+    "id": "e_7",
+    "type": "parent-child",
+    "sourceId": "proband",
+    "targetId": "son_2"
+   },
+   {
+    "id": "e_8",
+    "type": "parent-child",
+    "sourceId": "partner",
+    "targetId": "son_2"
+   },
+   {
+    "id": "e_9",
+    "type": "parent-child",
+    "sourceId": "proband",
+    "targetId": "daughter_1"
+   },
+   {
+    "id": "e_10",
+    "type": "parent-child",
+    "sourceId": "partner",
+    "targetId": "daughter_1"
+   }
+  ]
+ },
+ "prefixed ids": {
+  "nodes": [
+   {
+    "id": "fam2_proband",
+    "type": "female",
+    "affected": true,
+    "carrier": false,
+    "deceased": false,
+    "proband": true,
+    "label": "Proband",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fam2_father",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Father",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fam2_mother",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Mother",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fam2_brother_1",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Brother 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fam2_partner",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Spouse",
+    "age": "",
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fam2_son_1",
+    "type": "male",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "Son 1",
+    "age": "",
+    "x": 0,
+    "y": 0
+   }
+  ],
+  "edges": [
+   {
+    "id": "fam2_e_1",
+    "type": "couple",
+    "sourceId": "fam2_father",
+    "targetId": "fam2_mother"
+   },
+   {
+    "id": "fam2_e_2",
+    "type": "parent-child",
+    "sourceId": "fam2_father",
+    "targetId": "fam2_proband"
+   },
+   {
+    "id": "fam2_e_3",
+    "type": "parent-child",
+    "sourceId": "fam2_mother",
+    "targetId": "fam2_proband"
+   },
+   {
+    "id": "fam2_e_4",
+    "type": "parent-child",
+    "sourceId": "fam2_father",
+    "targetId": "fam2_brother_1"
+   },
+   {
+    "id": "fam2_e_5",
+    "type": "parent-child",
+    "sourceId": "fam2_mother",
+    "targetId": "fam2_brother_1"
+   },
+   {
+    "id": "fam2_e_6",
+    "type": "couple",
+    "sourceId": "fam2_proband",
+    "targetId": "fam2_partner"
+   },
+   {
+    "id": "fam2_e_7",
+    "type": "parent-child",
+    "sourceId": "fam2_proband",
+    "targetId": "fam2_son_1"
+   },
+   {
+    "id": "fam2_e_8",
+    "type": "parent-child",
+    "sourceId": "fam2_partner",
+    "targetId": "fam2_son_1"
+   }
+  ]
+ }
+}

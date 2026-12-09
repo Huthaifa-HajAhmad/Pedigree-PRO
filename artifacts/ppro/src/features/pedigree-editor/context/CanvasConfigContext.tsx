@@ -1,110 +1,37 @@
 import { createContext, useContext, useEffect, useState, createElement, useRef, useMemo } from "react";
-import { NODE_SIZE as DEFAULT_NODE_SIZE, NODE_GAP as DEFAULT_NODE_GAP, GEN_GRID as DEFAULT_GEN_GRID } from "@/features/pedigree-editor/canvas/types";
-
-export interface CanvasConfig {
-  nodeSize: number;
-  nodeGap: number;
-  genGrid: number;
-  edgeWidthNormal: number;
-  edgeWidthSelected: number;
-  edgeDropOffset: number;
-  carrierDotRadius: number;
-  annFontSize: number;
-  annDefaultPos: "above" | "below" | "left" | "right";
-  edgeColor: string;
-  nodeStrokeColor: string;
-  annFontFamily: string;
-  annBold: boolean;
-  annUppercase: boolean;
-  gridOpacity: number;
-  genotypeMutantColor: string;
-  genotypeWildtypeColor: string;
-  genotypeSeparatorColor: string;
-  showGenotypes: boolean;
-  genotypeFontSize: number;
-  genotypeOffset: number;
-  toolbarHeight?: number;
-  gridStyle?: "lines" | "dots" | "crosses";
-  autoLabelFontSize?: number;
-  autoLabelColor?: string;
-  devMode?: boolean;
-  autoFitLayout?: boolean;
-  showAge?: boolean;
-  ageFontSize?: number;
-  showRelationshipLabels?: boolean;
-  sibshipDropHeight?: number;
-  twinGapMono?: number;
-  twinGapDizygotic?: number;
-  coupleSpacing?: number;
-  hSpacing?: number;
-  crossingMinimizationSweeps?: number;
-  edgeArcRadius?: number;
-  showEdgeBridges?: boolean;
-}
-
-export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
-  nodeSize: DEFAULT_NODE_SIZE,
-  nodeGap: DEFAULT_NODE_GAP,
-  genGrid: DEFAULT_GEN_GRID,
-  edgeWidthNormal: 1.5,
-  edgeWidthSelected: 2.5,
-  edgeDropOffset: 40,
-  carrierDotRadius: 5,
-  annFontSize: 12,
-  annDefaultPos: "below",
-  edgeColor: "#000000",
-  nodeStrokeColor: "",
-  annFontFamily: "Inter, sans-serif",
-  annBold: true,
-  annUppercase: false,
-  gridOpacity: 0.10,
-  genotypeMutantColor: "#EF4444",
-  genotypeWildtypeColor: "#4B5563",
-  genotypeSeparatorColor: "#9CA3AF",
-  showGenotypes: true,
-  genotypeFontSize: 12,
-  genotypeOffset: 3,
-  toolbarHeight: 96,
-  gridStyle: "lines",
-  autoLabelFontSize: 12,
-  autoLabelColor: "",
-  devMode: false,
-  autoFitLayout: true,
-  showAge: true,
-  ageFontSize: 10,
-  showRelationshipLabels: true,
-  sibshipDropHeight: 30,
-  twinGapMono: DEFAULT_NODE_SIZE * 0.55,
-  twinGapDizygotic: DEFAULT_NODE_SIZE * 0.8,
-  coupleSpacing: DEFAULT_NODE_GAP,
-  hSpacing: Math.round(DEFAULT_NODE_GAP * 110 / 96.8),
-  crossingMinimizationSweeps: 15,
-  edgeArcRadius: 6,
-  showEdgeBridges: true,
-};
+import { DEFAULT_CANVAS_CONFIG, type CanvasConfig } from "../canvas/config";
+export { DEFAULT_CANVAS_CONFIG, type CanvasConfig } from "../canvas/config";
 
 const STORAGE_KEY = "ppro_canvas_config";
+
+/** Cleans up a saved config: numeric settings become numbers, and bad numbers are dropped. */
+function normalizeStoredConfig(parsed: Record<string, unknown>): Partial<CanvasConfig> {
+  for (const key of Object.keys(parsed)) {
+    const val = parsed[key];
+    const defaultVal = DEFAULT_CANVAS_CONFIG[key as keyof CanvasConfig];
+    if (typeof defaultVal === "number") {
+      const num = Number(val);
+      if (!isFinite(num) || val === null || val === undefined) {
+        delete parsed[key];
+      } else {
+        parsed[key] = num;
+      }
+    }
+  }
+  // Limits saved by earlier versions also hold a left edge. The layout now uses the grid for that edge.
+  if (parsed.documentBounds && typeof parsed.documentBounds === "object") {
+    const { maxX, maxY } = parsed.documentBounds as { maxX: unknown; maxY: unknown };
+    parsed.documentBounds = { maxX, maxY };
+  }
+  return parsed as Partial<CanvasConfig>;
+}
 
 export function getStoredConfig(): Partial<CanvasConfig> {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
     if (v) {
       const parsed = JSON.parse(v);
-      if (parsed && typeof parsed === "object") {
-        for (const key of Object.keys(parsed)) {
-          const val = parsed[key];
-          const defaultVal = DEFAULT_CANVAS_CONFIG[key as keyof CanvasConfig];
-          if (typeof defaultVal === "number") {
-            const num = Number(val);
-            if (!isFinite(num) || val === null || val === undefined) {
-              delete parsed[key];
-            } else {
-              parsed[key] = num;
-            }
-          }
-        }
-        return parsed;
-      }
+      if (parsed && typeof parsed === "object") return normalizeStoredConfig(parsed);
     }
   } catch {}
   return {};

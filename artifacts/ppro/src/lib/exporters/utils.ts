@@ -49,20 +49,30 @@ export async function triggerDownload(blob: Blob, filename: string): Promise<voi
 }
 
 export function computeGenerations(nodes: ExportNode[], edges: ExportEdge[]): Map<string, number> {
-  const gen = new Map<string, number>();
-  const hasParent = new Set(edges.filter(e => e.type === "parent-child").map(e => e.targetId));
-  for (const n of nodes) if (!hasParent.has(n.id)) gen.set(n.id, 1);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const e of edges) {
-      if (e.type !== "parent-child") continue;
-      const pg = gen.get(e.sourceId);
-      if (pg === undefined) continue;
-      const cg = gen.get(e.targetId) ?? 0;
-      if (pg + 1 > cg) { gen.set(e.targetId, pg + 1); changed = true; }
+  const children = new Map(nodes.map(n => [n.id, [] as string[]]));
+  const pendingParents = new Map(nodes.map(n => [n.id, 0]));
+  for (const edge of edges) {
+    if (edge.type !== "parent-child") continue;
+    const family = children.get(edge.sourceId);
+    const count = pendingParents.get(edge.targetId);
+    // A link to a person who is no longer in the pedigree is stale; ignore it.
+    if (!family || count === undefined) continue;
+    family.push(edge.targetId);
+    pendingParents.set(edge.targetId, count + 1);
+  }
+  const ready = nodes.filter(n => pendingParents.get(n.id) === 0).map(n => n.id);
+  const gen = new Map(ready.map(id => [id, 1]));
+  for (let i = 0; i < ready.length; i++) {
+    const id = ready[i]!;
+    const next = gen.get(id)! + 1;
+    for (const child of children.get(id)!) {
+      gen.set(child, Math.max(next, gen.get(child) ?? 1));
+      const remaining = pendingParents.get(child)! - 1;
+      pendingParents.set(child, remaining);
+      if (remaining === 0) ready.push(child);
     }
   }
+  if (ready.length !== nodes.length) throw new Error("Cannot number generations with circular ancestry.");
   return gen;
 }
 

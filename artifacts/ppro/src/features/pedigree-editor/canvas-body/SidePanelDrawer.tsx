@@ -1,55 +1,20 @@
-import React from "react";
-import { PropertiesPanel } from "@/features/pedigree-editor/panels/PropertiesPanel";
-import { RiskPanelSidebar } from "@/features/pedigree-editor/panels/RiskCalculatorPanel";
-import { VersionHistoryPanel } from "@/features/pedigree-editor/panels/VersionHistoryPanel";
-import { ValidationPanelWrapper } from "@/features/pedigree-editor/panels/ValidationPanelWrapper";
-import { SettingsPanel } from "@/features/pedigree-editor/panels/SettingsPanel";
+import React, { lazy, Suspense } from "react";
 import type { PedigreeNode, PedigreeEdge, PedigreeAnnotation, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { PropertiesPanel } from "@/features/pedigree-editor/panels/PropertiesPanel";
+import { SettingsPanel } from "@/features/pedigree-editor/panels/SettingsPanel";
+import { ValidationPanelWrapper } from "@/features/pedigree-editor/panels/ValidationPanelWrapper";
 
-export function SidePanelDrawer({
-  sidePanelWidth,
-  onResizeMouseDown,
-  isPropertiesPanelOpen,
-  showSettings,
-  showRiskPanel,
-  showValidation,
-  showVersions,
-  selectedIds,
-  canvasNodes,
-  canvasEdges,
-  canvasAnnotations,
-  selectedAnnotationId,
-  onUpdateSelectedNode,
-  onBulkUpdate,
-  onDeleteSelected,
-  onAddAnnotation,
-  onUpdateAnnotation,
-  onDeleteAnnotation,
-  onSelectAnnotation,
-  onReorderAnnotations,
-  onAlignSelected,
-  onDistributeSelected,
-  onMarkAsTwins,
-  onUnmarkTwins,
-  onRemoveEdges,
-  onUpdateEdgeType,
-  onToggleCoupleInverted,
-  onCreateCoupleEdge,
-  onCreateConsanguinityEdge,
-  onCreateCoupleAndChild,
-  onCreateParentsForGroup,
-  onCloseSettings,
-  canvas,
-  riskMode,
-  onRiskModeChange,
-  onCloseRiskPanel,
-  validation,
-  expandedIssueId,
-  onToggleIssue,
-  onFocusIssue,
-  onCloseValidation,
-  onCloseVersions,
-}: {
+// The risk calculator loads the first time it is opened.
+const RiskPanelSidebar = lazy(() =>
+  import("@/features/pedigree-editor/panels/RiskCalculatorPanel").then((m) => ({ default: m.RiskPanelSidebar })),
+);
+
+// The version history panel, with its virtual list, loads the first time it is opened.
+const VersionHistoryPanel = lazy(() =>
+  import("@/features/pedigree-editor/panels/VersionHistoryPanel").then((m) => ({ default: m.VersionHistoryPanel })),
+);
+
+interface SidePanelDrawerProps {
   sidePanelWidth: number;
   onResizeMouseDown: (e: React.MouseEvent) => void;
   isPropertiesPanelOpen: boolean;
@@ -92,78 +57,95 @@ export function SidePanelDrawer({
   onFocusIssue: (nodeIds: string[]) => void;
   onCloseValidation: () => void;
   onCloseVersions: () => void;
-}) {
+}
+
+/** The properties panel for the selected people, or for the selected note. */
+function PropertiesSection(props: SidePanelDrawerProps) {
+  return (
+    <PropertiesPanel
+      selectedIds={props.selectedIds}
+      canvasNodes={props.canvasNodes}
+      canvasEdges={props.canvasEdges}
+      canvasAnnotations={props.canvasAnnotations}
+      selectedAnnotationId={props.selectedAnnotationId}
+      onUpdateSelectedNode={props.onUpdateSelectedNode}
+      onBulkUpdate={props.onBulkUpdate}
+      onDeleteSelected={props.onDeleteSelected}
+      onAddAnnotation={props.onAddAnnotation}
+      onUpdateAnnotation={props.onUpdateAnnotation}
+      onDeleteAnnotation={props.onDeleteAnnotation}
+      onSelectAnnotation={props.onSelectAnnotation}
+      onReorderAnnotations={props.onReorderAnnotations}
+      onAlignSelected={props.onAlignSelected}
+      onDistributeSelected={props.onDistributeSelected}
+      onMarkAsTwins={props.onMarkAsTwins}
+      onUnmarkTwins={props.onUnmarkTwins}
+      onRemoveEdges={props.onRemoveEdges}
+      onUpdateEdgeType={props.onUpdateEdgeType}
+      onToggleCoupleInverted={props.onToggleCoupleInverted}
+      onCreateCoupleEdge={props.onCreateCoupleEdge}
+      onCreateConsanguinityEdge={props.onCreateConsanguinityEdge}
+      onCreateCoupleAndChild={props.onCreateCoupleAndChild}
+      onCreateParentsForGroup={props.onCreateParentsForGroup}
+    />
+  );
+}
+
+/** The risk calculator. It is loaded on first use, with a short loading message until then. */
+function RiskSection(props: SidePanelDrawerProps) {
+  return (
+    <Suspense fallback={<div className="p-4 text-xs text-muted-foreground">Loading risk calculator…</div>}>
+      <RiskPanelSidebar
+        canvas={props.canvas}
+        mode={props.riskMode}
+        onModeChange={props.onRiskModeChange}
+        onClose={props.onCloseRiskPanel}
+        width="w-full"
+      />
+    </Suspense>
+  );
+}
+
+/** The right-hand drawer. It shows one panel at a time, depending on which flags are set. */
+export function SidePanelDrawer(props: SidePanelDrawerProps) {
   return (
     <div
       className="absolute right-0 top-0 bottom-0 z-30 flex h-full select-none"
-      style={{ width: `${sidePanelWidth}px` }}
+      style={{ width: `${props.sidePanelWidth}px` }}
     >
       {/* Resize Handler / Drag Handle */}
       <div
         className="w-1.5 h-full cursor-col-resize hover:bg-primary/20 active:bg-primary/40 transition-colors flex items-center justify-center flex-shrink-0 relative group"
-        onMouseDown={onResizeMouseDown}
+        onMouseDown={props.onResizeMouseDown}
       >
         <div className="w-[2px] h-8 rounded bg-border group-hover:bg-primary/50 group-active:bg-primary" />
       </div>
 
       {/* Panel Container */}
       <div className="flex-1 h-full overflow-hidden bg-background shadow-[-4px_0_12px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.08)] rounded-l-lg select-text flex flex-col">
-        {isPropertiesPanelOpen && (
-          <PropertiesPanel
-            selectedIds={selectedIds}
-            canvasNodes={canvasNodes}
-            canvasEdges={canvasEdges}
-            canvasAnnotations={canvasAnnotations}
-            selectedAnnotationId={selectedAnnotationId}
-            onUpdateSelectedNode={onUpdateSelectedNode}
-            onBulkUpdate={onBulkUpdate}
-            onDeleteSelected={onDeleteSelected}
-            onAddAnnotation={onAddAnnotation}
-            onUpdateAnnotation={onUpdateAnnotation}
-            onDeleteAnnotation={onDeleteAnnotation}
-            onSelectAnnotation={onSelectAnnotation}
-            onReorderAnnotations={onReorderAnnotations}
-            onAlignSelected={onAlignSelected}
-            onDistributeSelected={onDistributeSelected}
-            onMarkAsTwins={onMarkAsTwins}
-            onUnmarkTwins={onUnmarkTwins}
-            onRemoveEdges={onRemoveEdges}
-            onUpdateEdgeType={onUpdateEdgeType}
-            onToggleCoupleInverted={onToggleCoupleInverted}
-            onCreateCoupleEdge={onCreateCoupleEdge}
-            onCreateConsanguinityEdge={onCreateConsanguinityEdge}
-            onCreateCoupleAndChild={onCreateCoupleAndChild}
-            onCreateParentsForGroup={onCreateParentsForGroup}
-          />
+        {props.isPropertiesPanelOpen && <PropertiesSection {...props} />}
+
+        {props.showSettings && (
+          <SettingsPanel onClose={props.onCloseSettings} />
         )}
 
-        {showSettings && (
-          <SettingsPanel onClose={onCloseSettings} />
-        )}
+        {props.showRiskPanel && <RiskSection {...props} />}
 
-        {showRiskPanel && (
-          <RiskPanelSidebar
-            canvas={canvas}
-            mode={riskMode}
-            onModeChange={onRiskModeChange}
-            onClose={onCloseRiskPanel}
-            width="w-full"
-          />
-        )}
-
-        {showValidation && (
+        {props.showValidation && (
           <ValidationPanelWrapper
-            validation={validation}
-            expandedIssueId={expandedIssueId}
-            onToggleIssue={onToggleIssue}
-            onFocusIssue={onFocusIssue}
-            nodes={canvasNodes}
-            onClose={onCloseValidation}
+            validation={props.validation}
+            expandedIssueId={props.expandedIssueId}
+            onToggleIssue={props.onToggleIssue}
+            onFocusIssue={props.onFocusIssue}
+            nodes={props.canvasNodes}
+            onClose={props.onCloseValidation}
           />
         )}
 
-        {showVersions && (
-          <VersionHistoryPanel onClose={onCloseVersions} />
+        {props.showVersions && (
+          <Suspense fallback={<div className="p-4 text-xs text-muted-foreground">Loading version history…</div>}>
+            <VersionHistoryPanel onClose={props.onCloseVersions} />
+          </Suspense>
         )}
       </div>
     </div>

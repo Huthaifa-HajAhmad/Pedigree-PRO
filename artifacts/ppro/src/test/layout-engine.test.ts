@@ -1,30 +1,20 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import {
-  computeSubtreeBBox,
-  detectRowCollisions,
-  resolveAllCollisions,
-  recenterParents,
-  recenterAllFamilies,
-  recenterAllChildren,
-  evenOutSiblingSpacing,
-  buildAdjacency,
-  buildNodeMap,
-  ROW_TOLERANCE,
-  findInsertPosition,
-  getRowTolerance,
-  swapCouplePartners,
-  buildGenerations,
-  PinnedBlockConflictError,
-  collectSubtree,
-} from "../lib/layout-engine";
+import { computeSubtreeBBox, collectSubtree } from "../lib/layout-subtree";
+import { detectRowCollisions, getRowTolerance } from "../lib/layout-rows";
+import { resolveAllCollisions, resolveAllCollisionsChecked, resolveAndRecenterChecked, resolveAndRecenter, recenterParents, recenterAllFamilies, recenterAllFamiliesChecked, recenterAllChildren, evenOutSiblingSpacing, swapCouplePartners } from "../lib/layout-engine";
+import { buildAdjacency, buildNodeMap } from "../lib/layout-shared";
+import { findInsertPosition } from "../lib/layout-insert";
+import { buildGenerations } from "../lib/layout-generations";
 import { computeAutoLayout } from "../lib/auto-layout";
-import { evaluateLayoutQuality, evaluateCostAwareInversion } from "../lib/layout-shared";
+import { EPSILON } from "../lib/layout-shared";
+import { evaluateCostAwareInversion } from "../lib/layout-inversion";
+import { evaluateLayoutQuality } from "../lib/layout-quality";
 import { minimizeCrossings } from "../lib/crossing-minimization";
 import { PedigreeNode, PedigreeEdge, NODE_GAP, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
-import { computeSibshipGroupTrack } from "@/features/pedigree-editor/canvas/canvasUtils";
-import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
+import { computeSibshipGroupTrack } from "@/features/pedigree-editor/canvas/sibship-group-track";
+import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/family-offsets";
 
 // Base node default
 const baseNode = {
@@ -37,6 +27,131 @@ const baseNode = {
 };
 
 describe("layout-engine", () => {
+  it("reports the pinned people when their positions cannot be packed", () => {
+    const nodes = [
+      { id: "a", x: 100, y: 120, pinned: true },
+      { id: "b", x: 110, y: 120, pinned: true },
+    ];
+    expect(resolveAllCollisionsChecked(nodes, [])).toEqual({ ok: false, reason: "pinned_conflict", nodeIds: ["a", "b"] });
+    expect(resolveAllCollisions(nodes, [])).toEqual(nodes);
+  });
+  it("reports infeasibility from the full layout without moving the input", () => {
+    const nodes = [{ id: "a", x: 100, y: 120, pinned: true }, { id: "b", x: 110, y: 120, pinned: true }];
+    expect(resolveAndRecenterChecked(nodes, [])).toEqual({ ok: false, reason: "pinned_conflict", nodeIds: ["a", "b"] });
+    expect(nodes.map(n => n.x)).toEqual([100, 110]);
+  });
+  it("reports pinned conflicts while recentering a family", () => {
+    const nodes = [
+      { id: "a", x: 100, y: 120, pinned: true },
+      { id: "b", x: 110, y: 120, pinned: true },
+      { id: "c", x: 200, y: 240 },
+    ];
+    const edges = [{ id: "ac", sourceId: "a", targetId: "c", type: "parent-child" as const }];
+    expect(recenterAllFamiliesChecked(nodes, edges)).toEqual({ ok: false, reason: "pinned_conflict", nodeIds: ["a", "b"] });
+  });
+  it("reports pinned conflicts when a pedigree has no families", () => {
+    const nodes = [{ id: "a", x: 100, y: 120, pinned: true }, { id: "b", x: 110, y: 120, pinned: true }];
+    const edges = [{ id: "orphan", sourceId: "missing", targetId: "a", type: "parent-child" as const }];
+    expect(recenterAllFamiliesChecked(nodes, edges)).toEqual({ ok: false, reason: "pinned_conflict", nodeIds: ["a", "b"] });
+  });
+  it("keeps a pinned parent fixed during family recentering", () => {
+    const nodes = [{ id: "a", x: 100, y: 120, pinned: true }, { id: "c", x: 300, y: 240 }];
+    const edges = [{ id: "ac", sourceId: "a", targetId: "c", type: "parent-child" as const }];
+    const result = recenterAllFamiliesChecked(nodes, edges);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.nodes[0]!.x).toBe(100);
+  });
+  it("keeps the entire input when the nonthrowing full-layout wrapper encounters a conflict", () => {
+    const nodes = [
+      { id: "a", x: 100, y: 120, pinned: true },
+      { id: "b", x: 110, y: 120, pinned: true },
+      { id: "c", x: 1000, y: 120 },
+    ];
+    expect(resolveAndRecenter(nodes, [])).toEqual(nodes);
+  });
+
+  it("returns packed positions for feasible constraints", () => {
+    const nodes = [{ id: "a", x: 100, y: 120 }, { id: "b", x: 110, y: 120 }];
+    const result = resolveAllCollisionsChecked(nodes, []);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.nodes[1]!.x - result.nodes[0]!.x).toBeGreaterThanOrEqual(NODE_GAP - 0.05);
+  });
+  it("detects overlaps larger than the shared tolerance", () => {
+    const nodes = [{ id: "a", x: 0, y: 120 }, { id: "b", x: NODE_GAP - 0.1, y: 120 }];
+    expect(detectRowCollisions(nodes, 120)).toHaveLength(1);
+  });
+  it("snaps free coordinates to the shared tolerance grid", () => {
+    const result = resolveAllCollisions([{ id: "a", x: 200.06, y: 120 }], []);
+    expect(result[0]!.x).toBeCloseTo(200.05, 5);
+  });
+
+  it("collects every partner in a chain", () => {
+    const nodes = ["a", "b", "c"].map(id => ({ id, x: 0, y: 120 }));
+    const edges = [
+      { id: "ab", sourceId: "a", targetId: "b", type: "couple" as const },
+      { id: "bc", sourceId: "b", targetId: "c", type: "couple" as const },
+    ];
+    expect(collectSubtree("a", buildAdjacency(nodes, edges))).toEqual(new Set(["a", "b", "c"]));
+  });
+  it("finds a free insertion point when a narrow gap would cause a cycle", () => {
+    const nodes = [{ id: "a", x: 0, y: 120 }, { id: "b", x: 100, y: 120 }];
+    const x = findInsertPosition(nodes, [], 50, 120);
+    expect(nodes.every(node => Math.abs(node.x - x) >= NODE_GAP - 0.05)).toBe(true);
+  });
+  it("does not move a pinned partner while ordering a couple", () => {
+    const nodes = [
+      { id: "a", x: 300, y: 120, type: "male" as const, pinned: true },
+      { id: "b", x: 200, y: 120, type: "female" as const },
+    ];
+    const edges = [{ id: "ab", sourceId: "a", targetId: "b", type: "couple" as const, inverted: false }];
+    expect(swapCouplePartners(nodes, edges)[0]!.x).toBe(300);
+  });
+  it("does not move a pinned child while centering children", () => {
+    const nodes = [
+      { id: "p", x: 300, y: 120 },
+      { id: "c", x: 500, y: 240, pinned: true },
+    ];
+    const edges = [{ id: "pc", sourceId: "p", targetId: "c", type: "parent-child" as const }];
+    expect(recenterAllChildren(nodes, edges)[1]!.x).toBe(500);
+  });
+  it("separates a compressed couple while preserving a pinned partner", () => {
+    const nodes: PedigreeNode[] = [
+      { id: "a", x: 200, y: 120, type: "male", pinned: true, ...baseNode },
+      { id: "b", x: 210, y: 120, type: "female", ...baseNode },
+      { id: "c", x: 300, y: 120, type: "male", ...baseNode },
+    ];
+    const edges: PedigreeEdge[] = [{ id: "ab", sourceId: "a", targetId: "b", type: "couple" }];
+    const result = resolveAllCollisions(nodes, edges);
+    expect(result[0]!.x).toBe(200);
+    expect(result[1]!.x - result[0]!.x).toBeGreaterThanOrEqual(NODE_GAP - 0.05);
+    expect(result[2]!.x - result[1]!.x).toBeGreaterThanOrEqual(NODE_GAP - 0.05);
+  });
+
+  it("preserves both pinned partners when their spacing is infeasible", () => {
+    const nodes: PedigreeNode[] = [
+      { id: "a", x: 200, y: 120, type: "male", pinned: true, ...baseNode },
+      { id: "b", x: 210, y: 120, type: "female", pinned: true, ...baseNode },
+    ];
+    const edges: PedigreeEdge[] = [{ id: "ab", sourceId: "a", targetId: "b", type: "couple" }];
+    expect(resolveAllCollisions(nodes, edges).map(n => n.x)).toEqual([200, 210]);
+  });
+
+  it("does not move a packed row onto a pinned person near the left edge", () => {
+    const nodes: PedigreeNode[] = [
+      { id: "a", x: 50, y: 120, type: "male", ...baseNode },
+      { id: "b", x: 150, y: 120, type: "female", pinned: true, ...baseNode },
+    ];
+    const result = resolveAllCollisions(nodes, []);
+    expect(result[1]!.x).toBe(150);
+    expect(result[1]!.x - result[0]!.x).toBeGreaterThanOrEqual(NODE_GAP - 0.05);
+  });
+
+  it("does not compress a row to fit the current viewport width", () => {
+    const nodes: PedigreeNode[] = [0, 1, 2].map(i =>
+      ({ id: `${i}`, x: 120 + i * NODE_GAP, y: 120, type: "male", ...baseNode }));
+    const result = resolveAllCollisions(nodes, [], undefined, NODE_GAP, 120, undefined, 300);
+    expect(result[2]!.x - result[1]!.x).toBeGreaterThanOrEqual(NODE_GAP - 0.05);
+  });
   describe("computeSubtreeBBox", () => {
     it("computes bbox for a 1-node tree", () => {
       const nodes: PedigreeNode[] = [{ id: "n1", x: 100, y: 100, type: "male", ...baseNode }];
@@ -653,7 +768,7 @@ describe("layout-engine", () => {
     });
 
     it("correctly aligns generations when adding siblings to ancestor (requires upward propagation)", () => {
-      const baseNode = { x: 100, y: 100, type: "unknown" };
+      const baseNode = { x: 100, y: 100, type: "unknown", affected: false, carrier: false, deceased: false, proband: false, label: "", age: "" };
       const nodes: PedigreeNode[] = [
         // Auto-created grandparents of I:4 (roots)
         { id: "gp_father", ...baseNode, type: "male" },
@@ -892,7 +1007,6 @@ describe("layout-engine", () => {
         { id: "e3", sourceId: "C", targetId: "D", type: "parent-child" },
       ];
       
-      const dxBC = nodes[2]!.x - nodes[1]!.x;
       const dxCD = nodes[3]!.x - nodes[2]!.x;
       
       const result = recenterParents(nodes, edges, ["B"], ["C"]);
@@ -1669,6 +1783,45 @@ describe("layout-engine", () => {
       expect(genMap.get("n1")).toBeDefined();
       expect(genMap.get("n2")).toBeDefined();
       expect(genMap.get("n3")).toBeDefined();
+    });
+  });
+
+  describe("collision solver convergence", () => {
+    it("returns a settled layout: solving it again moves no node beyond the snap grid", () => {
+      let seed = 20261203;
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+      const nodes: PedigreeNode[] = [];
+      const edges: PedigreeEdge[] = [];
+      let previousCouples: { male: string; female: string }[] = [];
+      for (let g = 0; g < 4; g++) {
+        const couples: { male: string; female: string }[] = [];
+        for (let c = 0; c < 4; c++) {
+          const male = `g${g}m${c}`;
+          const female = `g${g}f${c}`;
+          const y = 120 + g * 120;
+          nodes.push({ id: male, x: 120 + c * 300 + random() * 500, y, type: "male", ...baseNode } as PedigreeNode);
+          nodes.push({ id: female, x: 170 + c * 300 + random() * 500, y, type: "female", ...baseNode } as PedigreeNode);
+          edges.push({ id: `${male}-${female}`, sourceId: male, targetId: female, type: "couple" } as PedigreeEdge);
+          const parents = previousCouples[c];
+          if (parents) {
+            for (const parentId of [parents.male, parents.female]) {
+              edges.push({ id: `${parentId}-${male}`, sourceId: parentId, targetId: male, type: "parent-child" } as PedigreeEdge);
+            }
+          }
+          couples.push({ male, female });
+        }
+        previousCouples = couples;
+      }
+
+      const first = resolveAllCollisionsChecked(nodes, edges);
+      expect(first.ok).toBe(true);
+      if (!first.ok) return;
+      const second = resolveAllCollisionsChecked(first.nodes, edges);
+      expect(second.ok).toBe(true);
+      if (!second.ok) return;
+
+      const movedBy = first.nodes.map((n, i) => Math.abs(second.nodes[i]!.x - n.x));
+      expect(Math.max(...movedBy)).toBeLessThanOrEqual(EPSILON);
     });
   });
 });

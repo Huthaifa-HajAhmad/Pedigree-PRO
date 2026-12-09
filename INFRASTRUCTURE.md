@@ -61,7 +61,7 @@ needs to set are optional build-time overrides for the static web build.
 
 | Variable | Used In | Purpose | Required? |
 |---|---|---|---|
-| `VITE_RELAY_URL` | `lib/browser-backend/src/commands/sharingCommands.ts` | Endpoint of the self-hostable zero-knowledge relay used for share links | Optional (bundled default) |
+| `VITE_RELAY_URL` | `lib/browser-backend/src/commands/sharing/relay-client.ts` | Endpoint of the self-hostable zero-knowledge relay used for share links | Optional (bundled default) |
 | `VITE_PUBLIC_APP_URL` | `artifacts/ppro/src/components/ShareModal.tsx` | Base URL printed into generated share links | Optional |
 | `BASE_URL` | Vite (read via `import.meta.env.BASE_URL`) | Static asset base path when hosted under a sub-path | Optional (Vite default) |
 | `npm_config_user_agent` | `scripts/preinstall.js` | Enforces pnpm as the package manager | Build-time |

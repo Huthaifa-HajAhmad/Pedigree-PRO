@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
+import { connectorGeometryKey } from "@/features/pedigree-editor/canvas/connector-geometry-cache";
+import { familyGroups } from "@/features/pedigree-editor/canvas/family-groups";
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
 
 export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], showAutoLabels, autoLabels, familyOffsets }: {
@@ -13,33 +14,14 @@ export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], s
   familyOffsets?: Map<string, number>;
   childOffsets?: Map<string, number>;
 }) {
-  const groups = useMemo(() => {
-    const pcEdges = edges.filter((e) => e.type === "parent-child");
-    const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
-    }
-    const familyList = groupFamiliesByParents(childParents);
-    return familyList.map(({ parentIds, childIds }) => {
-      const key = [...parentIds].sort().join("|");
-      const allEdges = pcEdges.filter(
-        (e) => parentIds.includes(e.sourceId) && childIds.includes(e.targetId)
-      );
-      const coupleEdge = edges.find(
-        (e) => (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-          parentIds.includes(e.sourceId) && parentIds.includes(e.targetId)
-      );
-      return {
-        key: `family-${key}`,
-        parentIds,
-        childIds,
-        nodes,
-        invalid: allEdges.some((e) => invalidEdgeIds.has(e.id)),
-        edgeType: (coupleEdge?.type as "couple" | "consanguinity" | "divorced" | "separated") ?? "couple",
-      };
-    });
-  }, [edges, nodes, invalidEdgeIds]);
+  // Family structure depends only on the edges, so it is not rebuilt while people are dragged.
+  const groups = useMemo(
+    () => familyGroups(edges).map((g) => ({
+      ...g,
+      invalid: g.parentEdgeIds.some((id) => invalidEdgeIds.has(id)),
+    })),
+    [edges, invalidEdgeIds]
+  );
 
   return (
     <g>
@@ -48,7 +30,7 @@ export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], s
           key={g.key}
           parentIds={g.parentIds}
           childIds={g.childIds}
-          nodes={g.nodes}
+          nodes={nodes}
           edges={edges}
           invalid={g.invalid}
           edgeType={g.edgeType}
@@ -57,6 +39,7 @@ export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], s
           autoLabels={autoLabels}
           parentOffsets={familyOffsets}
           childOffsets={familyOffsets}
+          geometryKey={connectorGeometryKey(nodes, familyOffsets, [...g.parentIds, ...g.childIds], edges)}
         />
       ))}
     </g>

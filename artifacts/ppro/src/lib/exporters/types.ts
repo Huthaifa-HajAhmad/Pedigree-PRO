@@ -3,6 +3,8 @@ export interface ExportNode {
   type: "male" | "female" | "unknown" | "pregnancy" | "sab";
   affected: boolean;
   affectedLevel?: number;
+  // Recorded phenotype, when one is stored. "unknown" means not examined and gets a "?" mark.
+  phenotypeStatus?: "affected" | "unaffected" | "unknown";
   carrier: boolean;
   deceased: boolean;
   proband: boolean;

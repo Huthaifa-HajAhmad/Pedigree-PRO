@@ -59,7 +59,7 @@ describe("Zero-Knowledge Relay Worker", () => {
     expect(shareRes.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(shareRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
 
-    const shareBody = (await shareRes.json()) as { share_token: string; expires_at: string };
+    const shareBody = (await shareRes.json()) as { share_token: string; revoke_token: string; expires_at: string };
     expect(shareBody.share_token).toBeDefined();
     expect(shareBody.share_token.length).toBe(22);
 

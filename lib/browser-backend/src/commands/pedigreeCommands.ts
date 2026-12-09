@@ -1,17 +1,23 @@
-import { exec, query, queryOne, lastInsertRowId } from "../db";
-import { computeHash } from "@workspace/crypto";
+import { exec, query, queryOne, lastInsertRowId } from "../db/sql";
+import { computeHash, verifySignature } from "@workspace/crypto";
 import { withTransaction, type PedigreeSummary, type Pedigree, type CreatePedigreeInput } from "./types";
 
 export function list_pedigrees(args?: {
   patient_id?: number;
   search?: string;
 }): PedigreeSummary[] {
+  // Same rule as the desktop build: the member count comes from the latest saved
+  // version. Only a pedigree with no versions reads its canvas, so the canvas is not parsed per row.
   let sql = `
     SELECT p.id, p.title, p.patient_id,
-           CASE
+           COALESCE((
+             SELECT pv.nodes_count FROM pedigree_versions pv
+             WHERE pv.pedigree_id = p.id
+             ORDER BY pv.version_number DESC LIMIT 1
+           ), CASE
              WHEN p.canvas_data IS NULL THEN 0
              ELSE COALESCE(json_array_length(json_extract(p.canvas_data, '$.nodes')), 0)
-           END as node_count,
+           END) as node_count,
            (SELECT COUNT(*) FROM pedigree_versions pv WHERE pv.pedigree_id = p.id) as version_count,
            p.creator_key, p.created_at, p.updated_at
     FROM pedigrees p
@@ -72,24 +78,50 @@ export function create_pedigree(
   });
 }
 
-export function update_pedigree(args: {
+/**
+ * Picks the creator signature to store after an update.
+ * The stored signature signs the old canvas hash, so it is kept only while the
+ * canvas is unchanged. A changed canvas keeps a supplied signature only when it
+ * verifies against the new hash and the pedigree's creator key. Otherwise the
+ * signature is cleared, so a stale signature is never stored.
+ */
+export async function creatorSignatureAfterUpdate(
+  existing: Pedigree,
+  newCanvasHash: string | null,
+  suppliedSignature: string | null | undefined
+): Promise<string | null> {
+  if (newCanvasHash === existing.canvas_hash) return existing.creator_signature;
+  if (!newCanvasHash || !suppliedSignature || !existing.creator_key) return null;
+  const valid = await verifySignature(newCanvasHash, suppliedSignature, existing.creator_key);
+  return valid ? suppliedSignature : null;
+}
+
+export async function update_pedigree(args: {
   id: number;
   input: Partial<CreatePedigreeInput>;
-}): Pedigree {
+}): Promise<Pedigree> {
+  const existing = get_pedigree({ id: args.id });
+  const cleanInput = Object.fromEntries(
+    Object.entries(args.input).filter(([_, v]) => v !== undefined)
+  );
+  const merged = { ...existing, ...cleanInput };
+  const canvas_hash = merged.canvas_data ? computeHash(merged.canvas_data) : null;
+  // Verification is async, so it runs before the write transaction starts.
+  const creator_signature = await creatorSignatureAfterUpdate(
+    existing,
+    canvas_hash,
+    args.input.creator_signature
+  );
+
   return withTransaction(() => {
-    const existing = get_pedigree({ id: args.id });
-    const cleanInput = Object.fromEntries(
-      Object.entries(args.input).filter(([_, v]) => v !== undefined)
-    );
-    const merged = { ...existing, ...cleanInput };
-    const canvas_hash = merged.canvas_data ? computeHash(merged.canvas_data) : null;
     exec(
-      "UPDATE pedigrees SET title = ?, patient_id = ?, canvas_data = ?, canvas_hash = ?, notes = ?, updated_at = datetime('now') WHERE id = ?",
+      "UPDATE pedigrees SET title = ?, patient_id = ?, canvas_data = ?, canvas_hash = ?, creator_signature = ?, notes = ?, updated_at = datetime('now') WHERE id = ?",
       [
         merged.title,
         merged.patient_id ?? null,
         merged.canvas_data ?? null,
         canvas_hash,
+        creator_signature,
         merged.notes ?? null,
         args.id,
       ]

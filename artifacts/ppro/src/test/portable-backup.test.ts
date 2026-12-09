@@ -1,9 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  backup_database,
-  restore_database,
-} from "../../../../lib/browser-backend/src/commands/importExportCommands";
-import { initDb, exec, query } from "../../../../lib/browser-backend/src/db";
+import { backup_database, restore_database } from "../../../../lib/browser-backend/src/commands/backup-commands";
+import { initDb } from "../../../../lib/browser-backend/src/db/init";
+import { exec, query } from "../../../../lib/browser-backend/src/db/sql";
 
 describe("Portable Encrypted Backup Envelope (v2)", () => {
   it("creates and decrypts cross-device portable backup with PBKDF2 passphrase and embedded salt", async () => {

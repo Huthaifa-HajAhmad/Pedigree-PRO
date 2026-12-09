@@ -21,6 +21,8 @@
   --muted-foreground: 215 16% 47%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 98%;
+  --warning: 26 90% 37%;
+  --warning-foreground: 0 0% 100%;
   --sidebar: 0 0% 96%;
   --sidebar-foreground: 222 47% 11%;
   --sidebar-border: 214 25% 86%;
@@ -81,6 +83,8 @@
   --muted-foreground: 220 12% 55%;
   --destructive: 0 68% 55%;
   --destructive-foreground: 0 0% 100%;
+  --warning: 40 95% 62%;
+  --warning-foreground: 222 28% 6.5%;
   --sidebar: 222 30% 5.5%;
   --sidebar-foreground: 220 12% 85%;
   --sidebar-border: 222 22% 14%;
@@ -141,6 +145,8 @@
   --muted-foreground: 215 16% 47%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 98%;
+  --warning: 26 90% 37%;
+  --warning-foreground: 0 0% 100%;
   --sidebar: 0 0% 96%;
   --sidebar-foreground: 222 47% 11%;
   --sidebar-border: 214 25% 86%;

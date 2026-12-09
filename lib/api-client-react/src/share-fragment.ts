@@ -37,24 +37,6 @@ export function getShareFragment(): string | undefined {
   return cachedFragment;
 }
 
-/**
- * Extracts the symmetric decryption key from the cached fragment, accepting both
- * `key=<k>` and bare/parametrised fragments. Mirrors the parsing used by the
- * browser backend so desktop and standalone share links behave identically.
- */
-export function getShareSymmetricKey(): string | undefined {
-  const fragment = getShareFragment();
-  if (!fragment) return undefined;
-  try {
-    const key = new URLSearchParams(fragment).get("key");
-    if (key) return key;
-  } catch {
-    // ignore malformed fragments
-  }
-  if (fragment.startsWith("key=")) return fragment.slice(4) || undefined;
-  return undefined;
-}
-
 /** Test-only: forget the cached fragment. */
 export function resetShareFragmentCache(): void {
   cachedFragment = undefined;

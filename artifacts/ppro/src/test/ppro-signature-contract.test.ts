@@ -3,11 +3,9 @@ import {
   create_pedigree,
   get_pedigree,
 } from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
-import {
-  export_pedigree_ppro,
-  import_pedigree_native,
-} from "../../../../lib/browser-backend/src/commands/importExportCommands";
-import { initDb } from "../../../../lib/browser-backend/src/db";
+import { export_pedigree_ppro } from "../../../../lib/browser-backend/src/commands/export-pedigree";
+import { import_pedigree_native } from "../../../../lib/browser-backend/src/commands/import-pedigree-native";
+import { initDb } from "../../../../lib/browser-backend/src/db/init";
 import {
   computeHash,
   generateEd25519Keypair,
