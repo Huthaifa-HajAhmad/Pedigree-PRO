@@ -79,3 +79,42 @@ describe("AR: affected half-sibling sharing only a recorded unaffected mother", 
     expect(r.basis.join(" ")).not.toContain("half-sibling");
   });
 });
+
+// Two unexamined parents (status not recorded) with one affected child and a population carrier rate:
+// Each parent has P(aa) = q and P(Aa) = 1 − q, so each transmits a variant copy with (1 + q) / 2.
+// At Pc = 9/50 (q = 1/10): t = 11/20, sibling two copies = (11/20)² = 121/400 = 30.25%, carrier = 198/400 = 49.5%.
+describe("AR: affected sibling with unexamined parents and a population carrier rate", () => {
+  const unexaminedParentsSibling = (popCarrier: number, penetrance?: number) => computeRisk(
+    [person("m", "female"), person("f", "male"), person("c", "female", "affected"), person("i", "male")],
+    [edge("m", "i"), edge("f", "i"), edge("m", "c"), edge("f", "c")], "i", "AR", popCarrier, penetrance,
+  );
+
+  it("full penetrance (Pc = 9/50, q = 1/10): sibling two copies is (11/20)² = 30.25% and carrier is 198/400", () => {
+    const r = unexaminedParentsSibling(PC);
+    expect(valueOf(r, "Risk individual is affected")).toBeCloseTo(121 / 400, 10);
+    expect(valueOf(r, "Risk individual is a carrier")).toBeCloseTo(198 / 400, 10);
+    expect(r.basis.join(" ")).not.toContain("inferred as obligate");
+  });
+
+  it("penetrance 50% (Pc = 9/50, q = 1/10): sibling two copies stays (11/20)² because parents are unexamined", () => {
+    const r = unexaminedParentsSibling(PC, 0.5);
+    expect(valueOf(r, "Risk individual has two variant copies")).toBeCloseTo(121 / 400, 10);
+    expect(valueOf(r, "Risk individual is a carrier")).toBeCloseTo(198 / 400, 10);
+  });
+
+  it("full penetrance (Pc = 2%): sibling risk rises from 25% to ((1 + q) / 2)² ≈ 25.51%", () => {
+    const q = (1 - Math.sqrt(1 - 2 * 0.02)) / 2;
+    const t = (1 + q) / 2;
+    const r = unexaminedParentsSibling(0.02);
+    expect(valueOf(r, "Risk individual is affected")).toBeCloseTo(t * t, 10);
+  });
+
+  it("focal unexamined parent with an affected child agrees with the parent rule (q = 1/10)", () => {
+    const r = computeRisk(
+      [person("i", "female"), person("c", "male", "affected")],
+      [edge("i", "c")], "i", "AR", PC,
+    );
+    expect(valueOf(r, "Risk individual is a carrier (given an affected child)")).toBeCloseTo(9 / 10, 10);
+    expect(valueOf(r, "Risk individual is affected (given an affected child)")).toBeCloseTo(1 / 10, 10);
+  });
+});

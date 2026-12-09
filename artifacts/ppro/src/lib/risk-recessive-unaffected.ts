@@ -114,7 +114,7 @@ function arNoFamilyEvidence(ctx: RiskContext, popCarrier: number, basis: string[
   const q = alleleFrequency(popCarrier);
   mathSteps.push(`P(individual affected) = q^2 = ${pct(q * q)}`);
   basis.push("No family history data — using population carrier rate.");
-  const figures = arIndexFigures(ctx.node.figureStatus, q * q, popCarrier, ctx.penetrance, affectedChildEvidence(ctx));
+  const figures = arIndexFigures(ctx.node.figureStatus, q * q, 2 * q * (1 - q), ctx.penetrance, affectedChildEvidence(ctx));
   if (figures === null) return assumedNoRisk(UNAFFECTED_CONFLICT);
   return { entries: figures.self, basis, confidence: "assumed", mathSteps };
 }

@@ -84,10 +84,22 @@ describe("AR item 4: recorded unaffected parent of an affected child", () => {
     expect(c).toEqual({ carrier: 1, affected: 0 });
   });
 
-  // Without a stored status the parent is not conditioned, so the obligate carrier rule still applies.
-  it("no recorded status: stays an obligate carrier (carrier 1)", () => {
+  // Without a recorded unaffected status, the parent's phenotype is unexamined, so no (1 − p) factor applies:
+  // with Pc = 9/50 (q = 1/10) and 1 affected child, P(aa) = q = 1/10 and P(Aa) = 1 − q = 9/10 at any penetrance.
+  it("no recorded status with population rate: carrier 9/10 and two copies 1/10 at any penetrance", () => {
     const untested = rnode("p", "unknown");
-    const c = carriageOf(untested, [untested, affectedChild], [parentOf("p", "c")], 0.5);
+    const atPartial = carriageOf(untested, [untested, affectedChild], [parentOf("p", "c")], 0.5);
+    expect(atPartial.carrier).toBeCloseTo(9 / 10, 10);
+    expect(atPartial.affected).toBeCloseTo(1 / 10, 10);
+    const atFull = carriageOf(untested, [untested, affectedChild], [parentOf("p", "c")], undefined);
+    expect(atFull.carrier).toBeCloseTo(9 / 10, 10);
+    expect(atFull.affected).toBeCloseTo(1 / 10, 10);
+  });
+
+  // Zero population carrier rate gives no prior weight, so the obligate fallback stays safe.
+  it("no recorded status with zero population carrier rate: stays an obligate carrier (carrier 1)", () => {
+    const untested = rnode("p", "unknown");
+    const c = carriageOf(untested, [untested, affectedChild], [parentOf("p", "c")], 0.5, 0);
     expect(c).toEqual({ carrier: 1, affected: 0 });
   });
 

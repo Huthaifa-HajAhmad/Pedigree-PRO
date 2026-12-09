@@ -84,10 +84,12 @@ function carrierGrandparentCarriage(
   return carriage;
 }
 
-// A parent of an affected child must have passed a variant copy on. A recorded unaffected parent with penetrance below
-// 100% is instead conditioned on that record and on their affected children, from the Hardy-Weinberg population prior
-// (two copies q², carrier 2q(1 − q)). This uses the same function as the focal person's own figures (childEvidencePosterior),
-// so the two cannot disagree. No record, full penetrance, or no population rate keeps the obligate carrier (carrier 1).
+// A parent of an affected child must have passed a variant copy on.
+// - Recorded unaffected at full penetrance (or with no population rate): obligate carrier (carrier 1, two copies 0).
+// - Recorded unaffected with penetrance below 100% and a population rate: conditioned on being unaffected and on
+//   the affected children, from the Hardy-Weinberg prior (two copies q², carrier 2q(1 − q)).
+// - Unexamined / status not recorded with a population rate: conditioned on the affected children only (no 1 − p factor),
+//   so a two-copy genotype remains possible (e.g. P(aa) = q and P(Aa) = 1 − q for one affected child).
 function affectedChildCarriage(
   p: RCalcNode,
   parentRole: string,
@@ -97,19 +99,25 @@ function affectedChildCarriage(
   basis: string[],
   mathSteps: string[],
 ): ParentCarriage {
-  const conditioned = p.figureStatus === "unaffected" && popCarrier !== undefined && penetrance !== undefined && penetrance < 1;
+  const observedUnaffected = p.figureStatus === "unaffected";
+  const usePosterior = popCarrier !== undefined && (!observedUnaffected || (penetrance !== undefined && penetrance < 1));
   const q = popCarrier === undefined ? 0 : alleleFrequency(popCarrier);
-  const post = conditioned
-    ? childEvidencePosterior({ affected: q * q, carrier: 2 * q * (1 - q) }, penetrance, affectedChildren)
+  const post = usePosterior
+    ? childEvidencePosterior({ affected: q * q, carrier: 2 * q * (1 - q) }, penetrance, affectedChildren, observedUnaffected)
     : null;
   if (post === null) {
     basis.push(`${parentRole} has affected child — inferred as obligate carrier.`);
     mathSteps.push(`P(${parentRole} carrier) = 1.0 (inferred from affected child)`);
     return { carrier: 1, affected: 0 };
   }
-  basis.push(`${parentRole} is recorded unaffected and has affected child(ren) — the carrier chance is conditioned on that record.`);
-  mathSteps.push(`P(${parentRole} carrier | unaffected, ${affectedChildren} affected child(ren)) = ${pct(post.carrier)}`);
-  mathSteps.push(`P(${parentRole} has two copies | unaffected, ${affectedChildren} affected child(ren)) = ${pct(post.affected)}`);
+  const condition = observedUnaffected ? `unaffected, ${affectedChildren} affected child(ren)` : `${affectedChildren} affected child(ren)`;
+  basis.push(
+    observedUnaffected
+      ? `${parentRole} is recorded unaffected and has affected child(ren) — the carrier chance is conditioned on that record.`
+      : `${parentRole}'s status is not recorded and they have affected child(ren) — carrier and two-copy chances use the population prior and affected child evidence.`,
+  );
+  mathSteps.push(`P(${parentRole} carrier | ${condition}) = ${pct(post.carrier)}`);
+  mathSteps.push(`P(${parentRole} has two copies | ${condition}) = ${pct(post.affected)}`);
   return { carrier: post.carrier, affected: post.affected };
 }
 
