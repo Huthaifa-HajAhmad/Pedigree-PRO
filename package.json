@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "check:tauri-commands": "node ./scripts/check-tauri-commands.js",
     "test": "pnpm --filter @workspace/ppro run test",
-    "test:native": "node --test scripts/native-database-build.test.mjs && cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked"
+    "test:native": "node --test scripts/native-database-build.test.mjs && cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked && cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked",
+    "test:desktop-smoke": "node ./scripts/desktop-smoke.mjs"
   },
   "private": true,
   "devDependencies": {

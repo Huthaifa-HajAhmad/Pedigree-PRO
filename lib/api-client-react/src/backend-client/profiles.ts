@@ -25,7 +25,7 @@ export async function createProfile(input: CreateProfileInput): Promise<LocalPro
   const mode = detectApiMode();
   if (mode === "browser") {
     const { generateEd25519Keypair } = await import("@workspace/crypto");
-    const { storeProfilePrivateKey } = await import("@workspace/browser-backend");
+    const { storeProfilePrivateKey, saveDb } = await import("@workspace/browser-backend");
     const { publicKey, privateKey } = await generateEd25519Keypair();
     const result = await apiCall<LocalProfile>("create_profile", {
       ...input,
@@ -33,6 +33,8 @@ export async function createProfile(input: CreateProfileInput): Promise<LocalPro
     } as unknown as Record<string, unknown>);
     // Store private key in IndexedDB for browser mode (no OS keychain)
     await storeProfilePrivateKey(result.id, privateKey);
+    // Flush the encrypted database right away so an immediate reload after onboarding cannot drop the new profile.
+    await saveDb();
     return result;
   }
   // Tauri mode: backend generates keypair, stores private key in OS Keychain, returns profile

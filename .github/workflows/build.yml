@@ -44,8 +44,8 @@ jobs:
         run: node --test scripts/native-database-build.test.mjs
       - name: Test linked encryption engine and existing SQLCipher files
         run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked
-      - name: Check desktop application
-        run: cargo check --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
+      - name: Test desktop application backend (Rust)
+        run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
 
   # ── Type Checking & Security Audit ───────────────────────────
   typecheck:
@@ -96,6 +96,52 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Playwright Tests
         run: pnpm --filter @workspace/ppro test:e2e
+
+  # ── Desktop UI Smoke Tests (tauri-driver, isolated CI runners) ──
+  desktop-smoke:
+    name: Desktop UI smoke (${{ matrix.os }})
+    needs: [typecheck, test]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@v6
+        with: { version: '12' }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '22', cache: 'pnpm' }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "artifacts/ppro/src-tauri -> target"
+      - name: Install Linux desktop and WebDriver dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf webkit2gtk-driver xvfb
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked
+      - name: Add preinstalled Edge WebDriver to PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ($env:EDGEWEBDRIVER -and (Test-Path "$env:EDGEWEBDRIVER\msedgedriver.exe")) {
+            $env:EDGEWEBDRIVER | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @workspace/browser-backend run build
+      - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
+      - name: Build Tauri desktop binary (debug, no bundle)
+        run: pnpm --filter @workspace/ppro exec tauri build --debug --no-bundle
+      - name: Run desktop UI smoke test (Linux / Xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum node ./scripts/desktop-smoke.mjs
+      - name: Run desktop UI smoke test (Windows)
+        if: runner.os == 'Windows'
+        run: node ./scripts/desktop-smoke.mjs
 
   # ── Tauri Desktop Build (Windows) ────────────────────────────
   build-tauri-windows:
