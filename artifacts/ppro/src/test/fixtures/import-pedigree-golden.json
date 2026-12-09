@@ -1,0 +1,4125 @@
+{
+  "PLINK ped with comments, bad rows and duplicates": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I1_0",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I1",
+            "age": "",
+            "x": 355.40000000000003,
+            "y": 120
+          },
+          {
+            "id": "n_I2_1",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I2",
+            "age": "",
+            "x": 452.20000000000005,
+            "y": 120
+          },
+          {
+            "id": "n_G1_4",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "G1",
+            "age": "",
+            "x": 562.2,
+            "y": 120
+          },
+          {
+            "id": "n_G2_5",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "G2",
+            "age": "",
+            "x": 672.2,
+            "y": 120
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_I1_0",
+            "targetId": "n_I2_1"
+          }
+        ]
+      },
+      "suggestedTitle": "FAM1, FAM2 — imported from family.ped",
+      "familyIds": [
+        "FAM1",
+        "FAM2"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"C2\" at line 6: skipped",
+        "Line 7: expected ≥6 columns, got 4 — skipped",
+        "Validation warning: Individual has no connections. \"G2\" is not connected to any other individual in the pedigree.",
+        "Dropped invalid structure: Incompatible biological relationship. \"C1\" and \"C2\" share biological parent(s) (I1, I2). Sibling and parent-child pairings are restricted in biological pedigrees."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I1_0",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I1",
+            "age": "",
+            "x": 355.40000000000003,
+            "y": 120
+          },
+          {
+            "id": "n_I2_1",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I2",
+            "age": "",
+            "x": 452.20000000000005,
+            "y": 120
+          },
+          {
+            "id": "n_G1_4",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "G1",
+            "age": "",
+            "x": 562.2,
+            "y": 120
+          },
+          {
+            "id": "n_G2_5",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "G2",
+            "age": "",
+            "x": 672.2,
+            "y": 120
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_I1_0",
+            "targetId": "n_I2_1"
+          }
+        ]
+      },
+      "suggestedTitle": "FAM1, FAM2 — imported from family.ped",
+      "familyIds": [
+        "FAM1",
+        "FAM2"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"C2\" at line 6: skipped",
+        "Line 7: expected ≥6 columns, got 4 — skipped",
+        "Validation warning: Individual has no connections. \"G2\" is not connected to any other individual in the pedigree.",
+        "Dropped invalid structure: Incompatible biological relationship. \"C1\" and \"C2\" share biological parent(s) (I1, I2). Sibling and parent-child pairings are restricted in biological pedigrees."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "family.ped",
+      "familyIds": [],
+      "warnings": [
+        "Invalid file format: No pedigree columns (ID, Sex, Father, Mother, Affected) were found. Please check the file format."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from family.ped",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "Line 2: expected ≥6 columns, got 1 — skipped",
+        "Line 3: expected ≥6 columns, got 1 — skipped",
+        "Line 4: expected ≥6 columns, got 1 — skipped",
+        "Line 5: expected ≥6 columns, got 1 — skipped",
+        "Line 6: expected ≥6 columns, got 1 — skipped",
+        "Line 7: expected ≥6 columns, got 1 — skipped",
+        "Line 8: expected ≥6 columns, got 1 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "UTF-8 CSV with a header and mixed codes": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandfather",
+            "age": "70",
+            "x": 438.20000000000005,
+            "y": 120
+          },
+          {
+            "id": "n_I2_1",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandmother",
+            "age": "68",
+            "x": 535,
+            "y": 120
+          },
+          {
+            "id": "n_C1_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Son",
+            "age": "40",
+            "x": 535,
+            "y": 240
+          },
+          {
+            "id": "n_C2_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Daughter",
+            "age": "38",
+            "x": 631.8000000000001,
+            "y": 240
+          },
+          {
+            "id": "n_C3_4",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Orphan",
+            "age": "10",
+            "x": 728.6,
+            "y": 240
+          },
+          {
+            "id": "n_C4_5",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "3",
+            "age": "\"Quoted",
+            "x": 438.20000000000005,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_I1_0",
+            "targetId": "n_I2_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C1_2"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C1_2"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C2_3"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C2_3"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C3_4"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C4_5"
+          }
+        ]
+      },
+      "suggestedTitle": "F1, \"F — imported from family.csv",
+      "familyIds": [
+        "F1",
+        "\"F"
+      ],
+      "warnings": [
+        "Validation warning: Child connected to only one parent in a couple. Orphan has a parent-child link from only one parent (Grandmother) even though that parent has a partner. Add a second parent-child edge to complete the family.",
+        "Validation warning: Child connected to only one parent in a couple. 3 has a parent-child link from only one parent (Grandfather) even though that parent has a partner. Add a second parent-child edge to complete the family."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from family.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "Line 2: expected ≥6 columns, got 1 — skipped",
+        "Line 3: expected ≥6 columns, got 1 — skipped",
+        "Line 4: expected ≥6 columns, got 1 — skipped",
+        "Line 5: expected ≥6 columns, got 1 — skipped",
+        "Line 6: expected ≥6 columns, got 1 — skipped",
+        "Line 7: expected ≥6 columns, got 1 — skipped",
+        "Line 8: expected ≥6 columns, got 3 — skipped",
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandfather",
+            "age": "70",
+            "x": 877.1,
+            "y": 120
+          },
+          {
+            "id": "n_I2_1",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandmother",
+            "age": "68",
+            "x": 973.9000000000001,
+            "y": 120
+          },
+          {
+            "id": "n_C1_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Son",
+            "age": "40",
+            "x": 683.5,
+            "y": 240
+          },
+          {
+            "id": "n_C2_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Daughter",
+            "age": "38",
+            "x": 780.3000000000001,
+            "y": 240
+          },
+          {
+            "id": "n_C3_4",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Orphan",
+            "age": "10",
+            "x": 973.9000000000001,
+            "y": 240
+          },
+          {
+            "id": "n_C4_5",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 3,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Quoted, name",
+            "age": "5",
+            "x": 877.1,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_I1_0",
+            "targetId": "n_I2_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C1_2"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C1_2"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C2_3"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C2_3"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C3_4"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C4_5"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C4_5"
+          }
+        ]
+      },
+      "suggestedTitle": "F1, F, 1 — imported from family.csv",
+      "familyIds": [
+        "F1",
+        "F, 1"
+      ],
+      "warnings": [
+        "Validation warning: Child connected to only one parent in a couple. Orphan has a parent-child link from only one parent (Grandmother) even though that parent has a partner. Add a second parent-child edge to complete the family."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_F1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "F1",
+            "age": "",
+            "x": 551.9,
+            "y": 120
+          },
+          {
+            "id": "n_F, 1_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 3,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "F, 1",
+            "age": "",
+            "x": 661.9000000000001,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "I1, C4 — imported from family.csv",
+      "familyIds": [
+        "I1",
+        "C4"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"F1\" at line 3: skipped",
+        "Duplicate individual ID \"F1\" at line 4: skipped",
+        "Line 5: invalid AFFECTION \"\" — skipped",
+        "Line 6: invalid AFFECTION \"yes\" — skipped",
+        "Line 7: invalid AFFECTION \"\" — skipped",
+        "Individual \"F, 1\" references father \"I1\" but this father is not defined in the file.",
+        "Individual \"F, 1\" references mother \"I2\" but this mother is not defined in the file.",
+        "Validation warning: Individual has no connections. \"F1\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"F, 1\" is not connected to any other individual in the pedigree."
+      ]
+    }
+  },
+  "CSV with no pedigree columns": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "contacts.csv",
+      "familyIds": [],
+      "warnings": [
+        "Invalid file format: No pedigree columns (ID, Sex, Father, Mother, Affected) were found. Please check the file format."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from contacts.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "Line 2: expected ≥6 columns, got 1 — skipped",
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "contacts.csv",
+      "familyIds": [],
+      "warnings": [
+        "Invalid file format: No pedigree columns (ID, Sex, Father, Mother, Affected) were found. Please check the file format."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from contacts.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 2 — skipped",
+        "Line 2: expected ≥6 columns, got 2 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "empty CSV": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "empty.csv",
+      "familyIds": [],
+      "warnings": [
+        "File is empty or has only a header row."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from empty.csv",
+      "familyIds": [],
+      "warnings": [
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "empty.csv",
+      "familyIds": [],
+      "warnings": [
+        "File is empty or has only a header row."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from empty.csv",
+      "familyIds": [],
+      "warnings": [
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "native HaploPainter save file": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "project.hp",
+      "familyIds": [],
+      "warnings": [
+        "This file appears to be a native HaploPainter save file (.hp). Pedigree PRO cannot load native .hp workspace files directly. Please open the file in HaploPainter, select 'File > Export' (or 'Save As') and choose 'LINKAGE format (.ped)' or 'CSV format', then import that file here."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from project.hp",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 3 — skipped",
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "project.hp",
+      "familyIds": [],
+      "warnings": [
+        "File is empty or has only a header row."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from project.hp",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "HTML page saved as a pedigree file": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "login.csv",
+      "familyIds": [],
+      "warnings": [
+        "Invalid file format: The uploaded file appears to be an HTML document (such as a sign-in or web page) rather than a pedigree data file. Please ensure you are uploading a valid pedigree file (.ped, .hp, or .csv)."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from login.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 3 — skipped",
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "login.csv",
+      "familyIds": [],
+      "warnings": [
+        "File is empty or has only a header row."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from login.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "HaploPainter CSV with bad rows, twins, SAB and missing parents": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_P1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P1",
+            "age": "",
+            "notes": "Inner: ab\nSide: x",
+            "x": 821.5500000000001,
+            "y": 120
+          },
+          {
+            "id": "n_P2_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P2",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 918.35,
+            "y": 120
+          },
+          {
+            "id": "n_P3_2",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": true,
+            "adopted": false,
+            "label": "P3",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 700.5500000000001,
+            "y": 240
+          },
+          {
+            "id": "n_P4_3",
+            "type": "sab",
+            "affected": true,
+            "affectedLevel": 3,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": true,
+            "label": "P4",
+            "age": "",
+            "notes": "Inner: .\nSide: .\n(adopted)\n(SAB)",
+            "x": 724.75,
+            "y": 240
+          },
+          {
+            "id": "n_P5_4",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P5",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 918.35,
+            "y": 240
+          },
+          {
+            "id": "n_P8_5",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P8",
+            "age": "",
+            "notes": "Inner: .\nSide: .\nextra\ncells",
+            "x": 821.5500000000001,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P2_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P3_2",
+            "twinGroup": "T1",
+            "twinType": "m"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P3_2",
+            "twinGroup": "T1",
+            "twinType": "m"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P4_3",
+            "twinGroup": "T1",
+            "twinType": "d"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P4_3",
+            "twinGroup": "T1",
+            "twinType": "d"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P5_4"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P8_5"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P8_5"
+          }
+        ]
+      },
+      "suggestedTitle": "F1 — imported from family.utf8",
+      "familyIds": [
+        "F1"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"P5\" at line 7: skipped",
+        "Line 8: invalid GENDER \"z\" — skipped",
+        "Line 9: invalid AFFECTION \"zz\" — skipped",
+        "Individual \"P5\" references father \"MISSING\" but this father is not defined in the file.",
+        "Validation warning: Child connected to only one parent in a couple. P5 has a parent-child link from only one parent (P2) even though that parent has a partner. Add a second parent-child edge to complete the family."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_Person_0",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Person",
+            "age": "",
+            "x": 354.6,
+            "y": 120
+          },
+          {
+            "id": "n_P1_1",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P1",
+            "age": "",
+            "x": 464.6,
+            "y": 120
+          },
+          {
+            "id": "n_P2_2",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P2",
+            "age": "",
+            "x": 561.4,
+            "y": 120
+          },
+          {
+            "id": "n_P3_3",
+            "type": "female",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P3",
+            "age": "",
+            "x": 279.05,
+            "y": 240
+          },
+          {
+            "id": "n_P4_4",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P4",
+            "age": "",
+            "x": 375.85,
+            "y": 240
+          },
+          {
+            "id": "n_P5_5",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P5",
+            "age": "",
+            "x": 763.0500000000001,
+            "y": 240
+          },
+          {
+            "id": "n_P6_6",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P6",
+            "age": "",
+            "x": 472.65000000000003,
+            "y": 240
+          },
+          {
+            "id": "n_P7_7",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P7",
+            "age": "",
+            "x": 569.45,
+            "y": 240
+          },
+          {
+            "id": "n_P8_8",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P8",
+            "age": "",
+            "x": 666.25,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P2_2"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P3_3"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P3_3"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P4_4"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P4_4"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P5_5"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P6_6"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P6_6"
+          },
+          {
+            "id": "e_pc_8",
+            "type": "parent-child",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P7_7"
+          },
+          {
+            "id": "e_pc_9",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P7_7"
+          },
+          {
+            "id": "e_pc_10",
+            "type": "parent-child",
+            "sourceId": "n_P1_1",
+            "targetId": "n_P8_8"
+          },
+          {
+            "id": "e_pc_11",
+            "type": "parent-child",
+            "sourceId": "n_P2_2",
+            "targetId": "n_P8_8"
+          }
+        ]
+      },
+      "suggestedTitle": "*Family, F1 — imported from family.utf8",
+      "familyIds": [
+        "*Family",
+        "F1"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"P5\" at line 7: skipped",
+        "Validation warning: Individual has no connections. \"Person\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Child connected to only one parent in a couple. P5 has a parent-child link from only one parent (P2) even though that parent has a partner. Add a second parent-child edge to complete the family."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_row_1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_1",
+            "age": "",
+            "x": 120,
+            "y": 120
+          },
+          {
+            "id": "n_row_2_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_2",
+            "age": "",
+            "x": 230,
+            "y": 120
+          },
+          {
+            "id": "n_row_3_2",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_3",
+            "age": "",
+            "x": 340,
+            "y": 120
+          },
+          {
+            "id": "n_row_4_3",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 3,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_4",
+            "age": "",
+            "x": 450,
+            "y": 120
+          },
+          {
+            "id": "n_row_5_4",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_5",
+            "age": "",
+            "x": 560,
+            "y": 120
+          },
+          {
+            "id": "n_row_6_5",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_6",
+            "age": "",
+            "x": 670,
+            "y": 120
+          },
+          {
+            "id": "n_row_7_6",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_7",
+            "age": "",
+            "x": 780,
+            "y": 120
+          },
+          {
+            "id": "n_row_8_7",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_8",
+            "age": "",
+            "x": 890,
+            "y": 120
+          },
+          {
+            "id": "n_row_9_8",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_9",
+            "age": "",
+            "x": 1000,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "FAM001 — imported from family.utf8",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "No \"id\" column found — using row numbers as IDs.",
+        "Validation warning: Individual has no connections. \"row_1\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_2\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_3\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_4\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_5\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_6\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_7\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_8\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_9\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_P1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P1",
+            "age": "",
+            "notes": "Inner: ab\nSide: x",
+            "x": 821.5500000000001,
+            "y": 120
+          },
+          {
+            "id": "n_P2_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P2",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 918.35,
+            "y": 120
+          },
+          {
+            "id": "n_P3_2",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": true,
+            "adopted": false,
+            "label": "P3",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 700.5500000000001,
+            "y": 240
+          },
+          {
+            "id": "n_P4_3",
+            "type": "sab",
+            "affected": true,
+            "affectedLevel": 3,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": true,
+            "label": "P4",
+            "age": "",
+            "notes": "Inner: .\nSide: .\n(adopted)\n(SAB)",
+            "x": 724.75,
+            "y": 240
+          },
+          {
+            "id": "n_P5_4",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P5",
+            "age": "",
+            "notes": "Inner: .\nSide: .",
+            "x": 918.35,
+            "y": 240
+          },
+          {
+            "id": "n_P8_5",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "P8",
+            "age": "",
+            "notes": "Inner: .\nSide: .\nextra\ncells",
+            "x": 821.5500000000001,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P2_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P3_2",
+            "twinGroup": "T1",
+            "twinType": "m"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P3_2",
+            "twinGroup": "T1",
+            "twinType": "m"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P4_3",
+            "twinGroup": "T1",
+            "twinType": "d"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P4_3",
+            "twinGroup": "T1",
+            "twinType": "d"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P5_4"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_P1_0",
+            "targetId": "n_P8_5"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_P2_1",
+            "targetId": "n_P8_5"
+          }
+        ]
+      },
+      "suggestedTitle": "F1 — imported from family.utf8",
+      "familyIds": [
+        "F1"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"P5\" at line 7: skipped",
+        "Line 8: invalid GENDER \"z\" — skipped",
+        "Line 9: invalid AFFECTION \"zz\" — skipped",
+        "Individual \"P5\" references father \"MISSING\" but this father is not defined in the file.",
+        "Validation warning: Child connected to only one parent in a couple. P5 has a parent-child link from only one parent (P2) even though that parent has a partner. Add a second parent-child edge to complete the family."
+      ]
+    }
+  },
+  "HaploPainter CSV fixture from the repository": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "1",
+            "age": "",
+            "x": 603.2,
+            "y": 120
+          },
+          {
+            "id": "n_2_1",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "2",
+            "age": "",
+            "x": 700,
+            "y": 120
+          },
+          {
+            "id": "n_III:1_2",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:1",
+            "age": "",
+            "notes": "PL0291\n-/-",
+            "x": 120,
+            "y": 480
+          },
+          {
+            "id": "n_III:2_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:2",
+            "age": "",
+            "notes": "PL0294\n-/-",
+            "x": 230,
+            "y": 480
+          },
+          {
+            "id": "n_III:3_4",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:3",
+            "age": "",
+            "notes": "PL0301\n+/-",
+            "x": 340,
+            "y": 480
+          },
+          {
+            "id": "n_III:4_5",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:4",
+            "age": "",
+            "notes": "PL0292\n+/-",
+            "x": 450,
+            "y": 480
+          },
+          {
+            "id": "n_III:5_6",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:5",
+            "age": "",
+            "x": 560,
+            "y": 480
+          },
+          {
+            "id": "n_III:6_7",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:6",
+            "age": "",
+            "x": 670,
+            "y": 480
+          },
+          {
+            "id": "n_III:7_8",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:7",
+            "age": "",
+            "notes": "PL0297",
+            "x": 780,
+            "y": 480
+          },
+          {
+            "id": "n_III:8_9",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:8",
+            "age": "",
+            "notes": "PL0300\n-/-",
+            "x": 890,
+            "y": 480
+          },
+          {
+            "id": "n_III:9_10",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:9",
+            "age": "",
+            "notes": "PL0293\n-/-",
+            "x": 1000,
+            "y": 480
+          },
+          {
+            "id": "n_III:10_11",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:10",
+            "age": "",
+            "notes": "PL0296\n+/-",
+            "x": 1110,
+            "y": 480
+          },
+          {
+            "id": "n_III:11_12",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": true,
+            "adopted": false,
+            "label": "III:11",
+            "age": "",
+            "notes": "PL0271\n+/+",
+            "x": 1220,
+            "y": 480
+          },
+          {
+            "id": "n_III:12_13",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:12",
+            "age": "",
+            "x": 1330,
+            "y": 480
+          },
+          {
+            "id": "n_II:1_14",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:1",
+            "age": "",
+            "notes": "PL0302\n+/-",
+            "x": 645,
+            "y": 360
+          },
+          {
+            "id": "n_II:2_15",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:2",
+            "age": "",
+            "notes": "PL0299\n+/-",
+            "x": 548.2,
+            "y": 360
+          },
+          {
+            "id": "n_II:3_16",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:3",
+            "age": "",
+            "notes": "PL0295\n+/-",
+            "x": 755,
+            "y": 360
+          },
+          {
+            "id": "n_II:4_17",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:4",
+            "age": "",
+            "notes": "PL0298\n+/-",
+            "x": 851.8000000000001,
+            "y": 360
+          },
+          {
+            "id": "n_I:1_18",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:1",
+            "age": "",
+            "x": 548.2,
+            "y": 240
+          },
+          {
+            "id": "n_I:2_19",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:2",
+            "age": "",
+            "x": 645,
+            "y": 240
+          },
+          {
+            "id": "n_I:3_20",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:3",
+            "age": "",
+            "x": 755,
+            "y": 240
+          },
+          {
+            "id": "n_I:4_21",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:4",
+            "age": "",
+            "x": 851.8000000000001,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_couple_1",
+            "type": "couple",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_couple_2",
+            "type": "couple",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_I:4_21"
+          },
+          {
+            "id": "e_couple_3",
+            "type": "couple",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_I:2_19"
+          },
+          {
+            "id": "e_couple_4",
+            "type": "couple",
+            "sourceId": "n_1_0",
+            "targetId": "n_2_1"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:1_2"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:1_2"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:2_3"
+          },
+          {
+            "id": "e_pc_8",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:2_3"
+          },
+          {
+            "id": "e_pc_9",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:3_4"
+          },
+          {
+            "id": "e_pc_10",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:3_4"
+          },
+          {
+            "id": "e_pc_11",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:4_5"
+          },
+          {
+            "id": "e_pc_12",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:4_5"
+          },
+          {
+            "id": "e_pc_13",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:5_6"
+          },
+          {
+            "id": "e_pc_14",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:5_6"
+          },
+          {
+            "id": "e_pc_15",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:6_7"
+          },
+          {
+            "id": "e_pc_16",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:6_7"
+          },
+          {
+            "id": "e_pc_17",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:7_8"
+          },
+          {
+            "id": "e_pc_18",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:7_8"
+          },
+          {
+            "id": "e_pc_19",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:8_9"
+          },
+          {
+            "id": "e_pc_20",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:8_9"
+          },
+          {
+            "id": "e_pc_21",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:9_10"
+          },
+          {
+            "id": "e_pc_22",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:9_10"
+          },
+          {
+            "id": "e_pc_23",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:10_11"
+          },
+          {
+            "id": "e_pc_24",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:10_11"
+          },
+          {
+            "id": "e_pc_25",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:11_12"
+          },
+          {
+            "id": "e_pc_26",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:11_12"
+          },
+          {
+            "id": "e_pc_27",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:12_13"
+          },
+          {
+            "id": "e_pc_28",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:12_13"
+          },
+          {
+            "id": "e_pc_29",
+            "type": "parent-child",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_II:1_14"
+          },
+          {
+            "id": "e_pc_30",
+            "type": "parent-child",
+            "sourceId": "n_I:4_21",
+            "targetId": "n_II:1_14"
+          },
+          {
+            "id": "e_pc_31",
+            "type": "parent-child",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_pc_32",
+            "type": "parent-child",
+            "sourceId": "n_I:2_19",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_pc_33",
+            "type": "parent-child",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_II:3_16"
+          },
+          {
+            "id": "e_pc_34",
+            "type": "parent-child",
+            "sourceId": "n_I:2_19",
+            "targetId": "n_II:3_16"
+          },
+          {
+            "id": "e_pc_35",
+            "type": "parent-child",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_pc_36",
+            "type": "parent-child",
+            "sourceId": "n_I:4_21",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_pc_37",
+            "type": "parent-child",
+            "sourceId": "n_1_0",
+            "targetId": "n_I:1_18"
+          },
+          {
+            "id": "e_pc_38",
+            "type": "parent-child",
+            "sourceId": "n_2_1",
+            "targetId": "n_I:1_18"
+          },
+          {
+            "id": "e_pc_39",
+            "type": "parent-child",
+            "sourceId": "n_1_0",
+            "targetId": "n_I:3_20"
+          },
+          {
+            "id": "e_pc_40",
+            "type": "parent-child",
+            "sourceId": "n_2_1",
+            "targetId": "n_I:3_20"
+          }
+        ]
+      },
+      "suggestedTitle": "1 — imported from hpcsv_family-1.txt",
+      "familyIds": [
+        "1"
+      ],
+      "warnings": []
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_PERSON_0",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "PERSON",
+            "age": "",
+            "x": 120,
+            "y": 120
+          },
+          {
+            "id": "n_1_1",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "1",
+            "age": "",
+            "x": 230,
+            "y": 120
+          },
+          {
+            "id": "n_2_2",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "2",
+            "age": "",
+            "x": 326.8,
+            "y": 120
+          },
+          {
+            "id": "n_III:1_3",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:1",
+            "age": "",
+            "x": 215.4,
+            "y": 480
+          },
+          {
+            "id": "n_III:2_4",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:2",
+            "age": "",
+            "x": 325.40000000000003,
+            "y": 480
+          },
+          {
+            "id": "n_III:3_5",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:3",
+            "age": "",
+            "x": 435.40000000000003,
+            "y": 480
+          },
+          {
+            "id": "n_III:4_6",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:4",
+            "age": "",
+            "x": 545.4,
+            "y": 480
+          },
+          {
+            "id": "n_III:5_7",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:5",
+            "age": "",
+            "x": 655.4000000000001,
+            "y": 480
+          },
+          {
+            "id": "n_III:6_8",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:6",
+            "age": "",
+            "x": 765.4000000000001,
+            "y": 480
+          },
+          {
+            "id": "n_III:7_9",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:7",
+            "age": "",
+            "x": 875.4000000000001,
+            "y": 480
+          },
+          {
+            "id": "n_III:8_10",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:8",
+            "age": "",
+            "x": 985.4000000000001,
+            "y": 480
+          },
+          {
+            "id": "n_III:9_11",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:9",
+            "age": "",
+            "x": 1095.4,
+            "y": 480
+          },
+          {
+            "id": "n_III:10_12",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:10",
+            "age": "",
+            "x": 1205.4,
+            "y": 480
+          },
+          {
+            "id": "n_III:11_13",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:11",
+            "age": "",
+            "x": 1315.4,
+            "y": 480
+          },
+          {
+            "id": "n_III:12_14",
+            "type": "male",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:12",
+            "age": "",
+            "x": 1425.4,
+            "y": 480
+          },
+          {
+            "id": "n_II:1_15",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:1",
+            "age": "",
+            "x": 888.5,
+            "y": 360
+          },
+          {
+            "id": "n_II:2_16",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:2",
+            "age": "",
+            "x": 791.7,
+            "y": 360
+          },
+          {
+            "id": "n_II:3_17",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:3",
+            "age": "",
+            "x": 998.5,
+            "y": 360
+          },
+          {
+            "id": "n_II:4_18",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:4",
+            "age": "",
+            "x": 1095.3,
+            "y": 360
+          },
+          {
+            "id": "n_I:1_19",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:1",
+            "age": "",
+            "x": 791.7,
+            "y": 240
+          },
+          {
+            "id": "n_I:2_20",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:2",
+            "age": "",
+            "x": 888.5,
+            "y": 240
+          },
+          {
+            "id": "n_I:3_21",
+            "type": "male",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:3",
+            "age": "",
+            "x": 998.5,
+            "y": 240
+          },
+          {
+            "id": "n_I:4_22",
+            "type": "female",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:4",
+            "age": "",
+            "x": 1095.3,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_II:2_16"
+          },
+          {
+            "id": "e_couple_1",
+            "type": "couple",
+            "sourceId": "n_II:3_17",
+            "targetId": "n_II:4_18"
+          },
+          {
+            "id": "e_couple_2",
+            "type": "couple",
+            "sourceId": "n_I:3_21",
+            "targetId": "n_I:4_22"
+          },
+          {
+            "id": "e_couple_3",
+            "type": "couple",
+            "sourceId": "n_I:1_19",
+            "targetId": "n_I:2_20"
+          },
+          {
+            "id": "e_couple_4",
+            "type": "couple",
+            "sourceId": "n_1_1",
+            "targetId": "n_2_2"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:1_3"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:1_3"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:2_4"
+          },
+          {
+            "id": "e_pc_8",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:2_4"
+          },
+          {
+            "id": "e_pc_9",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:3_5"
+          },
+          {
+            "id": "e_pc_10",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:3_5"
+          },
+          {
+            "id": "e_pc_11",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:4_6"
+          },
+          {
+            "id": "e_pc_12",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:4_6"
+          },
+          {
+            "id": "e_pc_13",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:5_7"
+          },
+          {
+            "id": "e_pc_14",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:5_7"
+          },
+          {
+            "id": "e_pc_15",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:6_8"
+          },
+          {
+            "id": "e_pc_16",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:6_8"
+          },
+          {
+            "id": "e_pc_17",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:7_9"
+          },
+          {
+            "id": "e_pc_18",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:7_9"
+          },
+          {
+            "id": "e_pc_19",
+            "type": "parent-child",
+            "sourceId": "n_II:1_15",
+            "targetId": "n_III:8_10"
+          },
+          {
+            "id": "e_pc_20",
+            "type": "parent-child",
+            "sourceId": "n_II:2_16",
+            "targetId": "n_III:8_10"
+          },
+          {
+            "id": "e_pc_21",
+            "type": "parent-child",
+            "sourceId": "n_II:3_17",
+            "targetId": "n_III:9_11"
+          },
+          {
+            "id": "e_pc_22",
+            "type": "parent-child",
+            "sourceId": "n_II:4_18",
+            "targetId": "n_III:9_11"
+          },
+          {
+            "id": "e_pc_23",
+            "type": "parent-child",
+            "sourceId": "n_II:3_17",
+            "targetId": "n_III:10_12"
+          },
+          {
+            "id": "e_pc_24",
+            "type": "parent-child",
+            "sourceId": "n_II:4_18",
+            "targetId": "n_III:10_12"
+          },
+          {
+            "id": "e_pc_25",
+            "type": "parent-child",
+            "sourceId": "n_II:3_17",
+            "targetId": "n_III:11_13"
+          },
+          {
+            "id": "e_pc_26",
+            "type": "parent-child",
+            "sourceId": "n_II:4_18",
+            "targetId": "n_III:11_13"
+          },
+          {
+            "id": "e_pc_27",
+            "type": "parent-child",
+            "sourceId": "n_II:3_17",
+            "targetId": "n_III:12_14"
+          },
+          {
+            "id": "e_pc_28",
+            "type": "parent-child",
+            "sourceId": "n_II:4_18",
+            "targetId": "n_III:12_14"
+          },
+          {
+            "id": "e_pc_29",
+            "type": "parent-child",
+            "sourceId": "n_I:3_21",
+            "targetId": "n_II:1_15"
+          },
+          {
+            "id": "e_pc_30",
+            "type": "parent-child",
+            "sourceId": "n_I:4_22",
+            "targetId": "n_II:1_15"
+          },
+          {
+            "id": "e_pc_31",
+            "type": "parent-child",
+            "sourceId": "n_I:1_19",
+            "targetId": "n_II:2_16"
+          },
+          {
+            "id": "e_pc_32",
+            "type": "parent-child",
+            "sourceId": "n_I:2_20",
+            "targetId": "n_II:2_16"
+          },
+          {
+            "id": "e_pc_33",
+            "type": "parent-child",
+            "sourceId": "n_I:1_19",
+            "targetId": "n_II:3_17"
+          },
+          {
+            "id": "e_pc_34",
+            "type": "parent-child",
+            "sourceId": "n_I:2_20",
+            "targetId": "n_II:3_17"
+          },
+          {
+            "id": "e_pc_35",
+            "type": "parent-child",
+            "sourceId": "n_I:3_21",
+            "targetId": "n_II:4_18"
+          },
+          {
+            "id": "e_pc_36",
+            "type": "parent-child",
+            "sourceId": "n_I:4_22",
+            "targetId": "n_II:4_18"
+          },
+          {
+            "id": "e_pc_37",
+            "type": "parent-child",
+            "sourceId": "n_1_1",
+            "targetId": "n_I:1_19"
+          },
+          {
+            "id": "e_pc_38",
+            "type": "parent-child",
+            "sourceId": "n_2_2",
+            "targetId": "n_I:1_19"
+          },
+          {
+            "id": "e_pc_39",
+            "type": "parent-child",
+            "sourceId": "n_1_1",
+            "targetId": "n_I:3_21"
+          },
+          {
+            "id": "e_pc_40",
+            "type": "parent-child",
+            "sourceId": "n_2_2",
+            "targetId": "n_I:3_21"
+          }
+        ]
+      },
+      "suggestedTitle": "*FAMILY, 1 — imported from hpcsv_family-1.txt",
+      "familyIds": [
+        "*FAMILY",
+        "1"
+      ],
+      "warnings": [
+        "Validation warning: Individual has no connections. \"PERSON\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_row_1_0",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_1",
+            "age": "",
+            "x": 120,
+            "y": 120
+          },
+          {
+            "id": "n_row_2_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_2",
+            "age": "",
+            "x": 230,
+            "y": 120
+          },
+          {
+            "id": "n_row_3_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_3",
+            "age": "",
+            "x": 340,
+            "y": 120
+          },
+          {
+            "id": "n_row_4_3",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_4",
+            "age": "",
+            "x": 450,
+            "y": 120
+          },
+          {
+            "id": "n_row_5_4",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_5",
+            "age": "",
+            "x": 560,
+            "y": 120
+          },
+          {
+            "id": "n_row_6_5",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_6",
+            "age": "",
+            "x": 670,
+            "y": 120
+          },
+          {
+            "id": "n_row_7_6",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_7",
+            "age": "",
+            "x": 780,
+            "y": 120
+          },
+          {
+            "id": "n_row_8_7",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_8",
+            "age": "",
+            "x": 890,
+            "y": 120
+          },
+          {
+            "id": "n_row_9_8",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_9",
+            "age": "",
+            "x": 1000,
+            "y": 120
+          },
+          {
+            "id": "n_row_10_9",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_10",
+            "age": "",
+            "x": 1110,
+            "y": 120
+          },
+          {
+            "id": "n_row_11_10",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_11",
+            "age": "",
+            "x": 1220,
+            "y": 120
+          },
+          {
+            "id": "n_row_12_11",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_12",
+            "age": "",
+            "x": 1330,
+            "y": 120
+          },
+          {
+            "id": "n_row_13_12",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_13",
+            "age": "",
+            "x": 1440,
+            "y": 120
+          },
+          {
+            "id": "n_row_14_13",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_14",
+            "age": "",
+            "x": 1550,
+            "y": 120
+          },
+          {
+            "id": "n_row_15_14",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_15",
+            "age": "",
+            "x": 1660,
+            "y": 120
+          },
+          {
+            "id": "n_row_16_15",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_16",
+            "age": "",
+            "x": 1770,
+            "y": 120
+          },
+          {
+            "id": "n_row_17_16",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_17",
+            "age": "",
+            "x": 1880,
+            "y": 120
+          },
+          {
+            "id": "n_row_18_17",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_18",
+            "age": "",
+            "x": 1990,
+            "y": 120
+          },
+          {
+            "id": "n_row_19_18",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_19",
+            "age": "",
+            "x": 2100,
+            "y": 120
+          },
+          {
+            "id": "n_row_20_19",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_20",
+            "age": "",
+            "x": 2210,
+            "y": 120
+          },
+          {
+            "id": "n_row_21_20",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_21",
+            "age": "",
+            "x": 2320,
+            "y": 120
+          },
+          {
+            "id": "n_row_22_21",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "row_22",
+            "age": "",
+            "x": 2430,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "FAM001 — imported from hpcsv_family-1.txt",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "No \"id\" column found — using row numbers as IDs.",
+        "Validation warning: Individual has no connections. \"row_1\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_2\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_3\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_4\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_5\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_6\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_7\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_8\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_9\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_10\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_11\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_12\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_13\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_14\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_15\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_16\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_17\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_18\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_19\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_20\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_21\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"row_22\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "1",
+            "age": "",
+            "x": 603.2,
+            "y": 120
+          },
+          {
+            "id": "n_2_1",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "2",
+            "age": "",
+            "x": 700,
+            "y": 120
+          },
+          {
+            "id": "n_III:1_2",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:1",
+            "age": "",
+            "notes": "PL0291\n-/-",
+            "x": 120,
+            "y": 480
+          },
+          {
+            "id": "n_III:2_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:2",
+            "age": "",
+            "notes": "PL0294\n-/-",
+            "x": 230,
+            "y": 480
+          },
+          {
+            "id": "n_III:3_4",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:3",
+            "age": "",
+            "notes": "PL0301\n+/-",
+            "x": 340,
+            "y": 480
+          },
+          {
+            "id": "n_III:4_5",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:4",
+            "age": "",
+            "notes": "PL0292\n+/-",
+            "x": 450,
+            "y": 480
+          },
+          {
+            "id": "n_III:5_6",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:5",
+            "age": "",
+            "x": 560,
+            "y": 480
+          },
+          {
+            "id": "n_III:6_7",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:6",
+            "age": "",
+            "x": 670,
+            "y": 480
+          },
+          {
+            "id": "n_III:7_8",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:7",
+            "age": "",
+            "notes": "PL0297",
+            "x": 780,
+            "y": 480
+          },
+          {
+            "id": "n_III:8_9",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:8",
+            "age": "",
+            "notes": "PL0300\n-/-",
+            "x": 890,
+            "y": 480
+          },
+          {
+            "id": "n_III:9_10",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:9",
+            "age": "",
+            "notes": "PL0293\n-/-",
+            "x": 1000,
+            "y": 480
+          },
+          {
+            "id": "n_III:10_11",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "III:10",
+            "age": "",
+            "notes": "PL0296\n+/-",
+            "x": 1110,
+            "y": 480
+          },
+          {
+            "id": "n_III:11_12",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": true,
+            "adopted": false,
+            "label": "III:11",
+            "age": "",
+            "notes": "PL0271\n+/+",
+            "x": 1220,
+            "y": 480
+          },
+          {
+            "id": "n_III:12_13",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": true,
+            "proband": false,
+            "adopted": false,
+            "label": "III:12",
+            "age": "",
+            "x": 1330,
+            "y": 480
+          },
+          {
+            "id": "n_II:1_14",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:1",
+            "age": "",
+            "notes": "PL0302\n+/-",
+            "x": 645,
+            "y": 360
+          },
+          {
+            "id": "n_II:2_15",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:2",
+            "age": "",
+            "notes": "PL0299\n+/-",
+            "x": 548.2,
+            "y": 360
+          },
+          {
+            "id": "n_II:3_16",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:3",
+            "age": "",
+            "notes": "PL0295\n+/-",
+            "x": 755,
+            "y": 360
+          },
+          {
+            "id": "n_II:4_17",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "II:4",
+            "age": "",
+            "notes": "PL0298\n+/-",
+            "x": 851.8000000000001,
+            "y": 360
+          },
+          {
+            "id": "n_I:1_18",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:1",
+            "age": "",
+            "x": 548.2,
+            "y": 240
+          },
+          {
+            "id": "n_I:2_19",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:2",
+            "age": "",
+            "x": 645,
+            "y": 240
+          },
+          {
+            "id": "n_I:3_20",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:3",
+            "age": "",
+            "x": 755,
+            "y": 240
+          },
+          {
+            "id": "n_I:4_21",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "I:4",
+            "age": "",
+            "x": 851.8000000000001,
+            "y": 240
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_couple_1",
+            "type": "couple",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_couple_2",
+            "type": "couple",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_I:4_21"
+          },
+          {
+            "id": "e_couple_3",
+            "type": "couple",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_I:2_19"
+          },
+          {
+            "id": "e_couple_4",
+            "type": "couple",
+            "sourceId": "n_1_0",
+            "targetId": "n_2_1"
+          },
+          {
+            "id": "e_pc_5",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:1_2"
+          },
+          {
+            "id": "e_pc_6",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:1_2"
+          },
+          {
+            "id": "e_pc_7",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:2_3"
+          },
+          {
+            "id": "e_pc_8",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:2_3"
+          },
+          {
+            "id": "e_pc_9",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:3_4"
+          },
+          {
+            "id": "e_pc_10",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:3_4"
+          },
+          {
+            "id": "e_pc_11",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:4_5"
+          },
+          {
+            "id": "e_pc_12",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:4_5"
+          },
+          {
+            "id": "e_pc_13",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:5_6"
+          },
+          {
+            "id": "e_pc_14",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:5_6"
+          },
+          {
+            "id": "e_pc_15",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:6_7"
+          },
+          {
+            "id": "e_pc_16",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:6_7"
+          },
+          {
+            "id": "e_pc_17",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:7_8"
+          },
+          {
+            "id": "e_pc_18",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:7_8"
+          },
+          {
+            "id": "e_pc_19",
+            "type": "parent-child",
+            "sourceId": "n_II:1_14",
+            "targetId": "n_III:8_9"
+          },
+          {
+            "id": "e_pc_20",
+            "type": "parent-child",
+            "sourceId": "n_II:2_15",
+            "targetId": "n_III:8_9"
+          },
+          {
+            "id": "e_pc_21",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:9_10"
+          },
+          {
+            "id": "e_pc_22",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:9_10"
+          },
+          {
+            "id": "e_pc_23",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:10_11"
+          },
+          {
+            "id": "e_pc_24",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:10_11"
+          },
+          {
+            "id": "e_pc_25",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:11_12"
+          },
+          {
+            "id": "e_pc_26",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:11_12"
+          },
+          {
+            "id": "e_pc_27",
+            "type": "parent-child",
+            "sourceId": "n_II:3_16",
+            "targetId": "n_III:12_13"
+          },
+          {
+            "id": "e_pc_28",
+            "type": "parent-child",
+            "sourceId": "n_II:4_17",
+            "targetId": "n_III:12_13"
+          },
+          {
+            "id": "e_pc_29",
+            "type": "parent-child",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_II:1_14"
+          },
+          {
+            "id": "e_pc_30",
+            "type": "parent-child",
+            "sourceId": "n_I:4_21",
+            "targetId": "n_II:1_14"
+          },
+          {
+            "id": "e_pc_31",
+            "type": "parent-child",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_pc_32",
+            "type": "parent-child",
+            "sourceId": "n_I:2_19",
+            "targetId": "n_II:2_15"
+          },
+          {
+            "id": "e_pc_33",
+            "type": "parent-child",
+            "sourceId": "n_I:1_18",
+            "targetId": "n_II:3_16"
+          },
+          {
+            "id": "e_pc_34",
+            "type": "parent-child",
+            "sourceId": "n_I:2_19",
+            "targetId": "n_II:3_16"
+          },
+          {
+            "id": "e_pc_35",
+            "type": "parent-child",
+            "sourceId": "n_I:3_20",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_pc_36",
+            "type": "parent-child",
+            "sourceId": "n_I:4_21",
+            "targetId": "n_II:4_17"
+          },
+          {
+            "id": "e_pc_37",
+            "type": "parent-child",
+            "sourceId": "n_1_0",
+            "targetId": "n_I:1_18"
+          },
+          {
+            "id": "e_pc_38",
+            "type": "parent-child",
+            "sourceId": "n_2_1",
+            "targetId": "n_I:1_18"
+          },
+          {
+            "id": "e_pc_39",
+            "type": "parent-child",
+            "sourceId": "n_1_0",
+            "targetId": "n_I:3_20"
+          },
+          {
+            "id": "e_pc_40",
+            "type": "parent-child",
+            "sourceId": "n_2_1",
+            "targetId": "n_I:3_20"
+          }
+        ]
+      },
+      "suggestedTitle": "1 — imported from hpcsv_family-1.txt",
+      "familyIds": [
+        "1"
+      ],
+      "warnings": []
+    }
+  },
+  "HaploPainter explicit Individual: records": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I1_0",
+            "type": "male",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandpa",
+            "age": "",
+            "x": 503.5,
+            "y": 120
+          },
+          {
+            "id": "n_I2_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandma",
+            "age": "",
+            "x": 600.3000000000001,
+            "y": 120
+          },
+          {
+            "id": "n_C1_2",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "C1",
+            "age": "",
+            "x": 551.9,
+            "y": 240
+          },
+          {
+            "id": "n_C2_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "C2",
+            "age": "",
+            "x": 710.3000000000001,
+            "y": 120
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_I1_0",
+            "targetId": "n_I2_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_I1_0",
+            "targetId": "n_C1_2"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_I2_1",
+            "targetId": "n_C1_2"
+          }
+        ]
+      },
+      "suggestedTitle": "FAM001 — imported from family.txt",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"C1\" — skipped",
+        "Validation warning: Individual has no connections. \"C2\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_id=C1,_0",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "id=C1,",
+            "age": "",
+            "x": 551.9,
+            "y": 120
+          },
+          {
+            "id": "n_id=C2,_1",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "id=C2,",
+            "age": "",
+            "x": 661.9000000000001,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "Individual: — imported from family.txt",
+      "familyIds": [
+        "Individual:"
+      ],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 5 — skipped",
+        "Line 2: expected ≥6 columns, got 5 — skipped",
+        "Line 4: expected ≥6 columns, got 3 — skipped",
+        "Line 5: expected ≥6 columns, got 3 — skipped",
+        "Validation warning: Individual has no connections. \"id=C1,\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"id=C2,\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "family.txt",
+      "familyIds": [],
+      "warnings": [
+        "Invalid file format: No pedigree columns (ID, Sex, Father, Mother, Affected) were found. Please check the file format."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from family.txt",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 4 — skipped",
+        "Line 2: expected ≥6 columns, got 4 — skipped",
+        "Line 3: expected ≥6 columns, got 5 — skipped",
+        "Line 4: expected ≥6 columns, got 2 — skipped",
+        "Line 5: expected ≥6 columns, got 2 — skipped",
+        "Line 6: expected ≥6 columns, got 5 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  },
+  "HaploPainter header table with text sex codes": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_Grandpa_0",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandpa",
+            "age": "",
+            "x": 551.9,
+            "y": 120
+          },
+          {
+            "id": "n_Grandma_1",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandma",
+            "age": "",
+            "x": 661.9000000000001,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "I1, I2 — imported from family.txt",
+      "familyIds": [
+        "I1",
+        "I2"
+      ],
+      "warnings": [
+        "Line 1: invalid GENDER \"Mother\" — skipped",
+        "Line 4: invalid GENDER \"I2\" — skipped",
+        "Line 5: invalid GENDER \"I2\" — skipped",
+        "Line 6: invalid GENDER \"I2\" — skipped",
+        "Individual \"Grandpa\" references father \"male\" but this father is not defined in the file.",
+        "Individual \"Grandma\" references father \"female\" but this father is not defined in the file.",
+        "Validation warning: Individual has no connections. \"Grandpa\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Grandma\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_Name_0",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Name",
+            "age": "",
+            "x": 120,
+            "y": 120
+          },
+          {
+            "id": "n_Grandpa_1",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandpa",
+            "age": "",
+            "x": 230,
+            "y": 120
+          },
+          {
+            "id": "n_Grandma_2",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unaffected",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandma",
+            "age": "",
+            "x": 340,
+            "y": 120
+          },
+          {
+            "id": "n_Son_3",
+            "type": "unknown",
+            "affected": true,
+            "phenotypeStatus": "affected",
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Son",
+            "age": "",
+            "x": 450,
+            "y": 120
+          },
+          {
+            "id": "n_Daughter_4",
+            "type": "unknown",
+            "affected": false,
+            "phenotypeStatus": "unknown",
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Daughter",
+            "age": "",
+            "x": 560,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "ID, I1 — imported from family.txt",
+      "familyIds": [
+        "ID",
+        "I1",
+        "I2",
+        "I3",
+        "I4"
+      ],
+      "warnings": [
+        "Duplicate individual ID \"Daughter\" at line 6: skipped",
+        "Validation warning: Individual has no connections. \"Name\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Grandpa\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Grandma\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Son\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Daughter\" is not connected to any other individual in the pedigree."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_I3_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Son",
+            "age": "",
+            "x": 551.9,
+            "y": 120
+          },
+          {
+            "id": "n_I4_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Daughter",
+            "age": "",
+            "x": 661.9000000000001,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "FAM001 — imported from family.txt",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "Validation warning: Duplicate parent-child connection. \"Grandpa\" and \"Daughter\" are connected twice as parent-child.",
+        "Validation warning: Duplicate parent-child connection. \"Grandma\" and \"Daughter\" are connected twice as parent-child.",
+        "Validation warning: Individual has no connections. \"Daughter\" is not connected to any other individual in the pedigree.",
+        "Dropped node: Too many parents. \"Daughter\" is connected to 4 biological parents. A child can have at most two biological parents."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_Grandpa_0",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandpa",
+            "age": "",
+            "x": 551.9,
+            "y": 120
+          },
+          {
+            "id": "n_Grandma_1",
+            "type": "unknown",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "Grandma",
+            "age": "",
+            "x": 661.9000000000001,
+            "y": 120
+          }
+        ],
+        "edges": []
+      },
+      "suggestedTitle": "I1, I2 — imported from family.txt",
+      "familyIds": [
+        "I1",
+        "I2"
+      ],
+      "warnings": [
+        "Line 1: invalid GENDER \"Mother\" — skipped",
+        "Line 4: invalid GENDER \"I2\" — skipped",
+        "Line 5: invalid GENDER \"I2\" — skipped",
+        "Line 6: invalid GENDER \"I2\" — skipped",
+        "Individual \"Grandpa\" references father \"male\" but this father is not defined in the file.",
+        "Individual \"Grandma\" references father \"female\" but this father is not defined in the file.",
+        "Validation warning: Individual has no connections. \"Grandpa\" is not connected to any other individual in the pedigree.",
+        "Validation warning: Individual has no connections. \"Grandma\" is not connected to any other individual in the pedigree."
+      ]
+    }
+  },
+  "family too large for the document bounds falls back to file positions": {
+    "parseFile": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_a_0",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "a",
+            "age": "",
+            "x": 100,
+            "y": 100
+          },
+          {
+            "id": "n_b_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "b",
+            "age": "",
+            "x": 220,
+            "y": 100
+          },
+          {
+            "id": "n_c_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "c",
+            "age": "",
+            "x": 340,
+            "y": 100
+          },
+          {
+            "id": "n_d_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "d",
+            "age": "",
+            "x": 460,
+            "y": 100
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_a_0",
+            "targetId": "n_b_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_a_0",
+            "targetId": "n_c_2"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_b_1",
+            "targetId": "n_c_2"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_a_0",
+            "targetId": "n_d_3"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_b_1",
+            "targetId": "n_d_3"
+          }
+        ]
+      },
+      "suggestedTitle": "FAM001 — imported from family.csv",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "Could not arrange the imported pedigree, so it keeps the positions from the file. Check the document size in Settings, then use Arrange."
+      ]
+    },
+    "parsePed": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from family.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 1 — skipped",
+        "Line 2: expected ≥6 columns, got 1 — skipped",
+        "Line 3: expected ≥6 columns, got 1 — skipped",
+        "Line 4: expected ≥6 columns, got 1 — skipped",
+        "Line 5: expected ≥6 columns, got 1 — skipped",
+        "No valid individuals found in file."
+      ]
+    },
+    "parseCsv": {
+      "canvasData": {
+        "nodes": [
+          {
+            "id": "n_a_0",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "a",
+            "age": "",
+            "x": 100,
+            "y": 100
+          },
+          {
+            "id": "n_b_1",
+            "type": "female",
+            "affected": true,
+            "affectedLevel": 1,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "b",
+            "age": "",
+            "x": 220,
+            "y": 100
+          },
+          {
+            "id": "n_c_2",
+            "type": "male",
+            "affected": true,
+            "affectedLevel": 2,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "c",
+            "age": "",
+            "x": 340,
+            "y": 100
+          },
+          {
+            "id": "n_d_3",
+            "type": "female",
+            "affected": false,
+            "carrier": false,
+            "deceased": false,
+            "proband": false,
+            "adopted": false,
+            "label": "d",
+            "age": "",
+            "x": 460,
+            "y": 100
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_couple_0",
+            "type": "couple",
+            "sourceId": "n_a_0",
+            "targetId": "n_b_1"
+          },
+          {
+            "id": "e_pc_1",
+            "type": "parent-child",
+            "sourceId": "n_a_0",
+            "targetId": "n_c_2"
+          },
+          {
+            "id": "e_pc_2",
+            "type": "parent-child",
+            "sourceId": "n_b_1",
+            "targetId": "n_c_2"
+          },
+          {
+            "id": "e_pc_3",
+            "type": "parent-child",
+            "sourceId": "n_a_0",
+            "targetId": "n_d_3"
+          },
+          {
+            "id": "e_pc_4",
+            "type": "parent-child",
+            "sourceId": "n_b_1",
+            "targetId": "n_d_3"
+          }
+        ]
+      },
+      "suggestedTitle": "FAM001 — imported from family.csv",
+      "familyIds": [
+        "FAM001"
+      ],
+      "warnings": [
+        "Could not arrange the imported pedigree, so it keeps the positions from the file. Check the document size in Settings, then use Arrange."
+      ]
+    },
+    "parseHaploPainterCSV": {
+      "canvasData": {
+        "nodes": [],
+        "edges": []
+      },
+      "suggestedTitle": "Pedigree imported from family.csv",
+      "familyIds": [],
+      "warnings": [
+        "Line 1: expected ≥6 columns, got 5 — skipped",
+        "Line 2: expected ≥6 columns, got 5 — skipped",
+        "Line 3: expected ≥6 columns, got 5 — skipped",
+        "Line 4: expected ≥6 columns, got 5 — skipped",
+        "Line 5: expected ≥6 columns, got 5 — skipped",
+        "No valid individuals found in HaploPainter CSV file."
+      ]
+    }
+  }
+}

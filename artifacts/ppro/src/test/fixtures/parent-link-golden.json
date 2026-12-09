@@ -1,0 +1,174 @@
+{
+ "unknown parent": {
+  "nodes": [
+   {
+    "id": "dad",
+    "type": "male",
+    "x": 120,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "mum",
+    "type": "female",
+    "x": 240,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "kid",
+    "type": "male",
+    "x": 180,
+    "y": 240,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "dad-mum",
+    "type": "couple",
+    "sourceId": "dad",
+    "targetId": "mum"
+   }
+  ],
+  "annotations": []
+ },
+ "parent with a partner": {
+  "nodes": [
+   {
+    "id": "dad",
+    "type": "male",
+    "x": 120,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "mum",
+    "type": "female",
+    "x": 240,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "kid",
+    "type": "male",
+    "x": 180,
+    "y": 240,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "dad-mum",
+    "type": "couple",
+    "sourceId": "dad",
+    "targetId": "mum"
+   },
+   {
+    "id": "e1000000",
+    "type": "parent-child",
+    "sourceId": "dad",
+    "targetId": "kid"
+   },
+   {
+    "id": "e1000001",
+    "type": "parent-child",
+    "sourceId": "mum",
+    "targetId": "kid"
+   }
+  ],
+  "annotations": []
+ },
+ "parent without a partner gets a new partner": {
+  "nodes": [
+   {
+    "id": "dad",
+    "type": "male",
+    "x": 120,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "sib",
+    "type": "female",
+    "x": 410.40000000000003,
+    "y": 120,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "kid",
+    "type": "male",
+    "x": 313.6,
+    "y": 240,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "n1000000-4fzy_auto",
+    "type": "female",
+    "affected": false,
+    "carrier": false,
+    "deceased": false,
+    "proband": false,
+    "label": "",
+    "age": "",
+    "x": 216.8,
+    "y": 120
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1000000",
+    "type": "couple",
+    "sourceId": "dad",
+    "targetId": "n1000000-4fzy_auto"
+   },
+   {
+    "id": "e1000001",
+    "type": "parent-child",
+    "sourceId": "dad",
+    "targetId": "kid"
+   },
+   {
+    "id": "e1000002",
+    "type": "parent-child",
+    "sourceId": "n1000000-4fzy_auto",
+    "targetId": "kid"
+   }
+  ],
+  "annotations": []
+ },
+ "pinned person blocks the new partner": {
+  "ok": false,
+  "reason": "pinned_conflict",
+  "nodeIds": [
+   "blocker"
+  ]
+ }
+}

@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`exportHaploPainterCSV golden output > writes the header and one row per person, with twins, consanguinity and text columns 1`] = `
+"FAMILY	PERSON	FATHER	MOTHER	GENDER	AFFECTION	IS_DECEASED	IS_SAB_OR_TOP	IS_PROBAND	IS_ADOPTED	ARE_TWINS	ARE_CONSANGUINEOUS	TEXT_INSIDE	TEXT_BESIDE	TEXT1_BELOW	TEXT2_BELOW	TEXT3_BELOW	TEXT4_BELOW	TEXT5_BELOW
+Family_1_A	Pat. GF	0	0	1	2	0	0	0	0	0	0		Pat. GF					
+Family_1_A	Mary	0	0	2	0	0	0	0	0	0	0		Mary					
+Family_1_A	IND3	Pat. GF	Mary	1	0	0	0	1	0	0	0			Age: 34	asthma			
+Family_1_A	Mary	Pat. GF	Mary	2	3	1	0	0	0	0	0		Mary					
+Family_1_A	Tw	Pat. GF	Mary	2	0	0	0	0	1	m_T1	0		Tw					
+Family_1_A	U 1	0	0	0	0	0	0	0	0	0	yes		U 1					
+Family_1_A	U 2	0	0	0	0	0	0	0	0	0	yes		U 2					
+Family_1_A	IND8	U 2	U 1	0	0	0	1	0	0	0	0							"
+`;
+
+exports[`exportPED golden output > writes one tab-separated row per person with unique, whitespace-free ids 1`] = `
+"# Exported from Pedigree PRO - 2026-01-02T03:04:05.000Z
+# Title: Family 1/A
+Family_1_A	Pat._GF	0	0	1	2
+Family_1_A	Mary	0	0	2	1
+Family_1_A	IND3	Pat._GF	Mary	1	1
+Family_1_A	Mary_2	Pat._GF	Mary	2	2
+Family_1_A	Tw	Pat._GF	Mary	2	1
+Family_1_A	U_1	0	0	0	1
+Family_1_A	U_2	0	0	0	1
+Family_1_A	IND8	U_2	U_1	0	1"
+`;
+
+exports[`generateThumbnail > draws a single person at the centre of the placeholder frame 1`] = `"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="#f8f9fa"/><rect x="71.0" y="41.0" width="18.0" height="18.0" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><text x="68.2" y="52.9" font-family="monospace" font-size="7.6" fill="#16a34a" text-anchor="end">→</text></svg>"`;
+
+exports[`generateThumbnail > draws every symbol, edge and mark style 1`] = `"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100"><rect width="160" height="100" fill="#f8f9fa"/><line x1="21.4" y1="26.0" x2="58.6" y2="26.0" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="27.7" x2="20.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="28.5" x2="40.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="40.0" y1="28.5" x2="40.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="27.7" x2="60.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="28.5" x2="40.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="40.0" y1="28.5" x2="40.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="27.7" x2="60.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="28.5" x2="68.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="68.0" y1="28.5" x2="68.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="27.7" x2="20.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="28.5" x2="68.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="68.0" y1="28.5" x2="68.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="27.7" x2="20.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="20.0" y1="28.5" x2="76.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="76.0" y1="28.5" x2="76.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="27.7" x2="60.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="60.0" y1="28.5" x2="76.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="76.0" y1="28.5" x2="76.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="101.4" y1="25.8" x2="118.6" y2="25.8" stroke="#94a3b8" stroke-width="0.5"/><line x1="101.4" y1="26.2" x2="118.6" y2="26.2" stroke="#94a3b8" stroke-width="0.5"/><line x1="120.0" y1="27.7" x2="120.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="120.0" y1="28.5" x2="140.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="140.0" y1="28.5" x2="140.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="100.0" y1="27.7" x2="100.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="100.0" y1="28.5" x2="140.0" y2="28.5" stroke="#94a3b8" stroke-width="0.6"/><line x1="140.0" y1="28.5" x2="140.0" y2="48.3" stroke="#94a3b8" stroke-width="0.6"/><line x1="21.4" y1="26.0" x2="58.6" y2="26.0" stroke="#94a3b8" stroke-width="0.6"/><line x1="101.4" y1="26.0" x2="118.6" y2="26.0" stroke="#94a3b8" stroke-width="0.6"/><rect x="17.2" y="23.2" width="5.6" height="5.6" fill="#16a34a" stroke="#16a34a" stroke-width="0.8"/><circle cx="60.0" cy="26.0" r="2.8" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><circle cx="60.0" cy="26.0" r="0.8" fill="#16a34a" stroke="none" stroke-width="0.8"/><rect x="37.2" y="47.2" width="5.6" height="5.6" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><text x="36.6" y="50.6" font-family="monospace" font-size="4" fill="#16a34a" text-anchor="end">→</text><circle cx="68.0" cy="50.0" r="2.8" fill="#16a34a" stroke="#16a34a" stroke-width="0.8"/><line x1="65.0" y1="53.0" x2="71.0" y2="47.0" stroke="#9ca3af" stroke-width="0.7"/><circle cx="76.0" cy="50.0" r="1.8" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><line x1="74.0" y1="52.0" x2="78.0" y2="48.0" stroke="#9ca3af" stroke-width="0.7"/><polygon points="100.0,23.2 102.8,26.0 100.0,28.8 97.2,26.0" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><polygon points="120.0,23.2 122.8,26.0 120.0,28.8 117.2,26.0" fill="#ffffff" stroke="#334155" stroke-width="0.8"/><polygon points="140.0,47.2 142.8,52.0 137.2,52.0" fill="#e2e8f0" stroke="#334155" stroke-width="0.8"/><polygon points="28.0,71.2 30.8,74.0 28.0,76.8 25.2,74.0" fill="#ffffff" stroke="#9ca3af" stroke-width="0.8"/><line x1="25.0" y1="77.0" x2="31.0" y2="71.0" stroke="#9ca3af" stroke-width="0.7"/></svg>"`;

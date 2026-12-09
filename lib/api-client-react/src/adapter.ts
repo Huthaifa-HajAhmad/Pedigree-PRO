@@ -18,14 +18,22 @@
 
 export type ApiMode = "tauri" | "browser";
 
+/**
+ * True when the app is running inside the Tauri desktop shell.
+ *
+ * Tauri v2 exposes `__TAURI_INTERNALS__` by default; `__TAURI__` only exists when
+ * `app.withGlobalTauri` is enabled in `tauri.conf.json`. Checking only
+ * `__TAURI__` made desktop builds silently fall through to the sql.js browser
+ * backend, so both globals are recognised here.
+ */
+export function isTauriRuntime(): boolean {
+  if (typeof window === "undefined") return false;
+  const globals = window as unknown as Record<string, unknown>;
+  return "__TAURI_INTERNALS__" in globals || "__TAURI__" in globals;
+}
+
 export function detectApiMode(): ApiMode {
-  if (
-    typeof window !== "undefined" &&
-    "__TAURI__" in window
-  ) {
-    return "tauri";
-  }
-  return "browser";
+  return isTauriRuntime() ? "tauri" : "browser";
 }
 
 // =============================================================================
@@ -41,15 +49,17 @@ type BrowserCommandName =
   | "list_profiles" | "create_profile" | "switch_profile" | "delete_profile" | "update_profile"
   | "list_patients" | "get_patient" | "create_patient" | "update_patient" | "delete_patient"
   | "list_pedigrees" | "get_pedigree" | "create_pedigree" | "update_pedigree" | "delete_pedigree"
-  | "list_versions" | "save_version" | "restore_version" | "delete_version"
+  | "list_versions" | "get_version" | "save_version" | "restore_version" | "delete_version"
   | "get_dashboard_stats" | "get_recent_activity" | "clear_activity_log"
   | "get_preferences" | "save_preferences"
-  | "share_pedigree" | "import_shared"
-  | "import_pedigree_native" | "import_pedigree_legacy"
+  | "share_pedigree" | "import_shared" | "decode_shared_pedigree"
+  | "import_pedigree_native"
   | "export_pedigree_ppro"
   | "backup_database" | "restore_database" | "get_safety_snapshots" | "restore_safety_snapshot" | "rotate_key"
-  | "relay_share" | "relay_receive" | "relay_revoke"
-  | "store_profile_key" | "get_profile_key" | "delete_profile_key" | "list_profile_keys";
+  | "get_key_storage_fallback"
+  | "relay_share" | "relay_revoke"
+  | "delete_profile_key" | "sign_canvas_hash"
+  | "get_startup_error";
 
 /** All valid command names (browser + Tauri-only). */
 type CommandName = BrowserCommandName | "import_pedigree_from_json";
@@ -67,7 +77,7 @@ type CommandMap = {
   list_profiles: () => import("@workspace/browser-backend").LocalProfile[];
   create_profile: (args: { display_name: string; role_label: string; public_key?: string } | { input: { display_name: string; role_label: string } }) => import("@workspace/browser-backend").LocalProfile;
   switch_profile: (args: { profile_id: string }) => import("@workspace/browser-backend").LocalProfile;
-  delete_profile: (args: { profile_id: string }) => void;
+  delete_profile: (args: { profile_id: string }) => Promise<void>;
   update_profile: (args: { id: string; display_name: string; role_label: string }) => import("@workspace/browser-backend").LocalProfile;
   list_patients: (args?: { search?: string }) => import("@workspace/browser-backend").Patient[];
   get_patient: (args: { id: number }) => import("@workspace/browser-backend").Patient;
@@ -77,34 +87,34 @@ type CommandMap = {
   list_pedigrees: (args?: { patient_id?: number; search?: string }) => import("@workspace/browser-backend").PedigreeSummary[];
   get_pedigree: (args: { id: number }) => import("@workspace/browser-backend").Pedigree;
   create_pedigree: (args: import("@workspace/browser-backend").CreatePedigreeInput | { input: import("@workspace/browser-backend").CreatePedigreeInput }) => import("@workspace/browser-backend").Pedigree;
-  update_pedigree: (args: { id: number; input: Partial<import("@workspace/browser-backend").CreatePedigreeInput> }) => import("@workspace/browser-backend").Pedigree;
+  update_pedigree: (args: { id: number; input: Partial<import("@workspace/browser-backend").CreatePedigreeInput> }) => Promise<import("@workspace/browser-backend").Pedigree>;
   delete_pedigree: (args: { id: number }) => void;
-  list_versions: (args: { pedigree_id: number }) => import("@workspace/browser-backend").PedigreeVersion[];
+  list_versions: (args: { pedigree_id: number }) => import("@workspace/browser-backend").PedigreeVersionSummary[];
+  get_version: (args: { pedigree_id: number; version_id: number }) => import("@workspace/browser-backend").PedigreeVersion;
   save_version: (args: { pedigree_id: number; input: import("@workspace/browser-backend").SaveVersionInput }) => import("@workspace/browser-backend").PedigreeVersion;
-  restore_version: (args: { pedigree_id: number; version_id: number }) => import("@workspace/browser-backend").Pedigree;
+  restore_version: (args: { pedigree_id: number; version_id: number; creator_signature?: string | null }) => Promise<import("@workspace/browser-backend").Pedigree>;
   delete_version: (args: { pedigree_id: number; version_id: number }) => Promise<{ deleted: boolean }>;
   get_dashboard_stats: () => import("@workspace/browser-backend").DashboardStats;
   get_recent_activity: (args?: { limit?: number }) => import("@workspace/browser-backend").ActivityItem[];
   clear_activity_log: () => Promise<void>;
   get_preferences: () => import("@workspace/browser-backend").Preferences;
   save_preferences: (args: { theme: string }) => import("@workspace/browser-backend").Preferences;
-  share_pedigree: (args: { pedigree_id: number; recipient_key: string }) => Promise<import("@workspace/browser-backend").ShareResult> | import("@workspace/browser-backend").ShareResult;
-  import_shared: (args: { share_token: string; importer_key?: string }) => Promise<import("@workspace/browser-backend").Pedigree> | import("@workspace/browser-backend").Pedigree;
-  import_pedigree_native: (args: { path: string; importer_key?: string }) => Promise<import("@workspace/browser-backend").Pedigree> | import("@workspace/browser-backend").Pedigree;
-  import_pedigree_legacy: (args: { path: string }) => import("@workspace/browser-backend").LegacyImportSummary;
+  share_pedigree: (args: { pedigree_id: number; recipient_key: string }) => Promise<import("@workspace/browser-backend").ShareLinkResult> | import("@workspace/browser-backend").ShareLinkResult;
+  import_shared: (args: { share_token: string; importer_key?: string; fallback_token?: string }) => Promise<import("@workspace/browser-backend").PedigreeImportResult> | import("@workspace/browser-backend").PedigreeImportResult;
+  decode_shared_pedigree: (args: { share_token: string; fallback_token?: string }) => Promise<import("@workspace/browser-backend").SharedPedigreeView> | import("@workspace/browser-backend").SharedPedigreeView;
+  import_pedigree_native: (args: { path: string; importer_key?: string }) => Promise<import("@workspace/browser-backend").PedigreeImportResult> | import("@workspace/browser-backend").PedigreeImportResult;
   export_pedigree_ppro: (args: { pedigree_id: number; exporter_key: string }) => string;
   backup_database: (args?: { passphrase?: string }) => Promise<string>;
   restore_database: (args: { backup_data: string; passphrase?: string }) => Promise<void>;
   get_safety_snapshots: () => Promise<import("@workspace/browser-backend").SafetySnapshot[]> | import("@workspace/browser-backend").SafetySnapshot[];
   restore_safety_snapshot: (args: { snapshot_id: string }) => Promise<void>;
   rotate_key: () => Promise<void>;
+  get_key_storage_fallback: () => Promise<boolean> | boolean;
   relay_share: (args: { ciphertext: string; encrypted_key: string; ttl_hours?: number }) => Promise<import("@workspace/browser-backend").ShareResult>;
-  relay_receive: (args: { share_token: string }) => Promise<{ ciphertext: string; encrypted_key: string }>;
   relay_revoke: (args: { share_token: string; revoke_token?: string }) => Promise<void>;
-  store_profile_key?: (args: { profile_id: string; private_key: string }) => Promise<void>;
-  get_profile_key?: (args: { profile_id: string }) => Promise<string>;
   delete_profile_key?: (args: { profile_id: string }) => Promise<void>;
-  list_profile_keys?: () => Promise<{ profile_id: string; private_key: string }[]>;
+  sign_canvas_hash: (args: { profile_id: string; canvas_hash: string }) => Promise<import("@workspace/browser-backend").CanvasSignature | null>;
+  get_startup_error: () => import("@workspace/browser-backend").StartupError | null;
 };
 
 // =============================================================================

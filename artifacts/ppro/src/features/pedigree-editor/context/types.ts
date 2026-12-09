@@ -1,10 +1,16 @@
+import type { PedigreeVersionSummary, LocalProfile } from "@workspace/api-client-react";
 import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation, DragState } from "@/features/pedigree-editor/canvas/types";
-import type { ValidationResult } from "@/lib/validate-pedigree";
+import type { LayoutConflict } from "@/lib/layout-bounds";
 import type { InheritanceMode } from "@/lib/risk-calculator";
-import type { PedigreeVersion, LocalProfile } from "@workspace/api-client-react";
+import type { ValidationResult } from "@/lib/validate-types";
 
 export interface PedigreeEditorState {
   canvas: CanvasData;
+  layoutFailureCount: number;
+  /** Why the most recent layout failed. Null until a layout has failed. */
+  layoutFailureReason: LayoutConflict["reason"] | null;
+  /** The people named by the most recent layout failure. */
+  layoutFailureNodeIds: string[];
   selectedIds: Set<string>;
   history: CanvasData[];
   future: CanvasData[];
@@ -72,6 +78,9 @@ export interface PedigreeEditorState {
 
 export const INITIAL_STATE: PedigreeEditorState = {
   canvas: { nodes: [], edges: [], annotations: [] },
+  layoutFailureCount: 0,
+  layoutFailureReason: null,
+  layoutFailureNodeIds: [],
   selectedIds: new Set<string>(),
   history: [],
   future: [],
@@ -140,7 +149,7 @@ export const INITIAL_STATE: PedigreeEditorState = {
 export type PedigreeEditorAction =
   | { type: "SET_STATE"; patch: Partial<PedigreeEditorState> }
   | { type: "SET_CANVAS"; canvas: CanvasData }
-  | { type: "UPDATE_CANVAS"; updater: (prev: CanvasData) => CanvasData; pushHistory?: boolean }
+  | { type: "UPDATE_CANVAS"; updater: (prev: CanvasData) => CanvasData | LayoutConflict; pushHistory?: boolean; selectedIdsOnSuccess?: Set<string> }
   | { type: "UNDO" }
   | { type: "REDO" }
   | { type: "PUSH_DRAFT"; canvas: CanvasData }
@@ -150,7 +159,7 @@ export type PedigreeEditorAction =
   | { type: "TOGGLE_VISUAL_DIFF"; enabled: boolean };
 
 export interface PedigreeEditorOps {
-  updateCanvas: (updater: (prev: CanvasData) => CanvasData, opts?: { skipHistory?: boolean }) => void;
+  updateCanvas: (updater: (prev: CanvasData) => CanvasData | LayoutConflict, opts?: { skipHistory?: boolean }) => void;
   undo: () => void;
   redo: () => void;
   addNode: (type: PedigreeNode["type"]) => void;
@@ -190,6 +199,8 @@ export interface PedigreeEditorOps {
   commitSaveVersion: () => void;
   handleDeleteVersion: (versionId: number) => void;
   handleRestoreVersion: (vid: number) => void;
+  /** Loads a version's canvas and shows it as a read-only preview. */
+  handlePreviewVersion: (versionId: number) => void;
   createConsanguinityEdge: (sourceId: string, targetId: string) => void;
   createCoupleEdge: (sourceId: string, targetId: string) => void;
   createCoupleAndChild: (maleId: string, femaleId: string) => void;
@@ -233,7 +244,7 @@ export interface PedigreeEditorContextValue {
   memo: PedigreeEditorMemo;
   refs: PedigreeEditorRefs;
   pedigree: { id: number; title: string; canvas_data?: string | null; patient_id?: number | null; notes?: string | null } | undefined;
-  versions: PedigreeVersion[] | undefined;
+  versions: PedigreeVersionSummary[] | undefined;
   versionsLoading: boolean;
   saveVersionPending: boolean;
   profiles: LocalProfile[] | undefined;

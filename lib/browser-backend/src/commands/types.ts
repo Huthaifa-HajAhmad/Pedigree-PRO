@@ -1,13 +1,21 @@
-import { exec } from "../db";
+import { exec } from "../db/sql";
 
+/**
+ * Runs `fn` as one unit: all of its writes are kept, or none are.
+ *
+ * Uses SAVEPOINT instead of BEGIN so a call made inside another call's
+ * transaction (for example creating a pedigree during an import) nests safely.
+ * On error only the inner unit is undone.
+ */
 export function withTransaction<T>(fn: () => T): T {
-  exec("BEGIN TRANSACTION");
+  exec("SAVEPOINT ppro_tx");
   try {
     const res = fn();
-    exec("COMMIT");
+    exec("RELEASE ppro_tx");
     return res;
   } catch (e) {
-    exec("ROLLBACK");
+    exec("ROLLBACK TO ppro_tx");
+    exec("RELEASE ppro_tx");
     throw e;
   }
 }
@@ -83,6 +91,14 @@ export interface Pedigree {
   updated_at: string;
 }
 
+/**
+ * A pedigree returned by an import. `duplicate` is true when the file's canvas was
+ * already in the library, so the existing pedigree is returned and nothing is created.
+ */
+export interface PedigreeImportResult extends Pedigree {
+  duplicate: boolean;
+}
+
 export interface CreatePedigreeInput {
   title: string;
   patient_id?: number | null;
@@ -93,12 +109,12 @@ export interface CreatePedigreeInput {
 }
 
 // Version Types
-export interface PedigreeVersion {
+/** A saved version without its canvas. `list_versions` returns these. */
+export interface PedigreeVersionSummary {
   id: number;
   pedigree_id: number;
   version_number: number;
   label: string | null;
-  canvas_data: string;
   canvas_hash: string | null;
   thumbnail: string | null;
   saver_key: string | null;
@@ -106,6 +122,11 @@ export interface PedigreeVersion {
   nodes_count?: number | null;
   couple_count?: number | null;
   created_at: string;
+}
+
+/** A saved version with its canvas. `get_version` and `save_version` return this. */
+export interface PedigreeVersion extends PedigreeVersionSummary {
+  canvas_data: string;
 }
 
 export interface SaveVersionInput {
@@ -147,6 +168,14 @@ export interface ShareResult {
   expires_at?: string;
 }
 
+/** A created share link, and how it was delivered. */
+export interface ShareLinkResult extends ShareResult {
+  /** "relay": the relay holds the encrypted pedigree. "offline": the link itself holds it. */
+  delivery: "relay" | "offline";
+  /** Why the relay was not used. Set only for an offline link. */
+  relay_error?: string;
+}
+
 export interface SharedPedigreeView {
   title: string;
   canvas_data: string | null;
@@ -159,14 +188,6 @@ export interface SharedPedigreeView {
 export interface SafetySnapshot {
   id: string;
   created_at: string;
-}
-
-export interface LegacyImportSummary {
-  patients_imported: number;
-  pedigrees_imported: number;
-  versions_imported: number;
-  activity_entries_imported: number;
-  migration_profile_key: string;
 }
 
 // .ppro Import/Export Types

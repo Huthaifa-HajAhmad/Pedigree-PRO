@@ -9,7 +9,7 @@ export default defineConfig({
     headless: true,
   },
   webServer: {
-    command: "npx vite preview --port 4173",
+    command: "node ./node_modules/vite/bin/vite.js preview --port 4173",
     port: 4173,
     reuseExistingServer: true,
   },

@@ -25,17 +25,12 @@ export function computeNodeStructuralHash(nodeId: string, adj: AdjacencyMaps): s
  */
 export const globalLayoutCache: LayoutCacheMap = new Map();
 
-let lastNodeGap: number | undefined;
-let lastGenGrid: number | undefined;
+let lastLayoutInputs: string | undefined;
 
-/**
- * Checks if the layout spacing configuration has changed, and clears the cache if so.
- */
-export function checkAndClearCache(nodeGap: number, genGrid: number): void {
-  if (nodeGap !== lastNodeGap || genGrid !== lastGenGrid) {
+export function checkAndClearCache(layoutInputs: string): void {
+  if (layoutInputs !== lastLayoutInputs) {
     globalLayoutCache.clear();
-    lastNodeGap = nodeGap;
-    lastGenGrid = genGrid;
+    lastLayoutInputs = layoutInputs;
   }
 }
 
@@ -44,8 +39,7 @@ export function checkAndClearCache(nodeGap: number, genGrid: number): void {
  */
 export function clearLayoutCache(): void {
   globalLayoutCache.clear();
-  lastNodeGap = undefined;
-  lastGenGrid = undefined;
+  lastLayoutInputs = undefined;
 }
 
 /**

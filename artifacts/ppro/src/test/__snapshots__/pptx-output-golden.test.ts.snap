@@ -1,0 +1,1555 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws the same PowerPoint output for a pedigree with a single person 1`] = `
+[
+  [
+    "text",
+    ""Family Pedigree Chart: Single"",
+    {
+      "bold": true,
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 16,
+      "h": 0.4,
+      "w": 8,
+      "x": 0.6,
+      "y": 0.3,
+    },
+  ],
+  [
+    "text",
+    ""Exported: 3/4/2026"",
+    {
+      "align": "right",
+      "color": "64748B",
+      "fontFace": "Arial",
+      "fontSize": 9,
+      "h": 0.4,
+      "w": 4,
+      "x": 8.73,
+      "y": 0.3,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "0F172A",
+      },
+      "h": 0.8,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.8,
+      "x": 6.265000000000001,
+      "y": 3.15,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "endArrowType": "triangle",
+        "width": 2,
+      },
+      "rotate": -45,
+      "w": 0.5656,
+      "x": 5.7026,
+      "y": 4.2299999999999995,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"I-1","options":{"breakLine":true}},{"text":"45y","options":{"breakLine":true}},{"text":"Asthma","options":{"breakLine":true}},{"text":"BRCA1","options":{"italic":true}},{"text":" +/-  c.68_69del  x","options":{"italic":false,"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 5.665000000000001,
+      "y": 3.9999999999999996,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 0.6,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Male"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 0.8600000000000001,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "endArrowType": "triangle",
+        "width": 1.5,
+      },
+      "rotate": -45,
+      "w": 0.34,
+      "x": 1.7999999999999998,
+      "y": 6.930000000000001,
+    },
+  ],
+  [
+    "text",
+    ""Proband"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 2.16,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 3.2,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.1,
+      "line": {
+        "color": "64748B",
+        "width": 0,
+      },
+      "w": 0.1,
+      "x": 3.2,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.1,
+      "line": {
+        "color": "64748B",
+        "width": 0,
+      },
+      "w": 0.1,
+      "x": 3.2,
+      "y": 6.95,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "transparent",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 3.2,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 3.2,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Asthma"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 3.4600000000000004,
+      "y": 6.83,
+    },
+  ],
+]
+`;
+
+exports[`draws the same PowerPoint shapes and text boxes for the fixture pedigree 1`] = `
+[
+  [
+    "text",
+    ""Family Pedigree Chart: Golden Family"",
+    {
+      "bold": true,
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 16,
+      "h": 0.4,
+      "w": 8,
+      "x": 0.6,
+      "y": 0.3,
+    },
+  ],
+  [
+    "text",
+    ""Exported: 3/4/2026"",
+    {
+      "align": "right",
+      "color": "64748B",
+      "fontFace": "Arial",
+      "fontSize": 9,
+      "h": 0.4,
+      "w": 4,
+      "x": 8.73,
+      "y": 0.3,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "0F172A",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 1.1010217391304349,
+      "y": 2.0930815217391303,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "endArrowType": "triangle",
+        "width": 2,
+      },
+      "rotate": -45,
+      "w": 0.41015221739130436,
+      "x": 0.6931900434782609,
+      "y": 2.876257608695652,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"I-1","options":{"breakLine":true}},{"text":"45y","options":{"breakLine":true}},{"text":"Asthma","options":{"breakLine":true}},{"text":"BRCA1","options":{"italic":true}},{"text":" +/-  c.68_69del  x","options":{"italic":false,"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 0.9415516304347826,
+      "y": 2.7232119565217388,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 3.737978260869565,
+      "y": 2.0930815217391303,
+    },
+  ],
+  [
+    "text",
+    ""["",
+    {
+      "align": "right",
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 12.762869565217391,
+      "h": 0.6091369565217392,
+      "valign": "middle",
+      "w": 0.24365478260869566,
+      "x": 3.4943234782608696,
+      "y": 2.078578260869565,
+    },
+  ],
+  [
+    "text",
+    ""]"",
+    {
+      "align": "left",
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 12.762869565217391,
+      "h": 0.6091369565217392,
+      "valign": "middle",
+      "w": 0.24365478260869566,
+      "x": 4.318108695652174,
+      "y": 2.078578260869565,
+    },
+  ],
+  [
+    "text",
+    ""2"",
+    {
+      "align": "center",
+      "bold": true,
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 8.121826086956522,
+      "h": 0.5801304347826087,
+      "valign": "middle",
+      "w": 0.5801304347826087,
+      "x": 3.737978260869565,
+      "y": 2.0930815217391303,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "0D9488",
+      },
+      "h": 0.16243652173913045,
+      "line": {
+        "color": "0D9488",
+        "width": 0,
+      },
+      "w": 0.16243652173913045,
+      "x": 3.946825217391304,
+      "y": 2.3019284782608693,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"II-2","options":{"breakLine":true}},{"text":"12m","options":{"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 3.0280434782608694,
+      "y": 2.7232119565217388,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 6.374934782608696,
+      "y": 2.0930815217391303,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 2,
+      },
+      "rotate": -45,
+      "w": 0.9862217391304348,
+      "x": 6.171889130434782,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"?","options":{"breakLine":true}},{"text":"Bo","options":{"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 5.665,
+      "y": 2.7232119565217388,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.3770847826086957,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.3770847826086957,
+      "x": 9.113414130434784,
+      "y": 2.1946043478260866,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 2,
+      },
+      "rotate": -45,
+      "w": 0.6410441304347827,
+      "x": 8.98143445652174,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "text",
+    ""SB"",
+    {
+      "bold": true,
+      "color": "0F172A",
+      "fontSize": 8,
+      "h": 0.15,
+      "w": 0.2,
+      "x": 9.490498913043478,
+      "y": 2.521689130434783,
+    },
+  ],
+  [
+    "shape",
+    "diamond",
+    {
+      "fill": {
+        "color": "0F172A",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 11.648847826086957,
+      "y": 2.0930815217391303,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"D","options":{"breakLine":true}},{"text":"3y","options":{"breakLine":true}},{"text":"Cystic","options":{"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 11.299516847826089,
+      "y": 2.7232119565217388,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 2.4195,
+      "y": 4.426788043478261,
+    },
+  ],
+  [
+    "text",
+    "[{"text":"III-1","options":{"breakLine":false}}]",
+    {
+      "align": "center",
+      "color": "334155",
+      "fontFace": "Arial",
+      "fontSize": 7.5,
+      "h": 0.8,
+      "valign": "top",
+      "w": 2,
+      "x": 1.7095652173913045,
+      "y": 5.05691847826087,
+    },
+  ],
+  [
+    "shape",
+    "triangle",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "64748B",
+        "width": 1,
+      },
+      "w": 0.5801304347826087,
+      "x": 5.056456521739131,
+      "y": 4.426788043478261,
+    },
+  ],
+  [
+    "shape",
+    "diamond",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.5801304347826087,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 0.5801304347826087,
+      "x": 7.6934130434782615,
+      "y": 3.714809782608696,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 2.0568260869565216,
+      "x": 1.6811521739130435,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "custGeom",
+    {
+      "h": 1.2492581521739128,
+      "line": {
+        "color": "0F172A",
+        "width": 2.5,
+      },
+      "points": [
+        {
+          "moveTo": true,
+          "x": 0,
+          "y": 0,
+        },
+        {
+          "x": 0,
+          "y": 1.2492581521739128,
+        },
+        {
+          "x": 10.593972826086958,
+          "y": 1.2492581521739128,
+        },
+        {
+          "x": 10.593972826086958,
+          "y": 0,
+        },
+      ],
+      "w": 10.593972826086958,
+      "x": 1.3680135869565218,
+      "y": 2.6732119565217394,
+    },
+  ],
+  [
+    "shape",
+    "custGeom",
+    {
+      "h": 1.2031114130434784,
+      "line": {
+        "color": "0F172A",
+        "width": 2.5,
+      },
+      "points": [
+        {
+          "moveTo": true,
+          "x": 0,
+          "y": 0,
+        },
+        {
+          "x": 0,
+          "y": 1.2031114130434784,
+        },
+        {
+          "x": 10.501679347826087,
+          "y": 1.2031114130434784,
+        },
+        {
+          "x": 10.501679347826087,
+          "y": 0,
+        },
+      ],
+      "w": 10.501679347826087,
+      "x": 1.4141603260869566,
+      "y": 2.6732119565217394,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 2.056826086956521,
+      "x": 6.955065217391304,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "rotate": -63,
+      "w": 0.18,
+      "x": 7.893478260869565,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "rotate": -63,
+      "w": 0.18,
+      "x": 7.933478260869565,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "w": 2.056826086956522,
+      "x": 4.318108695652174,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "rotate": -63,
+      "w": 0.18,
+      "x": 5.256521739130434,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "custGeom",
+    {
+      "h": 2.0436413043478265,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "points": [
+        {
+          "moveTo": true,
+          "x": 0.07910869565217382,
+          "y": 0,
+        },
+        {
+          "x": 0.07910869565217382,
+          "y": 1.4371413043478265,
+        },
+        {
+          "curve": {
+            "hR": 0.07910869565217392,
+            "stAng": 270,
+            "swAng": 180,
+            "type": "arc",
+            "wR": 0.07910869565217392,
+          },
+          "x": 0.07910869565217382,
+          "y": 1.5953586956521741,
+        },
+        {
+          "x": 0.07910869565217382,
+          "y": 1.6480978260869574,
+        },
+        {
+          "moveTo": true,
+          "x": 0.07910869565217382,
+          "y": 1.6480978260869574,
+        },
+        {
+          "x": 2.7160652173913045,
+          "y": 1.6480978260869574,
+        },
+        {
+          "moveTo": true,
+          "x": 0.07910869565217382,
+          "y": 1.6480978260869574,
+        },
+        {
+          "x": 0.07910869565217382,
+          "y": 2.0436413043478265,
+        },
+        {
+          "moveTo": true,
+          "x": 2.7160652173913045,
+          "y": 1.6480978260869574,
+        },
+        {
+          "x": 2.7160652173913045,
+          "y": 2.0436413043478265,
+        },
+      ],
+      "w": 2.7160652173913045,
+      "x": 2.6304565217391307,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "custGeom",
+    {
+      "h": 1.3316630434782613,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "points": [
+        {
+          "moveTo": true,
+          "x": 0,
+          "y": 0,
+        },
+        {
+          "x": 0,
+          "y": 1.3316630434782613,
+        },
+      ],
+      "w": 0.01,
+      "x": 7.983478260869566,
+      "y": 2.3831467391304346,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 0.6,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Male"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 0.8600000000000001,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 1.9,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Female"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 2.16,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "diamond",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 3.2,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Unknown sex"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 3.4600000000000004,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "diamond",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 4.5,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""P"",
+    {
+      "align": "center",
+      "bold": true,
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 7,
+      "h": 0.2,
+      "valign": "middle",
+      "w": 0.2,
+      "x": 4.5,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Pregnancy"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 4.76,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "triangle",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "64748B",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 5.8,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Spontaneous Abortion (SAB)"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 6.06,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 7.1,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Stillbirth (SB)"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 7.359999999999999,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 8.4,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "0D9488",
+      },
+      "h": 0.06,
+      "line": {
+        "color": "0D9488",
+        "width": 0,
+      },
+      "w": 0.06,
+      "x": 8.47,
+      "y": 6.92,
+    },
+  ],
+  [
+    "text",
+    ""Carrier"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 8.66,
+      "y": 6.83,
+    },
+  ],
+  [
+    "text",
+    ""?"",
+    {
+      "align": "center",
+      "bold": true,
+      "color": "0F172A",
+      "fontFace": "Arial",
+      "fontSize": 7,
+      "h": 0.2,
+      "valign": "middle",
+      "w": 0.2,
+      "x": 9.7,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Not examined (?)"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 9.959999999999999,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 11,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1.5,
+      },
+      "rotate": -45,
+      "w": 0.4242,
+      "x": 10.8879,
+      "y": 6.95,
+    },
+  ],
+  [
+    "text",
+    ""Deceased"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 11.26,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "endArrowType": "triangle",
+        "width": 1.5,
+      },
+      "rotate": -45,
+      "w": 0.34,
+      "x": 12.2,
+      "y": 6.930000000000001,
+    },
+  ],
+  [
+    "text",
+    ""Proband"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 12.56,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 13.6,
+      "y": 6.92,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 13.6,
+      "y": 6.98,
+    },
+  ],
+  [
+    "text",
+    ""Consanguineous union"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 13.86,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 14.9,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.1,
+      "line": {
+        "color": "64748B",
+        "width": 0,
+      },
+      "w": 0.1,
+      "x": 14.9,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.1,
+      "line": {
+        "color": "64748B",
+        "width": 0,
+      },
+      "w": 0.1,
+      "x": 14.9,
+      "y": 6.95,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "transparent",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 14.9,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 14.9,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Asthma"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 15.16,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 16.200000000000003,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "line",
+    {
+      "h": 0,
+      "line": {
+        "color": "64748B",
+        "width": 1.5,
+      },
+      "rotate": 45,
+      "w": 0.1,
+      "x": 16.250000000000004,
+      "y": 6.95,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 16.200000000000003,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""..."",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 16.46,
+      "y": 6.83,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 17.500000000000004,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "shape",
+    "ellipse",
+    {
+      "fill": {
+        "color": "64748B",
+      },
+      "h": 0.06,
+      "line": {
+        "color": "64748B",
+        "width": 0,
+      },
+      "w": 0.06,
+      "x": 17.570000000000004,
+      "y": 6.92,
+    },
+  ],
+  [
+    "shape",
+    "rect",
+    {
+      "fill": {
+        "color": "FFFFFF",
+      },
+      "h": 0.2,
+      "line": {
+        "color": "0F172A",
+        "width": 1,
+      },
+      "w": 0.2,
+      "x": 17.500000000000004,
+      "y": 6.8500000000000005,
+    },
+  ],
+  [
+    "text",
+    ""Cystic"",
+    {
+      "align": "left",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.02,
+      "x": 17.76,
+      "y": 6.83,
+    },
+  ],
+  [
+    "text",
+    ""Index case"",
+    {
+      "align": "center",
+      "color": "ff0000",
+      "fontFace": "Arial",
+      "fontSize": 8.399999999999999,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.8,
+      "x": 0.49108695652173917,
+      "y": 1.7730815217391303,
+    },
+  ],
+  [
+    "text",
+    ""left note"",
+    {
+      "align": "right",
+      "color": "475569",
+      "fontFace": "Arial",
+      "fontSize": 7,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.1,
+      "x": 2.517978260869565,
+      "y": 2.2831467391304345,
+    },
+  ],
+  [
+    "text",
+    ""right note"",
+    {
+      "align": "left",
+      "color": "00ff00",
+      "fontFace": "Arial",
+      "fontSize": 7,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.1,
+      "x": 7.0750652173913045,
+      "y": 2.2831467391304345,
+    },
+  ],
+  [
+    "text",
+    ""below note"",
+    {
+      "align": "center",
+      "color": "123456",
+      "fontFace": "Arial",
+      "fontSize": 6,
+      "h": 0.3,
+      "valign": "middle",
+      "w": 1.8,
+      "x": 8.40195652173913,
+      "y": 2.793211956521739,
+    },
+  ],
+]
+`;

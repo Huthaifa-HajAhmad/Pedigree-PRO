@@ -156,7 +156,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       {!isOnline && (
-        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium bg-amber-500/90 text-amber-950 border-b border-amber-400" aria-live="polite">
+        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium bg-warning text-warning-foreground border-b border-warning" aria-live="polite">
           <WifiOff className="w-3 h-3" aria-hidden="true" />
           <span>You are offline — Pedigree PRO works locally. All data is saved on this device.</span>
         </div>

@@ -1,4 +1,5 @@
-import { exec, query, queryOne, getCachedDeviceId } from "../db";
+import { exec, query, queryOne } from "../db/sql";
+import { getCachedDeviceId } from "../db/init";
 import type { DashboardStats, ActivityItem, Preferences } from "./types";
 
 export function get_dashboard_stats(): DashboardStats {
@@ -39,7 +40,7 @@ export function get_recent_activity(args?: { limit?: number }): ActivityItem[] {
 
 export async function clear_activity_log(): Promise<void> {
   exec("DELETE FROM activity_log");
-  const { saveDb } = await import("../db");
+  const { saveDb } = await import("../db/persistence");
   await saveDb();
 }
 

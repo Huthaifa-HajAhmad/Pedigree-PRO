@@ -22,6 +22,24 @@ use serde::{Deserialize, Serialize};
 /// Override via RELAY_URL environment variable or Tauri config.
 const DEFAULT_RELAY_URL: &str = "https://pedigreepro-relay.pedigreepro.workers.dev";
 
+/// The error text when the relay no longer holds a share (HTTP 404).
+/// The share-link code checks for this exact text, so change both together.
+pub const SHARE_EXPIRED_REASON: &str = "Share token expired or not found";
+
+/// The error text when the relay says the share was already opened (HTTP 410).
+pub const SHARE_CONSUMED_REASON: &str = "Share token already consumed";
+
+/// The text used when a share's reply from the relay cannot be read (not JSON, or a field is
+/// missing), or the share's data is damaged. It is also the message shown to the user.
+/// The share-link code checks for this exact text, so change both together.
+pub const SHARE_DAMAGED_REASON: &str =
+    "This share link is damaged or incomplete. Ask the sender for a new link.";
+
+/// The error text when the sharing service cannot be reached (no connection, timeout)
+/// or answers with a server error (HTTP 5xx). It is also the message shown to the user.
+pub const RELAY_UNREACHABLE_REASON: &str =
+    "Couldn't reach the sharing service. Check your connection and try again.";
+
 // =============================================================================
 // Relay API Types
 // =============================================================================
@@ -144,7 +162,7 @@ pub async fn relay_receive(
         .await
         .map_err(|e| {
             eprintln!("Relay connection error: {}", e);
-            "Unable to connect to sharing relay service. Please check your network connection.".to_string()
+            RELAY_UNREACHABLE_REASON.to_string()
         })?;
 
     let status = response.status();
@@ -155,12 +173,15 @@ pub async fn relay_receive(
             .await
             .map_err(|e| {
                 eprintln!("Invalid relay response: {}", e);
-                "Invalid response received from sharing relay service".to_string()
+                SHARE_DAMAGED_REASON.to_string()
             })
     } else if status.as_u16() == 404 {
-        Err("Share token expired or not found".to_string())
+        Err(SHARE_EXPIRED_REASON.to_string())
     } else if status.as_u16() == 410 {
-        Err("Share token already consumed".to_string())
+        Err(SHARE_CONSUMED_REASON.to_string())
+    } else if status.is_server_error() || matches!(status.as_u16(), 408 | 429) {
+        // A server error, a timeout (408) or "too many requests" (429): trying again later can work.
+        Err(RELAY_UNREACHABLE_REASON.to_string())
     } else {
         let error = response
             .json::<RelayErrorResponse>()

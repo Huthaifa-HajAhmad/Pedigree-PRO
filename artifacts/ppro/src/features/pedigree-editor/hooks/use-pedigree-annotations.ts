@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import type { PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
-import { getDefaultAnnotationColor } from "@/lib/theme";
 import { getModuleCanvasConfig } from "../context/CanvasConfigContext";
 import type { PedigreeEditorAction } from "../context/types";
+import type { PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
+import { getDefaultAnnotationColor } from "@/lib/theme";
 
 export function usePedigreeAnnotations(
   dispatch: (action: PedigreeEditorAction) => void

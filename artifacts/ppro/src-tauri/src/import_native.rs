@@ -12,205 +12,111 @@
 //   - Version history
 //   - Clinical annotations (node_annotations, phenotypes)
 //   - Cryptographic provenance (creator_key, creator_signature, export_signature)
+//
+// Format and signature checks live in import_native/checks.rs; the rows written for
+// each pedigree live in import_native/rows.rs.
+
+mod checks;
+mod rows;
+#[cfg(test)]
+mod tests;
 
 use crate::import_common;
+use crate::ppro_format::PproPedigreeData;
 use crate::signatures;
-use rusqlite::Connection;
-use serde::{Deserialize, Serialize};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::sync::Mutex;
 
-// =============================================================================
-// Format Type Definitions
-// =============================================================================
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproExport {
-    pub format_version: String,
-    pub export_type: String,
-    pub pedigree: Option<PproPedigreeData>,
-    pub provenance: PproProvenance,
+/// The result of an import: the pedigree it produced or matched, and whether that
+/// pedigree was already in the library.
+#[derive(Debug)]
+pub struct ImportOutcome {
+    pub pedigree_id: i64,
+    pub duplicate: bool,
 }
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproPedigreeData {
-    pub title: String,
-    pub canvas_data: Option<serde_json::Value>,
-    pub canvas_hash: Option<String>,
-    pub notes: Option<String>,
-    pub node_annotations: Vec<serde_json::Value>,
-    pub phenotypes: Vec<serde_json::Value>,
-    pub version_history: Vec<PproVersionEntry>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproVersionEntry {
-    pub version_number: i64,
-    pub label: Option<String>,
-    pub canvas_data: String,
-    pub canvas_hash: Option<String>,
-    pub saver_key: Option<String>,
-    pub saver_signature: Option<String>,
-    pub created_at: String,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PproProvenance {
-    pub creator_key: String,
-    pub creator_signature: Option<String>,
-    pub exported_at: String,
-    pub exported_by_key: String,
-    pub export_signature: Option<String>,
-}
-
-// =============================================================================
-// Native .ppro Import
-// =============================================================================
 
 /// Imports a pedigree from .ppro JSON format into the local database.
 ///
 /// Steps:
 /// 1. Parse and validate the .ppro JSON
-/// 2. Verify the export signature (if present) against the claimed exporter key
-/// 3. Compute canvas_hash for the imported canvas_data
+/// 2. Verify the creator and export signatures (if present) against the claimed keys
+/// 3. If a pedigree with the same canvas is already here, return it and stop
 /// 4. Insert the pedigree row
-/// 5. Insert version history entries
-/// 6. Insert clinical annotations and phenotypes
-/// 7. Log the import activity
-///
-/// Returns the newly-created pedigree ID.
+/// 5. Insert version history entries, clinical annotations and phenotypes
+/// 6. Log the import activity
 pub fn import_pedigree_ppro(
     db: &Mutex<Connection>,
     ppro_json: &str,
-    importer_key: &str,
-) -> Result<i64, String> {
-    let export: PproExport =
-        serde_json::from_str(ppro_json).map_err(|e| format!("Invalid .ppro file: {}", e))?;
+    importer_key: Option<&str>,
+) -> Result<ImportOutcome, String> {
+    let mut export = checks::parse_export(ppro_json)?;
+    let pedigree = export.pedigree.take().ok_or("No pedigree data in export file")?;
 
-    // Validate format
-    if export.format_version != "1.0" {
-        return Err(format!(
-            "Unsupported .ppro format version: {} (expected '1.0')",
-            export.format_version
-        ));
+    let (canvas_data_str, computed_hash) = canvas_text_and_hash(&pedigree);
+    let creator_signature =
+        checks::creator_signature_to_store(&pedigree, &export.provenance, computed_hash.as_deref())?;
+    checks::verify_export_signature(&export.provenance, computed_hash.as_deref())?;
+
+    let mut conn = db.lock().map_err(|e| e.to_string())?;
+    // Every row of this import is written in one transaction. If any insert fails
+    // the transaction is dropped unfinished and nothing is kept.
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Failed to start import: {}", e))?;
+
+    if let Some(pedigree_id) = find_existing_pedigree(&tx, &pedigree)? {
+        return Ok(ImportOutcome { pedigree_id, duplicate: true });
     }
 
-    if export.export_type != "pedigree" {
-        return Err(format!(
-            "Unsupported export type: '{}' (expected 'pedigree')",
-            export.export_type
-        ));
-    }
+    let pedigree_id = import_common::insert_pedigree(
+        &tx,
+        &pedigree.title,
+        canvas_data_str.as_deref(),
+        computed_hash.as_deref(),
+        pedigree.notes.as_deref(),
+        Some(export.provenance.creator_key.as_str()),
+        creator_signature.as_deref(),
+    )?;
+    rows::insert_children(&tx, pedigree_id, &pedigree)?;
+    import_common::log_activity(
+        &tx,
+        "imported",
+        &format!("{} (from .ppro)", pedigree.title),
+        importer_key,
+    )?;
 
-    let pedigree = export
-        .pedigree
-        .ok_or("No pedigree data in export file")?;
+    tx.commit()
+        .map_err(|e| format!("Failed to save import: {}", e))?;
 
-    // Verify export provenance signature if present
-    if let Some(ref sig) = export.provenance.export_signature {
-        let sig_payload = format!(
-            "{}||{}||{}",
-            pedigree.canvas_hash.clone().unwrap_or_default(),
-            export.provenance.exported_at,
-            0_i64, // pedigree_id is not known at import time
-        );
-        let valid = signatures::verify(
-            sig_payload.as_bytes(),
-            sig,
-            &export.provenance.exported_by_key,
-        )?;
-        if !valid {
-            return Err(
-                "Export signature verification failed: the .ppro file may have been tampered with"
-                    .to_string(),
-            );
-        }
-    }
+    Ok(ImportOutcome { pedigree_id, duplicate: false })
+}
 
-    let conn = db.lock().map_err(|e| e.to_string())?;
-
-    // Serialize canvas_data back to string for storage
-    let canvas_data_str = pedigree
+/// The canvas as the text that gets stored, and its SHA-256 hash. Every hash is derived from
+/// this one serialisation, which is also the text stored, so `pedigrees.canvas_hash` always
+/// describes the bytes on disk.
+fn canvas_text_and_hash(pedigree: &PproPedigreeData) -> (Option<String>, Option<String>) {
+    let canvas_text = pedigree
         .canvas_data
         .as_ref()
         .map(|v| serde_json::to_string(v).unwrap_or_default());
+    let hash = canvas_text
+        .as_deref()
+        .map(|d| signatures::hash_sha256(d.as_bytes()));
+    (canvas_text, hash)
+}
 
-    // Compute canvas_hash for the imported data (either use provided or compute)
-    let canvas_hash = pedigree.canvas_hash.clone().or_else(|| {
-        canvas_data_str
-            .as_ref()
-            .map(|d| signatures::hash_sha256(d.as_bytes()))
-    });
-
-    // Insert pedigree row
-    let new_pedigree_id = import_common::insert_pedigree(
-        &conn,
-        &pedigree.title,
-        &canvas_data_str,
-        &canvas_hash,
-        &pedigree.notes,
-        &Some(export.provenance.creator_key.clone()),
-        &export.provenance.creator_signature,
-    )?;
-
-    // Insert version history
-    for ver in &pedigree.version_history {
-        let ver_hash = ver.canvas_hash.clone().unwrap_or_else(|| {
-            signatures::hash_sha256(ver.canvas_data.as_bytes())
-        });
-        import_common::insert_version(
-            &conn,
-            new_pedigree_id,
-            ver.version_number,
-            &ver.label,
-            &ver.canvas_data,
-            &Some(ver_hash),
-            &ver.saver_key,
-            &ver.saver_signature,
-            &ver.created_at,
-        )?;
-    }
-
-    // Insert node annotations
-    for ann in &pedigree.node_annotations {
-        let node_id = ann["node_id"].as_str().unwrap_or_default();
-        if node_id.is_empty() {
-            continue;
-        }
-        import_common::insert_node_annotation(
-            &conn,
-            new_pedigree_id,
-            node_id,
-            &ann["hpo_terms"].as_str().map(|s| s.to_string()),
-            &ann["omim_ids"].as_str().map(|s| s.to_string()),
-            &ann["variant_hgvs"].as_str().map(|s| s.to_string()),
-            &ann["test_results"].as_str().map(|s| s.to_string()),
-            &ann["clinical_notes"].as_str().map(|s| s.to_string()),
-            ann["affected_status"].as_str().unwrap_or("unknown"),
-            ann["carrier_status"].as_str().unwrap_or("unknown"),
-        )?;
-    }
-
-    // Insert phenotypes
-    for phe in &pedigree.phenotypes {
-        let condition_name = phe["condition_name"].as_str().unwrap_or("Unknown");
-        import_common::insert_phenotype(
-            &conn,
-            new_pedigree_id,
-            condition_name,
-            &phe["omim_id"].as_str().map(|s| s.to_string()),
-            &phe["hpo_terms"].as_str().map(|s| s.to_string()),
-            &phe["inheritance_mode"].as_str().map(|s| s.to_string()),
-            &phe["notes"].as_str().map(|s| s.to_string()),
-        )?;
-    }
-
-    // Log activity
-    import_common::log_activity(
-        &conn,
-        "imported",
-        &format!("{} (from .ppro)", pedigree.title),
-        Some(importer_key),
-    )?;
-
-    Ok(new_pedigree_id)
+/// The id of a pedigree already stored with this canvas, if there is one. The same canvas
+/// is never imported twice. The check accepts both hash forms, as the browser build does.
+fn find_existing_pedigree(conn: &Connection, pedigree: &PproPedigreeData) -> Result<Option<i64>, String> {
+    let Some(canvas) = &pedigree.canvas_data else {
+        return Ok(None);
+    };
+    let hashes = checks::canvas_hash_candidates(canvas);
+    conn.query_row(
+        "SELECT id FROM pedigrees WHERE canvas_hash IN (?1, ?2) LIMIT 1",
+        params![hashes[0], hashes[1]],
+        |row| row.get::<_, i64>(0),
+    )
+    .optional()
+    .map_err(|e| format!("Failed to check for an existing pedigree: {}", e))
 }

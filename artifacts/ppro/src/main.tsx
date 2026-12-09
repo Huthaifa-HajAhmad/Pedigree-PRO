@@ -5,6 +5,7 @@ import "./index.css";
 import { migrateLegacyKeys } from "./lib/safe-local-storage";
 
 import * as api from "@workspace/api-client-react";
+import { isTauriRuntime } from "@workspace/api-client-react";
 
 migrateLegacyKeys();
 
@@ -17,7 +18,7 @@ if (
   (window as any).apiClient = api;
 }
 
-if (typeof window !== "undefined" && "__TAURI__" in window) {
+if (typeof window !== "undefined" && isTauriRuntime()) {
   import("@tauri-apps/api/core").then(({ invoke }) => {
     invoke("disable_zoom").catch(() => {});
   });

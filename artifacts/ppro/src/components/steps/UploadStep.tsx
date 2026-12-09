@@ -21,8 +21,16 @@ export function UploadStep({ dragOver, setDragOver, fileRef, handleFileInput, ha
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
+        role="button"
+        tabIndex={0}
         onClick={() => fileRef.current?.click()}
-        className={`border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-200 ${
+        onKeyDown={(e) => {
+          // Enter and Space open the file picker, like a native button.
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          fileRef.current?.click();
+        }}
+        className={`border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           dragOver
             ? "border-primary bg-primary/10"
             : "border-border hover:border-primary/50 hover:bg-accent"
@@ -31,17 +39,18 @@ export function UploadStep({ dragOver, setDragOver, fileRef, handleFileInput, ha
         <Upload className={`w-7 h-7 transition-colors ${dragOver ? "text-primary" : "text-muted-foreground"}`} />
         <div className="text-center">
           <div className="text-sm font-medium">Drop file here or click to browse</div>
-          <div className="text-xs text-muted-foreground mt-1">.ppro · .ped · .csv · .hp · .txt · .tsv — max 20 MB</div>
+          <div className="text-xs text-muted-foreground mt-1">.ppro · .ped · .csv · .hp · .txt · .tsv — max 15 MB</div>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          className="hidden"
-          accept=".ped,.hap,.tfam,.hp,.csv,.tsv,.txt,.utf8,.ppro"
-          onChange={handleFileInput}
-          data-testid="file-input"
-        />
       </div>
+      {/* Kept outside the dropzone so its click does not bubble back into the dropzone's handler. */}
+      <input
+        ref={fileRef}
+        type="file"
+        className="hidden"
+        accept=".ped,.hap,.tfam,.hp,.csv,.tsv,.txt,.utf8,.ppro"
+        onChange={handleFileInput}
+        data-testid="file-input"
+      />
 
       {error && (
         <div className="flex items-start gap-2 text-destructive bg-destructive/10 border border-destructive/30 rounded p-3 text-xs">
@@ -66,7 +75,7 @@ export function UploadStep({ dragOver, setDragOver, fileRef, handleFileInput, ha
             <FileCheck className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold text-foreground">Pedigree PRO <span className="text-muted-foreground font-normal">.ppro</span></div>
-              <div className="text-muted-foreground mt-0.5">Native export with signature verification. Preserves layout, annotations, and cryptographic provenance.</div>
+              <div className="text-muted-foreground mt-0.5">Native export. On import, the recorded hash and creator signature are checked, and the original creator is kept.</div>
             </div>
           </div>
           <div className="flex items-start gap-3 p-2.5 rounded-md border border-border/50 bg-muted/20">

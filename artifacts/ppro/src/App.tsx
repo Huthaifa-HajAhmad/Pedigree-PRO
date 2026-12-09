@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,9 +9,14 @@ import { Loader2 } from "lucide-react";
 import { ThemeProvider } from "@/lib/theme";
 import { FontProvider } from "@/lib/font";
 import { CanvasConfigProvider } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { useListProfiles } from "@workspace/api-client-react";
+import { getBackendInitError, useListProfiles } from "@workspace/api-client-react";
+import { DatabaseRecoveryScreen } from "@/components/recovery/DatabaseRecoveryScreen";
+import { isUnreadableKeyError, loadStartupError } from "@/lib/database-recovery";
+import type { StartupError } from "@workspace/browser-backend";
 import { useInactivityAutoLock } from "@/hooks/use-inactivity-autolock";
 import { AutoLockModal } from "@/components/shared/AutoLockModal";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { installCanvasWheelGuard } from "@/lib/canvas-wheel-guard";
 
 const NotFound = lazy(() => import("@/pages/not-found"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
@@ -42,18 +47,41 @@ const queryClient = new QueryClient({
 });
 
 function Router() {
-  const { data: profiles, isLoading } = useListProfiles();
+  const { data: profiles, isLoading, isError, refetch } = useListProfiles();
+  // Desktop reports a database that failed to open. The browser reports null here and keeps its own check below.
+  const [startupError, setStartupError] = useState<StartupError | null | undefined>(undefined);
+  useEffect(() => {
+    loadStartupError().then(setStartupError, () => setStartupError(null));
+  }, []);
 
   // In Tauri desktop mode, add a top border to visually separate the native
   // title bar from the web toolbar / ribbon. This prevents the title bar
   // from visually blending into the app chrome on Windows.
   const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
 
-  if (isLoading) {
+  if (isLoading || startupError === undefined) {
     return <PageLoader />;
   }
 
-  if (!profiles || profiles.length === 0) {
+  if (startupError) {
+    return <DatabaseRecoveryScreen startupError={startupError} />;
+  }
+
+  // A failed load is not the same as "no profiles". Only show onboarding for a
+  // confirmed empty list, so a failed load cannot create a second identity.
+  // If an earlier list is still cached, keep the app open.
+  if (isError && !profiles) {
+    if (isUnreadableKeyError(getBackendInitError())) {
+      return <DatabaseRecoveryScreen />;
+    }
+    return (
+      <div className={isTauri ? "border-t border-border/60" : ""}>
+        <QueryErrorState title="Could not load your profiles" onRetry={() => refetch()} />
+      </div>
+    );
+  }
+
+  if (profiles?.length === 0) {
     return (
       <div className={isTauri ? "border-t border-border/60" : ""}>
         <Suspense fallback={<PageLoader />}>
@@ -93,17 +121,7 @@ function Router() {
 function App() {
   const { isLocked, unlock } = useInactivityAutoLock();
 
-  useEffect(() => {
-    const preventZoom = (e: WheelEvent) => {
-      if (e.ctrlKey) {
-        e.preventDefault();
-      }
-    };
-    document.addEventListener("wheel", preventZoom, { passive: false });
-    return () => {
-      document.removeEventListener("wheel", preventZoom);
-    };
-  }, []);
+  useEffect(() => installCanvasWheelGuard(), []);
 
   return (
     <ErrorBoundary>

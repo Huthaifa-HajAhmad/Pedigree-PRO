@@ -18,10 +18,12 @@ describe("Secure Disposal & Right to Erasure (M7)", () => {
 
     // Mock indexedDB without databases() method
     const originalIDB = window.indexedDB;
-    // @ts-expect-error test mock
-    window.indexedDB = {
-      deleteDatabase: mockDelete,
-    };
+    // Install a partial stub: the code under test only calls deleteDatabase.
+    Object.defineProperty(window, "indexedDB", {
+      value: { deleteDatabase: mockDelete },
+      writable: true,
+      configurable: true,
+    });
 
     try {
       await secureDispose();

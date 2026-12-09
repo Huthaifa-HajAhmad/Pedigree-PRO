@@ -14,7 +14,7 @@
 Pedigree PRO operates in both Browser (sql.js WASM + IndexedDB) and Tauri Desktop (Rust + SQLCipher):
 - [ ] Changes verified in **Browser mode** (`pnpm --filter @workspace/ppro dev`)
 - [ ] Changes verified in **Desktop mode** (or audited for command/parity equivalence)
-- [ ] Any new backend command added to **both** `commands.ts` (Browser) and `commands.rs` (Tauri)
+- [ ] Any new backend command added to **both** `lib/browser-backend/src/commands/` (Browser) and `artifacts/ppro/src-tauri/src/commands/` (Tauri)
 
 ## Quality Checklist
 - [ ] `pnpm run typecheck` passes with zero errors

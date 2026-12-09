@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   computeHash, generateEd25519Keypair, signData, verifySignature,
   encryptAesGcm, decryptAesGcm, deriveKeyFromPassphrase,
@@ -265,7 +265,7 @@ describe("Profile private key storage encryption", () => {
     expect(decrypted).toBe(privateKey);
     
     // Listing keys should also return the decrypted key
-    const keys = await listProfilePrivateKeys();
+    const { keys } = await listProfilePrivateKeys();
     expect(keys).toContainEqual({ profileId, privateKey });
   });
 
@@ -281,7 +281,21 @@ describe("Profile private key storage encryption", () => {
     expect(decrypted).toBe(plaintextKey);
     
     // Listing keys should include the legacy entry
-    const keys = await listProfilePrivateKeys();
+    const { keys } = await listProfilePrivateKeys();
     expect(keys).toContainEqual({ profileId, privateKey: plaintextKey });
+  });
+
+  it("lists the readable keys and names a damaged one instead of failing the whole list", async () => {
+    const storeKey = "ppro:profile_private_key:damaged-profile";
+    const readableId = "readable-alongside-damage";
+    await storeProfilePrivateKey(readableId, "still-readable-key");
+    mockStore.set(storeKey, { unexpected: true });
+
+    const { keys, unreadableProfileIds } = await listProfilePrivateKeys();
+
+    expect(keys).toContainEqual({ profileId: readableId, privateKey: "still-readable-key" });
+    expect(unreadableProfileIds).toEqual(["damaged-profile"]);
+
+    mockStore.delete(storeKey);
   });
 });

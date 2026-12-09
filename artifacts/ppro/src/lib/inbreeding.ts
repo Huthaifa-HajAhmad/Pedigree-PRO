@@ -1,4 +1,5 @@
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { autosomalKinship, xLinkedKinship } from "./kinship";
 
 export interface InbreedingResult {
   nodeId: string;
@@ -6,170 +7,47 @@ export interface InbreedingResult {
   fValue: number;
 }
 
-export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] {
-  const parentsMap = new Map<string, string[]>();
-  for (const n of nodes) {
-    parentsMap.set(n.id, []);
-  }
+export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] | null {
+  const table = autosomalKinship(nodes, edges);
+  if (!table) return null;
+  return nodes.flatMap(node => {
+    const fValue = 2 * table.get(node.id)!.get(node.id)! - 1;
+    return fValue > 0 ? [{ nodeId: node.id, label: node.label || node.id, fValue }] : [];
+  });
+}
 
-  for (const e of edges) {
-    if (e.type === "parent-child") {
-      const parents = parentsMap.get(e.targetId);
-      if (parents && !parents.includes(e.sourceId)) {
-        parents.push(e.sourceId);
-      }
+// Everyone above `id` in the family tree: its parents, their parents, and so on.
+function ancestorIdsOf(id: string, edges: { type: string; sourceId: string; targetId: string }[]): Set<string> {
+  const parentsOf = new Map<string, string[]>();
+  for (const edge of edges) {
+    if (edge.type !== "parent-child") continue;
+    parentsOf.set(edge.targetId, [...(parentsOf.get(edge.targetId) ?? []), edge.sourceId]);
+  }
+  const found = new Set<string>();
+  const pending = [id];
+  while (pending.length) {
+    for (const parent of parentsOf.get(pending.pop()!) ?? []) {
+      if (found.has(parent)) continue;
+      found.add(parent);
+      pending.push(parent);
     }
   }
+  return found;
+}
 
-  // Topological Sort
-  const inDegree = new Map<string, number>();
-  const childrenMap = new Map<string, string[]>();
-  for (const n of nodes) {
-    inDegree.set(n.id, 0);
-    childrenMap.set(n.id, []);
-  }
-
-  for (const n of nodes) {
-    const parents = parentsMap.get(n.id) ?? [];
-    inDegree.set(n.id, parents.length);
-    for (const p of parents) {
-      if (!childrenMap.has(p)) childrenMap.set(p, []);
-      childrenMap.get(p)!.push(n.id);
-    }
-  }
-
-  const topoQueue: string[] = [];
-  for (const n of nodes) {
-    if ((inDegree.get(n.id) ?? 0) === 0) {
-      topoQueue.push(n.id);
-    }
-  }
-
-  let head = 0;
-  const sortedNodeIds: string[] = [];
-  while (head < topoQueue.length) {
-    const curr = topoQueue[head++]!;
-    sortedNodeIds.push(curr);
-    const children = childrenMap.get(curr) ?? [];
-    for (const c of children) {
-      const d = (inDegree.get(c) ?? 0) - 1;
-      inDegree.set(c, d);
-      if (d === 0) {
-        topoQueue.push(c);
-      }
-    }
-  }
-
-  // Handle remaining nodes in case of cycles
-  const remaining = nodes.filter(n => !sortedNodeIds.includes(n.id)).map(n => n.id);
-  sortedNodeIds.push(...remaining);
-
-  const fValues = new Map<string, number>();
-  for (const id of sortedNodeIds) {
-    fValues.set(id, 0);
-  }
-
-  function getAncestors(startId: string): Set<string> {
-    const ancestors = new Set<string>();
-    const queue = [startId];
-    let qHead = 0;
-    while (qHead < queue.length) {
-      const curr = queue[qHead++]!;
-      const parents = parentsMap.get(curr) ?? [];
-      for (const p of parents) {
-        if (!ancestors.has(p)) {
-          ancestors.add(p);
-          queue.push(p);
-        }
-      }
-    }
-    return ancestors;
-  }
-
-  function getPathsToAncestor(startId: string, targetId: string): string[][] {
-    const allPaths: string[][] = [];
-    function findPaths(current: string, path: string[]) {
-      if (current === targetId) {
-        allPaths.push([...path]);
-        return;
-      }
-      const parents = parentsMap.get(current) ?? [];
-      for (const p of parents) {
-        if (!path.includes(p)) {
-          path.push(p);
-          findPaths(p, path);
-          path.pop();
-        }
-      }
-    }
-    findPaths(startId, [startId]);
-    return allPaths;
-  }
-
-  const results: InbreedingResult[] = [];
-
-  for (const nodeId of sortedNodeIds) {
-    const parents = parentsMap.get(nodeId) ?? [];
-    if (parents.length < 2) {
-      fValues.set(nodeId, 0);
-      continue;
-    }
-
-    // Wright's Path Method
-    // Parents of nodeId
-    const p1 = parents[0]!;
-    const p2 = parents[1]!;
-
-    // Ancestors of parents
-    const ancestors1 = getAncestors(p1);
-    ancestors1.add(p1); // Parent itself can be ancestor (e.g. incest)
-    const ancestors2 = getAncestors(p2);
-    ancestors2.add(p2);
-
-    const commonAncestors = new Set<string>();
-    for (const a of ancestors1) {
-      if (ancestors2.has(a)) {
-        commonAncestors.add(a);
-      }
-    }
-
-    let fSum = 0;
-    for (const ancestor of commonAncestors) {
-      const paths1 = getPathsToAncestor(p1, ancestor);
-      const paths2 = getPathsToAncestor(p2, ancestor);
-      const fA = fValues.get(ancestor) ?? 0;
-
-      for (const path1 of paths1) {
-        for (const path2 of paths2) {
-          // Check disjointness: they must only share the common ancestor
-          let disjoint = true;
-          for (const node of path1) {
-            if (node !== ancestor && path2.includes(node)) {
-              disjoint = false;
-              break;
-            }
-          }
-
-          if (disjoint) {
-            const n1 = path1.length - 1;
-            const n2 = path2.length - 1;
-            fSum += Math.pow(0.5, n1 + n2 + 1) * (1 + fA);
-          }
-        }
-      }
-    }
-
-    fValues.set(nodeId, fSum);
-
-    if (fSum > 0) {
-      const nodeObj = nodes.find(n => n.id === nodeId);
-      results.push({
-        nodeId,
-        label: nodeObj?.label || nodeId,
-        fValue: fSum
-      });
-    }
-  }
-
-  return results;
+export function describeXInbreeding(nodes: { id: string; type: string; label?: string }[], edges: { type: string; sourceId: string; targetId: string }[], id: string): string {
+  const person = nodes.find(n => n.id === id);
+  if (!person || (person.type !== "female" && person.type !== "male")) return "X-linked inbreeding unavailable: sex is unknown.";
+  if (person.type === "male") return "X-linked inbreeding is not defined here for a person with one X copy.";
+  // Only ancestors pass X copies down to `id`, so only their sex matters.
+  const ancestorIds = ancestorIdsOf(id, edges);
+  const unknownAncestor = nodes.find(n => ancestorIds.has(n.id) && n.type !== "female" && n.type !== "male");
+  if (unknownAncestor) return `X-linked inbreeding unavailable: ancestor "${unknownAncestor.label ?? unknownAncestor.id}" has unknown sex.`;
+  const relevantIds = new Set([id, ...ancestorIds]);
+  const table = xLinkedKinship(
+    nodes.filter(n => relevantIds.has(n.id)),
+    edges.filter(e => e.type === "parent-child" && relevantIds.has(e.targetId)),
+  );
+  if (!table) return "X-linked inbreeding unavailable: sex or parent relationships are insufficient.";
+  return `X-linked inbreeding: ${((2 * table.get(id)!.get(id)! - 1) * 100).toFixed(2)}% (missing ancestors assumed unrelated).`;
 }

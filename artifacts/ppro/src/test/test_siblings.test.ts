@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  resolveAllCollisions,
-  swapCouplePartners,
-  recenterAllFamilies,
-  resolveAndRecenter
-} from "../lib/layout-engine";
+import { resolveAllCollisions, swapCouplePartners, recenterAllFamilies, resolveAndRecenter } from "../lib/layout-engine";
 import { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 const baseNode = {
@@ -56,7 +51,6 @@ describe("siblings-recenter-test", () => {
     // Let's simulate adding sibling to I:4 (which has no parents in nodes).
     // This requires auto-creating parents above I:4.
     const s = nodes.find(n => n.id === "I:4")!;
-    const now = Date.now();
     
     // Auto-create parents for I:4 (gp_father, gp_mother)
     const fid = "gp_father";

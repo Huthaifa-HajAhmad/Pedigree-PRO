@@ -1,14 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
-import {
-  computeEdgeLoopTrack,
-  computeMaxLoopTrackOnRow,
-  getIntermediateNodes,
-  computeRelationDropY,
-  computeCrossingXCoordinates,
-  computeVerticalCrossingYCoordinates,
-  computeLabelBelowHeight,
-} from "../features/pedigree-editor/canvas/canvasUtils";
+import { computeEdgeLoopTrack, computeMaxLoopTrackOnRow } from "../features/pedigree-editor/canvas/loop-tracks";
+import { getIntermediateNodes } from "../features/pedigree-editor/canvas/intermediate-nodes";
+import { computeRelationDropY } from "../features/pedigree-editor/canvas/relation-drop";
+import { computeCrossingXCoordinates, computeVerticalCrossingYCoordinates } from "../features/pedigree-editor/canvas/crossing-coordinates";
+import { computeLabelBelowHeight } from "../features/pedigree-editor/canvas/canvasUtils";
 
 const baseNode = {
   affected: false,
@@ -205,7 +201,7 @@ describe("canvasUtils loop tracking", () => {
     expect(crossingsExcludeE2.length).toBe(1);
   });
 
-  it("detects vertical crossing Y coordinates when midX is exactly at loop boundaries (coincident X)", () => {
+  it("bridges only the loop the drop passes through, not the corner where another loop turns", () => {
     // Loop e1 spans [100, 300]
     // Loop e2 spans [200, 400]
     // midX = 200 (exactly at the left boundary of Loop e2)
@@ -227,11 +223,12 @@ describe("canvasUtils loop tracking", () => {
 
     // e1 yDrop = 192 (track 1)
     // e2 yDrop = 184 (track 0)
-    // At midX = 200, both e1 and e2 crossings should be detected if we check midX = 200.
+    // At midX = 200, e2 turns at its left corner (x=200), so the drop only touches it there.
+    // e1 is strictly inside its span, so the drop really crosses e1 at y=192.
     const crossings = computeVerticalCrossingYCoordinates(
       200, 150, 250, edges, nodes, undefined, 44, false, undefined, undefined
     );
-    expect(crossings).toContain(184); // e2
+    expect(crossings).not.toContain(184); // e2 corner: a touch, not a crossing
     expect(crossings).toContain(192); // e1
   });
 
@@ -383,5 +380,79 @@ describe("canvasUtils loop tracking", () => {
 
     // It should detect Family A's stepY (which is barY - 15 = 168 - 15 = 153)
     expect(crossings).toContain(153);
+    expect(crossings).not.toContain(168);
   });
+});
+
+it("reuses relationship data when finding crossings for the same geometry", async () => {
+  const layout = await import("@/lib/layout-shared");
+  const spy = vi.spyOn(layout, "buildAdjacency");
+  const nodes: PedigreeNode[] = [
+    { id: "p", x: 100, y: 100, type: "male", ...baseNode },
+    { id: "a", x: 80, y: 220, type: "male", ...baseNode },
+    { id: "b", x: 200, y: 220, type: "female", ...baseNode },
+  ];
+  const edges: PedigreeEdge[] = [
+    { id: "pa", sourceId: "p", targetId: "a", type: "parent-child" },
+    { id: "pb", sourceId: "p", targetId: "b", type: "parent-child" },
+  ];
+  try {
+    expect(computeVerticalCrossingYCoordinates(120, 20, 300, edges, nodes)).toContain(168);
+    expect(computeVerticalCrossingYCoordinates(150, 20, 300, edges, nodes)).toContain(168);
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+  } finally { spy.mockRestore(); }
+});
+
+
+it("uses the configured family drop height when locating crossings", () => {
+  const nodes: PedigreeNode[] = [
+    { id: "p", x: 100, y: 100, type: "male", ...baseNode },
+    { id: "a", x: 80, y: 220, type: "male", ...baseNode },
+    { id: "b", x: 200, y: 220, type: "female", ...baseNode },
+  ];
+  const edges: PedigreeEdge[] = [
+    { id: "pa", sourceId: "p", targetId: "a", type: "parent-child" },
+    { id: "pb", sourceId: "p", targetId: "b", type: "parent-child" },
+  ];
+  const config = { showGenotypes: false, genotypeFontSize: 12, genotypeOffset: 3, sibshipDropHeight: 60 };
+  expect(computeVerticalCrossingYCoordinates(150, 20, 300, edges, nodes, undefined, 44, false, undefined, undefined, [], config)).toContain(144);
+});
+
+it("updates cached crossings when family offsets change", () => {
+  const nodes: PedigreeNode[] = [
+    { id: "p", x: 100, y: 100, type: "male", ...baseNode },
+    { id: "a", x: 80, y: 220, type: "male", ...baseNode },
+    { id: "b", x: 200, y: 220, type: "female", ...baseNode },
+  ];
+  const edges: PedigreeEdge[] = [
+    { id: "pa", sourceId: "p", targetId: "a", type: "parent-child" },
+    { id: "pb", sourceId: "p", targetId: "b", type: "parent-child" },
+  ];
+  // Family offset maps are never changed after they are built, so a change is a new map.
+  const offsets = new Map<string, number>();
+  expect(computeVerticalCrossingYCoordinates(150, 20, 300, edges, nodes, offsets)).toContain(168);
+  const shifted = new Map<string, number>([["a", 40], ["b", 40]]);
+  expect(computeVerticalCrossingYCoordinates(150, 20, 300, edges, nodes, shifted)).toContain(208);
+});
+
+it("finds loop crossings at the rendered height below annotations", () => {
+  const nodes: PedigreeNode[] = [
+    { id: "a", x: 100, y: 100, type: "male", ...baseNode },
+    { id: "middle", x: 200, y: 100, type: "female", ...baseNode },
+    { id: "b", x: 300, y: 100, type: "male", ...baseNode },
+  ];
+  const edges: PedigreeEdge[] = [{ id: "loop", sourceId: "a", targetId: "b", type: "couple" }];
+  const annotations = [{ id: "note", nodeId: "middle", text: "Note", position: "below" as const, fontSize: 12, color: "black" }];
+  expect(computeVerticalCrossingYCoordinates(200, 100, 220, edges, nodes, undefined, 44, false, undefined, undefined, annotations)).toContain(158);
+});
+
+it("does not invent a stepped bar for a single child", () => {
+  const nodes: PedigreeNode[] = [
+    { id: "p", x: 100, y: 100, type: "male", ...baseNode },
+    { id: "c", x: 200, y: 220, type: "female", ...baseNode },
+  ];
+  const edges: PedigreeEdge[] = [{ id: "pc", sourceId: "p", targetId: "c", type: "parent-child" }];
+  const crossings = computeVerticalCrossingYCoordinates(150, 20, 300, edges, nodes);
+  expect(crossings).toContain(168);
+  expect(crossings).not.toContain(153);
 });

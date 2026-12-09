@@ -53,8 +53,8 @@ describe("usePedigreeTabs hook", () => {
       }
     });
     expect(result.current.tabs).toHaveLength(8);
-    expect(result.current.tabs[0].id).toBe(2);
-    expect(result.current.tabs[7].id).toBe(9);
+    expect(result.current.tabs[0]?.id).toBe(2);
+    expect(result.current.tabs[7]?.id).toBe(9);
   });
 
   it("closes a tab", () => {

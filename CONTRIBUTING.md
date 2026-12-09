@@ -22,7 +22,7 @@ Pedigree PRO operates in two runtime modes from a unified codebase:
 2. **Browser Standalone (`browser`)**: sql.js WASM SQLite + IndexedDB persistence + Web Crypto API.
 
 **Every feature, bug fix, or code change in `artifacts/ppro/src/` or `lib/` MUST be implemented and verified for BOTH modes.**
-* If adding a new backend operation, update both `lib/browser-backend/src/commands/` and `artifacts/ppro/src-tauri/src/commands.rs`.
+* If adding a new backend operation, update both `lib/browser-backend/src/commands/` and `artifacts/ppro/src-tauri/src/commands/`.
 * Register the command in `BrowserCommandName` / `CommandMap` in `lib/api-client-react/src/adapter.ts`.
 * Handle both the browser download (Blob/URL) path and native desktop file dialogs.
 
@@ -31,7 +31,7 @@ Pedigree PRO operates in two runtime modes from a unified codebase:
 * **No remote telemetry or analytics**. Pedigree data must never leave the user's device without explicit, peer-to-peer user action.
 
 ### 3. Layout Engine Constraints
-The pedigree auto-layout engine (`artifacts/ppro/src/lib/layout-engine.ts`) handles complex family topologies and consanguineous marriages. Any change must preserve performance constraints ($O(N \log N)$ sweep-line, no per-collision cloning) and pass all topological regression tests.
+The pedigree auto-layout engine (`artifacts/ppro/src/lib/layout-*.ts`, `auto-layout.ts` and `crossing-*.ts`; see the module map in AGENTS.md) handles complex family topologies and consanguineous marriages. Any change must preserve performance constraints ($O(N \log N)$ sweep-line, no per-collision cloning) and pass all topological regression tests.
 
 ---
 

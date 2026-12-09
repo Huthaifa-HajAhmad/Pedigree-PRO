@@ -1,0 +1,50 @@
+{
+  "format_version": "1.0",
+  "export_type": "pedigree",
+  "pedigree": {
+    "title": "Golden export",
+    "canvas_data": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "male",
+          "x": 10,
+          "y": 10
+        }
+      ],
+      "edges": [],
+      "annotations": []
+    },
+    "canvas_hash": "4841cc1f4c080ebc26bcb114fe7caa4c6807763e2ad0bd51939fcb4dad845a0a",
+    "notes": null,
+    "node_annotations": [
+      {
+        "node_id": "n1",
+        "hpo_terms": "HP:0001",
+        "omim_ids": null,
+        "variant_hgvs": "c.1A>G",
+        "test_results": null,
+        "clinical_notes": "note",
+        "affected_status": "affected",
+        "carrier_status": "carrier"
+      }
+    ],
+    "phenotypes": [
+      {
+        "condition_name": "Golden disease",
+        "omim_id": "600000",
+        "hpo_terms": null,
+        "inheritance_mode": "AD",
+        "notes": null
+      }
+    ],
+    "version_history": []
+  },
+  "provenance": {
+    "creator_key": "creator-key",
+    "creator_signature": "creator-sig",
+    "exported_at": "<masked>",
+    "exported_by_key": "exporter-key",
+    "export_signature": null
+  }
+}

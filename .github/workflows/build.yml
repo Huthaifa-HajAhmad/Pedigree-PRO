@@ -35,6 +35,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "artifacts/ppro/src-tauri -> target"
+          shared-key: "native-database"
       - name: Install Linux desktop development libraries
         if: runner.os == 'Linux'
         run: |
@@ -44,8 +45,8 @@ jobs:
         run: node --test scripts/native-database-build.test.mjs
       - name: Test linked encryption engine and existing SQLCipher files
         run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked
-      - name: Check desktop application
-        run: cargo check --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
+      - name: Test desktop application backend (Rust)
+        run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
 
   # ── Type Checking & Security Audit ───────────────────────────
   typecheck:
@@ -54,10 +55,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm run typecheck
       - run: pnpm run lint
@@ -71,35 +72,88 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - run: pnpm run test
 
   # ── E2E Smoke Tests (Playwright) ─────────────────────────────
   e2e:
-    needs: [typecheck, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
-      - run: pnpm -r --if-present run build
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @workspace/browser-backend run build
+      - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
+      - run: pnpm --filter @workspace/ppro run build
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Run Playwright Tests
         run: pnpm --filter @workspace/ppro test:e2e
 
+  # ── Desktop UI Smoke Tests (tauri-driver, isolated CI runner) ──
+  # Runs on ubuntu-24.04 under Xvfb. GitHub's windows-latest runners execute elevated
+  # as Administrator, where WebView2 blocks msedgedriver's CDP DevToolsActivePort;
+  # Windows desktop backend/DPAPI/SQLCipher coverage runs in native-database above,
+  # and scripts/desktop-smoke.mjs still supports local non-elevated Windows runs.
+  desktop-smoke:
+    name: Desktop UI smoke (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@v6
+        with: { version: '12' }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: '22', cache: 'pnpm' }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "artifacts/ppro/src-tauri -> target"
+          shared-key: "desktop-smoke"
+      - name: Cache tauri-driver binary
+        id: tauri-driver-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-${{ runner.os }}-v2
+      - name: Install Linux desktop and WebDriver dependencies
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf webkit2gtk-driver xvfb
+      - name: Install tauri-driver
+        if: steps.tauri-driver-cache.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --locked
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @workspace/browser-backend run build
+      - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
+      - name: Build Tauri desktop binary (debug, no bundle)
+        run: pnpm --filter @workspace/ppro exec tauri build --debug --no-bundle
+      - name: Run desktop UI smoke test (Linux / Xvfb)
+        run: xvfb-run --auto-servernum -s "-screen 0 1440x960x24" node ./scripts/desktop-smoke.mjs
+
   # ── Tauri Desktop Build (Windows) ────────────────────────────
   build-tauri-windows:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
     timeout-minutes: 30
@@ -108,10 +162,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
@@ -125,7 +179,7 @@ jobs:
 
   # ── Tauri Desktop Build (macOS) ──────────────────────────────
   build-tauri-macos:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     timeout-minutes: 30
@@ -134,14 +188,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
       - name: Install Rust stable with Apple targets
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
@@ -156,7 +210,7 @@ jobs:
 
   # ── Tauri Desktop Build (Linux) ──────────────────────────────
   build-tauri-linux:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -165,13 +219,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
       - run: |
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
@@ -192,10 +246,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - run: pnpm --filter @workspace/ppro build
@@ -215,10 +269,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: '12' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
-      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Deploy Relay Worker
         continue-on-error: true
         uses: cloudflare/wrangler-action@v4

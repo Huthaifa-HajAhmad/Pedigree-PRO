@@ -22,8 +22,8 @@ describe("calculateInbreeding", () => {
 
     const results = calculateInbreeding(nodes, edges);
     expect(results).toHaveLength(1);
-    expect(results[0].nodeId).toBe("c");
-    expect(results[0].fValue).toBe(0.25);
+    expect(results![0]!.nodeId).toBe("c");
+    expect(results![0]!.fValue).toBe(0.25);
   });
 
   it("returns 0.0625 (6.25%) inbreeding coefficient for first-cousin offspring", () => {
@@ -64,8 +64,8 @@ describe("calculateInbreeding", () => {
 
     const results = calculateInbreeding(nodes, edges);
     expect(results).toHaveLength(1);
-    expect(results[0].nodeId).toBe("child");
-    expect(results[0].fValue).toBe(0.0625);
+    expect(results![0]!.nodeId).toBe("child");
+    expect(results![0]!.fValue).toBe(0.0625);
   });
 
   it("returns 0 for non-inbred pedigrees", () => {
@@ -82,4 +82,11 @@ describe("calculateInbreeding", () => {
     const results = calculateInbreeding(nodes, edges);
     expect(results).toHaveLength(0);
   });
+});
+
+it("reports invalid ancestry separately from a valid zero coefficient", () => {
+  const nodes = ["a", "b"].map(id => ({ id, type: "unknown" as const, affected: false, carrier: false, deceased: false, proband: false, label: id, age: "", x: 0, y: 0 }));
+  const edges: PedigreeEdge[] = [{ id: "1", type: "parent-child", sourceId: "a", targetId: "b" }, { id: "2", type: "parent-child", sourceId: "b", targetId: "a" }];
+  expect(calculateInbreeding(nodes, edges)).toBeNull();
+  expect(calculateInbreeding(nodes, [])).toEqual([]);
 });

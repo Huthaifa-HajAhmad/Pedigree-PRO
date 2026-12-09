@@ -2,7 +2,6 @@ import { NODE_GAP, NODE_SIZE, GEN_GRID } from "@/features/pedigree-editor/canvas
 
 export const EPSILON = 0.05;
 export const ROW_JITTER_THRESHOLD = 20;
-export const FLOAT_TOLERANCE = 0.01;
 
 export interface LayoutConfig {
   nodeSize: number;
@@ -68,10 +67,10 @@ export interface LayoutNode {
   color2?: string;
 }
 
-export interface LayoutQuality {
-  collisionCount: number;
-  totalEdgeLength: number;
-  centeringDeviation: number;
+/** A child's twin group and the twin type ("m" monozygotic, "d" dizygotic) from the parent-child edge. */
+interface TwinInfo {
+  group: string;
+  type?: "m" | "d";
 }
 
 /**
@@ -79,22 +78,31 @@ export interface LayoutQuality {
  */
 export function buildAdjacency(nodes: Array<{ id: string }>, edges: EdgeSubset[]): AdjacencyMaps {
   const nodeIds = new Set(nodes.map(n => n.id));
-  const childrenOf = new Map<string, string[]>();
-  const parentsOf = new Map<string, string[]>();
-  const couplesOf = new Map<string, string[]>();
-  const twinsOf = new Map<string, string[]>();
-  const twinTypeOf = new Map<string, "m" | "d" | undefined>();
-  const twinGroupOf = new Map<string, string | undefined>();
+  const adj: AdjacencyMaps = {
+    childrenOf: new Map(), parentsOf: new Map(), couplesOf: new Map(), twinsOf: new Map(),
+    twinTypeOf: new Map(), twinGroupOf: new Map(),
+  };
 
   for (const n of nodes) {
-    childrenOf.set(n.id, []);
-    parentsOf.set(n.id, []);
-    couplesOf.set(n.id, []);
-    twinsOf.set(n.id, []);
+    adj.childrenOf.set(n.id, []);
+    adj.parentsOf.set(n.id, []);
+    adj.couplesOf.set(n.id, []);
+    adj.twinsOf.set(n.id, []);
   }
 
+  const twinGroupMap = addRelationEdges(edges, nodeIds, adj);
+  fillTwinGroups(twinGroupMap, adj);
+  return adj;
+}
+
+function isCoupleEdgeType(type: EdgeType): boolean {
+  return type === "couple" || type === "consanguinity" || type === "divorced" || type === "separated";
+}
+
+/** Adds each parent-child and couple edge to the maps. Returns the twin info of each child that has one. */
+function addRelationEdges(edges: EdgeSubset[], nodeIds: Set<string>, adj: AdjacencyMaps): Map<string, TwinInfo> {
   const seenEdges = new Set<string>();
-  const twinGroupMap = new Map<string, { group: string; type?: "m" | "d" }>();
+  const twinGroupMap = new Map<string, TwinInfo>();
 
   for (const e of edges) {
     if (!nodeIds.has(e.sourceId) || !nodeIds.has(e.targetId)) continue;
@@ -104,44 +112,49 @@ export function buildAdjacency(nodes: Array<{ id: string }>, edges: EdgeSubset[]
     if (seenEdges.has(edgeKey)) continue; // Skip duplicate edges
     seenEdges.add(edgeKey);
 
-    if (e.type === "parent-child") {
-      const kids = childrenOf.get(e.sourceId)!;
-      if (!kids.includes(e.targetId)) kids.push(e.targetId);
-
-      const parents = parentsOf.get(e.targetId)!;
-      if (!parents.includes(e.sourceId)) parents.push(e.sourceId);
-
-      if (e.twinGroup) {
-        twinGroupMap.set(e.targetId, { group: e.twinGroup, type: e.twinType });
-      }
-    }
-    if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-      const c1 = couplesOf.get(e.sourceId)!;
-      if (!c1.includes(e.targetId)) c1.push(e.targetId);
-
-      const c2 = couplesOf.get(e.targetId)!;
-      if (!c2.includes(e.sourceId)) c2.push(e.sourceId);
-    }
+    if (e.type === "parent-child") addParentChildEdge(e, adj, twinGroupMap);
+    if (isCoupleEdgeType(e.type)) addCoupleEdge(e.sourceId, e.targetId, adj);
   }
+  return twinGroupMap;
+}
 
-  // Build twinsOf and twinTypeOf maps
+function addParentChildEdge(e: EdgeSubset, adj: AdjacencyMaps, twinGroupMap: Map<string, TwinInfo>): void {
+  const kids = adj.childrenOf.get(e.sourceId)!;
+  if (!kids.includes(e.targetId)) kids.push(e.targetId);
+
+  const parents = adj.parentsOf.get(e.targetId)!;
+  if (!parents.includes(e.sourceId)) parents.push(e.sourceId);
+
+  if (e.twinGroup) {
+    twinGroupMap.set(e.targetId, { group: e.twinGroup, type: e.twinType });
+  }
+}
+
+function addCoupleEdge(personA: string, personB: string, adj: AdjacencyMaps): void {
+  const c1 = adj.couplesOf.get(personA)!;
+  if (!c1.includes(personB)) c1.push(personB);
+
+  const c2 = adj.couplesOf.get(personB)!;
+  if (!c2.includes(personA)) c2.push(personA);
+}
+
+/** Fills twinsOf (everyone else in the same twin group) and the twin type and group of each twin. */
+function fillTwinGroups(twinGroupMap: Map<string, TwinInfo>, adj: AdjacencyMaps): void {
   const groups = new Map<string, string[]>();
   for (const [nodeId, twinInfo] of twinGroupMap.entries()) {
     if (!groups.has(twinInfo.group)) {
       groups.set(twinInfo.group, []);
     }
     groups.get(twinInfo.group)!.push(nodeId);
-    twinTypeOf.set(nodeId, twinInfo.type);
-    twinGroupOf.set(nodeId, twinInfo.group);
+    adj.twinTypeOf.set(nodeId, twinInfo.type);
+    adj.twinGroupOf.set(nodeId, twinInfo.group);
   }
 
   for (const [, members] of groups.entries()) {
     for (const m of members) {
-      twinsOf.set(m, members.filter(id => id !== m));
+      adj.twinsOf.set(m, members.filter(id => id !== m));
     }
   }
-
-  return { childrenOf, parentsOf, couplesOf, twinsOf, twinTypeOf, twinGroupOf };
 }
 
 export interface FamilyGroup {
@@ -208,350 +221,21 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
   return map;
 }
 
-/**
- * Builds node-to-generation maps using BFS & generation propagation with cyclic bounds checking.
- */
-export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset[]): Map<string, number> {
-  
-  // 1. Build basic childrenOf, parentsOf, and couplesOf mappings
-  const { childrenOf, parentsOf, couplesOf } = buildAdjacency(nodes, edges);
-
-  // 2. Identify couple components (spouses must reside in the same generation component if both or neither have parents)
-  const componentOf = new Map<string, string>(); // nodeId -> componentId
-  const componentMembers = new Map<string, string[]>(); // componentId -> nodeIds
-
-  const visitedComponents = new Set<string>();
-  for (const n of nodes) {
-    if (visitedComponents.has(n.id)) continue;
-    // BFS to find all connected couple partners
-    const componentId = n.id;
-    const members: string[] = [];
-    const queue = [n.id];
-    visitedComponents.add(n.id);
-    
-    let head = 0;
-    while (head < queue.length) {
-      const curr = queue[head]!;
-      head++;
-      members.push(curr);
-      componentOf.set(curr, componentId);
-      for (const partner of couplesOf.get(curr) ?? []) {
-        const hasParentsSelf = (parentsOf.get(curr) ?? []).length > 0;
-        const hasParentsPartner = (parentsOf.get(partner) ?? []).length > 0;
-        const bothOrNeither = (hasParentsSelf && hasParentsPartner) || (!hasParentsSelf && !hasParentsPartner);
-        if (bothOrNeither && !visitedComponents.has(partner)) {
-          visitedComponents.add(partner);
-          queue.push(partner);
-        }
-      }
-    }
-    componentMembers.set(componentId, members);
-  }
-
-  // 3. Build DAG between couple components
-  const compChildren = new Map<string, Set<string>>(); // compId -> Set of child compIds
-  const compParents = new Map<string, Set<string>>(); // compId -> Set of parent compIds
-  const compInDegree = new Map<string, number>();
-
-  for (const compId of componentMembers.keys()) {
-    compChildren.set(compId, new Set());
-    compParents.set(compId, new Set());
-    compInDegree.set(compId, 0);
-  }
-
-  for (const n of nodes) {
-    const parentComp = componentOf.get(n.id)!;
-    for (const childId of childrenOf.get(n.id) ?? []) {
-      const childComp = componentOf.get(childId)!;
-      if (parentComp !== childComp) {
-        if (!compChildren.get(parentComp)!.has(childComp)) {
-          compChildren.get(parentComp)!.add(childComp);
-          compParents.get(childComp)!.add(parentComp);
-        }
-      }
-    }
-  }
-
-  // Calculate in-degrees
-  for (const [compId, parents] of compParents.entries()) {
-    compInDegree.set(compId, parents.size);
-  }
-
-  // 4. Run longest-path generation assignment (DAG BFS / topological order)
-  const compGen = new Map<string, number>();
-  for (const compId of componentMembers.keys()) {
-    compGen.set(compId, 0);
-  }
-
-  // Topological sort queue
-  const queue: string[] = [];
-  for (const [compId, inDegree] of compInDegree.entries()) {
-    if (inDegree === 0) {
-      queue.push(compId);
-    }
-  }
-
-  let head = 0;
-  const topoOrder: string[] = [];
-
-  while (true) {
-    while (head < queue.length) {
-      const u = queue[head]!;
-      head++;
-      topoOrder.push(u);
-      const uGen = compGen.get(u)!;
-
-      for (const v of compChildren.get(u) ?? []) {
-        const nextGen = uGen + 1;
-        if (nextGen > compGen.get(v)!) {
-          compGen.set(v, nextGen);
-        }
-        const newInDegree = compInDegree.get(v)! - 1;
-        compInDegree.set(v, newInDegree);
-        if (newInDegree === 0) {
-          queue.push(v);
-        }
-      }
-    }
-
-    if (topoOrder.length === componentMembers.size) {
-      break;
-    }
-
-    // We have a cycle. Find an unprocessed component to break the cycle.
-    // We pick the one with the minimum remaining in-degree > 0.
-    let bestCompId: string | null = null;
-    let minRemainingInDegree = Infinity;
-    for (const [compId, inDegree] of compInDegree.entries()) {
-      if (inDegree > 0 && inDegree < minRemainingInDegree) {
-        minRemainingInDegree = inDegree;
-        bestCompId = compId;
-      }
-    }
-
-    if (!bestCompId) {
-      break;
-    }
-
-    // Break the cycle at bestCompId:
-    let maxParentGen = -1;
-    for (const parentCompId of compParents.get(bestCompId) ?? []) {
-      if (topoOrder.includes(parentCompId)) {
-        maxParentGen = Math.max(maxParentGen, compGen.get(parentCompId)!);
-      }
-    }
-    compGen.set(bestCompId, maxParentGen !== -1 ? maxParentGen + 1 : 0);
-    compInDegree.set(bestCompId, 0);
-    queue.push(bestCompId);
-  }
-
-  // Upward propagation pass to ensure parentGen >= childGen - 1
-  for (let i = topoOrder.length - 1; i >= 0; i--) {
-    const u = topoOrder[i]!;
-    const uGen = compGen.get(u)!;
-    for (const p of compParents.get(u) ?? []) {
-      const minParentGen = uGen - 1;
-      if (compGen.get(p)! < minParentGen) {
-        compGen.set(p, minParentGen);
-      }
-    }
-  }
-
-  // 5. Map component generations back to individual nodes
-  const genOf = new Map<string, number>();
-  for (const [compId, members] of componentMembers.entries()) {
-    const gen = compGen.get(compId) ?? 0;
-    for (const m of members) {
-      genOf.set(m, gen);
-    }
-  }
-
-  // 5.5. Align couple partners and propagate generation changes to descendants/parents (NEW-7)
-  let changed = true;
-  let iterations = 0;
-  const maxIterations = nodes.length * 2;
-  while (changed && iterations < maxIterations) {
-    changed = false;
-    
-    // Spouses must be on the same generation
-    for (const e of edges) {
-      if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-        const genA = genOf.get(e.sourceId) ?? 0;
-        const genB = genOf.get(e.targetId) ?? 0;
-        if (genA !== genB) {
-          const maxGen = Math.max(genA, genB);
-          genOf.set(e.sourceId, maxGen);
-          genOf.set(e.targetId, maxGen);
-          changed = true;
-        }
-      }
-    }
-    
-    // Children must be at least one generation below parents
-    for (const e of edges) {
-      if (e.type === "parent-child") {
-        const parentGen = genOf.get(e.sourceId) ?? 0;
-        const childGen = genOf.get(e.targetId) ?? 0;
-        if (childGen < parentGen + 1) {
-          genOf.set(e.targetId, parentGen + 1);
-          changed = true;
-        }
-      }
-    }
-    
-    iterations++;
-  }
-
-  // 6. Compact and normalize generations
-  const allGens = new Set(genOf.values());
-  for (const n of nodes) {
-    const parentIds = parentsOf.get(n.id) ?? [];
-    const myGen = genOf.get(n.id);
-    if (myGen === undefined) continue;
-    for (const pId of parentIds) {
-      const pGen = genOf.get(pId);
-      if (pGen === undefined) continue;
-      if (myGen > pGen + 1) {
-        for (let g = pGen + 1; g < myGen; g++) {
-          allGens.add(g);
-        }
-      }
-    }
-  }
-
-  const sortedGensList = [...allGens].sort((a, b) => a - b);
-  const remap = new Map(sortedGensList.map((g, i) => [g, i]));
-  for (const [id, gen] of genOf) {
-    genOf.set(id, remap.get(gen)!);
-  }
-
-  return genOf;
+/** Replaces any NaN or infinite coordinate with a rough fallback, so later passes can move the person back into place. */
+export function sanitizeNodes<T extends LayoutNode>(nodes: T[], nodeGap: number, genGrid: number): T[] {
+  // Sanitize any NaN/Infinite coordinates that may have been passed in or stored in cache
+  return nodes.map((n, i) => {
+    const x = isFinite(n.x) ? n.x : (i + 1) * nodeGap;
+    const y = isFinite(n.y) ? n.y : genGrid;
+    return (x !== n.x || y !== n.y) ? { ...n, x, y } as T : n;
+  });
 }
 
 export function buildNodeMap<T extends { id: string }>(nodes: T[]): Map<string, T> {
   return new Map(nodes.map(n => [n.id, n]));
 }
 
-/**
- * Evaluates the visual quality of a pedigree layout.
- */
-export function evaluateLayoutQuality(
-  nodes: LayoutNode[],
-  edges: EdgeSubset[],
-  config: LayoutConfig = DEFAULT_LAYOUT_CONFIG
-): LayoutQuality {
-  const nodeMap = buildNodeMap(nodes);
-  const adj = buildAdjacency(nodes, edges);
-
-  // Group nodes by Y row (snapped by rowTolerance)
-  const rowMap = new Map<number, LayoutNode[]>();
-  for (const n of nodes) {
-    const rY = Math.round(n.y / config.rowTolerance) * config.rowTolerance;
-    if (!rowMap.has(rY)) rowMap.set(rY, []);
-    rowMap.get(rY)!.push(n);
-  }
-
-  // 1. Calculate collisions
-  let collisionCount = 0;
-  const minGap = config.nodeGap - 0.05;
-  for (const [, rowNodes] of rowMap) {
-    rowNodes.sort((a, b) => a.x - b.x);
-    for (let i = 0; i < rowNodes.length - 1; i++) {
-      const n1 = rowNodes[i]!;
-      const n2 = rowNodes[i + 1]!;
-      if (n2.x - n1.x < minGap) {
-        collisionCount++;
-      }
-    }
-  }
-
-  // 2. Calculate edge length cost
-  let totalEdgeLength = 0;
-  for (const e of edges) {
-    const n1 = nodeMap.get(e.sourceId);
-    const n2 = nodeMap.get(e.targetId);
-    if (!n1 || !n2) continue;
-    totalEdgeLength += Math.abs(n1.x - n2.x);
-  }
-
-  // 3. Calculate parent centering deviation
-  let totalCenteringDeviation = 0;
-  let childWithTwoParentsCount = 0;
-  for (const child of nodes) {
-    const parents = adj.parentsOf.get(child.id) ?? [];
-    if (parents.length === 2) {
-      const p1 = nodeMap.get(parents[0]!);
-      const p2 = nodeMap.get(parents[1]!);
-      if (p1 && p2) {
-        const midpoint = (p1.x + p2.x) / 2;
-        totalCenteringDeviation += Math.abs(child.x - midpoint);
-        childWithTwoParentsCount++;
-      }
-    }
-  }
-
-  return {
-    collisionCount,
-    totalEdgeLength,
-    centeringDeviation: childWithTwoParentsCount > 0 ? totalCenteringDeviation / childWithTwoParentsCount : 0
-  };
-}
-
-export function evaluateCostAwareInversion(
-  nodeId1: string,
-  nodeId2: string,
-  nodeMap: Map<string, LayoutNode>,
-  parentsOf: Map<string, string[]>,
-  childrenOf: Map<string, string[]>,
-  knownPos?: Map<string, { x: number; y: number }>
-): boolean {
-  const n1 = nodeMap.get(nodeId1);
-  const n2 = nodeMap.get(nodeId2);
-  if (!n1 || !n2) return false;
-
-  const getNeighborAvgX = (nodeId: string, spouseId: string) => {
-    const parentIds = parentsOf.get(nodeId) ?? [];
-    
-    // Find children with other spouses
-    const otherChildrenIds: string[] = [];
-    const childrenIds = childrenOf.get(nodeId) ?? [];
-    for (const cId of childrenIds) {
-      const pIds = parentsOf.get(cId) ?? [];
-      if (pIds.length === 2 && !pIds.includes(spouseId)) {
-        otherChildrenIds.push(cId);
-      }
-    }
-
-    const neighborIds = [...parentIds, ...otherChildrenIds];
-    if (neighborIds.length === 0) return undefined;
-
-    let sumX = 0;
-    let count = 0;
-    for (const id of neighborIds) {
-      const pos = knownPos?.get(id) ?? nodeMap.get(id);
-      if (pos) {
-        sumX += pos.x;
-        count++;
-      }
-    }
-    return count > 0 ? sumX / count : undefined;
-  };
-
-  const avgX1 = getNeighborAvgX(nodeId1, nodeId2);
-  const avgX2 = getNeighborAvgX(nodeId2, nodeId1);
-
-  if (avgX1 !== undefined && avgX2 !== undefined) {
-    const isNode1Male = n1.type === "male";
-    if (isNode1Male) {
-      // Normal: male on left of female -> male.x < female.x -> avgX1 < avgX2
-      // Inverted: female on left of male -> female.x < male.x -> avgX2 < avgX1
-      return avgX1 > avgX2;
-    } else {
-      // Normal: female on right of male -> female.x > male.x -> avgX1 > avgX2
-      // Inverted: female on left of male -> female.x < male.x -> avgX1 < avgX2
-      return avgX1 < avgX2;
-    }
-  }
-
-  return false;
+/** True when a person is fixed for this pass: pinned or excluded from moving. */
+export function isFixedNode(node: LayoutNode, fixedIds: Set<string>): boolean {
+  return !!node.pinned || fixedIds.has(node.id);
 }

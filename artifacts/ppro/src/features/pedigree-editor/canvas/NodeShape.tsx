@@ -1,9 +1,12 @@
-import { memo, useState, useRef, useCallback, useEffect } from "react";
+import { memo } from "react";
 import type { PedigreeNode } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
-import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
-
+import { nodeLook } from "./node-look";
+import { NodeHint } from "./NodeHint";
+import { NodeLabels } from "./NodeLabels";
+import { NodeMarks } from "./NodeMarks";
+import { NodeOutline } from "./NodeOutline";
+import { useNodeHint } from "./use-node-hint";
 
 interface NodeShapeProps {
   node: PedigreeNode;
@@ -19,129 +22,34 @@ interface NodeShapeProps {
   onContextMenu: (e: React.MouseEvent) => void;
   onDoubleClick: (e: React.MouseEvent) => void;
   diffStatus?: "added" | "deleted" | "modified" | null;
+  /** Sideways move of the label stack, so a line leaving the bottom of the symbol does not cross the text. */
+  labelDx?: number;
 }
 
 export const NodeShape = memo(function NodeShape({
-  node, selected, isLinkSource, isTwinCandidate, invalid, autoLabel, hasEdges = true, renderOffsetY = 0, onClick, onDragStart, onContextMenu, onDoubleClick, diffStatus,
+  node, selected, isLinkSource, isTwinCandidate, invalid, autoLabel, hasEdges = true, renderOffsetY = 0, onClick, onDragStart, onContextMenu, onDoubleClick, diffStatus, labelDx = 0,
 }: NodeShapeProps) {
   const cfg = useCanvasConfig();
-  const [showHint, setShowHint] = useState(false);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleMouseEnter = useCallback(() => {
-    hoverTimerRef.current = setTimeout(() => setShowHint(true), 1500);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    if (hoverTimerRef.current !== null) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setShowHint(false);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current !== null) clearTimeout(hoverTimerRef.current);
-    };
-  }, []);
-
-  const ERR = "#FF4040";
-  const DIFF_DELETED = "#EF4444";
-  const DIFF_ADDED = "#10B981";
-  const DIFF_MODIFIED = "#F59E0B";
-
-  const highlight = isLinkSource ? "#00BFFF" : "hsl(var(--primary))";
-  const stroke = invalid
-    ? ERR
-    : diffStatus === "deleted"
-    ? DIFF_DELETED
-    : diffStatus === "added"
-    ? DIFF_ADDED
-    : diffStatus === "modified"
-    ? DIFF_MODIFIED
-    : selected || isLinkSource
-    ? highlight
-    : (cfg.config.nodeStrokeColor || "hsl(var(--foreground) / 0.75)");
-  const fillShadingColor = node.color || "hsl(var(--foreground))";
-  const sStyle = node.shading || (node.affected ? "solid" : "none");
-
-  const fill = invalid
-    ? "rgba(255,64,64,0.07)"
-    : sStyle === "solid"
-    ? fillShadingColor
-    : sStyle === "striped"
-    ? "url(#shading-striped)"
-    : sStyle === "cross-hatched"
-    ? "url(#shading-cross-hatched)"
-    : sStyle === "dots"
-    ? "url(#shading-dots)"
-    : (node.color2 && ["left-half", "right-half", "top-half", "bottom-half", "quadrant"].includes(sStyle))
-    ? node.color2
-    : node.carrier
-    ? "hsl(var(--primary) / 0.08)"
-    : "hsl(var(--card))";
-  const isStillbirth = !!node.stillbirth;
-  const scale = isStillbirth ? 0.65 : 1.0;
-  const S = cfg.config.nodeSize * scale;
-  const strokeWidth = selected || isLinkSource || invalid || diffStatus ? cfg.config.edgeWidthSelected : cfg.config.edgeWidthNormal;
-  const carrierR = cfg.config.carrierDotRadius;
-  const glow = invalid
-    ? { filter: `drop-shadow(0 0 6px ${ERR})` }
-    : diffStatus === "modified"
-    ? { filter: `drop-shadow(0 0 6px ${DIFF_MODIFIED})` }
-    : selected || isLinkSource
-    ? { filter: `drop-shadow(0 0 7px ${highlight})` }
-    : {};
-
-  const strokeDash = (diffStatus === "deleted" || diffStatus === "added") ? "4 3" : undefined;
-
-  const renderShadingOverlay = () => {
-    if (sStyle === "none" || sStyle === "solid" || sStyle === "striped" || sStyle === "cross-hatched" || sStyle === "dots") {
-      return null;
-    }
-    const [q1, q2, q3, q4] = getQuadrantsForStyle(sStyle);
-    if (!q1 && !q2 && !q3 && !q4) return null;
-
-    const elements: React.ReactNode[] = [];
-    const R = S / 2;
-
-    if (node.type === "male") {
-      if (q1) elements.push(<rect key="q1" x={0} y={-R} width={R} height={R} fill={node.colorQ1 || fillShadingColor} pointerEvents="none" />);
-      if (q2) elements.push(<rect key="q2" x={-R} y={-R} width={R} height={R} fill={node.colorQ2 || fillShadingColor} pointerEvents="none" />);
-      if (q3) elements.push(<rect key="q3" x={-R} y={0} width={R} height={R} fill={node.colorQ3 || fillShadingColor} pointerEvents="none" />);
-      if (q4) elements.push(<rect key="q4" x={0} y={0} width={R} height={R} fill={node.colorQ4 || fillShadingColor} pointerEvents="none" />);
-    } else if (node.type === "female") {
-      if (q1) elements.push(<path key="q1" d={`M 0 0 L 0 ${-R} A ${R} ${R} 0 0 1 ${R} 0 Z`} fill={node.colorQ1 || fillShadingColor} pointerEvents="none" />);
-      if (q2) elements.push(<path key="q2" d={`M 0 0 L ${-R} 0 A ${R} ${R} 0 0 1 0 ${-R} Z`} fill={node.colorQ2 || fillShadingColor} pointerEvents="none" />);
-      if (q3) elements.push(<path key="q3" d={`M 0 0 L 0 ${R} A ${R} ${R} 0 0 1 ${-R} 0 Z`} fill={node.colorQ3 || fillShadingColor} pointerEvents="none" />);
-      if (q4) elements.push(<path key="q4" d={`M 0 0 L ${R} 0 A ${R} ${R} 0 0 1 0 ${R} Z`} fill={node.colorQ4 || fillShadingColor} pointerEvents="none" />);
-    } else if (node.type === "unknown" || node.type === "pregnancy") {
-      if (q1) elements.push(<polygon key="q1" points={`0,0 0,${-R} ${R},0`} fill={node.colorQ1 || fillShadingColor} pointerEvents="none" />);
-      if (q2) elements.push(<polygon key="q2" points={`0,0 ${-R},0 0,${-R}`} fill={node.colorQ2 || fillShadingColor} pointerEvents="none" />);
-      if (q3) elements.push(<polygon key="q3" points={`0,0 0,${R} ${-R},0`} fill={node.colorQ3 || fillShadingColor} pointerEvents="none" />);
-      if (q4) elements.push(<polygon key="q4" points={`0,0 ${R},0 0,${R}`} fill={node.colorQ4 || fillShadingColor} pointerEvents="none" />);
-    }
-
-    return <>{elements}</>;
-  };
+  const { showHint, onMouseEnter, hideHint } = useNodeHint();
+  const look = nodeLook({ node, selected, isLinkSource, invalid, diffStatus, config: cfg.config });
+  const { S } = look;
 
   return (
     <g
       role="img"
-      aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
+      aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}${node.phenotypeStatus === "unknown" ? " (not examined)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}
       style={{ cursor: "grab" }}
       onClick={(e) => { e.stopPropagation(); onClick(e); }}
       onDoubleClick={(e) => { e.stopPropagation(); onDoubleClick(e); }}
-      onMouseDown={(e) => { e.stopPropagation(); if (hoverTimerRef.current !== null) { clearTimeout(hoverTimerRef.current); hoverTimerRef.current = null; } setShowHint(false); onDragStart(e); }}
+      onMouseDown={(e) => { e.stopPropagation(); hideHint(); onDragStart(e); }}
       onContextMenu={(e) => { e.stopPropagation(); onContextMenu(e); }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={hideHint}
     >
       {selected && (
         <rect x={-S / 2 - 5} y={-S / 2 - 5} width={S + 10} height={S + 10}
-          fill="none" stroke={highlight} strokeWidth={1} strokeDasharray="3 3" opacity={0.5} rx={4} />
+          fill="none" stroke={look.highlight} strokeWidth={1} strokeDasharray="3 3" opacity={0.5} rx={4} />
       )}
       {isTwinCandidate && (
         <rect x={-S / 2 - 6} y={-S / 2 - 6} width={S + 12} height={S + 12}
@@ -150,168 +58,10 @@ export const NodeShape = memo(function NodeShape({
       {node.pinned && (
         <circle cx={S / 2 + 4} cy={-S / 2 - 4} r={3} fill="hsl(var(--muted-foreground))" opacity={0.6} />
       )}
-      {/* Shapes by type */}
-      {node.type === "male" && (
-        <>
-          <rect x={-S / 2} y={-S / 2} width={S} height={S} fill={fill} rx={0} style={{ ...glow, color: fillShadingColor }} />
-          {renderShadingOverlay()}
-          <rect x={-S / 2} y={-S / 2} width={S} height={S} fill="none" stroke={stroke} strokeWidth={strokeWidth} rx={0} strokeDasharray={strokeDash} style={glow} />
-        </>
-      )}
-      {node.type === "female" && (
-        <>
-          <circle cx={0} cy={0} r={S / 2} fill={fill} style={{ ...glow, color: fillShadingColor }} />
-          {renderShadingOverlay()}
-          <circle cx={0} cy={0} r={S / 2} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={strokeDash} style={glow} />
-        </>
-      )}
-      {node.type === "unknown" && (
-        <>
-          <polygon points={`0,${-S / 2} ${S / 2},0 0,${S / 2} ${-S / 2},0`} fill={fill} style={{ ...glow, color: fillShadingColor }} />
-          {renderShadingOverlay()}
-          <polygon points={`0,${-S / 2} ${S / 2},0 0,${S / 2} ${-S / 2},0`} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={strokeDash} style={glow} />
-        </>
-      )}
-      {node.type === "pregnancy" && (
-        <>
-          <polygon points={`0,${-S / 2} ${S / 2},0 0,${S / 2} ${-S / 2},0`} fill={fill} style={{ ...glow, color: fillShadingColor }} />
-          {renderShadingOverlay()}
-          <polygon points={`0,${-S / 2} ${S / 2},0 0,${S / 2} ${-S / 2},0`} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={strokeDash} style={glow} />
-          {!node.insideText && <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={9} fill={stroke} style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}>P</text>}
-        </>
-      )}
-      {node.type === "sab" && (
-        <>
-          <polygon points={`0,${-S * 0.36} ${-S * 0.38},${S * 0.26} ${S * 0.38},${S * 0.26}`} fill={fill} style={{ ...glow, color: fillShadingColor }} />
-          {renderShadingOverlay()}
-          <polygon points={`0,${-S * 0.36} ${-S * 0.38},${S * 0.26} ${S * 0.38},${S * 0.26}`} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={strokeDash} style={glow} />
-        </>
-      )}
-      {node.insideText && (
-        <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={S * 0.38} fill={node.affected ? (node.color ? "white" : "hsl(var(--card))") : "hsl(var(--foreground))"} style={{ userSelect: "none", fontFamily: "Inter, sans-serif", fontWeight: 600 }}>
-          {node.insideText}
-        </text>
-      )}
-      {node.carrier && !node.affected && <circle cx={0} cy={0} r={carrierR} fill={"hsl(var(--primary))"} opacity={0.85} />}
-      {node.deceased && !isStillbirth && (
-        <line x1={-S / 2 - 8} y1={S / 2 + 8} x2={S / 2 + 8} y2={-S / 2 - 8} stroke="hsl(var(--foreground) / 0.6)" strokeWidth={1.5} />
-      )}
-      {isStillbirth && (
-        <>
-          <line x1={-S / 2 - 4} y1={S / 2 + 4} x2={S / 2 + 4} y2={-S / 2 - 4} stroke={stroke} strokeWidth={1.5} />
-          <text x={S / 2 + 3} y={S / 2 + 4} textAnchor="start" fontSize={10} fill={stroke} style={{ userSelect: "none", fontFamily: "Inter, sans-serif", fontWeight: 600 }}>
-            SB
-          </text>
-        </>
-      )}
-      {node.proband && (
-        <g>
-          <line x1={-S / 2 - 16} y1={S / 2 + 16} x2={-S / 2 - 5} y2={S / 2 + 5} stroke="hsl(var(--foreground))" strokeWidth={2} strokeLinecap="round" />
-          <polygon points={`${-S / 2},${S / 2} ${-S / 2 - 2.8},${S / 2 + 8.5} ${-S / 2 - 8.5},${S / 2 + 2.8}`} fill="hsl(var(--foreground))" />
-        </g>
-      )}
-      {/* Labels */}
-      {(() => {
-        const autoLabelSize = cfg.config.autoLabelFontSize ?? 12;
-        let labelHeight = 0;
-        if (autoLabel) {
-          labelHeight = autoLabelSize + 5;
-        } else if (node.label) {
-          labelHeight = 14;
-        }
-
-        const showAgeSetting = cfg.config.showAge ?? true;
-        const ageFontSize = cfg.config.ageFontSize ?? autoLabelSize;
-        const ageH = ageFontSize + 3;
-
-        const ageY = S / 2 + (labelHeight > 0 ? labelHeight + ageH : ageH + 3);
-        if (showAgeSetting && (node.age || node.dob)) {
-          labelHeight = labelHeight > 0 ? labelHeight + ageH : ageH + 3;
-        }
-
-        const conditionY = S / 2 + (labelHeight > 0 ? labelHeight + 11 : 14);
-        if (node.condition) {
-          labelHeight = labelHeight > 0 ? labelHeight + 11 : 14;
-        }
-
-        const genotypeOffset = cfg.config.genotypeOffset ?? 3;
-        const genotypeFontSize = cfg.config.genotypeFontSize ?? 12;
-        const genotypesToRender = [
-          node.genotype,
-          node.genotype2,
-          ...(node.additionalGenotypes || [])
-        ].filter((g): g is string => typeof g === "string" && g !== "");
-
-        const renderGenotype = (genotype: string) => {
-          const mutantColor = cfg.config.genotypeMutantColor || "#EF4444";
-          const wildtypeColor = cfg.config.genotypeWildtypeColor || "#4B5563";
-          const separatorColor = cfg.config.genotypeSeparatorColor || "#9CA3AF";
-
-          return parseGenotypeSegments(genotype).map((segment, segIdx) => {
-            if (segment.italic) {
-              return (
-                <tspan key={segIdx} fill={wildtypeColor} fontWeight="normal" fontStyle="italic">
-                  {segment.text}
-                </tspan>
-              );
-            }
-            return Array.from(segment.text).map((char, charIdx) => {
-              let fill = wildtypeColor;
-              let fontWeight = "normal";
-              if (char === "+") {
-                fill = mutantColor;
-                fontWeight = "bold";
-              } else if (char === "/") {
-                fill = separatorColor;
-              }
-              return (
-                <tspan key={`${segIdx}-${charIdx}`} fill={fill} fontWeight={fontWeight} fontStyle="normal">
-                  {char}
-                </tspan>
-              );
-            });
-          });
-        };
-
-        return (
-          <>
-            {autoLabel && <text x={0} y={S / 2 + autoLabelSize + 5} textAnchor="middle" fontSize={autoLabelSize} fill={cfg.config.autoLabelColor || "hsl(var(--foreground) / 0.45)"} style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.05em" }}>{autoLabel}</text>}
-            {!autoLabel && cfg.config.showRelationshipLabels !== false && node.label && <text x={0} y={S / 2 + 14} textAnchor="middle" fontSize={9} fill="hsl(var(--foreground))" style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}>{node.label}</text>}
-            {showAgeSetting && node.age && (
-              <text x={0} y={ageY} textAnchor="middle" fontSize={ageFontSize} fill="hsl(var(--foreground) / 0.55)" style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}>
-                {node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y") ? node.age : `${node.age}y`}
-              </text>
-            )}
-            {showAgeSetting && node.dob && !node.age && <text x={0} y={ageY} textAnchor="middle" fontSize={ageFontSize} fill="hsl(var(--foreground) / 0.5)" style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}>{node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob}</text>}
-            {node.condition && (
-              <text x={0} y={conditionY}
-                textAnchor="middle" fontSize={8} fill="hsl(var(--foreground) / 0.65)" style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace", fontStyle: "italic" }}>
-                {node.condition.length > 18 ? node.condition.slice(0, 17) + "…" : node.condition}
-              </text>
-            )}
-            {cfg.config.showGenotypes && genotypesToRender.map((g, idx) => {
-              const y = S / 2 + labelHeight + genotypeFontSize + genotypeOffset + idx * (genotypeFontSize + 2);
-              return (
-                <text key={idx} x={0} y={y}
-                  textAnchor="middle" fontSize={cfg.config.genotypeFontSize ?? 12} style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}>
-                  {renderGenotype(g)}
-                </text>
-              );
-            })}
-          </>
-        );
-      })()}
-      {showHint && hasEdges && (
-        <>
-          <rect x={-66} y={-S / 2 - 32} width={132} height={26} rx={6}
-            fill="hsl(var(--popover))" stroke="hsl(var(--border))" strokeWidth={0.5} opacity={0.98}
-            style={{ pointerEvents: "none", filter: "drop-shadow(0 2px 4px hsl(var(--foreground) / 0.12))" }} />
-          <text x={0} y={-S / 2 - 15} textAnchor="middle" fontSize={10} fill="hsl(var(--foreground) / 0.9)"
-            style={{ userSelect: "none", fontFamily: "Inter, system-ui, sans-serif", pointerEvents: "none", fontWeight: 600, letterSpacing: "0.02em" }}>
-            Ctrl+drag → extend line
-          </text>
-        </>
-      )}
+      <NodeOutline node={node} look={look} />
+      <NodeMarks node={node} look={look} />
+      <NodeLabels node={node} look={look} config={cfg.config} autoLabel={autoLabel} labelDx={labelDx} />
+      <NodeHint visible={showHint && hasEdges} S={S} />
     </g>
   );
 });

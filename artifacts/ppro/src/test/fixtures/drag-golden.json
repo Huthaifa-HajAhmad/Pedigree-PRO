@@ -1,0 +1,11054 @@
+{
+ "starts": {
+  "ctrl drag moves only the selection": {
+   "me": {
+    "x": 240,
+    "y": 240
+   }
+  },
+  "drag also moves the partner and parents": {
+   "me": {
+    "x": 240,
+    "y": 240
+   },
+   "other": {
+    "x": 0,
+    "y": 360
+   },
+   "mother": {
+    "x": 120,
+    "y": 120
+   },
+   "father": {
+    "x": 360,
+    "y": 240
+   }
+  },
+  "drag of two people shares partners": {
+   "me": {
+    "x": 240,
+    "y": 240
+   },
+   "sister": {
+    "x": 480,
+    "y": 240
+   },
+   "other": {
+    "x": 0,
+    "y": 360
+   },
+   "mother": {
+    "x": 120,
+    "y": 120
+   },
+   "father": {
+    "x": 360,
+    "y": 240
+   }
+  },
+  "drag of the whole family": {
+   "gf": {
+    "x": 60,
+    "y": 0
+   },
+   "gm": {
+    "x": 180,
+    "y": 0
+   },
+   "mother": {
+    "x": 120,
+    "y": 120
+   },
+   "uncle": {
+    "x": 300,
+    "y": 120
+   },
+   "father": {
+    "x": 360,
+    "y": 240
+   },
+   "me": {
+    "x": 240,
+    "y": 240
+   },
+   "sister": {
+    "x": 480,
+    "y": 240
+   },
+   "child": {
+    "x": 240,
+    "y": 360
+   },
+   "other": {
+    "x": 0,
+    "y": 360
+   }
+  },
+  "stationary people": {
+   "gf": {
+    "x": 60,
+    "y": 0
+   },
+   "gm": {
+    "x": 180,
+    "y": 0
+   },
+   "mother": {
+    "x": 120,
+    "y": 120
+   },
+   "uncle": {
+    "x": 300,
+    "y": 120
+   },
+   "father": {
+    "x": 360,
+    "y": 240
+   },
+   "sister": {
+    "x": 480,
+    "y": 240
+   },
+   "child": {
+    "x": 240,
+    "y": 360
+   },
+   "other": {
+    "x": 0,
+    "y": 360
+   }
+  }
+ },
+ "frames": {
+  "couple moves with its partner | dx -17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 343,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx -15.5 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 0 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 7 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 377,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 240,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 223,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 224.5,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 247,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 257,
+     "strength": "snap"
+    }
+   ]
+  },
+  "couple moves with its partner | dx 40 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 400,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 280,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx -17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 463,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "single person, stationary family | dx -15.5 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx -15.5 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -15.5 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -15.5 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx -15.5 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx -15.5 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 464.5,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "single person, stationary family | dx 0 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 0 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 0 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 0 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 0 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 0 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 7 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 500,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "snap"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    },
+    {
+     "axis": "y",
+     "pos": 240,
+     "strength": "near"
+    }
+   ]
+  },
+  "single person, stationary family | dx 40 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 520,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": [
+    {
+     "axis": "x",
+     "pos": 500,
+     "strength": "near"
+    }
+   ]
+  },
+  "snapping switched off | dx -17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 223,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx -15.5 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 224.5,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 0 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 240,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 7 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 247,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 17 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 257,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy -17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 223,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy -15.5": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 224.5,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy 0": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy 7": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 247,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy 17": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 257,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  },
+  "snapping switched off | dx 40 | dy 40": {
+   "nodes": [
+    {
+     "id": "gf",
+     "type": "male",
+     "x": 60,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "gm",
+     "type": "male",
+     "x": 180,
+     "y": 0,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "mother",
+     "type": "male",
+     "x": 120,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "uncle",
+     "type": "male",
+     "x": 300,
+     "y": 120,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "father",
+     "type": "male",
+     "x": 360,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "me",
+     "type": "male",
+     "x": 280,
+     "y": 280,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "sister",
+     "type": "male",
+     "x": 480,
+     "y": 240,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "child",
+     "type": "male",
+     "x": 240,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    },
+    {
+     "id": "other",
+     "type": "male",
+     "x": 0,
+     "y": 360,
+     "affected": false,
+     "carrier": false,
+     "label": "",
+     "age": ""
+    }
+   ],
+   "guides": []
+  }
+ }
+}

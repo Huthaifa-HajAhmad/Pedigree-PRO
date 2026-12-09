@@ -22,7 +22,16 @@ if (!fs.existsSync(srcTauriDir)) {
   process.exit(1);
 }
 
-const files = fs.readdirSync(srcTauriDir).filter((f) => f.endsWith(".rs"));
+// Commands live in submodule folders (for example src/commands/), so list files recursively.
+function listRustFiles(dir, folder = "") {
+  return fs.readdirSync(path.join(dir, folder), { withFileTypes: true }).flatMap((entry) => {
+    const relative = path.join(folder, entry.name);
+    if (entry.isDirectory()) return listRustFiles(dir, relative);
+    return entry.name.endsWith(".rs") ? [relative] : [];
+  });
+}
+
+const files = listRustFiles(srcTauriDir);
 
 if (files.length === 0) {
   console.error(`❌ No Rust source files found in: ${srcTauriDir}`);

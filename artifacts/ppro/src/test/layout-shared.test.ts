@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { buildAdjacency, buildGenerations, evaluateLayoutQuality, DEFAULT_LAYOUT_CONFIG } from "../lib/layout-shared";
+import { buildAdjacency, DEFAULT_LAYOUT_CONFIG } from "../lib/layout-shared";
+import { buildGenerations } from "../lib/layout-generations";
+import { evaluateLayoutQuality } from "../lib/layout-quality";
 import { PedigreeNode, PedigreeEdge } from "../features/pedigree-editor/canvas/types";
 
 describe("layout-shared utilities", () => {
@@ -37,6 +39,23 @@ describe("layout-shared utilities", () => {
   });
 
   describe("buildGenerations", () => {
+    it("keeps malformed cycles within the number of real people", () => {
+      const nodes = ["a", "b", "c"].map(id => ({ id }));
+      const edges = [
+        { id: "ab", sourceId: "a", targetId: "b", type: "parent-child" as const },
+        { id: "bc", sourceId: "b", targetId: "c", type: "parent-child" as const },
+        { id: "ca", sourceId: "c", targetId: "a", type: "parent-child" as const },
+      ];
+      const generations = buildGenerations(nodes, edges);
+      expect(Math.max(...generations.values())).toBeLessThan(nodes.length);
+    });
+
+    it("does not create generations for missing edge endpoints", () => {
+      const generations = buildGenerations([{ id: "a" }], [
+        { id: "ab", sourceId: "a", targetId: "missing", type: "parent-child" },
+      ]);
+      expect([...generations.keys()]).toEqual(["a"]);
+    });
     it("should assign generations correctly and handle spouse alignment", () => {
       const nodes: PedigreeNode[] = [
         { ...baseNode, id: "A" },
@@ -56,6 +75,18 @@ describe("layout-shared utilities", () => {
   });
 
   describe("evaluateLayoutQuality", () => {
+    it("does not count correctly spaced twins as a collision", () => {
+      const nodes = [
+        { ...baseNode, id: "parent", x: 100, y: 120 },
+        { ...baseNode, id: "a", x: 100, y: 240 },
+        { ...baseNode, id: "b", x: 124.2, y: 240 },
+      ];
+      const edges: PedigreeEdge[] = [
+        { id: "pa", sourceId: "parent", targetId: "a", type: "parent-child", twinGroup: "t", twinType: "m" },
+        { id: "pb", sourceId: "parent", targetId: "b", type: "parent-child", twinGroup: "t", twinType: "m" },
+      ];
+      expect(evaluateLayoutQuality(nodes, edges).collisionCount).toBe(0);
+    });
     it("should evaluate collisions, edge length, and centering deviation correctly", () => {
       const nodes: PedigreeNode[] = [
         { ...baseNode, id: "A", x: 100, y: 120 },

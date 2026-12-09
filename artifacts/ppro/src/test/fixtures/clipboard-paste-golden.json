@@ -1,0 +1,84 @@
+{
+ "canvas": {
+  "nodes": [
+   {
+    "id": "z",
+    "type": "male",
+    "x": 0,
+    "y": 0,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "n_2000000_i",
+    "type": "male",
+    "x": 130,
+    "y": 80,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "n_2000000_i",
+    "type": "male",
+    "x": 250,
+    "y": 80,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   },
+   {
+    "id": "n_2000000_i",
+    "type": "male",
+    "x": 370,
+    "y": 200,
+    "affected": false,
+    "carrier": false,
+    "label": "",
+    "age": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_2000000_i",
+    "type": "couple",
+    "sourceId": "n_2000000_i",
+    "targetId": "n_2000000_i"
+   },
+   {
+    "id": "e_2000000_i",
+    "type": "parent-child",
+    "sourceId": "n_2000000_i",
+    "targetId": "n_2000000_i"
+   }
+  ],
+  "annotations": [
+   {
+    "id": "old",
+    "nodeId": "z",
+    "text": "kept"
+   },
+   {
+    "id": "a_2000000_i",
+    "nodeId": "n_2000000_i",
+    "text": "free",
+    "x": 35,
+    "y": -13
+   },
+   {
+    "id": "a_2000000_i",
+    "nodeId": "n_2000000_i",
+    "text": "no offset"
+   }
+  ]
+ },
+ "newIds": [
+  "n_2000000_i",
+  "n_2000000_i",
+  "n_2000000_i"
+ ]
+}

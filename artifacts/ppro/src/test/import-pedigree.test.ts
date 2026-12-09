@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { parseHaploPainterCSV, parseFile } from "@/lib/import-pedigree";
 import fs from "fs";
 import path from "path";
+import { describe, it, expect } from "vitest";
+import { parseHaploPainterCSV } from "@/lib/import-parse-haplopainter-csv";
+import { parseFile } from "@/lib/import-pedigree";
 
 describe("parseHaploPainterCSV", () => {
   it("parses a basic 3-generation tab-delimited pedigree", () => {
@@ -24,7 +25,7 @@ describe("parseHaploPainterCSV", () => {
       "FAM001\t1\t0\t0\t1\t1\t1\t1\t1\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
     ];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.utf8");
-    const node = result.canvasData.nodes[0];
+    const node = result.canvasData.nodes[0]!;
     expect(node.deceased).toBe(true);
     expect(node.proband).toBe(true);
     expect(node.notes).toContain("(SAB)");

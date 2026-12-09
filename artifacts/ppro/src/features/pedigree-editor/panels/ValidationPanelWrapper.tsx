@@ -1,8 +1,8 @@
 import { AlertTriangle, ShieldCheck } from "lucide-react";
-import { ValidationIssueRow } from "@/features/pedigree-editor/panels/ValidationPanel";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import type { ValidationResult } from "@/lib/validate-pedigree";
+import { ValidationIssueRow } from "@/features/pedigree-editor/panels/ValidationPanel";
+import type { ValidationResult } from "@/lib/validate-types";
 
 export interface ValidationPanelWrapperProps {
   validation: ValidationResult;

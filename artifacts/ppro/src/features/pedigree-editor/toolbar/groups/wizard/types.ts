@@ -1,9 +1,10 @@
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { LayoutConflict } from "@/lib/layout-bounds";
 
 export interface PedigreeWizardDialogProps {
   open: boolean;
   onClose: () => void;
-  updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
+  updateCanvas: (updater: (prev: CanvasData) => CanvasData | LayoutConflict) => void;
   canvasNodes: any[];
   openConfirm: (title: string, message: string, onConfirm: () => void) => void;
   runAutoLayout: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;

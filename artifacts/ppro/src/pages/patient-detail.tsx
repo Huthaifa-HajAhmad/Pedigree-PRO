@@ -1,5 +1,5 @@
 import { useParams, Link } from "wouter";
-import { useGetPatient, useListPedigrees, useCreatePedigree, useListProfiles, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
+import { useGetPatient, useListPedigrees, useCreatePedigree, useListProfiles, queryKeys } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, Dna, Plus, ChevronRight } from "lucide-react";
@@ -8,11 +8,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FormLayout } from "@/components/shared/FormLayout";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { TableSkeleton } from "@/components/shared/Skeleton";
-import { signData, computeHash, getPublicKeyFromPrivate } from "@workspace/crypto";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { buildNewPedigreeSignature } from "@/lib/new-pedigree-signature";
+import { toast } from "@/hooks/use-toast";
 
 
 const schema = z.object({ title: z.string().min(1, "Title required"), notes: z.string().optional() });
@@ -25,35 +27,34 @@ export default function PatientDetail() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
-  const { data: patient, isLoading } = useGetPatient(validId);
-  const { data: pedigrees, isLoading: pedLoading } = useListPedigrees({ patientId: validId });
+  const { data: patient, isLoading, isError: patientError, refetch: refetchPatient } = useGetPatient(validId);
+  const { data: pedigrees, isLoading: pedLoading, isError: pedError, refetch: refetchPedigrees } = useListPedigrees({ patientId: validId });
   const { data: profiles } = useListProfiles();
   const createPedigree = useCreatePedigree();
 
   const form = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { title: "", notes: "" } });
 
   const onSubmit = async (data: FormData) => {
-    const canvasData = JSON.stringify({ nodes: [], edges: [] });
-    const canvasHash = computeHash(canvasData);
-    const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
-    const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
-    const creatorKey = activeProfile?.public_key ?? (privateKey ? await getPublicKeyFromPrivate(privateKey) : "");
-    const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
+    const creatorFields = await buildNewPedigreeSignature(profiles?.[0] ?? null).catch(() => {
+      toast({ title: "Could not sign the pedigree", description: "Your profile key could not be read. Check your profile and try again.", variant: "destructive" });
+      return null;
+    });
+    if (!creatorFields) return;
     createPedigree.mutate(
       {
         title: data.title,
         patient_id: id,
         notes: data.notes ?? undefined,
-        canvas_data: canvasData,
-        canvas_hash: canvasHash,
-        creator_key: creatorKey,
-        creator_signature: creatorSignature,
+        ...creatorFields,
       },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [...queryKeys.pedigrees, { patientId: validId }] });
           form.reset();
           setOpen(false);
+        },
+        onError: () => {
+          toast({ title: "Could not create pedigree", description: "The pedigree was not created. Try again.", variant: "destructive" });
         },
       }
     );
@@ -68,10 +69,12 @@ export default function PatientDetail() {
 
   return (
     <section className="p-6">
-      <Link href="/patients">
-        <Button data-testid="button-back-patients" variant="ghost" className="mb-6">
-          <ArrowLeft className="w-4 h-4" /> Back to Patients
-        </Button>
+      <Link
+        href="/patients"
+        data-testid="button-back-patients"
+        className={buttonVariants({ variant: "ghost", className: "mb-6" })}
+      >
+        <ArrowLeft className="w-4 h-4" /> Back to Patients
       </Link>
 
       {isLoading ? (
@@ -79,6 +82,8 @@ export default function PatientDetail() {
           <div className="h-8 bg-muted rounded w-64" />
           <div className="h-4 bg-muted rounded w-40" />
         </div>
+      ) : patientError ? (
+        <QueryErrorState title="Could not load patient" onRetry={() => refetchPatient()} />
       ) : patient ? (
         <>
           <div className="mb-8">
@@ -131,6 +136,8 @@ export default function PatientDetail() {
               <div className="divide-y divide-border">
                 {pedLoading ? (
                   <TableSkeleton rows={3} cols={1} />
+                ) : pedError ? (
+                  <QueryErrorState title="Could not load pedigrees" onRetry={() => refetchPedigrees()} />
                 ) : pedigrees?.length === 0 ? (
                   <EmptyState icon={Dna} title="No pedigrees" description="No pedigrees linked to this patient yet." />
                 ) : (

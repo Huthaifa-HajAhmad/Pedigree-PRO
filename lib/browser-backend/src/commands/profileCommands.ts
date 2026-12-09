@@ -1,4 +1,5 @@
-import { exec, query, queryOne } from "../db";
+import { exec, query, queryOne } from "../db/sql";
+import { deleteProfilePrivateKey } from "../crypto-store/profile-keys";
 import type { LocalProfile, CreateProfileInput, UpdateProfileInput } from "./types";
 
 export function list_profiles(): LocalProfile[] {
@@ -53,13 +54,14 @@ export function switch_profile(args: { profile_id: string }): LocalProfile {
   return profile;
 }
 
-export function delete_profile(args: { profile_id: string }): void {
+export async function delete_profile(args: { profile_id: string }): Promise<void> {
   const profile = queryOne<{ display_name: string }>(
     "SELECT display_name FROM local_profiles WHERE id = ?",
     [args.profile_id]
   );
   if (!profile) throw new Error("Profile not found");
 
+  await deleteProfilePrivateKey(args.profile_id);
   exec("DELETE FROM local_profiles WHERE id = ?", [args.profile_id]);
 
   exec(

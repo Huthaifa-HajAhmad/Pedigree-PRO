@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Baby, MoreHorizontal, Square, Circle, Diamond, Sparkles } from "lucide-react";
 import { NodeIcon } from "@/features/pedigree-editor/toolbar/NodeIcon";
-import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { PedigreeWizardDialog } from "./PedigreeWizardDialog";
+import type { PedigreeWizardDialogProps } from "./wizard/types";
+
+// The wizard's code loads the first time its button is pressed.
+const PedigreeWizardDialog = lazy(() =>
+  import("./PedigreeWizardDialog").then((m) => ({ default: m.PedigreeWizardDialog })),
+);
 
 interface NodeGroupProps {
   addNode: (type: PedigreeNode["type"]) => void;
   labelHidden?: boolean;
-  updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
+  updateCanvas: PedigreeWizardDialogProps["updateCanvas"];
   canvasNodes: any[];
   openConfirm: (title: string, message: string, onConfirm: () => void) => void;
   runAutoLayout: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;
@@ -24,6 +29,8 @@ export function NodeGroup({
 }: NodeGroupProps) {
   const [showMoreNodes, setShowMoreNodes] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
+  // Once opened, the wizard stays mounted so its form values survive closing it.
+  const [wizardMounted, setWizardMounted] = useState(false);
 
   return (
     <div data-node-group="true" className="flex flex-col justify-between h-full border-r border-border flex-shrink-0 px-2 pt-2 pb-2">
@@ -88,7 +95,7 @@ export function NodeGroup({
         <button
           type="button"
           data-testid="button-wizard"
-          onClick={() => { setShowWizard(true); }}
+          onClick={() => { setWizardMounted(true); setShowWizard(true); }}
           title="Pedigree wizard builder"
           aria-label="Pedigree wizard builder"
           className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
@@ -101,14 +108,19 @@ export function NodeGroup({
           <span className="text-[11px] leading-tight font-medium">Wizard</span>
         </button>
 
-        <PedigreeWizardDialog
-          open={showWizard}
-          onClose={() => setShowWizard(false)}
-          updateCanvas={updateCanvas}
-          canvasNodes={canvasNodes}
-          openConfirm={openConfirm}
-          runAutoLayout={runAutoLayout}
-        />
+        {wizardMounted && (
+          // The dialog is a modal overlay, so nothing needs to show while its code loads.
+          <Suspense fallback={null}>
+            <PedigreeWizardDialog
+              open={showWizard}
+              onClose={() => setShowWizard(false)}
+              updateCanvas={updateCanvas}
+              canvasNodes={canvasNodes}
+              openConfirm={openConfirm}
+              runAutoLayout={runAutoLayout}
+            />
+          </Suspense>
+        )}
       </div>
       {!labelHidden && <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">Nodes</div>}
     </div>

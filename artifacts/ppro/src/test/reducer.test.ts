@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { autoDetectConsanguinity, autoDetectInvertedCouples, pedigreeEditorReducer } from "@/features/pedigree-editor/context/reducer";
 import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 describe("Consanguinity Awareness Engine", () => {
   it("auto-detects consanguinity when a couple shares a common ancestor", () => {
@@ -87,12 +87,12 @@ describe("Consanguinity Awareness Engine", () => {
 
 describe("Version Preview Mode", () => {
   it("handles ENTER_PREVIEW by caching current canvas and switching to preview canvas", () => {
-    const originalCanvas = {
+    const originalCanvas: CanvasData = {
       nodes: [{ id: "n1", type: "male", x: 10, y: 10, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" }],
       edges: [],
       annotations: []
     };
-    const previewCanvas = {
+    const previewCanvas: CanvasData = {
       nodes: [{ id: "n1", type: "male", x: 10, y: 10, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" }, { id: "n2", type: "female", x: 50, y: 50, affected: false, carrier: false, deceased: false, proband: false, label: "n2", age: "" }],
       edges: [],
       annotations: []
@@ -116,12 +116,12 @@ describe("Version Preview Mode", () => {
   });
 
   it("handles EXIT_PREVIEW by restoring cached canvas", () => {
-    const originalCanvas = {
+    const originalCanvas: CanvasData = {
       nodes: [{ id: "n1", type: "male", x: 10, y: 10, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" }],
       edges: [],
       annotations: []
     };
-    const previewCanvas = {
+    const previewCanvas: CanvasData = {
       nodes: [{ id: "n1", type: "male", x: 10, y: 10, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" }, { id: "n2", type: "female", x: 50, y: 50, affected: false, carrier: false, deceased: false, proband: false, label: "n2", age: "" }],
       edges: [],
       annotations: []

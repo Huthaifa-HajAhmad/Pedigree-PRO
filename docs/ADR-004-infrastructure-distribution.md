@@ -1,5 +1,7 @@
 # ADR-004: Infrastructure — Backend/Frontend Split, Distribution & Compliance
 
+> File names in this record are from the time of the decision. For the current code layout, see the module maps in `AGENTS.md`.
+
 **Status:** Draft  
 **Date:** 2026-05-03  
 **Depends on:** ADR-001 (Trust Model), ADR-002 (Schema Redesign), ADR-003 (Database Strategy)  
