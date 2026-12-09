@@ -136,7 +136,7 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
 
   it("computes risk when both parents are confirmed carriers", () => {
     const nodes = [
-      makeNode("index", "male", false),
+      { ...makeNode("index", "male", false), phenotypeStatus: "unaffected" as const },
       makeNode("father", "male", false, true),
       makeNode("mother", "female", false, true),
     ];
@@ -148,8 +148,8 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     const result = computeRisk(nodes, edges, "index", "AR");
     expect(result.confidence).toBe("inferred");
 
-    // The index is recorded as unaffected through the derived status, so the affected genotype is excluded (0),
-    // while the carrier chance was already conditioned on unaffected status here (2/3).
+    // The index is recorded as unaffected, so the affected genotype is excluded (0),
+    // while the carrier chance is conditioned on unaffected status (2/3).
     const affectedRisk = result.entries.find((e) => e.label.startsWith("Risk individual has two variant copies"));
     const carrierRisk = result.entries.find((e) => e.label.startsWith("Risk individual is a carrier"));
     const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
@@ -176,9 +176,35 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     const result = computeRisk(nodes, edges, "index", "AR");
     expect(result.confidence).toBe("inferred");
 
-    // Conditioned on the derived unaffected status, as in the test above: the affected genotype is excluded (0).
+    // The index is not examined, so their own figures are not conditioned: two copies 1/2 × 1/2 = 25%,
+    // and carrier 2 × 1/2 × 1/2 = 50%.
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    const carrierRisk = result.entries.find((e) => e.label === "Risk individual is a carrier");
+    expect(affectedRisk?.value).toBe(0.25);
+    expect(carrierRisk?.value).toBe(0.5);
+  });
+
+  it("gives a sibling recorded as unaffected 0 and 2/3 under the same obligate-carrier parents", () => {
+    const nodes = [
+      { ...makeNode("index", "male", false), phenotypeStatus: "unaffected" as const },
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false),
+      makeNode("sibling", "female", true),
+    ];
+    const edges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sibling"),
+      makeEdge("mother", "sibling"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AR");
+
+    // Recorded unaffected: the affected genotype is excluded (0), and the carrier chance is 0.5 / (1 − 0.25) = 2/3.
     const affectedRisk = result.entries.find((e) => e.label.startsWith("Risk individual has two variant copies"));
+    const carrierRisk = result.entries.find((e) => e.label.startsWith("Risk individual is a carrier"));
     expect(affectedRisk?.value).toBe(0);
+    expect(carrierRisk?.value).toBeCloseTo(2 / 3, 10);
   });
 
   it("correctly distinguishes half-siblings from full siblings for carrier inference", () => {

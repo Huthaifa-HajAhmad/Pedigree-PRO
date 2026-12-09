@@ -13,9 +13,10 @@ const edge = (sourceId: string, targetId: string, type = "parent-child") => ({ s
 const valueOf = (r: RiskResult, label: string) => r.entries.find((e) => e.label === label)?.value;
 const PC = 9 / 50;
 
-// Two recorded unaffected parents, one affected child (sibling of the focal person, who is not examined).
-const sharedParentsWithAffectedSibling = (penetrance?: number) => computeRisk(
-  [person("m", "female", "unaffected"), person("f", "male", "unaffected"), person("c", "female", "affected"), person("i", "male")],
+// Two recorded unaffected parents, one affected child (sibling of the focal person). The focal person's status is optional:
+// leaving it out means the person is not examined.
+const sharedParentsWithAffectedSibling = (penetrance?: number, focalStatus?: Status) => computeRisk(
+  [person("m", "female", "unaffected"), person("f", "male", "unaffected"), person("c", "female", "affected"), person("i", "male", focalStatus)],
   [edge("m", "i"), edge("f", "i"), edge("m", "c"), edge("f", "c")], "i", "AR", PC, penetrance,
 );
 
@@ -43,6 +44,25 @@ describe("AR: affected sibling with recorded unaffected parents", () => {
     const r = sharedParentsWithAffectedSibling();
     expect(r.mathSteps).toContain("P(individual affected) = P(parent 1 carrier) * P(parent 2 carrier) * 0.25 = 1 * 1 * 0.25 = 25%");
     expect(r.basis.join(" ")).toContain("Parent 1 has affected child — inferred as obligate carrier.");
+  });
+});
+
+// Full penetrance: both parents are obligate carriers (see above). Each passes a copy with chance 1/2, so the
+// individual's own chances are unchanged by any status they have: an unexamined person keeps 25% and 50%.
+describe("AR: full penetrance, obligate-carrier parents, focal sibling status", () => {
+  const findValue = (r: RiskResult, prefix: string) => r.entries.find((e) => e.label.startsWith(prefix))?.value;
+
+  it("full penetrance: unexamined sibling keeps 25% affected and 50% carrier", () => {
+    const r = sharedParentsWithAffectedSibling();
+    expect(findValue(r, "Risk individual is affected")).toBeCloseTo(0.25, 10);
+    expect(findValue(r, "Risk individual is a carrier")).toBeCloseTo(0.5, 10);
+  });
+
+  // Recorded unaffected: the affected genotype is excluded (0), and the carrier chance is 0.5 / (1 − 0.25) = 2/3.
+  it("full penetrance: a sibling recorded unaffected gets 0% and 2/3", () => {
+    const r = sharedParentsWithAffectedSibling(undefined, "unaffected");
+    expect(findValue(r, "Risk individual has two variant copies")).toBe(0);
+    expect(findValue(r, "Risk individual is a carrier")).toBeCloseTo(2 / 3, 10);
   });
 });
 

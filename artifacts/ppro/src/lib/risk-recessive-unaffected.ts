@@ -97,7 +97,7 @@ function arBothCarriers(ctx: RiskContext, popCarrier: number, basis: string[], m
   if (!basis.some((b) => b.includes("carrier") || b.includes("obligate"))) {
     basis.push("Both parents are known/obligate carriers.");
   }
-  const figures = arIndexFigures(ctx.node.phenotype, 0.25, 0.5, ctx.penetrance, affectedChildEvidence(ctx));
+  const figures = arIndexFigures(ctx.node.figureStatus, 0.25, 0.5, ctx.penetrance, affectedChildEvidence(ctx));
   if (figures === null) return assumedNoRisk(UNAFFECTED_CONFLICT);
   return {
     entries: [

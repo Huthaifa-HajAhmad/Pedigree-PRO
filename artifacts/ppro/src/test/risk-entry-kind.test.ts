@@ -51,7 +51,7 @@ describe("risk entry kinds", () => {
 
   it("marks a recessive carrier-given-unaffected figure as posterior", () => {
     // Both parents are carriers: 2/3 carrier given unaffected (see the sibling-of-affected rule).
-    const ns = [node("i", "male"), node("m", "female", false, true), node("f", "male", false, true)];
+    const ns = [{ ...node("i", "male"), phenotypeStatus: "unaffected" as const }, node("m", "female", false, true), node("f", "male", false, true)];
     const r = computeRisk(ns, [edge("m", "i"), edge("f", "i")], "i", "AR");
     expect(kindOf(r, "Risk individual is a carrier (given unaffected)")).toBe("posterior");
   });

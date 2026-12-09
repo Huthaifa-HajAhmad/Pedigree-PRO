@@ -1,10 +1,12 @@
 // Master secret storage: the OS keychain first, with the key file as a fallback.
 // Also turns the master secret into the database key.
 use super::device::get_or_create_device_id;
+use super::keychain::Keychain;
 use crate::key_file::{read_key_file, write_key_file};
 use base64::Engine;
 use pbkdf2::pbkdf2_hmac;
 use sha2::Sha512;
+use std::fs;
 use std::path::Path;
 
 /// PBKDF2 iteration count per ADR-003 §3.2.1.
@@ -13,6 +15,9 @@ const PBKDF2_ITERATIONS: u32 = 256_000;
 pub(super) const KEY_LEN: usize = 32;
 /// The key file that holds the master secret when the keychain is not used.
 pub(crate) const KEY_FILE: &str = "data.key";
+/// Holds the new master secret while a key rotation is in progress. It is removed once the new
+/// secret is saved, and it is the only copy of that secret if the app stops part way through.
+pub(crate) const PENDING_KEY_FILE: &str = "data.key.pending";
 /// Shown on the recovery screen when a database exists but its key is gone from both stores.
 const MISSING_KEY_MESSAGE: &str =
     "No encryption key was found for the existing database, so a new key was not created.";
@@ -103,7 +108,7 @@ pub(super) fn get_or_create_master_secret(key_path: &Path, database_exists: bool
 /// Reads the secret from the key file, for when the keychain has none. Returns `Ok(None)` when
 /// a new secret may be created. While a database exists, a missing or undecodable key file is an
 /// error, and no new key may replace the one the database needs.
-fn secret_from_key_file(key_path: &Path, database_exists: bool) -> Result<Option<Vec<u8>>, String> {
+pub(super) fn secret_from_key_file(key_path: &Path, database_exists: bool) -> Result<Option<Vec<u8>>, String> {
     let Some(stored) = read_key_file(key_path)? else {
         return if database_exists {
             Err(MISSING_KEY_MESSAGE.to_string())
@@ -143,33 +148,49 @@ fn store_new_master_secret(key_path: &Path) -> Result<Vec<u8>, String> {
     Ok(secret)
 }
 
-/// Reads the master secret from the *other* storage location than the one
-/// `get_or_create_master_secret` preferred, when the two disagree.
+/// Secrets other than `primary` that might open the database, in the order to try them: the
+/// secret of an interrupted key rotation first, then the keychain's secret and the key file's.
 ///
-/// The keychain is read first and the key file second, so a stale keychain entry
-/// (for example after restoring data onto a different machine) can shadow the
-/// secret that actually decrypts the database. `init_db` retries with this value
-/// before quarantining a readable file.
-pub(super) fn alternate_master_secret(primary: &[u8], key_path: &Path) -> Option<Vec<u8>> {
-    use keyring::Entry;
-
+/// The keychain comes before the key file, so a stale keychain entry (for example after
+/// restoring data onto a different machine) can shadow the secret that actually decrypts the
+/// database. Startup tries these before it quarantines a readable file.
+pub(super) fn alternate_master_secrets(
+    primary: &[u8],
+    keychain: &Keychain,
+    key_path: &Path,
+    pending_path: &Path,
+) -> Vec<Vec<u8>> {
+    let stored = [
+        read_key_file(pending_path).ok().flatten(),
+        keychain.current.clone(),
+        read_key_file(key_path).ok().flatten(),
+    ];
     let mut candidates: Vec<Vec<u8>> = Vec::new();
-    if let Ok(entry) = Entry::new("org.pedigreepro.app", "db_master_secret") {
-        if let Ok(secret_b64) = entry.get_password() {
-            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
-                candidates.push(decoded);
-            }
+    for secret in stored.into_iter().flatten().filter_map(|text| {
+        base64::engine::general_purpose::STANDARD.decode(text.trim()).ok()
+    }) {
+        if secret.as_slice() != primary && !candidates.contains(&secret) {
+            candidates.push(secret);
         }
     }
-    if let Ok(Some(secret_b64)) = read_key_file(key_path) {
-        if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
-            if !candidates.iter().any(|c| c == &decoded) {
-                candidates.push(decoded);
-            }
-        }
-    }
+    candidates
+}
 
-    candidates.into_iter().find(|c| c.as_slice() != primary)
+/// Saves the base64 secret to the keychain. If the keychain refuses, it is saved to the key file.
+/// Once the keychain has it, a stale key file is removed.
+pub(super) fn save_master_secret(
+    secret_b64: &str,
+    key_path: &Path,
+    keychain: &Keychain,
+) -> Result<(), String> {
+    if (keychain.write)(secret_b64) {
+        if key_path.exists() {
+            let _ = fs::remove_file(key_path);
+        }
+        return Ok(());
+    }
+    eprintln!("WARNING: Falling back to file storage for master secret.");
+    write_key_file(key_path, secret_b64)
 }
 
 #[cfg(test)]
@@ -227,6 +248,22 @@ mod tests {
         fs::write(&key_path, "not base64!!").unwrap();
 
         assert_eq!(secret_from_key_file(&key_path, false).unwrap(), None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_pending_secret_is_tried_before_the_keychain_and_key_file_secrets() {
+        let dir = scratch_dir();
+        let key_path = dir.join(KEY_FILE);
+        let pending_path = dir.join(PENDING_KEY_FILE);
+        write_key_file(&pending_path, "cGVuZGluZw==").unwrap(); // "pending"
+        fs::write(&key_path, "c2VjcmV0").unwrap(); // "secret"
+        let no_write = |_: &str| false;
+        let keychain = Keychain { current: Some("a2V5Y2hhaW4=".to_string()), write: &no_write }; // "keychain"
+
+        let candidates = alternate_master_secrets(b"primary", &keychain, &key_path, &pending_path);
+
+        assert_eq!(candidates, vec![b"pending".to_vec(), b"keychain".to_vec(), b"secret".to_vec()]);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

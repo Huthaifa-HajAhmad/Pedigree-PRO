@@ -84,7 +84,7 @@ function arWithoutPopulationRate(ctx: RiskContext): RiskResult {
   const { parents, siblings, edges, penetrance } = ctx;
   const fullAffectedSibling = parents.length === 2 && siblings.some((s) => s.affected && parents.every((p) => getParents(s.id, edges).includes(p.id)));
   if (parents.length === 2 && (parents.every((p) => p.carrier) || fullAffectedSibling)) {
-    const figures = arIndexFigures(ctx.node.phenotype, 0.25, 0.5, penetrance, affectedChildEvidence(ctx));
+    const figures = arIndexFigures(ctx.node.figureStatus, 0.25, 0.5, penetrance, affectedChildEvidence(ctx));
     if (figures === null) return assumedNoRisk(UNAFFECTED_CONFLICT);
     return {
       entries: figures.self,

@@ -2,10 +2,10 @@
 // A database that still cannot be read is moved to a quarantine folder. While a quarantined
 // database exists, a new empty database is not created unless the person starts over.
 use super::device::{get_or_create_device_id, persist_device_id};
-use super::key_storage::{alternate_master_secret, derive_key, get_or_create_master_secret, KEY_FILE};
+use super::key_recovery::{discard_pending_key, move_unreadable_key_aside, open_with_alternate_secret};
+use super::key_storage::{derive_key, get_or_create_master_secret, KEY_FILE, PENDING_KEY_FILE};
+use super::keychain::{read_os_keychain, write_os_keychain, Keychain};
 use super::migrations::run_migrations;
-use crate::key_file::write_key_file;
-use base64::Engine;
 use rusqlite::Connection;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -78,6 +78,7 @@ pub fn start_over(app: &AppHandle) -> Result<Connection, StartupError> {
         .app_data_dir()
         .map_err(|e| format!("Failed to get app data dir: {}", e))?;
     move_database_aside(&app_dir)?;
+    move_unreadable_key_aside(&app_dir)?;
     open_database_in(&app_dir, true)
 }
 
@@ -97,23 +98,41 @@ fn open_database_in(app_dir: &Path, allow_new_database: bool) -> Result<Connecti
 
     // Get the master secret. A new one is made only when there is no database yet.
     let master_secret = get_or_create_master_secret(&key_path, db_exists)?;
+    let keychain = Keychain { current: read_os_keychain(), write: &write_os_keychain };
+    open_with_secret(app_dir, &master_secret, &keychain)
+}
+
+/// Opens the database in `app_dir` with the master secret. When that secret does not open it,
+/// the other stored secrets are tried. A database that no secret opens is quarantined.
+pub(super) fn open_with_secret(
+    app_dir: &Path,
+    master_secret: &[u8],
+    keychain: &Keychain,
+) -> Result<Connection, StartupError> {
+    let db_path = app_dir.join("data.db");
+    let key_path = app_dir.join(KEY_FILE);
+    let pending_path = app_dir.join(PENDING_KEY_FILE);
+    let db_exists = db_path.exists();
     let device_id = get_or_create_device_id(&db_path)?;
 
-    let derived_key = derive_key(&master_secret, &device_id);
+    let derived_key = derive_key(master_secret, &device_id);
     let mut conn = ppro_database::open_encrypted(&db_path, &derived_key)
         .map_err(|e| format!("Failed to open database: {}", e))?;
 
     let mut integrity_ok = passes_integrity_check(&conn);
+    if integrity_ok && db_exists {
+        // This secret opens the database, so the database was not re-keyed with the pending
+        // secret. The pending file is out of date and is removed.
+        discard_pending_key(&pending_path);
+    }
 
     // The keychain and the legacy key file can disagree — for example after
     // restoring data onto a machine whose keychain still holds secrets from a
     // different install. Before quarantining a database that is perfectly
-    // readable, retry once with the secret from the other store and heal the
-    // primary store so the next launch reads the working one.
+    // readable, retry with the other stored secrets and heal the primary store
+    // so the next launch reads the working one.
     if !integrity_ok && db_exists {
-        if let Some(alternate_conn) =
-            open_with_alternate_secret(&db_path, &key_path, &master_secret, &device_id)
-        {
+        if let Some(alternate_conn) = open_with_alternate_secret(app_dir, master_secret, &device_id, keychain) {
             conn = alternate_conn;
             integrity_ok = true;
         }
@@ -171,31 +190,8 @@ fn latest_quarantine_dir(app_dir: &Path) -> Option<PathBuf> {
 }
 
 /// True when the database opens and its schema can be read.
-fn passes_integrity_check(conn: &Connection) -> bool {
+pub(super) fn passes_integrity_check(conn: &Connection) -> bool {
     conn.execute_batch("SELECT count(*) FROM sqlite_master;").is_ok()
-}
-
-/// Tries the master secret from the other key store. When it opens the database, the
-/// secret is written to both stores so the next launch finds the working one.
-fn open_with_alternate_secret(
-    db_path: &Path,
-    key_path: &Path,
-    primary: &[u8],
-    device_id: &str,
-) -> Option<Connection> {
-    let alternate = alternate_master_secret(primary, key_path)?;
-    let alternate_key = derive_key(&alternate, device_id);
-    let alternate_conn = ppro_database::open_encrypted(db_path, &alternate_key).ok()?;
-    if !passes_integrity_check(&alternate_conn) {
-        return None;
-    }
-
-    let alternate_b64 = base64::engine::general_purpose::STANDARD.encode(&alternate);
-    if let Ok(entry) = keyring::Entry::new("org.pedigreepro.app", "db_master_secret") {
-        let _ = entry.set_password(&alternate_b64);
-    }
-    let _ = write_key_file(key_path, &alternate_b64);
-    Some(alternate_conn)
 }
 
 /// Moves an unreadable database and its side files into a new `quarantine` folder, with a
