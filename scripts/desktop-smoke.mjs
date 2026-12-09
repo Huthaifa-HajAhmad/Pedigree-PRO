@@ -61,8 +61,9 @@ async function wd(baseUrl, method, path, body) {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = json?.value?.message ?? `${res.status} ${res.statusText}`;
-    throw new Error(`WebDriver ${method} ${path} failed: ${msg}`);
+    const errCode = json?.value?.error ?? `${res.status} ${res.statusText}`;
+    const errMsg = json?.value?.message ?? "";
+    throw new Error(`WebDriver ${method} ${path} failed (${errCode}): ${errMsg}`);
   }
   return json.value;
 }
@@ -140,7 +141,7 @@ async function runSmokeChecks(baseUrl, sessionId) {
   await wd(baseUrl, "POST", `/session/${sessionId}/element/${createBtn}/click`, {});
 
   await waitForText(baseUrl, sessionId, "Dr. Desktop Smoke");
-  const settingsLink = await waitForElement(baseUrl, sessionId, "css selector", 'a[href="/settings"]');
+  const settingsLink = await waitForElement(baseUrl, sessionId, "css selector", '[data-testid="nav-settings"]');
   await wd(baseUrl, "POST", `/session/${sessionId}/element/${settingsLink}/click`, {});
 
   const securityTab = await waitForElement(baseUrl, sessionId, "css selector", "#settings-tab-security");

@@ -138,7 +138,7 @@ jobs:
         run: pnpm --filter @workspace/ppro exec tauri build --debug --no-bundle
       - name: Run desktop UI smoke test (Linux / Xvfb)
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum node ./scripts/desktop-smoke.mjs
+        run: xvfb-run --auto-servernum -s "-screen 0 1440x960x24" node ./scripts/desktop-smoke.mjs
       - name: Run desktop UI smoke test (Windows)
         if: runner.os == 'Windows'
         run: node ./scripts/desktop-smoke.mjs
