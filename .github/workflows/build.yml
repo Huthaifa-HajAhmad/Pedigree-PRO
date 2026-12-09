@@ -124,13 +124,16 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf webkit2gtk-driver xvfb
       - name: Install tauri-driver
         run: cargo install tauri-driver --locked
-      - name: Add preinstalled Edge WebDriver to PATH (Windows)
+      - name: Install matching Edge WebDriver (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if ($env:EDGEWEBDRIVER -and (Test-Path "$env:EDGEWEBDRIVER\msedgedriver.exe")) {
-            $env:EDGEWEBDRIVER | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          }
+          cargo install --git https://github.com/chippers/msedgedriver-tool --locked
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\edgedriver" | Out-Null
+          Push-Location "$env:RUNNER_TEMP\edgedriver"
+          & "$HOME\.cargo\bin\msedgedriver-tool.exe"
+          Pop-Location
+          "$env:RUNNER_TEMP\edgedriver" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json

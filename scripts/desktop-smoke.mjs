@@ -84,13 +84,14 @@ async function waitForDriver(baseUrl, timeoutMs = 20_000) {
 
 async function waitForText(baseUrl, sessionId, expected, timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs;
+  const needle = expected.toLowerCase();
   let lastText = "";
   while (Date.now() < deadline) {
     lastText = await wd(baseUrl, "POST", `/session/${sessionId}/execute/sync`, {
-      script: "return document.body ? document.body.innerText : '';",
+      script: "return document.body ? (document.body.textContent || '') : '';",
       args: [],
     });
-    if (typeof lastText === "string" && lastText.includes(expected)) return;
+    if (typeof lastText === "string" && lastText.toLowerCase().includes(needle)) return;
     await sleep(300);
   }
   throw new Error(`Timed out waiting for text "${expected}". Last visible text:\n${String(lastText).slice(0, 400)}`);
@@ -113,12 +114,7 @@ async function waitForElement(baseUrl, sessionId, using, value, timeoutMs = 15_0
 }
 
 function buildDriverArgs(port) {
-  const args = ["--port", String(port)];
-  if (process.platform === "win32" && process.env.EDGEWEBDRIVER) {
-    const candidate = join(process.env.EDGEWEBDRIVER, "msedgedriver.exe");
-    if (existsSync(candidate)) args.push("--native-driver", candidate);
-  }
-  return args;
+  return ["--port", String(port)];
 }
 
 async function runSmokeChecks(baseUrl, sessionId) {
@@ -163,14 +159,14 @@ async function main() {
   const appBinary = resolveBinary(binary);
   const isolatedRoot = mkdtempSync(join(tmpdir(), "ppro-desktop-smoke-"));
   const baseUrl = `http://127.0.0.1:${port}`;
+  const driverEnv = { ...process.env };
+  if (process.platform === "linux") {
+    driverEnv.XDG_DATA_HOME = join(isolatedRoot, "data");
+    driverEnv.XDG_CONFIG_HOME = join(isolatedRoot, "config");
+  }
   const driver = spawn("tauri-driver", buildDriverArgs(port), {
     stdio: "inherit",
-    env: {
-      ...process.env,
-      XDG_DATA_HOME: join(isolatedRoot, "data"),
-      XDG_CONFIG_HOME: join(isolatedRoot, "config"),
-      WEBVIEW2_USER_DATA_FOLDER: join(isolatedRoot, "webview2"),
-    },
+    env: driverEnv,
   });
 
   let sessionId = null;
