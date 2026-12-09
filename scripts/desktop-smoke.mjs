@@ -114,7 +114,11 @@ async function waitForElement(baseUrl, sessionId, using, value, timeoutMs = 15_0
 }
 
 function buildDriverArgs(port) {
-  return ["--port", String(port)];
+  const args = ["--port", String(port)];
+  if (process.env.PPRO_NATIVE_DRIVER && existsSync(process.env.PPRO_NATIVE_DRIVER)) {
+    args.push("--native-driver", process.env.PPRO_NATIVE_DRIVER);
+  }
+  return args;
 }
 
 async function runSmokeChecks(baseUrl, sessionId) {
@@ -173,7 +177,12 @@ async function main() {
   try {
     await waitForDriver(baseUrl);
     const session = await wd(baseUrl, "POST", "/session", {
-      capabilities: { alwaysMatch: { "tauri:options": { application: appBinary } } },
+      capabilities: {
+        alwaysMatch: {
+          browserName: "wry",
+          "tauri:options": { application: appBinary },
+        },
+      },
     });
     sessionId = session.sessionId;
     assert.ok(sessionId, "tauri-driver did not return a sessionId");

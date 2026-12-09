@@ -129,11 +129,18 @@ jobs:
         shell: pwsh
         run: |
           cargo install --git https://github.com/chippers/msedgedriver-tool --locked
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\edgedriver" | Out-Null
-          Push-Location "$env:RUNNER_TEMP\edgedriver"
-          & "$HOME\.cargo\bin\msedgedriver-tool.exe"
+          $driverDir = Join-Path $env:RUNNER_TEMP "edgedriver"
+          New-Item -ItemType Directory -Force -Path $driverDir | Out-Null
+          Push-Location $driverDir
+          & "$env:CARGO_HOME\bin\msedgedriver-tool.exe"
           Pop-Location
-          "$env:RUNNER_TEMP\edgedriver" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $driverExe = Join-Path $driverDir "msedgedriver.exe"
+          if (-not (Test-Path $driverExe)) { throw "msedgedriver.exe was not created in $driverDir" }
+          & $driverExe --version
+          $wv2 = (Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv
+          Write-Host "Installed WebView2 Runtime version: $wv2"
+          "PPRO_NATIVE_DRIVER=$driverExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $driverDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
