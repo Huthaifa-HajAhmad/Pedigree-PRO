@@ -65,6 +65,8 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 overrides:
+  # cross-spawn 7.0.x has a critical command-injection advisory; 7.1.0 and later fix it
+  "cross-spawn": ">=7.1.0 <8"
   # drizzle-kit uses esbuild internally on an older version that's vulnerable, this overrides it
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
   "@expo/ngrok-bin>@expo/ngrok-bin-darwin-arm64": "-"
