@@ -27,8 +27,11 @@ async function reportContent(info: { title: string; patientId?: number | null; n
     reader.onerror = () => reject(reader.error);
     reader.readAsText(blob, "latin1");
   });
-  // jsPDF picks a random document id on every run. It does not affect the drawing, so it is replaced.
-  return content.replace(/\/ID \[ <[0-9A-F]+> <[0-9A-F]+> \]/g, "/ID [ <id> <id> ]");
+  // jsPDF picks a random document id on every run, and writes the creation date in the machine's time zone.
+  // Neither affects the drawing, so both are replaced to keep the snapshot the same on every computer.
+  return content
+    .replace(/\/ID \[ <[0-9A-F]+> <[0-9A-F]+> \]/g, "/ID [ <id> <id> ]")
+    .replace(/\/CreationDate \(D:[^)]*\)/g, "/CreationDate (D:<date>)");
 }
 
 // A three-generation family with a consanguineous union, a recorded unaffected parent of the proband,
