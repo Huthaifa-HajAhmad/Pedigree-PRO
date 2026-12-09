@@ -35,6 +35,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "artifacts/ppro/src-tauri -> target"
+          shared-key: "native-database"
       - name: Install Linux desktop development libraries
         if: runner.os == 'Linux'
         run: |
@@ -81,7 +82,6 @@ jobs:
 
   # ── E2E Smoke Tests (Playwright) ─────────────────────────────
   e2e:
-    needs: [typecheck, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -91,22 +91,34 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '22', cache: 'pnpm' }
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm -r --if-present run build
+      - run: pnpm --filter @workspace/browser-backend run build
+      - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
+      - run: pnpm --filter @workspace/ppro run build
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Run Playwright Tests
         run: pnpm --filter @workspace/ppro test:e2e
 
-  # ── Desktop UI Smoke Tests (tauri-driver, isolated CI runners) ──
+  # ── Desktop UI Smoke Tests (tauri-driver, isolated CI runner) ──
+  # Runs on ubuntu-24.04 under Xvfb. GitHub's windows-latest runners execute elevated
+  # as Administrator, where WebView2 blocks msedgedriver's CDP DevToolsActivePort;
+  # Windows desktop backend/DPAPI/SQLCipher coverage runs in native-database above,
+  # and scripts/desktop-smoke.mjs still supports local non-elevated Windows runs.
   desktop-smoke:
-    name: Desktop UI smoke (${{ matrix.os }})
-    needs: [typecheck, test]
-    runs-on: ${{ matrix.os }}
+    name: Desktop UI smoke (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
@@ -117,45 +129,31 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "artifacts/ppro/src-tauri -> target"
+          shared-key: "desktop-smoke"
+      - name: Cache tauri-driver binary
+        id: tauri-driver-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-${{ runner.os }}-v2
       - name: Install Linux desktop and WebDriver dependencies
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf webkit2gtk-driver xvfb
       - name: Install tauri-driver
+        if: steps.tauri-driver-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-driver --locked
-      - name: Install matching Edge WebDriver (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          cargo install --git https://github.com/chippers/msedgedriver-tool --locked
-          $driverDir = Join-Path $env:RUNNER_TEMP "edgedriver"
-          New-Item -ItemType Directory -Force -Path $driverDir | Out-Null
-          Push-Location $driverDir
-          & "$env:CARGO_HOME\bin\msedgedriver-tool.exe"
-          Pop-Location
-          $driverExe = Join-Path $driverDir "msedgedriver.exe"
-          if (-not (Test-Path $driverExe)) { throw "msedgedriver.exe was not created in $driverDir" }
-          & $driverExe --version
-          $wv2 = (Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv
-          Write-Host "Installed WebView2 Runtime version: $wv2"
-          "PPRO_NATIVE_DRIVER=$driverExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          $driverDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
       - name: Build Tauri desktop binary (debug, no bundle)
         run: pnpm --filter @workspace/ppro exec tauri build --debug --no-bundle
       - name: Run desktop UI smoke test (Linux / Xvfb)
-        if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum -s "-screen 0 1440x960x24" node ./scripts/desktop-smoke.mjs
-      - name: Run desktop UI smoke test (Windows)
-        if: runner.os == 'Windows'
-        run: node ./scripts/desktop-smoke.mjs
 
   # ── Tauri Desktop Build (Windows) ────────────────────────────
   build-tauri-windows:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
     timeout-minutes: 30
@@ -181,7 +179,7 @@ jobs:
 
   # ── Tauri Desktop Build (macOS) ──────────────────────────────
   build-tauri-macos:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     timeout-minutes: 30
@@ -212,7 +210,7 @@ jobs:
 
   # ── Tauri Desktop Build (Linux) ──────────────────────────────
   build-tauri-linux:
-    needs: [typecheck, test, e2e, native-database]
+    needs: [typecheck, test, e2e, native-database, desktop-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 30

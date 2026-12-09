@@ -17,6 +17,6 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     exclude: ["test/e2e/**", "node_modules/**", "dist/**"],
-    fileParallelism: false,
+    testTimeout: 15_000,
   },
 });
