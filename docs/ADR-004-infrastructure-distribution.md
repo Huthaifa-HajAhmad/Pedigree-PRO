@@ -1,10 +1,11 @@
 # ADR-004: Infrastructure — Backend/Frontend Split, Distribution & Compliance
 
-**Status:** Draft  
+> **Historical Record:** Sections 1–5 below contain early draft proposals (`artifacts/api-server/`, `artifacts/haplopainter/`, `@sqlite.org/sqlcipher-wasm`, OPFS, Express Server Mode) that were superseded during implementation. The current local-first architecture (Tauri + SQLite3 Multiple Ciphers 2.7.1, Browser sql.js + IndexedDB AES-256-GCM, and Cloudflare Workers zero-knowledge relay) is documented in the opening update below and in root [AGENTS.md](../AGENTS.md).
+
+**Status:** Superseded Draft (Historical)  
 **Date:** 2026-05-03  
 **Depends on:** ADR-001 (Trust Model), ADR-002 (Schema Redesign), ADR-003 (Database Strategy)  
 **Supersedes:** Existing Express API server (`artifacts/api-server/`) and Vite dev servers
-
 
 ## Desktop encryption update (2026-11-18)
 
@@ -26,15 +27,15 @@ ADRs 001–003 define a local-first architecture: encrypted SQLite via SQLCipher
 
 ### 1.1 Current State
 
-| Component | Path | Current Role | Post-Phase-0-D Fate |
-|---|---|---|---|
-| `artifacts/haplopainter/` | React + Vite + Tailwind frontend | Main pedigree UI | **Becomes the unified frontend** for both Tauri and web mode |
-| `artifacts/api-server/` | Express 5 + Drizzle + pino | REST API server | **Deprecated for Tauri mode** (replaced by Rust commands); **preserved for Server Mode** |
-| `artifacts/mockup-sandbox/` | React + Vite playground | UI component development | **Keep** — essential for rapid UI iteration without backend |
-| `lib/db/` | Drizzle ORM schemas + SQLite adapter | Database layer | **Unified schema source** — shared by Tauri Rust (via SQL migrations) and browser WASM (via Drizzle) |
-| `lib/api-spec/` | OpenAPI 3.1 spec | API contract | **Refactored** — Tauri commands become the canonical API; OpenAPI spec serves Server Mode and relay |
-| `lib/api-zod/` | Generated Zod schemas | Type-safe API contracts | **Preserved** — used by frontend for validation; Tauri commands mirror these schemas |
-| `lib/api-client-react/` | Generated React Query hooks | API client | **Refactored** — hooks route to Tauri `invoke()` in desktop mode, `fetch()` in web mode |
+| Component                   | Path                                 | Current Role             | Post-Phase-0-D Fate                                                                                  |
+| --------------------------- | ------------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `artifacts/haplopainter/`   | React + Vite + Tailwind frontend     | Main pedigree UI         | **Becomes the unified frontend** for both Tauri and web mode                                         |
+| `artifacts/api-server/`     | Express 5 + Drizzle + pino           | REST API server          | **Deprecated for Tauri mode** (replaced by Rust commands); **preserved for Server Mode**             |
+| `artifacts/mockup-sandbox/` | React + Vite playground              | UI component development | **Keep** — essential for rapid UI iteration without backend                                          |
+| `lib/db/`                   | Drizzle ORM schemas + SQLite adapter | Database layer           | **Unified schema source** — shared by Tauri Rust (via SQL migrations) and browser WASM (via Drizzle) |
+| `lib/api-spec/`             | OpenAPI 3.1 spec                     | API contract             | **Refactored** — Tauri commands become the canonical API; OpenAPI spec serves Server Mode and relay  |
+| `lib/api-zod/`              | Generated Zod schemas                | Type-safe API contracts  | **Preserved** — used by frontend for validation; Tauri commands mirror these schemas                 |
+| `lib/api-client-react/`     | Generated React Query hooks          | API client               | **Refactored** — hooks route to Tauri `invoke()` in desktop mode, `fetch()` in web mode              |
 
 ---
 
@@ -74,19 +75,22 @@ ADRs 001–003 define a local-first architecture: encrypted SQLite via SQLCipher
 ```
 
 **Build Output:**
-| Platform | Installer | Size Estimate |
-|---|---|---|
-| Windows 10/11 (x64) | `.msi` | ~15 MB |
-| macOS 12+ (Intel + Apple Silicon) | `.dmg` (universal) | ~18 MB |
-| Linux (x64) | `.AppImage` + `.deb` | ~16 MB |
+
+| Platform                          | Installer            | Size Estimate |
+| --------------------------------- | -------------------- | ------------- |
+| Windows 10/11 (x64)               | `.msi`               | ~15 MB        |
+| macOS 12+ (Intel + Apple Silicon) | `.dmg` (universal)   | ~18 MB        |
+| Linux (x64)                       | `.AppImage` + `.deb` | ~16 MB        |
 
 **Auto-Update:**
+
 - Tauri updater plugin checks GitHub Releases API
 - Update metadata: version, signature, download URL
 - Updates are verified via Ed25519 signature before installation
 - Optional: allow IT administrators to pin versions via group policy
 
 **System Requirements:**
+
 - Windows 10+, macOS 12+, Linux (glibc 2.31+)
 - 100 MB disk space (app + database)
 - No administrator privileges required (per-user installation)
@@ -123,6 +127,7 @@ For locked-down hospital workstations where software installation is prohibited:
 ```
 
 **Key Differences from Desktop:**
+
 - No native OS integration → user creates a passphrase on first launch
 - Private key encrypted with passphrase-derived key, stored in IndexedDB
 - All crypto ops in JavaScript (libsodium.js + Web Crypto API)
@@ -162,6 +167,7 @@ For institutions (hospitals, research labs) that want a shared deployment:
 **Use Case:** A genetics department wants all counselors to share one pedigree database. The server runs on the hospital's internal network (never exposed to the internet). Clinicians connect from their workstations.
 
 **Auth Model (Server Mode):**
+
 - **No passwords.** Device-level TLS client certificates issued by institutional IT.
 - Alternatively: IP allowlist for air-gapped networks.
 - The `users` table is repurposed as a "registered public keys" registry — administrators register clinicians' Ed25519 public keys. The server verifies signatures against this registry.
@@ -227,24 +233,24 @@ The Tauri Rust backend exposes a set of typed commands. These replace the Expres
 ```
 
 **Frontend Integration:**
+
 ```typescript
 // lib/api-client-react/src/hooks.ts (refactored)
 // Desktop mode:
-import { invoke } from '@tauri-apps/api/core';
-const pedigrees = await invoke('list_pedigrees', { search: 'Smith' });
+import { invoke } from "@tauri-apps/api/core";
+const pedigrees = await invoke("list_pedigrees", { search: "Smith" });
 
 // Web mode (browser fallback):
-const response = await fetch('/api/pedigrees?search=Smith');
+const response = await fetch("/api/pedigrees?search=Smith");
 const pedigrees = await response.json();
 
 // Unified hook:
 function usePedigrees(search?: string) {
-  const isDesktop = typeof window !== 'undefined' && '__TAURI__' in window;
+  const isDesktop = typeof window !== "undefined" && "__TAURI__" in window;
   return useQuery({
-    queryKey: ['pedigrees', search],
-    queryFn: () => isDesktop
-      ? invoke('list_pedigrees', { search })
-      : fetch(`/api/pedigrees?search=${search}`).then(r => r.json())
+    queryKey: ["pedigrees", search],
+    queryFn: () =>
+      isDesktop ? invoke("list_pedigrees", { search }) : fetch(`/api/pedigrees?search=${search}`).then((r) => r.json()),
   });
 }
 ```
@@ -279,6 +285,7 @@ DELETE /api/relay/receive/:token
 ```
 
 **Relay Implementation:** Cloudflare Worker (JavaScript/TypeScript)
+
 - Stores payloads in Cloudflare Workers KV (free tier: 100k reads/day, 1k writes/day)
 - Token validation: check KV, return payload if exists + not expired
 - On first GET: optionally delete payload (single-use) or decrement access counter
@@ -286,13 +293,14 @@ DELETE /api/relay/receive/:token
 - **No decryption capability** — relay never sees plaintext
 
 **Cost Analysis (Cloudflare Workers Free Tier):**
-| Resource | Free Limit | Projected Usage | Over Limit? |
-|---|---|---|---|
-| Requests/day | 100,000 | < 100 | No |
-| CPU time/request | 10 ms | ~2 ms | No |
-| KV reads/day | 100,000 | < 200 | No |
-| KV writes/day | 1,000 | < 20 | No |
-| KV storage | 1 GB | < 10 MB | No |
+
+| Resource         | Free Limit | Projected Usage | Over Limit? |
+| ---------------- | ---------- | --------------- | ----------- |
+| Requests/day     | 100,000    | < 100           | No          |
+| CPU time/request | 10 ms      | ~2 ms           | No          |
+| KV reads/day     | 100,000    | < 200           | No          |
+| KV writes/day    | 1,000      | < 20            | No          |
+| KV storage       | 1 GB       | < 10 MB         | No          |
 
 **$0/month — confirmed.**
 
@@ -304,27 +312,27 @@ DELETE /api/relay/receive/:token
 
 Pedigree PRO is designed as a **medical device component** (pedigree visualization and risk calculation for clinical genetics). While not a Covered Entity itself, it must demonstrate HIPAA Technical Safeguards for institutions that deploy it with PHI.
 
-| HIPAA Safeguard (§164.312) | Requirement | Pedigree PRO Implementation |
-|---|---|---|
-| **(a)(1) Access Control** | Unique user identification | ✅ Ed25519 keypair per local profile provides cryptographic unique identification. In Server Mode, TLS client certificates. |
-| **(a)(2)(i) Automatic Logoff** | Session timeout | ✅ No persistent sessions. In Tauri mode, database connection closes when app exits. Key material evicted from memory. |
-| **(a)(2)(ii) Encryption & Decryption** | Encrypt PHI at rest | ✅ SQLite3 Multiple Ciphers, SQLCipher 4 format: AES-256-CBC with HMAC-SHA512 page-level integrity. Entire database file is encrypted. |
-| **(a)(2)(iv) Encryption in Transit** | Encrypt PHI over networks | ✅ All sharing payloads end-to-end encrypted (libsodium sealed boxes). Relay sees only ciphertext. Server Mode uses TLS 1.3 with mutual auth. |
-| **(b) Audit Controls** | Record and examine PHI activity | ✅ `activity_log` table with cryptographic signatures. Every mutation signed by actor's private key. Content hashing provides tamper evidence. |
-| **(c)(1) Integrity** | Protect PHI from improper alteration | ✅ `canvas_hash` (SHA-256) on every pedigree version. Per-page HMAC on database. Ed25519 signatures verify provenance. |
-| **(c)(2) Authentication** | Verify entity seeking access | ✅ Zero-knowledge relay: recipient must possess private key to decrypt shared data. Server Mode: TLS client certificates + signature verification. |
-| **(d) Transmission Security** | Guard against unauthorized access during transmission | ✅ Encrypted export packages. Relay payloads are sealed boxes — relay operator cannot decrypt. WebRTC alternative uses DTLS-SRTP. |
+| HIPAA Safeguard (§164.312)             | Requirement                                           | Pedigree PRO Implementation                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **(a)(1) Access Control**              | Unique user identification                            | ✅ Ed25519 keypair per local profile provides cryptographic unique identification. In Server Mode, TLS client certificates.                        |
+| **(a)(2)(i) Automatic Logoff**         | Session timeout                                       | ✅ No persistent sessions. In Tauri mode, database connection closes when app exits. Key material evicted from memory.                             |
+| **(a)(2)(ii) Encryption & Decryption** | Encrypt PHI at rest                                   | ✅ SQLite3 Multiple Ciphers, SQLCipher 4 format: AES-256-CBC with HMAC-SHA512 page-level integrity. Entire database file is encrypted.             |
+| **(a)(2)(iv) Encryption in Transit**   | Encrypt PHI over networks                             | ✅ All sharing payloads end-to-end encrypted (libsodium sealed boxes). Relay sees only ciphertext. Server Mode uses TLS 1.3 with mutual auth.      |
+| **(b) Audit Controls**                 | Record and examine PHI activity                       | ✅ `activity_log` table with cryptographic signatures. Every mutation signed by actor's private key. Content hashing provides tamper evidence.     |
+| **(c)(1) Integrity**                   | Protect PHI from improper alteration                  | ✅ `canvas_hash` (SHA-256) on every pedigree version. Per-page HMAC on database. Ed25519 signatures verify provenance.                             |
+| **(c)(2) Authentication**              | Verify entity seeking access                          | ✅ Zero-knowledge relay: recipient must possess private key to decrypt shared data. Server Mode: TLS client certificates + signature verification. |
+| **(d) Transmission Security**          | Guard against unauthorized access during transmission | ✅ Encrypted export packages. Relay payloads are sealed boxes — relay operator cannot decrypt. WebRTC alternative uses DTLS-SRTP.                  |
 
 ### 4.2 GDPR Data Minimization
 
-| GDPR Principle | Implementation |
-|---|---|
-| **Data minimization** | Only fields necessary for pedigree analysis are stored. Free-text fields are clinician-controlled. |
-| **Storage limitation** | Data lives on clinician's device. No cloud database. Backups are clinician-managed. |
-| **Right of access** | Clinician exports full database snapshot (encrypted). Patient data export produces a structured `.ppro` file. |
-| **Right to erasure** | Delete pedigree/patient → `activity_log` records deletion event. Physical deletion from SQLite (`DELETE` + `VACUUM`). |
-| **Data portability** | `.ppro` format is documented JSON with cryptographic provenance. Open standard — no vendor lock-in. |
-| **Privacy by design** | Default: no data leaves the device. Sharing requires explicit clinician action. Relay is zero-knowledge. |
+| GDPR Principle         | Implementation                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Data minimization**  | Only fields necessary for pedigree analysis are stored. Free-text fields are clinician-controlled.                    |
+| **Storage limitation** | Data lives on clinician's device. No cloud database. Backups are clinician-managed.                                   |
+| **Right of access**    | Clinician exports full database snapshot (encrypted). Patient data export produces a structured `.ppro` file.         |
+| **Right to erasure**   | Delete pedigree/patient → `activity_log` records deletion event. Physical deletion from SQLite (`DELETE` + `VACUUM`). |
+| **Data portability**   | `.ppro` format is documented JSON with cryptographic provenance. Open standard — no vendor lock-in.                   |
+| **Privacy by design**  | Default: no data leaves the device. Sharing requires explicit clinician action. Relay is zero-knowledge.              |
 
 ### 4.3 Data Export Format (.ppro)
 
@@ -352,6 +360,7 @@ Pedigree PRO is designed as a **medical device component** (pedigree visualizati
 ```
 
 **File Association:**
+
 - Extension: `.ppro` (Pedigree PRO Pedigree Link)
 - MIME type: `application/vnd.Pedigree PRO.pedigree+json`
 - Registered with OS on Tauri installation → double-click opens in Pedigree PRO
@@ -454,15 +463,15 @@ pnpm tauri build         # Produces .msi/.dmg/.AppImage
 
 ## 6. Decision Summary
 
-| Aspect | Decision |
-|---|---|
-| **Primary distribution** | Tauri desktop app (.msi/.dmg/.AppImage) with Rust backend + SQLCipher |
-| **Secondary distribution** | Static web app (Cloudflare Pages) with WASM SQLCipher + OPFS |
-| **Tertiary distribution** | On-premises Express server with Postgres (deferred to Phase 1+) |
-| **API contract** | Tauri commands (typed Rust → JS bridge) for desktop; REST API preserved for web/server modes |
-| **Frontend codebase** | Single unified React app in `artifacts/haplopainter/` — Tauri mode and web mode share the same UI code |
-| **Relay service** | Cloudflare Worker (zero-knowledge, stores only ciphertext) |
-| **Compliance** | HIPAA Technical Safeguards mapped; GDPR data minimization by design |
-| **Data export format** | `.ppro` — documented JSON with cryptographic provenance |
-| **Auto-update** | GitHub Releases + Tauri updater plugin, Ed25519-signed update metadata |
-| **Total infrastructure cost** | $0.00/month (all components within free tiers) |
+| Aspect                        | Decision                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Primary distribution**      | Tauri desktop app (.msi/.dmg/.AppImage) with Rust backend + SQLCipher                                  |
+| **Secondary distribution**    | Static web app (Cloudflare Pages) with WASM SQLCipher + OPFS                                           |
+| **Tertiary distribution**     | On-premises Express server with Postgres (deferred to Phase 1+)                                        |
+| **API contract**              | Tauri commands (typed Rust → JS bridge) for desktop; REST API preserved for web/server modes           |
+| **Frontend codebase**         | Single unified React app in `artifacts/haplopainter/` — Tauri mode and web mode share the same UI code |
+| **Relay service**             | Cloudflare Worker (zero-knowledge, stores only ciphertext)                                             |
+| **Compliance**                | HIPAA Technical Safeguards mapped; GDPR data minimization by design                                    |
+| **Data export format**        | `.ppro` — documented JSON with cryptographic provenance                                                |
+| **Auto-update**               | GitHub Releases + Tauri updater plugin, Ed25519-signed update metadata                                 |
+| **Total infrastructure cost** | $0.00/month (all components within free tiers)                                                         |

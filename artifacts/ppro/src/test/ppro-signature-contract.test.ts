@@ -1,18 +1,11 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import {
-  create_pedigree,
-  get_pedigree,
-} from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
-import {
   export_pedigree_ppro,
   import_pedigree_native,
 } from "../../../../lib/browser-backend/src/commands/importExportCommands";
+import { create_pedigree, get_pedigree } from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
 import { initDb } from "../../../../lib/browser-backend/src/db";
-import {
-  computeHash,
-  generateEd25519Keypair,
-  signData,
-} from "../../../../lib/crypto/src/index";
+import { computeHash, generateEd25519Keypair, signData } from "../../../../lib/crypto/src/index";
 
 /**
  * `.ppro` provenance contract.
@@ -52,12 +45,8 @@ describe(".ppro export/import signature contract", () => {
         y: 100,
       },
     ],
-    edges: [
-      { id: "e1", type: "couple", sourceId: "n1", targetId: "n2", twinGroup: "t1", twinType: "m" },
-    ],
-    annotations: [
-      { id: "a1", nodeId: "n1", text: "Affected", color: "#000", fontSize: 12, position: "below" },
-    ],
+    edges: [{ id: "e1", type: "couple", sourceId: "n1", targetId: "n2", twinGroup: "t1", twinType: "m" }],
+    annotations: [{ id: "a1", nodeId: "n1", text: "Affected", color: "#000", fontSize: 12, position: "below" }],
     settings: {
       themeId: "clinical",
       config: { nodeGap: 72, twinGapMono: 18, gridStyle: "dots", showGenotypes: true },
@@ -85,7 +74,8 @@ describe(".ppro export/import signature contract", () => {
     }).id;
   });
 
-  const exportFile = () => JSON.parse(export_pedigree_ppro({ pedigree_id: pedigreeId, exporter_key: keypair.publicKey }));
+  const exportFile = () =>
+    JSON.parse(export_pedigree_ppro({ pedigree_id: pedigreeId, exporter_key: keypair.publicKey }));
 
   it("round-trips a genuine export without losing the creator signature", async () => {
     const file = exportFile();
@@ -118,9 +108,9 @@ describe(".ppro export/import signature contract", () => {
     const file = exportFile();
     file.pedigree.canvas_data.nodes[0].label = "Tampered";
     // Keep the original hash and signature: they now describe a different canvas.
-    await expect(
-      import_pedigree_native({ path: JSON.stringify(file) })
-    ).rejects.toThrow(/does not match its recorded hash/);
+    await expect(import_pedigree_native({ path: JSON.stringify(file) })).rejects.toThrow(
+      /does not match its recorded hash/,
+    );
   });
 
   it("rejects a rewritten hash when the signature no longer matches", async () => {
@@ -128,9 +118,9 @@ describe(".ppro export/import signature contract", () => {
     file.pedigree.canvas_data.nodes[0].label = "Tampered";
     file.pedigree.canvas_hash = computeHash(JSON.stringify(file.pedigree.canvas_data));
 
-    await expect(
-      import_pedigree_native({ path: JSON.stringify(file) })
-    ).rejects.toThrow(/signature verification failed/);
+    await expect(import_pedigree_native({ path: JSON.stringify(file) })).rejects.toThrow(
+      /signature verification failed/,
+    );
   });
 
   it("imports an unsigned export and records a hash that matches the stored canvas", async () => {
@@ -154,5 +144,25 @@ describe(".ppro export/import signature contract", () => {
 
     await expect(import_pedigree_native({ path: JSON.stringify(file) })).rejects.toThrow();
     expect(get_pedigree({ id: pedigreeId }).canvas_hash).toBe(canvasHash);
+  });
+
+  it("verifies shared cross-runtime golden-signed and rejects golden-tampered fixtures", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const signedRaw = fs.readFileSync(path.resolve(import.meta.dirname, "fixtures/golden-signed.ppro.json"), "utf8");
+    const tamperedRaw = fs.readFileSync(
+      path.resolve(import.meta.dirname, "fixtures/golden-tampered.ppro.json"),
+      "utf8",
+    );
+
+    const parsedSigned = JSON.parse(signedRaw) as {
+      pedigree: { canvas_hash: string };
+      provenance: { creator_signature: string };
+    };
+    const imported = await import_pedigree_native({ path: signedRaw });
+    expect(imported.canvas_hash).toBe(parsedSigned.pedigree.canvas_hash);
+    expect(imported.creator_signature).toBe(parsedSigned.provenance.creator_signature);
+
+    await expect(import_pedigree_native({ path: tamperedRaw })).rejects.toThrow(/does not match its recorded hash/);
   });
 });

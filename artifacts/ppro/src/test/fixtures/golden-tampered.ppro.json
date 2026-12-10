@@ -1,0 +1,88 @@
+{
+  "format_version": "1.0",
+  "export_type": "pedigree",
+  "pedigree": {
+    "title": "Golden Signed Pedigree",
+    "canvas_data": {
+      "nodes": [
+        {
+          "id": "n1",
+          "type": "male",
+          "affected": false,
+          "carrier": false,
+          "deceased": false,
+          "proband": true,
+          "label": "Tampered Proband",
+          "age": "34",
+          "x": 100,
+          "y": 100,
+          "color": "#334155",
+          "stillbirth": false
+        },
+        {
+          "id": "n2",
+          "type": "female",
+          "affected": true,
+          "carrier": true,
+          "deceased": false,
+          "proband": false,
+          "label": "Partner",
+          "age": "32",
+          "x": 196.8,
+          "y": 100
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "type": "couple",
+          "sourceId": "n1",
+          "targetId": "n2",
+          "twinGroup": "legacy_t1",
+          "twinType": "m"
+        }
+      ],
+      "annotations": [
+        {
+          "id": "a1",
+          "nodeId": "n1",
+          "text": "BRCA1 c.68_69del",
+          "color": "#000000",
+          "fontSize": 12,
+          "position": "below"
+        }
+      ],
+      "settings": {
+        "themeId": "clinical",
+        "config": {
+          "nodeGap": 72,
+          "twinGapMono": 18,
+          "gridStyle": "dots",
+          "showGenotypes": true
+        }
+      }
+    },
+    "canvas_hash": "814cda4a6e9a49c4e382a469a1246d2f787fda577248af3d4ac7fc66adde392f",
+    "notes": "Cross-runtime provenance test vector",
+    "node_annotations": [],
+    "phenotypes": [],
+    "version_history": [
+      {
+        "version_number": 1,
+        "label": "Initial",
+        "canvas_data": "{\"nodes\":[{\"id\":\"n1\",\"type\":\"male\",\"affected\":false,\"carrier\":false,\"deceased\":false,\"proband\":true,\"label\":\"Proband\",\"age\":\"34\",\"x\":100,\"y\":100,\"color\":\"#334155\",\"stillbirth\":false},{\"id\":\"n2\",\"type\":\"female\",\"affected\":true,\"carrier\":true,\"deceased\":false,\"proband\":false,\"label\":\"Partner\",\"age\":\"32\",\"x\":196.8,\"y\":100}],\"edges\":[{\"id\":\"e1\",\"type\":\"couple\",\"sourceId\":\"n1\",\"targetId\":\"n2\",\"twinGroup\":\"legacy_t1\",\"twinType\":\"m\"}],\"annotations\":[{\"id\":\"a1\",\"nodeId\":\"n1\",\"text\":\"BRCA1 c.68_69del\",\"color\":\"#000000\",\"fontSize\":12,\"position\":\"below\"}],\"settings\":{\"themeId\":\"clinical\",\"config\":{\"nodeGap\":72,\"twinGapMono\":18,\"gridStyle\":\"dots\",\"showGenotypes\":true}}}",
+        "canvas_hash": "814cda4a6e9a49c4e382a469a1246d2f787fda577248af3d4ac7fc66adde392f",
+        "saver_key": "nxzm9girV2MOl5ZowhT2oYX22YVzH0xeUHfdFZdEsGY",
+        "saver_signature": "GSMIan3J5AMsX-1IfmG3mnvorWltvZKEatZrQJ_Q-9dne62l9qvD9bWp5dXDs7VJQlkyW_1l6RarQhbR5TlTDA",
+        "created_at": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "provenance": {
+    "creator_key": "nxzm9girV2MOl5ZowhT2oYX22YVzH0xeUHfdFZdEsGY",
+    "creator_signature": "GSMIan3J5AMsX-1IfmG3mnvorWltvZKEatZrQJ_Q-9dne62l9qvD9bWp5dXDs7VJQlkyW_1l6RarQhbR5TlTDA",
+    "exported_at": "2026-01-01T00:00:00.000Z",
+    "exported_by_key": "nxzm9girV2MOl5ZowhT2oYX22YVzH0xeUHfdFZdEsGY",
+    "export_signature": null
+  }
+}

@@ -1,44 +1,62 @@
-import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { IPC_COMMAND_NAMES } from "@workspace/api-client-react";
 import * as browserBackend from "@workspace/browser-backend";
+import { describe, it, expect } from "vitest";
 
-/**
- * Commands that only exist in the Tauri backend and are never dispatched to the
- * browser backend. They appear in `BrowserCommandName` only because the adapter
- * cannot narrow the mode at the type level; every call site guards on
- * `detectApiMode() === "tauri"` before reaching `apiCall`.
- */
-const TAURI_ONLY_COMMANDS = new Set([
-  "store_profile_key",
-  "get_profile_key",
-  "delete_profile_key",
-  "list_profile_keys",
-]);
+function readTauriHandlerCommands(): string[] {
+  const libRsPath = resolve(__dirname, "../../src-tauri/src/lib.rs");
+  const source = readFileSync(libRsPath, "utf8");
+  const match = source.match(/\.invoke_handler\(tauri::generate_handler!\[([\s\S]*?)\]\)/);
+  if (!match) {
+    throw new Error("Could not locate tauri::generate_handler![] in src-tauri/src/lib.rs");
+  }
 
-function readBrowserCommandNames(): string[] {
-  const adapterPath = resolve(__dirname, "../../../../lib/api-client-react/src/adapter.ts");
-  const source = readFileSync(adapterPath, "utf8");
-  const match = source.match(/type BrowserCommandName =([\s\S]*?);/);
-  if (!match) throw new Error("Could not locate BrowserCommandName in adapter.ts");
+  const withoutComments = match[1]!
+    .split("\n")
+    .map((line) => line.replace(/\/\/.*$/, ""))
+    .join("\n");
 
   const names = new Set<string>();
-  for (const m of match[1]!.matchAll(/"([a-z0-9_]+)"/g)) names.add(m[1]!);
-  return [...names];
+  for (const m of withoutComments.matchAll(/(?:commands|export)::([a-z0-9_]+)/g)) {
+    names.add(m[1]!);
+  }
+  return [...names].sort();
 }
 
-describe("Browser backend command parity (A8)", () => {
-  it("exports a callable implementation for every browser command", () => {
-    const exported = new Set(Object.keys(browserBackend));
-    const missing = readBrowserCommandNames().filter(
-      (name) => !TAURI_ONLY_COMMANDS.has(name) && !exported.has(name)
+describe("3-Way IPC Contract Parity (IpcContract === Browser Backend === Tauri Rust)", () => {
+  it("exports a callable implementation in @workspace/browser-backend for every IpcContract command", () => {
+    const exported = new Set(
+      Object.entries(browserBackend)
+        .filter(([, value]) => typeof value === "function")
+        .map(([key]) => key),
     );
+    const missing = IPC_COMMAND_NAMES.filter((name) => !exported.has(name));
 
     expect(missing).toEqual([]);
   });
 
-  it("exports the sharing commands used by the relay UI", () => {
-    for (const name of ["relay_share", "relay_receive", "relay_revoke"]) {
+  it("matches the exact command set registered in src-tauri/src/lib.rs with zero exemptions", () => {
+    const contractCommands = [...IPC_COMMAND_NAMES].sort();
+    const tauriCommands = readTauriHandlerCommands();
+
+    expect(contractCommands).toEqual(tauriCommands);
+    expect(contractCommands.length).toBe(44);
+  });
+
+  it("exports the sharing and key commands directly from @workspace/browser-backend", () => {
+    for (const name of [
+      "relay_share",
+      "relay_receive",
+      "relay_revoke",
+      "store_profile_key",
+      "get_profile_key",
+      "delete_profile_key",
+      "list_profile_keys",
+      "import_pedigree_from_json",
+      "wipe_all_data",
+      "disable_zoom",
+    ] as const) {
       expect(typeof (browserBackend as Record<string, unknown>)[name]).toBe("function");
     }
     expect(typeof browserBackend.update_profile).toBe("function");

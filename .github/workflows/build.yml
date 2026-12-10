@@ -3,7 +3,7 @@ name: Build & Release
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22' }
+        with: { node-version: "22" }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -44,8 +44,12 @@ jobs:
         run: node --test scripts/native-database-build.test.mjs
       - name: Test linked encryption engine and existing SQLCipher files
         run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked
-      - name: Check desktop application
-        run: cargo check --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path artifacts/ppro/src-tauri/Cargo.toml --all -- --check
+      - name: Clippy desktop workspace
+        run: cargo clippy --manifest-path artifacts/ppro/src-tauri/Cargo.toml --workspace --all-targets --locked -- -D warnings
+      - name: Test desktop application
+        run: cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked
 
   # ── Type Checking & Security Audit ───────────────────────────
   typecheck:
@@ -54,14 +58,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm run typecheck
       - run: pnpm run lint
+      - run: pnpm run format:check
+      - run: pnpm run check:migrations
       - run: pnpm run check:tauri-commands
+      - run: pnpm run check:deadcode
+      - run: pnpm --filter @workspace/relay exec wrangler deploy --dry-run --outdir dist
       - run: pnpm audit --audit-level=critical
 
   # ── Unit Tests ───────────────────────────────────────────────
@@ -71,9 +79,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
@@ -87,11 +95,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm -r --if-present run build
+        env:
+          VITE_E2E: "1"
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Run Playwright Tests
@@ -108,9 +118,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
@@ -118,8 +128,8 @@ jobs:
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
-          releaseName: 'Pedigree PRO v__VERSION__'
-          releaseBody: 'See CHANGELOG.md for details.'
+          releaseName: "Pedigree PRO v__VERSION__"
+          releaseBody: "See CHANGELOG.md for details."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -134,9 +144,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - name: Install Rust stable with Apple targets
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -148,9 +158,9 @@ jobs:
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
-          releaseName: 'Pedigree PRO v__VERSION__'
-          releaseBody: 'See CHANGELOG.md for details.'
-          args: '--target universal-apple-darwin'
+          releaseName: "Pedigree PRO v__VERSION__"
+          releaseBody: "See CHANGELOG.md for details."
+          args: "--target universal-apple-darwin"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -165,9 +175,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: |
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -178,8 +188,8 @@ jobs:
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
-          releaseName: 'Pedigree PRO v__VERSION__'
-          releaseBody: 'See CHANGELOG.md for details.'
+          releaseName: "Pedigree PRO v__VERSION__"
+          releaseBody: "See CHANGELOG.md for details."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -192,9 +202,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
@@ -215,12 +225,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@v6
-        with: { version: '9' }
+        with: { version: "12" }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: '22', cache: 'pnpm' }
+        with: { node-version: "22", cache: "pnpm" }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Deploy Relay Worker
-        continue-on-error: true
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
