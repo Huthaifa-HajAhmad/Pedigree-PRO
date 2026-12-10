@@ -1,11 +1,20 @@
-import { useState } from "react";
 import {
-  LifeBuoy, Keyboard, Lightbulb, Grid3x3,
-  Stethoscope, Clock,
-  AlertCircle, Wand2, Shield,
-  Share2, GitMerge, FileDown, Search,
-  BookOpen
+  LifeBuoy,
+  Keyboard,
+  Lightbulb,
+  Grid3x3,
+  Stethoscope,
+  Clock,
+  AlertCircle,
+  Wand2,
+  Shield,
+  Share2,
+  GitMerge,
+  FileDown,
+  Search,
+  BookOpen,
 } from "lucide-react";
+import { useState } from "react";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useDraggable } from "@/hooks/use-draggable";
@@ -28,49 +37,110 @@ const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
 ];
 
 const FEATURE_HIGHLIGHTS = [
-  { icon: Wand2, title: "Auto-layout", desc: "Instantly tidy complex pedigrees with generation-aligned layout.", shortcut: "Ctrl+L" },
-  { icon: Stethoscope, title: "Risk Calculator", desc: "Compute recurrence risks from pedigree structure and inheritance patterns.", shortcut: null },
-  { icon: AlertCircle, title: "Validation", desc: "Detect pedigree errors: disconnected nodes, missing parents, age inconsistencies.", shortcut: null },
-  { icon: Shield, title: "Encrypted Sharing", desc: "End-to-end encrypt share links with a recipient's Ed25519 public key.", shortcut: null },
-  { icon: Clock, title: "Version Timeline", desc: "Browse, preview, and restore any past version of your pedigree.", shortcut: null },
+  {
+    icon: Wand2,
+    title: "Auto-layout",
+    desc: "Instantly tidy complex pedigrees with generation-aligned layout.",
+    shortcut: "Ctrl+L",
+  },
+  {
+    icon: Stethoscope,
+    title: "Risk Calculator",
+    desc: "Compute recurrence risks from pedigree structure and inheritance patterns.",
+    shortcut: null,
+  },
+  {
+    icon: AlertCircle,
+    title: "Validation",
+    desc: "Detect pedigree errors: disconnected nodes, missing parents, age inconsistencies.",
+    shortcut: null,
+  },
+  {
+    icon: Shield,
+    title: "Encrypted Sharing",
+    desc: "End-to-end encrypt share links with a recipient's Ed25519 public key.",
+    shortcut: null,
+  },
+  {
+    icon: Clock,
+    title: "Version Timeline",
+    desc: "Browse, preview, and restore any past version of your pedigree.",
+    shortcut: null,
+  },
 ];
 
 const SHORTCUTS = [
-  { section: "Nodes", rows: [
-    { key: "M", desc: "Male" },
-    { key: "F", desc: "Female" },
-    { key: "U", desc: "Unknown" },
-    { key: "P", desc: "Pregnancy" },
-    { key: "S", desc: "Spontaneous Abortion (SAB)" },
-  ]},
-  { section: "Edit", rows: [
-    { key: "Del", desc: "Delete selected" },
-    { key: "Ctrl+Z", desc: "Undo" },
-    { key: "Ctrl+Y", desc: "Redo" },
-    { key: "Ctrl+A", desc: "Select all" },
-  ]},
-  { section: "Canvas", rows: [
-    { key: "Ctrl+L", desc: "Auto-layout" },
-    { key: "/", desc: "Search nodes" },
-    { key: "Space+Drag", desc: "Pan canvas" },
-    { key: "Ctrl+Drag", desc: "Extend lines" },
-  ]},
-  { section: "Selection", rows: [
-    { key: "Click", desc: "Select node" },
-    { key: "Ctrl+Click", desc: "Multi-select" },
-    { key: "Drag empty", desc: "Lasso select" },
-  ]},
+  {
+    section: "Nodes",
+    rows: [
+      { key: "M", desc: "Male" },
+      { key: "F", desc: "Female" },
+      { key: "U", desc: "Unknown" },
+      { key: "P", desc: "Pregnancy" },
+      { key: "S", desc: "Spontaneous Abortion (SAB)" },
+    ],
+  },
+  {
+    section: "Edit",
+    rows: [
+      { key: "Del", desc: "Delete selected" },
+      { key: "Ctrl+Z", desc: "Undo" },
+      { key: "Ctrl+Y", desc: "Redo" },
+      { key: "Ctrl+A", desc: "Select all" },
+    ],
+  },
+  {
+    section: "Canvas",
+    rows: [
+      { key: "Ctrl+L", desc: "Auto-layout" },
+      { key: "/", desc: "Search nodes" },
+      { key: "Space+Drag", desc: "Pan canvas" },
+      { key: "Ctrl+Drag", desc: "Extend lines" },
+    ],
+  },
+  {
+    section: "Selection",
+    rows: [
+      { key: "Click", desc: "Select node" },
+      { key: "Ctrl+Click", desc: "Multi-select" },
+      { key: "Drag empty", desc: "Lasso select" },
+    ],
+  },
 ];
 
 const TIPS = [
-  { title: "Set a proband", body: "Mark any node as proband (arrow indicator) to anchor risk calculations and auto-labeling." },
-  { title: "Snap & auto-layout", body: "Enable Snap mode to keep generations aligned. Use Ctrl+L to tidy complex pedigrees instantly." },
-  { title: "Share securely", body: "Paste a colleague's Ed25519 public key to encrypt the share link. No key = open link (not HIPAA-safe)." },
-  { title: "Annotations", body: "Double-click any annotation to edit text. Drag to reposition. They snap to canonical spots near nodes." },
-  { title: "Add Siblings Quickly", body: "Select a node and click the '+' sibling handle to add multiple siblings at once. They will be ordered by date of birth automatically." },
-  { title: "Change Relationship Lines", body: "Click on the horizontal line connecting a couple to mark it as consanguineous (double line), divorced (slashed line), or dissolved." },
-  { title: "Twin group alignment", body: "Select sibling nodes, open the context menu, and click 'Mark as Twins'. You can toggle between monozygotic (identical) and dizygotic (fraternal) layouts." },
-  { title: "Encrypted Relay Sharing", body: "Use zero-knowledge encrypted relay links or compressed URLs to securely share pedigrees with colleagues without saving to the cloud." }
+  {
+    title: "Set a proband",
+    body: "Mark any node as proband (arrow indicator) to anchor risk calculations and auto-labeling.",
+  },
+  {
+    title: "Snap & auto-layout",
+    body: "Enable Snap mode to keep generations aligned. Use Ctrl+L to tidy complex pedigrees instantly.",
+  },
+  {
+    title: "Share securely",
+    body: "Paste a colleague's Ed25519 public key to encrypt the share link. No key = open link (not HIPAA-safe).",
+  },
+  {
+    title: "Annotations",
+    body: "Double-click any annotation to edit text. Drag to reposition. They snap to canonical spots near nodes.",
+  },
+  {
+    title: "Add Siblings Quickly",
+    body: "Select a node and click the '+' sibling handle to add multiple siblings at once. They will be ordered by date of birth automatically.",
+  },
+  {
+    title: "Change Relationship Lines",
+    body: "Click on the horizontal line connecting a couple to mark it as consanguineous (double line), divorced (slashed line), or dissolved.",
+  },
+  {
+    title: "Twin group alignment",
+    body: "Select sibling nodes, open the context menu, and click 'Mark as Twins'. You can toggle between monozygotic (identical) and dizygotic (fraternal) layouts.",
+  },
+  {
+    title: "Encrypted Relay Sharing",
+    body: "Use zero-knowledge encrypted relay links or compressed URLs to securely share pedigrees with colleagues without saving to the cloud.",
+  },
 ];
 
 const MANUAL_SECTIONS = [
@@ -83,29 +153,62 @@ const MANUAL_SECTIONS = [
       { term: "Affected Individual", desc: "Indicated by a fully colored/shaded symbol (solid fill)." },
       { term: "Deceased Individual", desc: "Indicated by a diagonal line (/) running through the symbol." },
       { term: "Asymptomatic Carrier", desc: "Indicated by a small dot inside the symbol." },
-      { term: "Spontaneous Abortion (SAB)", desc: "Represented by a small triangle (△). Can be marked via the context menu or pressing 'S'." },
-      { term: "Stillbirth (SB)", desc: "Represented by a smaller sex-specific symbol with a diagonal slash and 'SB' label. Can be toggled in properties or context menu." },
-      { term: "Adopted Status", desc: "Represented by brackets [ ] enclosing the symbol. Can be toggled in the node properties panel." },
-    ]
+      {
+        term: "Spontaneous Abortion (SAB)",
+        desc: "Represented by a small triangle (△). Can be marked via the context menu or pressing 'S'.",
+      },
+      {
+        term: "Stillbirth (SB)",
+        desc: "Represented by a smaller sex-specific symbol with a diagonal slash and 'SB' label. Can be toggled in properties or context menu.",
+      },
+      {
+        term: "Adopted Status",
+        desc: "Represented by brackets [ ] enclosing the symbol. Can be toggled in the node properties panel.",
+      },
+    ],
   },
   {
     title: "2. Pedigree Line Conventions",
     items: [
-      { term: "Relationship Line", desc: "A horizontal line connecting two individuals indicates a relationship or marriage." },
-      { term: "Consanguinity Line", desc: "A double horizontal line indicates a blood relationship (consanguineous couple / cousin marriage)." },
-      { term: "Sibship Line", desc: "A horizontal line connecting siblings, ordered by birth order from oldest (left) to youngest (right)." },
-      { term: "Twin Branching", desc: "A diagonal branch originating from the sibship line. Monozygotic (identical) twins have a horizontal bar connecting their diagonal branches; dizygotic (fraternal) twins do not." },
-    ]
+      {
+        term: "Relationship Line",
+        desc: "A horizontal line connecting two individuals indicates a relationship or marriage.",
+      },
+      {
+        term: "Consanguinity Line",
+        desc: "A double horizontal line indicates a blood relationship (consanguineous couple / cousin marriage).",
+      },
+      {
+        term: "Sibship Line",
+        desc: "A horizontal line connecting siblings, ordered by birth order from oldest (left) to youngest (right).",
+      },
+      {
+        term: "Twin Branching",
+        desc: "A diagonal branch originating from the sibship line. Monozygotic (identical) twins have a horizontal bar connecting their diagonal branches; dizygotic (fraternal) twins do not.",
+      },
+    ],
   },
   {
     title: "3. Step-by-Step Drawing Guide",
     items: [
-      { term: "Step 1: Start with the Proband", desc: "Designate the index patient by selecting a node and checking 'Mark as Proband' in the sidebar to add the arrow indicator." },
-      { term: "Step 2: Add Parents & Partner", desc: "Select a node and click the handles that appear around it (top for parents, sides for partners) to grow the pedigree." },
-      { term: "Step 3: Add Siblings & Offspring", desc: "Use the '+' handle on the parent relationship line to add children, or select a node and click the sibling handle to add siblings." },
-      { term: "Step 4: Resolve Collisions", desc: "Press 'Ctrl+L' at any time to run the auto-layout engine, aligning generations and fixing line overlaps automatically." },
-    ]
-  }
+      {
+        term: "Step 1: Start with the Proband",
+        desc: "Designate the index patient by selecting a node and checking 'Mark as Proband' in the sidebar to add the arrow indicator.",
+      },
+      {
+        term: "Step 2: Add Parents & Partner",
+        desc: "Select a node and click the handles that appear around it (top for parents, sides for partners) to grow the pedigree.",
+      },
+      {
+        term: "Step 3: Add Siblings & Offspring",
+        desc: "Use the '+' handle on the parent relationship line to add children, or select a node and click the sibling handle to add siblings.",
+      },
+      {
+        term: "Step 4: Resolve Collisions",
+        desc: "Press 'Ctrl+L' at any time to run the auto-layout engine, aligning generations and fixing line overlaps automatically.",
+      },
+    ],
+  },
 ];
 
 const sectionIcons: Record<string, React.ElementType> = {
@@ -178,7 +281,9 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
   const { position, onPointerDown } = useDraggable();
 
   const kbd = (s: string) => (
-    <kbd className="inline-block text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border leading-none">{s}</kbd>
+    <kbd className="inline-block text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border leading-none">
+      {s}
+    </kbd>
   );
 
   const handleTestKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -233,37 +338,42 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
   };
 
   // Search filtering logic
-  const filteredFeatures = FEATURE_HIGHLIGHTS.filter(f =>
-    f.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    f.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (f.shortcut && f.shortcut.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredFeatures = FEATURE_HIGHLIGHTS.filter(
+    (f) =>
+      f.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      f.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (f.shortcut && f.shortcut.toLowerCase().includes(searchQuery.toLowerCase())),
   );
 
-  const filteredShortcuts = SHORTCUTS.map(sec => {
-    const matchedRows = sec.rows.filter(r =>
-      r.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      r.key.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredShortcuts = SHORTCUTS.map((sec) => {
+    const matchedRows = sec.rows.filter(
+      (r) =>
+        r.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.key.toLowerCase().includes(searchQuery.toLowerCase()),
     );
     return { ...sec, rows: matchedRows };
-  }).filter(sec => sec.rows.length > 0);
+  }).filter((sec) => sec.rows.length > 0);
 
-  const filteredTips = TIPS.filter(t =>
-    t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    t.body.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredTips = TIPS.filter(
+    (t) =>
+      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.body.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const filteredCollaborate = COLLABORATE_SECTIONS.filter(sec =>
-    sec.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    sec.items.some(item => item.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredCollaborate = COLLABORATE_SECTIONS.filter(
+    (sec) =>
+      sec.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      sec.items.some((item) => item.toLowerCase().includes(searchQuery.toLowerCase())),
   );
 
-  const filteredManual = MANUAL_SECTIONS.map(sec => {
-    const matchedItems = sec.items.filter(item =>
-      item.term.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.desc.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredManual = MANUAL_SECTIONS.map((sec) => {
+    const matchedItems = sec.items.filter(
+      (item) =>
+        item.term.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.desc.toLowerCase().includes(searchQuery.toLowerCase()),
     );
     return { ...sec, items: matchedItems };
-  }).filter(sec => sec.items.length > 0);
+  }).filter((sec) => sec.items.length > 0);
 
   const hasLocalMatches = () => {
     if (tab === "features") return filteredFeatures.length > 0;
@@ -277,19 +387,49 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
   const otherTabsWithMatches: TabId[] = [];
   if (searchQuery) {
     const queryLower = searchQuery.toLowerCase();
-    if (tab !== "features" && FEATURE_HIGHLIGHTS.some(f => f.title.toLowerCase().includes(queryLower) || f.desc.toLowerCase().includes(queryLower) || (f.shortcut && f.shortcut.toLowerCase().includes(queryLower)))) {
+    if (
+      tab !== "features" &&
+      FEATURE_HIGHLIGHTS.some(
+        (f) =>
+          f.title.toLowerCase().includes(queryLower) ||
+          f.desc.toLowerCase().includes(queryLower) ||
+          (f.shortcut && f.shortcut.toLowerCase().includes(queryLower)),
+      )
+    ) {
       otherTabsWithMatches.push("features");
     }
-    if (tab !== "shortcuts" && SHORTCUTS.some(sec => sec.rows.some(r => r.desc.toLowerCase().includes(queryLower) || r.key.toLowerCase().includes(queryLower)))) {
+    if (
+      tab !== "shortcuts" &&
+      SHORTCUTS.some((sec) =>
+        sec.rows.some((r) => r.desc.toLowerCase().includes(queryLower) || r.key.toLowerCase().includes(queryLower)),
+      )
+    ) {
       otherTabsWithMatches.push("shortcuts");
     }
-    if (tab !== "tips" && TIPS.some(t => t.title.toLowerCase().includes(queryLower) || t.body.toLowerCase().includes(queryLower))) {
+    if (
+      tab !== "tips" &&
+      TIPS.some((t) => t.title.toLowerCase().includes(queryLower) || t.body.toLowerCase().includes(queryLower))
+    ) {
       otherTabsWithMatches.push("tips");
     }
-    if (tab !== "collaborate" && COLLABORATE_SECTIONS.some(sec => sec.title.toLowerCase().includes(queryLower) || sec.items.some(item => item.toLowerCase().includes(queryLower)))) {
+    if (
+      tab !== "collaborate" &&
+      COLLABORATE_SECTIONS.some(
+        (sec) =>
+          sec.title.toLowerCase().includes(queryLower) ||
+          sec.items.some((item) => item.toLowerCase().includes(queryLower)),
+      )
+    ) {
       otherTabsWithMatches.push("collaborate");
     }
-    if (tab !== "manual" && MANUAL_SECTIONS.some(sec => sec.items.some(item => item.term.toLowerCase().includes(queryLower) || item.desc.toLowerCase().includes(queryLower)))) {
+    if (
+      tab !== "manual" &&
+      MANUAL_SECTIONS.some((sec) =>
+        sec.items.some(
+          (item) => item.term.toLowerCase().includes(queryLower) || item.desc.toLowerCase().includes(queryLower),
+        ),
+      )
+    ) {
       otherTabsWithMatches.push("manual");
     }
   }
@@ -310,14 +450,13 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
               <span>Help</span>
             </button>
           </DialogTrigger>
-          <DialogContent 
+          <DialogContent
             className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col md:flex-row h-[80vh] md:h-[580px] max-h-[90vh]"
-            style={{ 
-              left: `calc(50% + ${position.x}px)`, 
-              top: `calc(50% + ${position.y}px)` 
+            style={{
+              left: `calc(50% + ${position.x}px)`,
+              top: `calc(50% + ${position.y}px)`,
             }}
           >
-            
             {/* Left Column: Sidebar (title, search, nav, tester) */}
             <div className="w-full md:w-[280px] bg-slate-50/50 dark:bg-slate-950/40 p-5 flex flex-col justify-between border-r border-slate-200 dark:border-slate-800/60 shrink-0">
               <div className="space-y-6">
@@ -380,11 +519,16 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
               {/* Left Sidebar Bottom: Interactive Shortcut Tester */}
               <div className="bg-muted/40 p-3 rounded-lg border border-border/60 mt-4 space-y-1.5 shrink-0">
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">Interactive Shortcut Tester</span>
+                  <span className="text-[9px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
+                    Interactive Shortcut Tester
+                  </span>
                   {testKey && (
                     <button
                       type="button"
-                      onClick={() => { setTestKey(""); setMatchedAction(null); }}
+                      onClick={() => {
+                        setTestKey("");
+                        setMatchedAction(null);
+                      }}
                       className="text-[9px] hover:underline text-muted-foreground"
                     >
                       Clear
@@ -413,7 +557,6 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                   </div>
                 )}
               </div>
-
             </div>
 
             {/* Right Column: Main Content area */}
@@ -421,39 +564,49 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
               <div className="space-y-6">
                 <div>
                   <h4 className="text-sm font-bold text-foreground capitalize">
-                    {TABS.find(t => t.id === tab)?.label ?? "Help Manual"}
+                    {TABS.find((t) => t.id === tab)?.label ?? "Help Manual"}
                   </h4>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
-                    {tab === "features" && "Discover the powerful clinical tools built directly into the pedigree canvas."}
-                    {tab === "shortcuts" && "Optimize your workflow with keyboard hotkeys for rapid pedigree construction."}
+                    {tab === "features" &&
+                      "Discover the powerful clinical tools built directly into the pedigree canvas."}
+                    {tab === "shortcuts" &&
+                      "Optimize your workflow with keyboard hotkeys for rapid pedigree construction."}
                     {tab === "tips" && "Useful best practices, styling tips, and Canvas operations."}
-                    {tab === "collaborate" && "Learn how serverless links, encrypted relays, imports, and formats work."}
-                    {tab === "manual" && "Nomenclature standards, pedigree conventions, and step-by-step drawing instructions."}
+                    {tab === "collaborate" &&
+                      "Learn how serverless links, encrypted relays, imports, and formats work."}
+                    {tab === "manual" &&
+                      "Nomenclature standards, pedigree conventions, and step-by-step drawing instructions."}
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   {searchQuery && !hasLocalMatches() ? (
                     <div className="py-12 text-center space-y-4">
-                      <p className="text-xs text-muted-foreground">No matches found in <strong>{TABS.find(t => t.id === tab)?.label}</strong>.</p>
+                      <p className="text-xs text-muted-foreground">
+                        No matches found in <strong>{TABS.find((t) => t.id === tab)?.label}</strong>.
+                      </p>
                       {otherTabsWithMatches.length > 0 ? (
                         <div className="space-y-2">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Matches found in other tabs:</p>
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">
+                            Matches found in other tabs:
+                          </p>
                           <div className="flex flex-wrap justify-center gap-1.5">
-                            {otherTabsWithMatches.map(tId => (
+                            {otherTabsWithMatches.map((tId) => (
                               <button
                                 key={tId}
                                 type="button"
                                 onClick={() => setTab(tId)}
                                 className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-teal-500/20 bg-teal-500/5 hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 text-[10px] font-semibold transition-all shadow-sm"
                               >
-                                {TABS.find(t => t.id === tId)?.label}
+                                {TABS.find((t) => t.id === tId)?.label}
                               </button>
                             ))}
                           </div>
                         </div>
                       ) : (
-                        <p className="text-[10px] text-muted-foreground/70">No matches found anywhere in the help documents.</p>
+                        <p className="text-[10px] text-muted-foreground/70">
+                          No matches found anywhere in the help documents.
+                        </p>
                       )}
                     </div>
                   ) : (
@@ -463,7 +616,10 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                           {filteredFeatures.map((feat) => {
                             const Icon = feat.icon;
                             return (
-                              <div key={feat.title} className="flex gap-3.5 p-3.5 rounded-xl border border-border/60 bg-card hover:bg-accent/40 transition-all shadow-sm">
+                              <div
+                                key={feat.title}
+                                className="flex gap-3.5 p-3.5 rounded-xl border border-border/60 bg-card hover:bg-accent/40 transition-all shadow-sm"
+                              >
                                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                                   <Icon className="w-4 h-4 text-primary" />
                                 </div>
@@ -483,7 +639,10 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                       {tab === "shortcuts" && (
                         <div className="space-y-4">
                           {filteredShortcuts.map((section) => (
-                            <div key={section.section} className="rounded-xl border border-border/50 bg-card p-4 shadow-sm">
+                            <div
+                              key={section.section}
+                              className="rounded-xl border border-border/50 bg-card p-4 shadow-sm"
+                            >
                               <h5 className="text-[10px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold mb-2.5 flex items-center gap-1.5">
                                 {(() => {
                                   const IconComponent = sectionIcons[section.section] || Keyboard;
@@ -493,7 +652,8 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                               </h5>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
                                 {section.rows.map((row) => {
-                                  const isMatched = matchedAction && row.key.toLowerCase() === matchedAction.key.toLowerCase();
+                                  const isMatched =
+                                    matchedAction && row.key.toLowerCase() === matchedAction.key.toLowerCase();
                                   return (
                                     <div
                                       key={row.key}
@@ -503,7 +663,9 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                                           : "border-border/30 bg-slate-50/25 dark:bg-slate-900/10 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 hover:border-border/60"
                                       }`}
                                     >
-                                      <span className={`text-xs truncate ${isMatched ? "text-teal-600 dark:text-teal-400 font-bold" : "text-muted-foreground"}`}>
+                                      <span
+                                        className={`text-xs truncate ${isMatched ? "text-teal-600 dark:text-teal-400 font-bold" : "text-muted-foreground"}`}
+                                      >
                                         {row.desc}
                                       </span>
                                       {kbd(row.key)}
@@ -519,11 +681,19 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                       {tab === "manual" && (
                         <div className="space-y-4">
                           {filteredManual.map((section) => (
-                            <div key={section.title} className="rounded-xl border border-border/50 bg-card p-4 shadow-sm">
-                              <h5 className="text-[10px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold mb-2.5">{section.title}</h5>
+                            <div
+                              key={section.title}
+                              className="rounded-xl border border-border/50 bg-card p-4 shadow-sm"
+                            >
+                              <h5 className="text-[10px] uppercase tracking-wider text-teal-600 dark:text-teal-400 font-bold mb-2.5">
+                                {section.title}
+                              </h5>
                               <div className="space-y-2.5">
                                 {section.items.map((item, i) => (
-                                  <div key={i} className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-1.5 px-2.5 rounded-lg border border-border/40 bg-slate-50/20 dark:bg-slate-900/10">
+                                  <div
+                                    key={i}
+                                    className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-1.5 px-2.5 rounded-lg border border-border/40 bg-slate-50/20 dark:bg-slate-900/10"
+                                  >
                                     <span className="text-xs font-bold text-foreground sm:w-48 shrink-0">
                                       {item.term}
                                     </span>
@@ -541,7 +711,10 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                       {tab === "tips" && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {filteredTips.map((tip, i) => (
-                            <div key={i} className="flex gap-3 p-4 rounded-xl border border-border/60 bg-card shadow-sm">
+                            <div
+                              key={i}
+                              className="flex gap-3 p-4 rounded-xl border border-border/60 bg-card shadow-sm"
+                            >
                               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center mt-0.5">
                                 {i + 1}
                               </span>
@@ -559,7 +732,10 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                           {filteredCollaborate.map((section) => {
                             const SectionIcon = section.icon;
                             return (
-                              <div key={section.title} className="flex gap-4 p-4 rounded-xl border border-border/60 bg-card shadow-sm">
+                              <div
+                                key={section.title}
+                                className="flex gap-4 p-4 rounded-xl border border-border/60 bg-card shadow-sm"
+                              >
                                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                                   <SectionIcon className="w-4 h-4 text-primary" />
                                 </div>
@@ -593,11 +769,14 @@ export function HelpGroup({ labelHidden = false, children }: HelpGroupProps) {
                 </button>
               </div>
             </div>
-
           </DialogContent>
         </Dialog>
       </div>
-      {!labelHidden && <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">System</div>}
+      {!labelHidden && (
+        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
+          System
+        </div>
+      )}
     </div>
   );
 }

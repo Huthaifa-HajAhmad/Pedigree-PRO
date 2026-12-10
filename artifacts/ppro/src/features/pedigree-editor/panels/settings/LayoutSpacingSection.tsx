@@ -1,8 +1,8 @@
 import { Ruler } from "lucide-react";
+import { ToggleRow } from "./ToggleRow";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { ToggleRow } from "./ToggleRow";
 
 export function LayoutSpacingSection() {
   const { state, ops } = usePedigreeEditor();
@@ -16,7 +16,7 @@ export function LayoutSpacingSection() {
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Node Gap</span>
-              {(config.nodeGap !== 96.8) && (
+              {config.nodeGap !== 96.8 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -55,8 +55,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Between Gen Gap</span>
-              {(config.genGrid !== 120) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Between Gen Gap
+              </span>
+              {config.genGrid !== 120 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -95,8 +97,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Sibship Drop Height</span>
-              {(config.sibshipDropHeight !== 30) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Sibship Drop Height
+              </span>
+              {config.sibshipDropHeight !== 30 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -135,8 +139,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Monozygotic Twin Gap</span>
-              {(config.twinGapMono !== undefined && config.twinGapMono !== 22) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Monozygotic Twin Gap
+              </span>
+              {config.twinGapMono !== undefined && config.twinGapMono !== 22 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -175,8 +181,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Dizygotic Twin Gap</span>
-              {(config.twinGapDizygotic !== undefined && config.twinGapDizygotic !== 32) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Dizygotic Twin Gap
+              </span>
+              {config.twinGapDizygotic !== undefined && config.twinGapDizygotic !== 32 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -215,8 +223,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Couple Spacing</span>
-              {(config.coupleSpacing !== undefined && config.coupleSpacing !== 96.8) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Couple Spacing
+              </span>
+              {config.coupleSpacing !== undefined && config.coupleSpacing !== 96.8 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -255,8 +265,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Horizontal Node Spacing</span>
-              {(config.hSpacing !== undefined && config.hSpacing !== 110) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Horizontal Node Spacing
+              </span>
+              {config.hSpacing !== undefined && config.hSpacing !== 110 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -295,8 +307,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Bridge Arc Radius</span>
-              {(config.edgeArcRadius !== undefined && config.edgeArcRadius !== 6) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Bridge Arc Radius
+              </span>
+              {config.edgeArcRadius !== undefined && config.edgeArcRadius !== 6 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -339,8 +353,10 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Minimization Sweeps</span>
-              {(config.crossingMinimizationSweeps !== undefined && config.crossingMinimizationSweeps !== 15) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Minimization Sweeps
+              </span>
+              {config.crossingMinimizationSweeps !== undefined && config.crossingMinimizationSweeps !== 15 && (
                 <button
                   type="button"
                   onClick={() => {

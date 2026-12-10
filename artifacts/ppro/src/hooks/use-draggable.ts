@@ -12,11 +12,11 @@ export function useDraggable() {
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
       if (!isDragging) return;
-      
+
       // Calculate new position
       const newX = e.clientX - dragStart.current.x;
       const newY = e.clientY - dragStart.current.y;
-      
+
       setPosition({ x: newX, y: newY });
     };
 
@@ -41,7 +41,7 @@ export function useDraggable() {
       x: e.clientX - position.x,
       y: e.clientY - position.y,
     };
-    
+
     // Optional: add any logic to prevent text selection or focus shifts here
   };
 

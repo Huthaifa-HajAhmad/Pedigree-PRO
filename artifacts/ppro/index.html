@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -12,14 +12,14 @@
   <body>
     <div id="root"></div>
     <script>
-      (function() {
+      (function () {
         var theme = "clinical";
         var legacyMap = { amber: "warm", rose: "daylight" };
         try {
           var v = localStorage.getItem("ppro_theme") || localStorage.getItem("pedigree-pro-theme");
           if (v) v = legacyMap[v] || v;
-          if (["terminal","clinical","midnight","arctic","daylight","warm"].indexOf(v) !== -1) theme = v;
-        } catch(e) {}
+          if (["terminal", "clinical", "midnight", "arctic", "daylight", "warm"].indexOf(v) !== -1) theme = v;
+        } catch (e) {}
         document.documentElement.setAttribute("data-theme", theme);
         if (theme === "terminal" || theme === "midnight") {
           document.documentElement.classList.add("dark");
@@ -29,13 +29,23 @@
       })();
     </script>
     <script>
-      (function() {
-        document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
-        document.addEventListener('gesturechange', function(e) { e.preventDefault(); });
-        document.addEventListener('gestureend', function(e) { e.preventDefault(); });
-        document.addEventListener('touchmove', function(e) {
-          if (e.touches.length > 1) e.preventDefault();
-        }, { passive: false });
+      (function () {
+        document.addEventListener("gesturestart", function (e) {
+          e.preventDefault();
+        });
+        document.addEventListener("gesturechange", function (e) {
+          e.preventDefault();
+        });
+        document.addEventListener("gestureend", function (e) {
+          e.preventDefault();
+        });
+        document.addEventListener(
+          "touchmove",
+          function (e) {
+            if (e.touches.length > 1) e.preventDefault();
+          },
+          { passive: false },
+        );
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

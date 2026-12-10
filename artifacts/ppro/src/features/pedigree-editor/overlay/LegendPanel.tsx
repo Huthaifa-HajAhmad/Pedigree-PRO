@@ -1,5 +1,5 @@
-import { useState, useEffect, useId } from "react";
 import { BookOpen, X, Camera } from "lucide-react";
+import { useState, useEffect, useId } from "react";
 import { getQuadrantsForStyle } from "../utils/helpers";
 
 function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean }) {
@@ -10,81 +10,107 @@ function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean
   const G = isPublication ? "#0284c7" : "hsl(var(--primary))";
   const W = isPublication ? "#1e293b" : "hsl(var(--foreground) / 0.6)";
   const fillCol = isPublication ? "#1e293b" : "hsl(var(--foreground))";
-  if (k === "male") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <rect x={-5} y={-5} width={10} height={10} fill="none" stroke={W} strokeWidth={1.5} rx={1} />
-    </svg>
-  );
-  if (k === "female") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <circle r={5} fill="none" stroke={W} strokeWidth={1.5} />
-    </svg>
-  );
-  if (k === "unknown") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" fill="none" stroke={W} strokeWidth={1.5} />
-    </svg>
-  );
-  if (k === "pregnancy") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" fill="none" stroke={W} strokeWidth={1.5} />
-      <text x={0} y={0.5} textAnchor="middle" dominantBaseline="central" fontSize={5} fontWeight="bold" fill={W} style={{ fontFamily: "JetBrains Mono, monospace" }}>P</text>
-    </svg>
-  );
-  if (k === "sab") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <polygon points="0,-5.5 -5.5,3 5.5,3" fill="none" stroke={W} strokeWidth={1.5} />
-    </svg>
-  );
-  if (k === "stillbirth") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <rect x={-3.5} y={-3.5} width={7} height={7} fill="none" stroke={W} strokeWidth={1.2} />
-      <line x1={-4.5} y1={4.5} x2={4.5} y2={-4.5} stroke={W} strokeWidth={1.0} />
-      <text x={2} y={3.5} fontSize={5} fill={W} style={{ fontWeight: "bold", fontFamily: "sans-serif" }}>SB</text>
-    </svg>
-  );
-  if (k === "affected") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <circle r={5} fill={G} opacity={0.5} stroke={G} strokeWidth={1.5} />
-    </svg>
-  );
-  if (k === "carrier") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <circle r={5} fill="none" stroke={W} strokeWidth={1.5} />
-      <circle r={2.5} fill={G} opacity={0.9} />
-    </svg>
-  );
-  if (k === "deceased") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <rect x={-5} y={-5} width={10} height={10} fill="none" stroke={W} strokeWidth={1.5} rx={1} />
-      <line x1={-6} y1={6} x2={6} y2={-6} stroke={W} strokeWidth={1.2} />
-    </svg>
-  );
-  if (k === "proband") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <path d="M5,0 L-3,0 M0,-3 L-4,0 L0,3" fill="none" stroke={G} strokeWidth={1.5} strokeLinejoin="round" />
-    </svg>
-  );
-  if (k === "couple") return (
-    <svg width={22} height={14} viewBox="-11 -7 22 14">
-      <line x1={-7} y1={0} x2={7} y2={0} stroke={W} strokeWidth={1.5} />
-      <circle cx={-7} cy={0} r={1.5} fill={W} />
-      <circle cx={7} cy={0} r={1.5} fill={W} />
-    </svg>
-  );
-  if (k === "consanguinity") return (
-    <svg width={22} height={14} viewBox="-11 -7 22 14">
-      <line x1={-7} y1={-2.5} x2={7} y2={-2.5} stroke={W} strokeWidth={1.5} />
-      <line x1={-7} y1={2.5} x2={7} y2={2.5} stroke={W} strokeWidth={1.5} />
-    </svg>
-  );
-  if (k === "parent-child") return (
-    <svg width={14} height={14} viewBox="-7 -7 14 14">
-      <line x1={0} y1={-5} x2={0} y2={1} stroke={W} strokeWidth={1.5} />
-      <line x1={-4} y1={1} x2={4} y2={1} stroke={W} strokeWidth={1.5} />
-      <line x1={0} y1={1} x2={0} y2={5} stroke={W} strokeWidth={1.5} />
-    </svg>
-  );
+  if (k === "male")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <rect x={-5} y={-5} width={10} height={10} fill="none" stroke={W} strokeWidth={1.5} rx={1} />
+      </svg>
+    );
+  if (k === "female")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <circle r={5} fill="none" stroke={W} strokeWidth={1.5} />
+      </svg>
+    );
+  if (k === "unknown")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" fill="none" stroke={W} strokeWidth={1.5} />
+      </svg>
+    );
+  if (k === "pregnancy")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <polygon points="0,-5.5 5.5,0 0,5.5 -5.5,0" fill="none" stroke={W} strokeWidth={1.5} />
+        <text
+          x={0}
+          y={0.5}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={5}
+          fontWeight="bold"
+          fill={W}
+          style={{ fontFamily: "JetBrains Mono, monospace" }}
+        >
+          P
+        </text>
+      </svg>
+    );
+  if (k === "sab")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <polygon points="0,-5.5 -5.5,3 5.5,3" fill="none" stroke={W} strokeWidth={1.5} />
+      </svg>
+    );
+  if (k === "stillbirth")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <rect x={-3.5} y={-3.5} width={7} height={7} fill="none" stroke={W} strokeWidth={1.2} />
+        <line x1={-4.5} y1={4.5} x2={4.5} y2={-4.5} stroke={W} strokeWidth={1.0} />
+        <text x={2} y={3.5} fontSize={5} fill={W} style={{ fontWeight: "bold", fontFamily: "sans-serif" }}>
+          SB
+        </text>
+      </svg>
+    );
+  if (k === "affected")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <circle r={5} fill={G} opacity={0.5} stroke={G} strokeWidth={1.5} />
+      </svg>
+    );
+  if (k === "carrier")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <circle r={5} fill="none" stroke={W} strokeWidth={1.5} />
+        <circle r={2.5} fill={G} opacity={0.9} />
+      </svg>
+    );
+  if (k === "deceased")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <rect x={-5} y={-5} width={10} height={10} fill="none" stroke={W} strokeWidth={1.5} rx={1} />
+        <line x1={-6} y1={6} x2={6} y2={-6} stroke={W} strokeWidth={1.2} />
+      </svg>
+    );
+  if (k === "proband")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <path d="M5,0 L-3,0 M0,-3 L-4,0 L0,3" fill="none" stroke={G} strokeWidth={1.5} strokeLinejoin="round" />
+      </svg>
+    );
+  if (k === "couple")
+    return (
+      <svg width={22} height={14} viewBox="-11 -7 22 14">
+        <line x1={-7} y1={0} x2={7} y2={0} stroke={W} strokeWidth={1.5} />
+        <circle cx={-7} cy={0} r={1.5} fill={W} />
+        <circle cx={7} cy={0} r={1.5} fill={W} />
+      </svg>
+    );
+  if (k === "consanguinity")
+    return (
+      <svg width={22} height={14} viewBox="-11 -7 22 14">
+        <line x1={-7} y1={-2.5} x2={7} y2={-2.5} stroke={W} strokeWidth={1.5} />
+        <line x1={-7} y1={2.5} x2={7} y2={2.5} stroke={W} strokeWidth={1.5} />
+      </svg>
+    );
+  if (k === "parent-child")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <line x1={0} y1={-5} x2={0} y2={1} stroke={W} strokeWidth={1.5} />
+        <line x1={-4} y1={1} x2={4} y2={1} stroke={W} strokeWidth={1.5} />
+        <line x1={0} y1={1} x2={0} y2={5} stroke={W} strokeWidth={1.5} />
+      </svg>
+    );
   if (k.startsWith("shading-")) {
     const style = k.replace("shading-", "");
     const strokeColor = W;
@@ -93,7 +119,13 @@ function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean
       return (
         <svg width={14} height={14} viewBox="-7 -7 14 14" style={{ color: strokeColor }}>
           <defs>
-            <pattern id={`${uid}-striped`} width="4" height="4" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <pattern
+              id={`${uid}-striped`}
+              width="4"
+              height="4"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
               <line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" strokeWidth="1.6" />
             </pattern>
           </defs>
@@ -105,7 +137,13 @@ function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean
       return (
         <svg width={14} height={14} viewBox="-7 -7 14 14" style={{ color: strokeColor }}>
           <defs>
-            <pattern id={`${uid}-cross-hatched`} width="4" height="4" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <pattern
+              id={`${uid}-cross-hatched`}
+              width="4"
+              height="4"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
               <line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" strokeWidth="1.3" />
               <line x1="0" y1="0" x2="4" y2="0" stroke="currentColor" strokeWidth="1.3" />
             </pattern>
@@ -150,7 +188,12 @@ function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean
   return null;
 }
 
-export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, className = "" }: {
+export function LegendPanel({
+  entries,
+  expanded: controlledExpanded,
+  onToggle,
+  className = "",
+}: {
   entries: Array<{ key: string; label: string }>;
   expanded?: boolean;
   onToggle?: (value: boolean) => void;
@@ -179,10 +222,10 @@ export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, c
   if (entries.length === 0) return null;
 
   const categories = {
-    shapes: entries.filter(e => ["male", "female", "unknown", "pregnancy", "sab", "stillbirth"].includes(e.key)),
-    status: entries.filter(e => ["affected", "carrier", "deceased", "proband"].includes(e.key)),
-    shading: entries.filter(e => e.key.startsWith("shading-")),
-    relations: entries.filter(e => ["couple", "consanguinity"].includes(e.key)),
+    shapes: entries.filter((e) => ["male", "female", "unknown", "pregnancy", "sab", "stillbirth"].includes(e.key)),
+    status: entries.filter((e) => ["affected", "carrier", "deceased", "proband"].includes(e.key)),
+    shading: entries.filter((e) => e.key.startsWith("shading-")),
+    relations: entries.filter((e) => ["couple", "consanguinity"].includes(e.key)),
   };
 
   const renderPublicationModal = () => (
@@ -195,7 +238,9 @@ export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, c
               <Camera className="w-4 h-4 text-primary" />
               Publication-Ready Legend
             </h3>
-            <p className="text-[11px] text-slate-500">Optimized layout for presentation slides, publication figures, or screenshots.</p>
+            <p className="text-[11px] text-slate-500">
+              Optimized layout for presentation slides, publication figures, or screenshots.
+            </p>
           </div>
           <button
             type="button"
@@ -293,10 +338,14 @@ export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, c
             )}
           </div>
         </div>
-        
+
         {/* Footer hint */}
         <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Press <kbd className="bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-mono text-[9px] shadow-xs">Esc</kbd> to close modal</span>
+          <span>
+            Press{" "}
+            <kbd className="bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-mono text-[9px] shadow-xs">Esc</kbd>{" "}
+            to close modal
+          </span>
           <span className="font-semibold text-primary/80">Pedigree PRO Publication Suite</span>
         </div>
       </div>
@@ -321,11 +370,11 @@ export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, c
 
   return (
     <>
-      <div className={`absolute bottom-4 left-4 z-10 rounded-lg border border-border/50 bg-popover/95 backdrop-blur-sm shadow-lg p-2 w-[180px] overflow-hidden ${className}`}>
+      <div
+        className={`absolute bottom-4 left-4 z-10 rounded-lg border border-border/50 bg-popover/95 backdrop-blur-sm shadow-lg p-2 w-[180px] overflow-hidden ${className}`}
+      >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50">
-            Legend
-          </span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50">Legend</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -355,9 +404,7 @@ export function LegendPanel({ entries, expanded: controlledExpanded, onToggle, c
                 <div className="flex-shrink-0 flex items-center justify-center w-[22px]">
                   <LegendSymbol k={e.key} />
                 </div>
-                <span className="text-[11px] text-muted-foreground">
-                  {e.label}
-                </span>
+                <span className="text-[11px] text-muted-foreground">{e.label}</span>
               </div>
             ))}
           </div>

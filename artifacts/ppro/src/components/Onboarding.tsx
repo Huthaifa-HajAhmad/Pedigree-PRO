@@ -1,6 +1,18 @@
-import { useState, useEffect } from "react";
 import { useCreateProfile } from "@workspace/api-client-react";
-import { Shield, Lock, User, KeyRound, Sparkles, ArrowRight, ArrowLeft, Check, Loader2, ChevronsUpDown, Dna } from "lucide-react";
+import {
+  Shield,
+  Lock,
+  User,
+  KeyRound,
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  Loader2,
+  ChevronsUpDown,
+  Dna,
+} from "lucide-react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
 export default function Onboarding() {
@@ -27,7 +39,7 @@ export default function Onboarding() {
       createProfile.mutate(
         {
           display_name: name.trim(),
-          role_label: selectedRole === "Other Specialist" ? customRole.trim() : selectedRole
+          role_label: selectedRole === "Other Specialist" ? customRole.trim() : selectedRole,
         },
         {
           onSuccess: (data) => {
@@ -37,7 +49,7 @@ export default function Onboarding() {
             setCreationStarted(false);
             setStep(2);
           },
-        }
+        },
       );
     }
   }, [creationStarted, name, selectedRole, customRole, createProfile]);
@@ -49,12 +61,17 @@ export default function Onboarding() {
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-500/5 rounded-full filter blur-[80px] -z-10 animate-pulse duration-[6000ms]" />
 
       <div className="w-full max-w-xl border border-border bg-card rounded-2xl shadow-2xl p-8 flex flex-col items-center justify-between relative overflow-hidden transition-all duration-300">
-        
         {/* Step Indicator */}
         <div className="flex items-center gap-1.5 mb-8">
-          <div className={`h-1.5 rounded-full transition-all duration-300 ${step === 1 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`} />
-          <div className={`h-1.5 rounded-full transition-all duration-300 ${step === 2 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`} />
-          <div className={`h-1.5 rounded-full transition-all duration-300 ${step === 3 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`} />
+          <div
+            className={`h-1.5 rounded-full transition-all duration-300 ${step === 1 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
+          />
+          <div
+            className={`h-1.5 rounded-full transition-all duration-300 ${step === 2 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
+          />
+          <div
+            className={`h-1.5 rounded-full transition-all duration-300 ${step === 3 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
+          />
         </div>
 
         {/* Step 1: Welcome Screen */}
@@ -63,11 +80,10 @@ export default function Onboarding() {
             <div className="w-16 h-16 rounded-2xl bg-primary/[0.08] flex items-center justify-center mb-6 shadow-md shadow-primary/4 p-3.5">
               <Dna className="w-full h-full text-primary animate-pulse" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Welcome to Pedigree PRO
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Welcome to Pedigree PRO</h1>
             <p className="text-muted-foreground text-sm mt-2 max-w-md">
-              A modern, offline-first clinical pedigree editor designed for Genomic researchers and Healthcare professionals.
+              A modern, offline-first clinical pedigree editor designed for Genomic researchers and Healthcare
+              professionals.
             </p>
 
             <div className="w-full space-y-4 my-8 text-left max-w-md">
@@ -78,7 +94,8 @@ export default function Onboarding() {
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">100% Local Privacy</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Your data is saved securely on your local computer. There are no cloud servers, and your patients' sensitive files are never transferred over the internet.
+                    Your data is saved securely on your local computer. There are no cloud servers, and your patients'
+                    sensitive files are never transferred over the internet.
                   </p>
                 </div>
               </div>
@@ -90,7 +107,8 @@ export default function Onboarding() {
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Secure Access Control</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Your profile is secured on your device, ensuring your edits are properly saved and allowing you to make safe backups without needing complex passwords.
+                    Your profile is secured on your device, ensuring your edits are properly saved and allowing you to
+                    make safe backups without needing complex passwords.
                   </p>
                 </div>
               </div>
@@ -102,7 +120,8 @@ export default function Onboarding() {
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Private Collaborative Sharing</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Share pedigrees securely with other colleagues. The files are locked so that only the recipient you choose can open and view them.
+                    Share pedigrees securely with other colleagues. The files are locked so that only the recipient you
+                    choose can open and view them.
                   </p>
                 </div>
               </div>
@@ -121,9 +140,7 @@ export default function Onboarding() {
             <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
               <User className="w-6 h-6 text-primary" />
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground text-center">
-              Create Your Profile
-            </h2>
+            <h2 className="text-xl font-bold tracking-tight text-foreground text-center">Create Your Profile</h2>
             <p className="text-muted-foreground text-xs text-center mt-1 max-w-sm">
               Your profile attributes your pedigree saves, organizes patient folders, and secures your local data file.
             </p>
@@ -213,11 +230,10 @@ export default function Onboarding() {
                   <Loader2 className="w-8 h-8 text-primary animate-spin" />
                   <KeyRound className="w-4 h-4 text-primary absolute" />
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">
-                  Securing Your Workspace...
-                </h2>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">Securing Your Workspace...</h2>
                 <p className="text-muted-foreground text-xs mt-3 max-w-xs leading-normal">
-                  Creating your secure profile and setting up your local database. This happens completely on your device.
+                  Creating your secure profile and setting up your local database. This happens completely on your
+                  device.
                 </p>
               </>
             ) : createProfile.isSuccess ? (
@@ -225,9 +241,7 @@ export default function Onboarding() {
                 <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-6">
                   <Check className="w-8 h-8 text-green-500" />
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">
-                  Profile Successfully Created!
-                </h2>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">Profile Successfully Created!</h2>
                 <p className="text-muted-foreground text-xs mt-1.5 max-w-xs">
                   Your secure profile is now active. Your sharing key is listed below:
                 </p>
@@ -243,7 +257,8 @@ export default function Onboarding() {
 
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 text-[10px] text-left leading-relaxed text-amber-600 dark:text-amber-400 max-w-md mb-8">
                   <Lock className="w-3.5 h-3.5 text-amber-500 inline mr-1.5 shrink-0" />
-                  All keys and records are stored directly on this device. Do not clear browser site data or cookies without saving pedigree exports, as your data is kept locally.
+                  All keys and records are stored directly on this device. Do not clear browser site data or cookies
+                  without saving pedigree exports, as your data is kept locally.
                 </div>
 
                 <Button
@@ -264,9 +279,7 @@ export default function Onboarding() {
                 <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-6">
                   <Lock className="w-8 h-8 text-destructive" />
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-destructive">
-                  Generation Failed
-                </h2>
+                <h2 className="text-xl font-bold tracking-tight text-destructive">Generation Failed</h2>
                 <p className="text-muted-foreground text-sm mt-2">
                   There was an error creating your profile. Please try again.
                 </p>

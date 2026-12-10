@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { exportPED } from "@/lib/export-pedigree";
 import { exportPED as exportPEDString } from "@/lib/export-formats";
+import { exportPED } from "@/lib/export-pedigree";
 import type { ExportCanvas } from "@/lib/export-pedigree";
 
 describe("exportPED", () => {
@@ -10,7 +10,9 @@ describe("exportPED", () => {
   beforeEach(() => {
     createdElement = {
       style: {},
-      click: () => { clicked = true; },
+      click: () => {
+        clicked = true;
+      },
       setAttribute: () => {},
     };
     clicked = false;
@@ -36,9 +38,42 @@ describe("exportPED", () => {
   it("exports a basic pedigree structure correctly as tab-separated PED format", async () => {
     const canvas: ExportCanvas = {
       nodes: [
-        { id: "father", type: "male", affected: false, carrier: false, deceased: false, proband: false, label: "Father", age: "40", x: 100, y: 100 },
-        { id: "mother", type: "female", affected: false, carrier: false, deceased: false, proband: false, label: "Mother", age: "38", x: 220, y: 100 },
-        { id: "child", type: "unknown", affected: true, carrier: false, deceased: false, proband: true, label: "Proband", age: "10", x: 160, y: 220 },
+        {
+          id: "father",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Father",
+          age: "40",
+          x: 100,
+          y: 100,
+        },
+        {
+          id: "mother",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Mother",
+          age: "38",
+          x: 220,
+          y: 100,
+        },
+        {
+          id: "child",
+          type: "unknown",
+          affected: true,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "10",
+          x: 160,
+          y: 220,
+        },
       ],
       edges: [
         { id: "e1", type: "couple", sourceId: "father", targetId: "mother" },
@@ -56,7 +91,7 @@ describe("exportPED", () => {
     await exportPED({ title: "My test pedigree", patientId: null, notes: null }, canvas);
 
     expect(passedBlob).not.toBeNull();
-    
+
     const text = await (passedBlob as any).text();
     const lines = text.trim().split("\n");
     expect(lines).toHaveLength(3);
@@ -74,9 +109,42 @@ describe("exportPED", () => {
 describe("exportPED (batch format, string output)", () => {
   const canvas: ExportCanvas = {
     nodes: [
-      { id: "n1", type: "male", affected: false, carrier: false, deceased: false, proband: false, label: "Pat. GF", age: "", x: 0, y: 0 },
-      { id: "n2", type: "female", affected: false, carrier: false, deceased: false, proband: false, label: "Pat GF", age: "", x: 0, y: 0 },
-      { id: "n3", type: "unknown", affected: true, carrier: false, deceased: false, proband: true, label: "Proband", age: "", x: 0, y: 0 },
+      {
+        id: "n1",
+        type: "male",
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "Pat. GF",
+        age: "",
+        x: 0,
+        y: 0,
+      },
+      {
+        id: "n2",
+        type: "female",
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "Pat GF",
+        age: "",
+        x: 0,
+        y: 0,
+      },
+      {
+        id: "n3",
+        type: "unknown",
+        affected: true,
+        carrier: false,
+        deceased: false,
+        proband: true,
+        label: "Proband",
+        age: "",
+        x: 0,
+        y: 0,
+      },
     ],
     edges: [
       { id: "e1", type: "parent-child", sourceId: "n1", targetId: "n3" },

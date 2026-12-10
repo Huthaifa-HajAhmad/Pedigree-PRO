@@ -1,5 +1,5 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Info, BookOpen, ExternalLink, Activity } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 interface InbreedingInfoModalProps {
   open: boolean;
@@ -27,15 +27,16 @@ export function InbreedingInfoModal({ open, onOpenChange }: InbreedingInfoModalP
             What is the Inbreeding Coefficient (F)?
           </h4>
           <p className="text-xs text-foreground/90 leading-relaxed">
-            The Coefficient of Inbreeding (<span className="font-semibold text-primary">F</span>) measures the probability that a person inherits two copies of the same gene variant (allele) from a common ancestor (known as being **Identical by Descent** or **IBD**). It represents the estimated percentage of the individual's entire genome that is homozygous due to consanguinity.
+            The Coefficient of Inbreeding (<span className="font-semibold text-primary">F</span>) measures the
+            probability that a person inherits two copies of the same gene variant (allele) from a common ancestor
+            (known as being **Identical by Descent** or **IBD**). It represents the estimated percentage of the
+            individual's entire genome that is homozygous due to consanguinity.
           </p>
         </div>
 
         {/* Relationship Table */}
         <div className="space-y-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Relationship Benchmarks
-          </h4>
+          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Relationship Benchmarks</h4>
           <div className="border border-border/80 rounded-lg overflow-hidden text-xs bg-card">
             <div className="grid grid-cols-2 bg-muted/65 px-3 py-1.5 font-semibold text-muted-foreground border-b border-border/60">
               <span>Relationship Type</span>
@@ -72,7 +73,12 @@ export function InbreedingInfoModal({ open, onOpenChange }: InbreedingInfoModalP
             Clinical Significance
           </h4>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Consanguinity increases the chance that offspring will inherit a disease-causing recessive gene variant from both parents, causing a rare autosomal recessive genetic disorder. For first cousins with a baseline <span className="font-semibold text-foreground">F = 6.25%</span> and no prior family history, the risk of congenital anomalies or recessive disorders is estimated to be about <span className="font-semibold text-foreground">1.7% to 2.8%</span> above the general population risk of 3-4%.
+            Consanguinity increases the chance that offspring will inherit a disease-causing recessive gene variant from
+            both parents, causing a rare autosomal recessive genetic disorder. For first cousins with a baseline{" "}
+            <span className="font-semibold text-foreground">F = 6.25%</span> and no prior family history, the risk of
+            congenital anomalies or recessive disorders is estimated to be about{" "}
+            <span className="font-semibold text-foreground">1.7% to 2.8%</span> above the general population risk of
+            3-4%.
           </p>
         </div>
 
@@ -89,10 +95,10 @@ export function InbreedingInfoModal({ open, onOpenChange }: InbreedingInfoModalP
               <div className="text-muted-foreground">
                 "Coefficients of inbreeding and relationship." *The American Naturalist*, 56(645), 330–338.
               </div>
-              <a 
-                href="https://doi.org/10.1086/279872" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <a
+                href="https://doi.org/10.1086/279872"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-0.5 text-primary hover:underline text-[10px] mt-0.5"
               >
                 DOI: 10.1086/279872 <ExternalLink className="w-2.5 h-2.5" />
@@ -103,12 +109,13 @@ export function InbreedingInfoModal({ open, onOpenChange }: InbreedingInfoModalP
             <div className="text-[11px] leading-relaxed border-l-2 border-primary/40 pl-2">
               <div className="font-semibold text-foreground">Bennett, R. L., et al. (2021)</div>
               <div className="text-muted-foreground">
-                "Consanguineous couples: Recommendations for genetic counseling and clinical screening." *Journal of Genetic Counseling*, 30(4), 957-976.
+                "Consanguineous couples: Recommendations for genetic counseling and clinical screening." *Journal of
+                Genetic Counseling*, 30(4), 957-976.
               </div>
-              <a 
-                href="https://doi.org/10.1002/jgc4.1421" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <a
+                href="https://doi.org/10.1002/jgc4.1421"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-0.5 text-primary hover:underline text-[10px] mt-0.5"
               >
                 DOI: 10.1002/jgc4.1421 <ExternalLink className="w-2.5 h-2.5" />

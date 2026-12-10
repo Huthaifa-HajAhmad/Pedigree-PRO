@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-import { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import {
   computeEdgeLoopTrack,
   computeMaxLoopTrackOnRow,
@@ -9,6 +8,7 @@ import {
   computeVerticalCrossingYCoordinates,
   computeLabelBelowHeight,
 } from "../features/pedigree-editor/canvas/canvasUtils";
+import { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 const baseNode = {
   affected: false,
@@ -96,8 +96,28 @@ describe("canvasUtils loop tracking", () => {
 
     const autoLabels = new Map<string, string>([["n1", "I-1"]]);
 
-    const yWithoutAuto = computeRelationDropY(nodes[0]!, nodes[2]!, intermediates, nodes, [], 44, undefined, false, autoLabels);
-    const yWithAuto = computeRelationDropY(nodes[0]!, nodes[2]!, intermediates, nodes, [], 44, undefined, true, autoLabels);
+    const yWithoutAuto = computeRelationDropY(
+      nodes[0]!,
+      nodes[2]!,
+      intermediates,
+      nodes,
+      [],
+      44,
+      undefined,
+      false,
+      autoLabels,
+    );
+    const yWithAuto = computeRelationDropY(
+      nodes[0]!,
+      nodes[2]!,
+      intermediates,
+      nodes,
+      [],
+      44,
+      undefined,
+      true,
+      autoLabels,
+    );
 
     // With autoLabels enabled, the label height for n1 should include the auto label and be taller (24px vs 14px), so yWithAuto should be larger
     expect(yWithAuto).toBeGreaterThan(yWithoutAuto);
@@ -194,13 +214,31 @@ describe("canvasUtils loop tracking", () => {
 
     // midX=250 is inside both loops. Excluding e1 should give only e2's crossing.
     const crossingsExcludeE1 = computeVerticalCrossingYCoordinates(
-      250, 150, 250, edges, nodes, undefined, 44, false, undefined, "e1"
+      250,
+      150,
+      250,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      "e1",
     );
     expect(crossingsExcludeE1.length).toBe(1);
 
     // Excluding e2 should give only e1's crossing.
     const crossingsExcludeE2 = computeVerticalCrossingYCoordinates(
-      250, 150, 250, edges, nodes, undefined, 44, false, undefined, "e2"
+      250,
+      150,
+      250,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      "e2",
     );
     expect(crossingsExcludeE2.length).toBe(1);
   });
@@ -229,7 +267,16 @@ describe("canvasUtils loop tracking", () => {
     // e2 yDrop = 184 (track 0)
     // At midX = 200, both e1 and e2 crossings should be detected if we check midX = 200.
     const crossings = computeVerticalCrossingYCoordinates(
-      200, 150, 250, edges, nodes, undefined, 44, false, undefined, undefined
+      200,
+      150,
+      250,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      undefined,
     );
     expect(crossings).toContain(184); // e2
     expect(crossings).toContain(192); // e1
@@ -271,21 +318,36 @@ describe("canvasUtils loop tracking", () => {
       ...baseNode,
       age: "45",
     };
-    
-    // No label, age only: ageH + 3 where ageH = autoLabelFontSize + 3. 
+
+    // No label, age only: ageH + 3 where ageH = autoLabelFontSize + 3.
     // With autoLabelFontSize = 12 (default): ageH = 15. Total = 18px.
-    const h12 = computeLabelBelowHeight(node, undefined, { showGenotypes: false, genotypeFontSize: 12, genotypeOffset: 3, autoLabelFontSize: 12 });
+    const h12 = computeLabelBelowHeight(node, undefined, {
+      showGenotypes: false,
+      genotypeFontSize: 12,
+      genotypeOffset: 3,
+      autoLabelFontSize: 12,
+    });
     expect(h12).toBe(18);
 
     // With autoLabelFontSize = 8: ageH = 11. Total = 14px.
-    const h8 = computeLabelBelowHeight(node, undefined, { showGenotypes: false, genotypeFontSize: 12, genotypeOffset: 3, autoLabelFontSize: 8 });
+    const h8 = computeLabelBelowHeight(node, undefined, {
+      showGenotypes: false,
+      genotypeFontSize: 12,
+      genotypeOffset: 3,
+      autoLabelFontSize: 8,
+    });
     expect(h8).toBe(14);
 
     // With autoLabel and age: h starts as autoLabelH = autoLabelFontSize + 5.
     // Then adding ageH = autoLabelFontSize + 3.
     // Total = autoLabelFontSize + 5 + autoLabelFontSize + 3.
     // With autoLabelFontSize = 12: 12 + 5 + 12 + 3 = 32px.
-    const hWithAuto = computeLabelBelowHeight(node, "A-1", { showGenotypes: false, genotypeFontSize: 12, genotypeOffset: 3, autoLabelFontSize: 12 });
+    const hWithAuto = computeLabelBelowHeight(node, "A-1", {
+      showGenotypes: false,
+      genotypeFontSize: 12,
+      genotypeOffset: 3,
+      autoLabelFontSize: 12,
+    });
     expect(hWithAuto).toBe(32);
   });
 
@@ -318,7 +380,17 @@ describe("canvasUtils loop tracking", () => {
     ];
 
     const crossings = computeVerticalCrossingYCoordinates(
-      150, 50, 310, edges, nodes, undefined, 44, false, undefined, undefined, []
+      150,
+      50,
+      310,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      undefined,
+      [],
     );
 
     expect(crossings.length).toBeGreaterThan(0);
@@ -339,10 +411,20 @@ describe("canvasUtils loop tracking", () => {
       { id: "pc3", sourceId: "n1", targetId: "twin2", type: "parent-child", twinType: "m", twinGroup: "tg1" },
       { id: "pc4", sourceId: "n2", targetId: "twin2", type: "parent-child", twinType: "m", twinGroup: "tg1" },
     ];
-    
+
     // Test that computeVerticalCrossingYCoordinates executes successfully on twin sibling lines
     const crossings = computeVerticalCrossingYCoordinates(
-      150, 50, 310, edges, nodes, undefined, 44, false, undefined, undefined, []
+      150,
+      50,
+      310,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      undefined,
+      [],
     );
     expect(Array.isArray(crossings)).toBe(true);
   });
@@ -378,7 +460,17 @@ describe("canvasUtils loop tracking", () => {
     // Family B's drop is at X=200 (couple center), from coupleY (22) to childTopY (198).
     // Let's call computeVerticalCrossingYCoordinates at midX = 200, topY = 22, bottomY = 198
     const crossings = computeVerticalCrossingYCoordinates(
-      200, 22, 198, edges, nodes, undefined, 44, false, undefined, "eB", []
+      200,
+      22,
+      198,
+      edges,
+      nodes,
+      undefined,
+      44,
+      false,
+      undefined,
+      "eB",
+      [],
     );
 
     // It should detect Family A's stepY (which is barY - 15 = 168 - 15 = 153)

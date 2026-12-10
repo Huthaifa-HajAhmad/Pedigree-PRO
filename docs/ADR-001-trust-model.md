@@ -22,29 +22,30 @@ The Pedigree PRO platform serves clinicians and genetic counselors in profession
 
 The existing codebase models identity as:
 
-| Table | Identity Column | Problem |
-|---|---|---|
-| `users` | `id` (serial), `email` (unique), `name`, `role`, `department` | Traditional account model with no auth mechanism; `email` uniqueness implies a registration workflow that doesn't exist |
-| `patients` | `clinicianId` → `users.id` | Ties patient records to a user account |
-| `pedigrees` | `createdById` → `users.id` | Ties pedigree provenance to a user account |
-| `pedigree_versions` | `savedById` → `users.id` | Ties version history to a user account |
-| `activity_log` | `userId` → `users.id` | Ties audit trail to a user account |
-| `app_preferences` | `deviceId` (text PK) | ✅ **Already device-centric** — the correct pattern |
+| Table               | Identity Column                                               | Problem                                                                                                                 |
+| ------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `users`             | `id` (serial), `email` (unique), `name`, `role`, `department` | Traditional account model with no auth mechanism; `email` uniqueness implies a registration workflow that doesn't exist |
+| `patients`          | `clinicianId` → `users.id`                                    | Ties patient records to a user account                                                                                  |
+| `pedigrees`         | `createdById` → `users.id`                                    | Ties pedigree provenance to a user account                                                                              |
+| `pedigree_versions` | `savedById` → `users.id`                                      | Ties version history to a user account                                                                                  |
+| `activity_log`      | `userId` → `users.id`                                         | Ties audit trail to a user account                                                                                      |
+| `app_preferences`   | `deviceId` (text PK)                                          | ✅ **Already device-centric** — the correct pattern                                                                     |
 
 Additionally, the application has:
+
 - **No authentication middleware** — all API routes are open
 - Share token generation (`randomBytes(24).toString("hex")`) with no cryptographic binding
 - Share tokens stored in plaintext in the database (`share_token` column)
 
 ### 1.3 Constraints
 
-| Constraint | Impact |
-|---|---|
+| Constraint                                        | Impact                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Clinical environments may use shared workstations | Device-identity alone is insufficient — multiple clinicians may use one machine |
-| Air-gapped or restricted-network deployments | Cannot rely on internet connectivity for identity verification |
-| HIPAA/GDPR compliance | Must support data access auditing, data erasure, and access control |
-| Colleague-to-colleague sharing | Must support ad-hoc collaboration without pre-shared infrastructure |
-| Tauri desktop as primary distribution | Can leverage native keychain (OS credential store) for key material |
+| Air-gapped or restricted-network deployments      | Cannot rely on internet connectivity for identity verification                  |
+| HIPAA/GDPR compliance                             | Must support data access auditing, data erasure, and access control             |
+| Colleague-to-colleague sharing                    | Must support ad-hoc collaboration without pre-shared infrastructure             |
+| Tauri desktop as primary distribution             | Can leverage native keychain (OS credential store) for key material             |
 
 ---
 
@@ -55,11 +56,13 @@ Additionally, the application has:
 **Mechanism:** On first launch, the Tauri app generates a hardware-bound Ed25519 keypair. The public key IS the device's identity. All provenance signatures use this keypair.
 
 **Pros:**
+
 - No accounts, no passwords, no cloud
 - Strong cryptographic binding
 - Simple implementation
 
 **Cons:**
+
 - **Does not support multi-clinician workstations** — a shared computer conflates all clinicians into one identity
 - Device loss = identity loss (unless key is backed up — which introduces security risk)
 - Cannot distinguish which clinician performed an action on a shared device
@@ -71,11 +74,13 @@ Additionally, the application has:
 **Mechanism:** Identity is defined by filesystem access. A "workspace" is a directory containing the encrypted SQLite database. Whoever has OS-level read/write permission to that directory is authorized. No in-app identity concept exists.
 
 **Pros:**
+
 - Zero implementation overhead
 - Leverages existing OS security infrastructure
 - Natural fit for network-shared drives in hospital environments
 
 **Cons:**
+
 - No per-action provenance — all actions from a workspace are undifferentiated
 - Cannot support granular audit trails ("who edited this node?")
 - Sharing requires exporting/importing files manually — no secure token mechanism
@@ -86,7 +91,8 @@ Additionally, the application has:
 ### 2.3 Option C: Ephemeral Keypair + Local Encrypted Profile
 
 **Mechanism:**
-1. On the Tauri desktop app, a clinician creates a **local profile** — a display name, role label, and optional department. 
+
+1. On the Tauri desktop app, a clinician creates a **local profile** — a display name, role label, and optional department.
 2. The app generates an Ed25519 keypair for that profile.
 3. The private key is stored in the OS keychain (Windows Credential Manager / macOS Keychain / Linux Secret Service).
 4. The public key is stored in the local SQLite database as the "creator identity."
@@ -95,12 +101,14 @@ Additionally, the application has:
 7. **No profile data leaves the device.** The profile is purely local.
 
 **Sharing Model:**
+
 - When exporting a pedigree for a colleague, the sender's app encrypts the payload with the recipient's public key (libsodium `crypto_box_seal`).
 - The encrypted blob is transmitted via the relay service or a file.
 - The recipient decrypts with their private key.
 - Share tokens evolve into **Capability URLs** — a one-time URL encoding an encrypted session key + relay endpoint. The relay never sees plaintext.
 
 **Pros:**
+
 - ✅ Zero centralized accounts
 - ✅ Multi-clinician workstations supported (multiple local profiles)
 - ✅ Cryptographic provenance (every save is signed)
@@ -109,6 +117,7 @@ Additionally, the application has:
 - ✅ Works fully offline
 
 **Cons:**
+
 - Profile portability: if a clinician moves to a new device, they need to export/import their keypair (or generate a new one — provenance chain breaks)
 - Profile "trust" is self-asserted — a display name has no external verification (acceptable for niche professional environments where colleagues know each other)
 - Slightly more complex key management UX than pure device-identity
@@ -120,10 +129,12 @@ Additionally, the application has:
 **Mechanism:** The application has no identity concept at all. All collaboration happens via share tokens. A token is a self-contained encrypted capability — whoever holds the token can access the shared data. Provenance is derived from the token itself (token A was created by someone who held token B).
 
 **Pros:**
+
 - Simplest possible model
 - Elegant for pure sharing use cases
 
 **Cons:**
+
 - No local provenance for the original creator — the first pedigree has no "creator"
 - Token chain analysis for audit trails becomes complex and fragile
 - Does not support the local workflow (creating pedigrees for yourself, not sharing them)
@@ -162,6 +173,7 @@ The selected architecture combines **Option C (Local Encrypted Profiles)** for l
 ```
 
 **Profile Schema (in local SQLite):**
+
 ```sql
 CREATE TABLE local_profiles (
   id            TEXT PRIMARY KEY,        -- UUID
@@ -179,12 +191,12 @@ Key material is stored in the OS keychain, not in the database. The `local_profi
 
 The existing `createdById`/`savedById`/`userId` foreign keys to `users` are replaced with **public key fingerprints**:
 
-| Old Column | New Approach |
-|---|---|
-| `pedigrees.createdById` → `users.id` | `pedigrees.creator_key` → `TEXT` (Ed25519 public key) + `pedigrees.creator_signature` → `TEXT` (signature over creation payload) |
-| `pedigree_versions.savedById` → `users.id` | `pedigree_versions.saver_key` → `TEXT` + `pedigree_versions.saver_signature` → `TEXT` |
-| `activity_log.userId` → `users.id` | `activity_log.actor_key` → `TEXT` + `activity_log.actor_signature` → `TEXT` |
-| `patients.clinicianId` → `users.id` | `patients.clinician_key` → `TEXT` (nullable — clinician assignment is optional) |
+| Old Column                                 | New Approach                                                                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pedigrees.createdById` → `users.id`       | `pedigrees.creator_key` → `TEXT` (Ed25519 public key) + `pedigrees.creator_signature` → `TEXT` (signature over creation payload) |
+| `pedigree_versions.savedById` → `users.id` | `pedigree_versions.saver_key` → `TEXT` + `pedigree_versions.saver_signature` → `TEXT`                                            |
+| `activity_log.userId` → `users.id`         | `activity_log.actor_key` → `TEXT` + `activity_log.actor_signature` → `TEXT`                                                      |
+| `patients.clinicianId` → `users.id`        | `patients.clinician_key` → `TEXT` (nullable — clinician assignment is optional)                                                  |
 
 **Signature Verification:**
 Any consumer of the data can verify that a pedigree version was genuinely saved by the claimed keypair by checking `Ed25519.verify(payload, signature, public_key)`. This provides non-repudiable provenance without a central authority.
@@ -194,13 +206,16 @@ Any consumer of the data can verify that a pedigree version was genuinely saved 
 The existing share token mechanism evolves:
 
 **Before (Current):**
+
 ```
 Client → POST /pedigrees/:id/share → Server generates random hex token → stores in DB
 Recipient → GET /share/:token → Server looks up token → returns pedigree
 ```
+
 Problem: The server sees everything. The token is a bearer credential stored in plaintext.
 
 **After (Proposed):**
+
 ```
 Sender's App:
   1. Generates ephemeral symmetric key (XChaCha20-Poly1305)
@@ -224,23 +239,25 @@ Relay Service:
 ```
 
 **Share Token URL format:**
+
 ```
 https://relay.Pedigree PRO.app/s/Ab3Xk9... (short random token)
 ```
+
 The URL encodes only the relay endpoint + token. The encrypted payload is fetched from the relay. The relay never possesses decryption keys.
 
 ### 3.4 Threat Model
 
-| Threat | Mitigation |
-|---|---|
-| **Device theft / loss** | SQLite database encrypted with SQLCipher (password derived from OS keychain). Private keys in OS keychain are protected by OS login. Full-disk encryption recommended. |
-| **Network eavesdropper** | All sharing payloads are end-to-end encrypted (libsodium sealed boxes). Relay sees only ciphertext. |
-| **Malicious relay operator** | Zero-knowledge relay design — relay cannot decrypt payloads. Relay can deny service (availability threat) but cannot breach confidentiality. |
-| **Unauthorized colleague access** | Share tokens are single-use or time-limited. Token holder needs the recipient's private key to decrypt — a stolen token URL is useless without the key. |
-| **Profile impersonation** | Self-asserted display names can be spoofed. Mitigation: in niche professional environments, colleagues know each other. Future: optional Web of Trust (cross-signing of public keys by known colleagues). |
-| **Key compromise** | Private keys are stored in OS keychain. Key rotation: generate new keypair; old signatures remain verifiable. Rotated key is noted in profile metadata. |
-| **Audit subpoena** | All mutations are cryptographically signed. Signatures + public keys provide non-repudiable evidence of which profile performed which action. Timestamps + content hashes (SHA-256 of canvasData) provide tamper evidence. |
-| **Ransomware encrypting local DB** | SQLite file should be backed up. Recommend automated encrypted backups to a network share or external drive. |
+| Threat                             | Mitigation                                                                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Device theft / loss**            | SQLite database encrypted with SQLCipher (password derived from OS keychain). Private keys in OS keychain are protected by OS login. Full-disk encryption recommended.                                                     |
+| **Network eavesdropper**           | All sharing payloads are end-to-end encrypted (libsodium sealed boxes). Relay sees only ciphertext.                                                                                                                        |
+| **Malicious relay operator**       | Zero-knowledge relay design — relay cannot decrypt payloads. Relay can deny service (availability threat) but cannot breach confidentiality.                                                                               |
+| **Unauthorized colleague access**  | Share tokens are single-use or time-limited. Token holder needs the recipient's private key to decrypt — a stolen token URL is useless without the key.                                                                    |
+| **Profile impersonation**          | Self-asserted display names can be spoofed. Mitigation: in niche professional environments, colleagues know each other. Future: optional Web of Trust (cross-signing of public keys by known colleagues).                  |
+| **Key compromise**                 | Private keys are stored in OS keychain. Key rotation: generate new keypair; old signatures remain verifiable. Rotated key is noted in profile metadata.                                                                    |
+| **Audit subpoena**                 | All mutations are cryptographically signed. Signatures + public keys provide non-repudiable evidence of which profile performed which action. Timestamps + content hashes (SHA-256 of canvasData) provide tamper evidence. |
+| **Ransomware encrypting local DB** | SQLite file should be backed up. Recommend automated encrypted backups to a network share or external drive.                                                                                                               |
 
 ---
 
@@ -294,24 +311,24 @@ ALTER TABLE activity_log ADD COLUMN actor_signature TEXT;
 
 ## 5. Open Questions & Future Work
 
-| Question | Resolution Plan |
-|---|---|
-| **Profile portability:** How does a clinician move their profile to a new device? | Phase 0-D: Design encrypted profile export (private key wrapped in a passphrase-derived key, exported as a file/QR code) |
-| **Cross-signing for trust:** How do we prevent display name spoofing? | Phase 1+: Optional Web of Trust — clinicians can sign each other's public keys in-person (QR code exchange), building a local trust graph |
-| **Multi-device sync:** Clinician uses desktop + laptop? | Phase 0-C: Evaluate CRDT-based sync between devices owned by the same profile, encrypted with the profile's keypair |
-| **Institutional deployment:** Hospital wants centralized audit? | Phase 0-D: "Server Mode" preserves current API server; public keys are registered with the institutional server; signatures are verified server-side |
-| **Regulatory certification:** HIPAA compliance audit? | Phase 0-D: Map each trust mechanism to HIPAA Technical Safeguards (§164.312) |
+| Question                                                                          | Resolution Plan                                                                                                                                      |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Profile portability:** How does a clinician move their profile to a new device? | Phase 0-D: Design encrypted profile export (private key wrapped in a passphrase-derived key, exported as a file/QR code)                             |
+| **Cross-signing for trust:** How do we prevent display name spoofing?             | Phase 1+: Optional Web of Trust — clinicians can sign each other's public keys in-person (QR code exchange), building a local trust graph            |
+| **Multi-device sync:** Clinician uses desktop + laptop?                           | Phase 0-C: Evaluate CRDT-based sync between devices owned by the same profile, encrypted with the profile's keypair                                  |
+| **Institutional deployment:** Hospital wants centralized audit?                   | Phase 0-D: "Server Mode" preserves current API server; public keys are registered with the institutional server; signatures are verified server-side |
+| **Regulatory certification:** HIPAA compliance audit?                             | Phase 0-D: Map each trust mechanism to HIPAA Technical Safeguards (§164.312)                                                                         |
 
 ---
 
 ## 6. Decision Summary
 
-| Aspect | Decision |
-|---|---|
-| **Identity Model** | Local encrypted profiles with Ed25519 keypairs (not centralized accounts) |
-| **Key Storage** | OS-native keychain (Windows Credential Manager / macOS Keychain / Linux Secret Service via Tauri plugin) |
-| **Provenance** | Cryptographic signatures on all mutations; public key stored as creator/saver identity |
-| **Sharing** | End-to-end encrypted capability URLs via zero-knowledge relay (Cloudflare Workers) |
-| **Database Encryption** | SQLCipher for local SQLite (Phase 0-C) |
-| **Share Token Storage** | Moved from local DB to relay service; tokens are single-use or TTL-bound; server never sees plaintext |
-| **Users Table** | Deprecated — replaced by `local_profiles` (device-only) and public key references in entity tables |
+| Aspect                  | Decision                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Identity Model**      | Local encrypted profiles with Ed25519 keypairs (not centralized accounts)                                |
+| **Key Storage**         | OS-native keychain (Windows Credential Manager / macOS Keychain / Linux Secret Service via Tauri plugin) |
+| **Provenance**          | Cryptographic signatures on all mutations; public key stored as creator/saver identity                   |
+| **Sharing**             | End-to-end encrypted capability URLs via zero-knowledge relay (Cloudflare Workers)                       |
+| **Database Encryption** | SQLCipher for local SQLite (Phase 0-C)                                                                   |
+| **Share Token Storage** | Moved from local DB to relay service; tokens are single-use or TTL-bound; server never sees plaintext    |
+| **Users Table**         | Deprecated — replaced by `local_profiles` (device-only) and public key references in entity tables       |

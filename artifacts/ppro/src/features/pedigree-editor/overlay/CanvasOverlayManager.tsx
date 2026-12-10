@@ -1,7 +1,7 @@
 import { useRef } from "react";
-import { Minimap } from "@/features/pedigree-editor/overlay/Minimap";
-import { LegendPanel } from "@/features/pedigree-editor/overlay/LegendPanel";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { LegendPanel } from "@/features/pedigree-editor/overlay/LegendPanel";
+import { Minimap } from "@/features/pedigree-editor/overlay/Minimap";
 
 export function CanvasOverlayManager({
   showMinimap,
@@ -41,7 +41,7 @@ export function CanvasOverlayManager({
     <div ref={containerRef} className="absolute inset-0 pointer-events-none">
       {/* Stacked overlay container: legend above minimap on the right side */}
       {(minimapVisible || showLegend) && (
-        <div 
+        <div
           className="absolute bottom-4 flex flex-col-reverse gap-2 pointer-events-auto transition-all duration-300"
           style={{ right: panelOpen ? `${sidePanelWidth + 6}px` : "16px" }}
         >

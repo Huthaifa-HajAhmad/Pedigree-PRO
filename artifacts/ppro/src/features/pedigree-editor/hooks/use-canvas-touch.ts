@@ -40,51 +40,54 @@ export function useCanvasTouch(params: UseCanvasTouchParams) {
     return null;
   }, []);
 
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    if (e.pointerType !== "touch") return;
-    e.preventDefault();
-    (e.target as Element).setPointerCapture(e.pointerId);
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      e.preventDefault();
+      (e.target as Element).setPointerCapture(e.pointerId);
 
-    pointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
-    startTimeRef.current = Date.now();
-    movedRef.current = false;
-
-    if (longPressTimeoutRef.current !== null) {
-      clearTimeout(longPressTimeoutRef.current);
-      longPressTimeoutRef.current = null;
-    }
-
-    const pointers = pointersRef.current;
-    if (pointers.size === 1) {
-      const p = paramsRef.current;
-      panStartRef.current = { clientX: e.clientX, clientY: e.clientY, vbX: p.viewBox.x, vbY: p.viewBox.y };
-      pinchStartRef.current = null;
-
-      const nid = findNodeAt(e.clientX, e.clientY);
-      if (nid) {
-        longPressTimeoutRef.current = setTimeout(() => {
-          const pp = paramsRef.current;
-          pp.onNodeContextMenu(nid, e.clientX, e.clientY);
-          longPressTimeoutRef.current = null;
-        }, 500);
-      }
-    }
-
-    if (pointers.size === 2) {
-      const p = paramsRef.current;
-      const pts = Array.from(pointers.values());
-      const dx = pts[1]!.clientX - pts[0]!.clientX;
-      const dy = pts[1]!.clientY - pts[0]!.clientY;
-      const dist = Math.hypot(dx, dy);
-      pinchStartRef.current = { dist, vbX: p.viewBox.x, vbY: p.viewBox.y, zoom: p.viewBox.zoom };
-      panStartRef.current = null;
+      pointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+      startTimeRef.current = Date.now();
+      movedRef.current = false;
 
       if (longPressTimeoutRef.current !== null) {
         clearTimeout(longPressTimeoutRef.current);
         longPressTimeoutRef.current = null;
       }
-    }
-  }, [findNodeAt]);
+
+      const pointers = pointersRef.current;
+      if (pointers.size === 1) {
+        const p = paramsRef.current;
+        panStartRef.current = { clientX: e.clientX, clientY: e.clientY, vbX: p.viewBox.x, vbY: p.viewBox.y };
+        pinchStartRef.current = null;
+
+        const nid = findNodeAt(e.clientX, e.clientY);
+        if (nid) {
+          longPressTimeoutRef.current = setTimeout(() => {
+            const pp = paramsRef.current;
+            pp.onNodeContextMenu(nid, e.clientX, e.clientY);
+            longPressTimeoutRef.current = null;
+          }, 500);
+        }
+      }
+
+      if (pointers.size === 2) {
+        const p = paramsRef.current;
+        const pts = Array.from(pointers.values());
+        const dx = pts[1]!.clientX - pts[0]!.clientX;
+        const dy = pts[1]!.clientY - pts[0]!.clientY;
+        const dist = Math.hypot(dx, dy);
+        pinchStartRef.current = { dist, vbX: p.viewBox.x, vbY: p.viewBox.y, zoom: p.viewBox.zoom };
+        panStartRef.current = null;
+
+        if (longPressTimeoutRef.current !== null) {
+          clearTimeout(longPressTimeoutRef.current);
+          longPressTimeoutRef.current = null;
+        }
+      }
+    },
+    [findNodeAt],
+  );
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     if (e.pointerType !== "touch") return;
@@ -133,40 +136,43 @@ export function useCanvasTouch(params: UseCanvasTouchParams) {
     }
   }, []);
 
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
-    if (e.pointerType !== "touch") return;
-    pointersRef.current.delete(e.pointerId);
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      pointersRef.current.delete(e.pointerId);
 
-    if (longPressTimeoutRef.current !== null) {
-      clearTimeout(longPressTimeoutRef.current);
-      longPressTimeoutRef.current = null;
-    }
+      if (longPressTimeoutRef.current !== null) {
+        clearTimeout(longPressTimeoutRef.current);
+        longPressTimeoutRef.current = null;
+      }
 
-    const pointers = pointersRef.current;
-    if (pointers.size === 0 && !movedRef.current) {
-      const nid = findNodeAt(e.clientX, e.clientY);
-      const elapsed = Date.now() - startTimeRef.current;
+      const pointers = pointersRef.current;
+      if (pointers.size === 0 && !movedRef.current) {
+        const nid = findNodeAt(e.clientX, e.clientY);
+        const elapsed = Date.now() - startTimeRef.current;
 
-      if (elapsed < 300) {
-        e.preventDefault();
-        const timeSinceLastTap = Date.now() - lastTapTimeRef.current;
-        if (timeSinceLastTap < 500 && nid && lastTapNodeIdRef.current === nid) {
-          paramsRef.current.onNodeDoubleTap(nid);
-          lastTapTimeRef.current = 0;
-          lastTapNodeIdRef.current = null;
-        } else {
-          if (nid) {
-            paramsRef.current.onNodeTap(nid);
+        if (elapsed < 300) {
+          e.preventDefault();
+          const timeSinceLastTap = Date.now() - lastTapTimeRef.current;
+          if (timeSinceLastTap < 500 && nid && lastTapNodeIdRef.current === nid) {
+            paramsRef.current.onNodeDoubleTap(nid);
+            lastTapTimeRef.current = 0;
+            lastTapNodeIdRef.current = null;
+          } else {
+            if (nid) {
+              paramsRef.current.onNodeTap(nid);
+            }
+            lastTapTimeRef.current = nid ? Date.now() : 0;
+            lastTapNodeIdRef.current = nid;
           }
-          lastTapTimeRef.current = nid ? Date.now() : 0;
-          lastTapNodeIdRef.current = nid;
         }
       }
-    }
 
-    panStartRef.current = null;
-    pinchStartRef.current = null;
-  }, [findNodeAt]);
+      panStartRef.current = null;
+      pinchStartRef.current = null;
+    },
+    [findNodeAt],
+  );
 
   return { onPointerDown, onPointerMove, onPointerUp };
 }

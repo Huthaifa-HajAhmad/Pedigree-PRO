@@ -14,7 +14,7 @@ export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: numbe
     let rows = 1;
     if (hasLabel) rows = 1;
     if (hasAge) rows = Math.max(rows, 2);
-    if (hasCondition) rows = Math.max(rows, (hasAge ? 3 : 2));
+    if (hasCondition) rows = Math.max(rows, hasAge ? 3 : 2);
 
     const textBelow = 22 + 13 + (rows - 1) * 11;
     maxBelowCenter = Math.max(maxBelowCenter, textBelow);
@@ -64,7 +64,17 @@ export function inlineComputedStyles(original: SVGSVGElement, clone: SVGSVGEleme
     const cloneEl = cloneElements[i];
     if (!(origEl instanceof SVGElement) || !(cloneEl instanceof SVGElement)) return;
     const computed = getComputedStyle(origEl);
-    for (const attr of ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "font-size", "font-weight"]) {
+    for (const attr of [
+      "fill",
+      "stroke",
+      "stroke-width",
+      "stroke-dasharray",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "opacity",
+      "font-size",
+      "font-weight",
+    ]) {
       const val = cloneEl.getAttribute(attr);
       if (val && (val.includes("var(") || val.includes("hsl("))) {
         const resolved = computed.getPropertyValue(attr);
@@ -94,7 +104,7 @@ export function inlineComputedStyles(original: SVGSVGElement, clone: SVGSVGEleme
 export function prepareSvgForExport(
   svgEl: SVGSVGElement | null,
   nodes: ExportNode[],
-  options?: { transparentBg?: boolean }
+  options?: { transparentBg?: boolean },
 ): { clone: SVGSVGElement; vb: { x: number; y: number; w: number; h: number } } {
   if (!svgEl) throw new Error("No pedigree canvas SVG found on the page.");
 
@@ -111,7 +121,7 @@ export function prepareSvgForExport(
     }
   });
 
-  clone.querySelectorAll('rect[stroke-dasharray]').forEach((el) => {
+  clone.querySelectorAll("rect[stroke-dasharray]").forEach((el) => {
     const dash = el.getAttribute("stroke-dasharray");
     if (dash === "3 3" || dash === "3, 3" || dash === "4 3" || dash === "4, 3") el.remove();
   });
@@ -203,7 +213,9 @@ export function prepareSvgForExport(
   return { clone, vb };
 }
 
-export async function capturePedigreeImage(nodes: ExportNode[]): Promise<{ dataUrl: string; vb: { x: number; y: number; w: number; h: number } }> {
+export async function capturePedigreeImage(
+  nodes: ExportNode[],
+): Promise<{ dataUrl: string; vb: { x: number; y: number; w: number; h: number } }> {
   const svgEl = document.querySelector('svg[data-canvas-svg="true"]') ?? document.querySelector("svg");
   const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, nodes);
 
@@ -220,7 +232,10 @@ export async function capturePedigreeImage(nodes: ExportNode[]): Promise<{ dataU
       canvas.width = vb.w * DPI;
       canvas.height = vb.h * DPI;
       const ctx = canvas.getContext("2d");
-      if (!ctx) { reject(new Error("Canvas 2D context unavailable")); return; }
+      if (!ctx) {
+        reject(new Error("Canvas 2D context unavailable"));
+        return;
+      }
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -237,7 +252,7 @@ export async function capturePedigreeImage(nodes: ExportNode[]): Promise<{ dataU
 export async function exportSVG(
   info: ExportInfo,
   canvas: ExportCanvas,
-  options?: { transparent?: boolean }
+  options?: { transparent?: boolean },
 ): Promise<void> {
   const svgEl = document.querySelector('svg[data-canvas-svg="true"]') ?? document.querySelector("svg");
   if (!svgEl) {
@@ -253,7 +268,7 @@ export async function exportSVG(
 export async function exportPNG(
   info: ExportInfo,
   canvas: ExportCanvas,
-  options?: { transparent?: boolean }
+  options?: { transparent?: boolean },
 ): Promise<void> {
   const svgEl = document.querySelector('svg[data-canvas-svg="true"]') ?? document.querySelector("svg");
   if (!svgEl) {
@@ -261,7 +276,9 @@ export async function exportPNG(
   }
   let svgBlobUrl: string | null = null;
   try {
-    const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, canvas.nodes, { transparentBg: options?.transparent });
+    const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, canvas.nodes, {
+      transparentBg: options?.transparent,
+    });
     const serializer = new XMLSerializer();
     const svgString = serializer.serializeToString(clone);
     const img = new Image();
@@ -272,7 +289,10 @@ export async function exportPNG(
         cvs.width = vb.w * scale;
         cvs.height = vb.h * scale;
         const ctx = cvs.getContext("2d");
-        if (!ctx) { reject(new Error("Canvas 2D context unavailable")); return; }
+        if (!ctx) {
+          reject(new Error("Canvas 2D context unavailable"));
+          return;
+        }
         if (!options?.transparent) {
           ctx.fillStyle = "#f8f9fa";
           ctx.fillRect(0, 0, cvs.width, cvs.height);

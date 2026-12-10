@@ -1,7 +1,7 @@
+import { X, Trash2, Eye, EyeOff, MessageSquare, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { PedigreeAnnotation, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { ANNOTATION_COLORS, ANNOTATION_POSITIONS } from "@/features/pedigree-editor/canvas/types";
-import { X, Trash2, Eye, EyeOff, MessageSquare, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 
 const POSITION_ICONS: Record<string, React.ReactNode> = {
@@ -21,7 +21,12 @@ interface AnnotationQuickEditPopoverProps {
 }
 
 export function AnnotationQuickEditPopover({
-  annotation, svgRef, canvasNodes, onClose, onUpdateAnnotation, onDeleteAnnotation,
+  annotation,
+  svgRef,
+  canvasNodes,
+  onClose,
+  onUpdateAnnotation,
+  onDeleteAnnotation,
 }: AnnotationQuickEditPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -66,9 +71,15 @@ export function AnnotationQuickEditPopover({
     return () => window.removeEventListener("resize", updatePosition);
   }, [updatePosition]);
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") { e.preventDefault(); onClose(); }
-  }, [onClose]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    },
+    [onClose],
+  );
 
   useEffect(() => {
     document.addEventListener("keydown", handleKeyDown);
@@ -146,7 +157,9 @@ export function AnnotationQuickEditPopover({
 
       {/* Text Input */}
       <div className="space-y-1">
-        <label htmlFor="quick-ann-text" className="text-[10px] font-semibold text-foreground/80">Text Content</label>
+        <label htmlFor="quick-ann-text" className="text-[10px] font-semibold text-foreground/80">
+          Text Content
+        </label>
         <input
           ref={inputRef}
           id="quick-ann-text"
@@ -154,7 +167,13 @@ export function AnnotationQuickEditPopover({
           value={draftText}
           onChange={(e) => setDraftText(e.target.value)}
           onBlur={commitText}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitText(); onClose(); } }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commitText();
+              onClose();
+            }
+          }}
           placeholder="Enter note text..."
           className="w-full bg-muted/20 border border-border/80 rounded-lg px-2.5 py-1.5 text-xs focus:border-primary/50 focus:ring-4 focus:ring-primary/5 outline-none transition-all"
           style={{
@@ -170,7 +189,9 @@ export function AnnotationQuickEditPopover({
         {/* Size Slider */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label htmlFor="quick-ann-size" className="text-[10px] font-semibold text-foreground/80">Font Size</label>
+            <label htmlFor="quick-ann-size" className="text-[10px] font-semibold text-foreground/80">
+              Font Size
+            </label>
             <span className="text-[10px] font-mono text-muted-foreground">{annotation.fontSize}px</span>
           </div>
           <div className="flex items-center h-8">
@@ -309,7 +330,10 @@ export function AnnotationQuickEditPopover({
 
         <button
           type="button"
-          onClick={() => { onDeleteAnnotation(); onClose(); }}
+          onClick={() => {
+            onDeleteAnnotation();
+            onClose();
+          }}
           className="flex items-center gap-1.5 text-xs text-destructive hover:bg-destructive/10 py-1 px-2.5 rounded-lg transition-all"
         >
           <Trash2 className="w-3.5 h-3.5" />

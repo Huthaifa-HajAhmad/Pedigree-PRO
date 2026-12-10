@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Copy, AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 
 interface ErrorDialogProps {
@@ -13,7 +13,14 @@ interface ErrorDialogProps {
   details?: string;
 }
 
-export function ErrorDialog({ open, onOpenChange, title = "Error Occurred", message, error, details }: ErrorDialogProps) {
+export function ErrorDialog({
+  open,
+  onOpenChange,
+  title = "Error Occurred",
+  message,
+  error,
+  details,
+}: ErrorDialogProps) {
   const [copied, setCopied] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
 
@@ -31,7 +38,9 @@ export function ErrorDialog({ open, onOpenChange, title = "Error Occurred", mess
     details ? `Details:\n${details}` : "",
     `Timestamp: ${new Date().toISOString()}`,
     `User Agent: ${typeof navigator !== "undefined" ? navigator.userAgent : "N/A"}`,
-  ].filter(Boolean).join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const handleCopy = async () => {
     try {
@@ -59,11 +68,7 @@ export function ErrorDialog({ open, onOpenChange, title = "Error Occurred", mess
             <AlertTriangle className="w-4 h-4" />
             {title}
           </DialogTitle>
-          {message && (
-            <DialogDescription className="text-sm text-foreground">
-              {message}
-            </DialogDescription>
-          )}
+          {message && <DialogDescription className="text-sm text-foreground">{message}</DialogDescription>}
         </DialogHeader>
 
         <div className="space-y-4">
@@ -93,26 +98,16 @@ export function ErrorDialog({ open, onOpenChange, title = "Error Occurred", mess
           )}
 
           <div className="flex gap-2">
-            <Button
-              onClick={handleCopy}
-              variant="outline"
-              className="flex-1"
-              disabled={copied}
-            >
+            <Button onClick={handleCopy} variant="outline" className="flex-1" disabled={copied}>
               <Copy className="w-4 h-4 mr-2" />
               {copied ? "Copied!" : "Copy Error Log"}
             </Button>
-            <Button
-              onClick={() => onOpenChange(false)}
-              className="flex-1"
-            >
+            <Button onClick={() => onOpenChange(false)} className="flex-1">
               Close
             </Button>
           </div>
 
-          <p className="text-xs text-muted-foreground italic">
-            Use the error log to debug the issue or report a bug.
-          </p>
+          <p className="text-xs text-muted-foreground italic">Use the error log to debug the issue or report a bug.</p>
         </div>
       </DialogContent>
     </Dialog>

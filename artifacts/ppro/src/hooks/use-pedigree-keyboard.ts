@@ -57,7 +57,13 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as Element;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
-      if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLSelectElement || (document.activeElement as HTMLElement)?.isContentEditable) return;
+      if (
+        document.activeElement instanceof HTMLInputElement ||
+        document.activeElement instanceof HTMLTextAreaElement ||
+        document.activeElement instanceof HTMLSelectElement ||
+        (document.activeElement as HTMLElement)?.isContentEditable
+      )
+        return;
       const k = kbRef.current;
 
       if (k.isPreviewMode) {
@@ -66,18 +72,57 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         const isControlModifier = e.metaKey || e.ctrlKey;
         const isZoomOrFind = isControlModifier && ["=", "+", "-", "_", "0", "f"].includes(e.key);
         const isNumpad = e.code.startsWith("Numpad");
-        if (e.key === "Escape" || allowedCode.includes(e.key) || allowedCode.includes(e.code) || isZoomOrFind || isNumpad) {
+        if (
+          e.key === "Escape" ||
+          allowedCode.includes(e.key) ||
+          allowedCode.includes(e.code) ||
+          isZoomOrFind ||
+          isNumpad
+        ) {
           // let these pass through
         } else {
           // Block editing shortcuts
-          if (["Delete", "Backspace", "c", "C", "r", "R", "b", "B", "m", "M", "f", "F", "u", "U", "p", "P", "k", "K", "s", "S", "l", "L", "g", "G"].includes(e.key) || (isControlModifier && ["z", "y"].includes(e.key))) {
+          if (
+            [
+              "Delete",
+              "Backspace",
+              "c",
+              "C",
+              "r",
+              "R",
+              "b",
+              "B",
+              "m",
+              "M",
+              "f",
+              "F",
+              "u",
+              "U",
+              "p",
+              "P",
+              "k",
+              "K",
+              "s",
+              "S",
+              "l",
+              "L",
+              "g",
+              "G",
+            ].includes(e.key) ||
+            (isControlModifier && ["z", "y"].includes(e.key))
+          ) {
             e.preventDefault();
           }
           return;
         }
       }
 
-      if (e.code === "Space") { e.preventDefault(); k.spaceHeldRef.current = true; k.setSpaceHeld(true); return; }
+      if (e.code === "Space") {
+        e.preventDefault();
+        k.spaceHeldRef.current = true;
+        k.setSpaceHeld(true);
+        return;
+      }
 
       if (e.metaKey || e.ctrlKey) {
         const keyLower = e.key.toLowerCase();
@@ -91,11 +136,31 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
           k.pasteNodes?.();
           return;
         }
-        if (keyLower === "z" && !e.shiftKey) { e.preventDefault(); k.undo(); return; }
-        if ((keyLower === "z" && e.shiftKey) || keyLower === "y") { e.preventDefault(); k.redo(); return; }
-        if (e.key === "=" || e.key === "+") { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.85) })); return; }
-        if (e.key === "-" || e.key === "_") { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.18) })); return; }
-        if (e.key === "0") { e.preventDefault(); k.fitToScreen(); return; }
+        if (keyLower === "z" && !e.shiftKey) {
+          e.preventDefault();
+          k.undo();
+          return;
+        }
+        if ((keyLower === "z" && e.shiftKey) || keyLower === "y") {
+          e.preventDefault();
+          k.redo();
+          return;
+        }
+        if (e.key === "=" || e.key === "+") {
+          e.preventDefault();
+          k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.85) }));
+          return;
+        }
+        if (e.key === "-" || e.key === "_") {
+          e.preventDefault();
+          k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.18) }));
+          return;
+        }
+        if (e.key === "0") {
+          e.preventDefault();
+          k.fitToScreen();
+          return;
+        }
         if (keyLower === "f") {
           e.preventDefault();
           k.setShowSearch(true);
@@ -107,9 +172,20 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
       }
 
       if (e.key === "Escape") {
-        if (k.showSearch) { k.setShowSearch(false); k.setSearchQuery(""); return; }
-        if (k.twinSelectMode) { k.setTwinSelectMode(false); k.clearTwinCandidates(); return; }
-        k.setSelectedIds(new Set()); k.setLinkMode(null); k.setLinkSource(null); k.setSelectedAnnotationId(null);
+        if (k.showSearch) {
+          k.setShowSearch(false);
+          k.setSearchQuery("");
+          return;
+        }
+        if (k.twinSelectMode) {
+          k.setTwinSelectMode(false);
+          k.clearTwinCandidates();
+          return;
+        }
+        k.setSelectedIds(new Set());
+        k.setLinkMode(null);
+        k.setLinkSource(null);
+        k.setSelectedAnnotationId(null);
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {
@@ -132,29 +208,66 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         return;
       }
       // Numpad gestures
-      if (e.code === "NumpadAdd" || (e.code === "Equal" && !e.shiftKey)) { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.85) })); return; }
-      if (e.code === "NumpadSubtract" || e.code === "Minus") { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.18) })); return; }
-      if (e.code === "NumpadMultiply") { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.6) })); return; }
-      if (e.code === "NumpadDivide") { e.preventDefault(); k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.67) })); return; }
-      if (e.code === "Numpad0" || e.code === "Numpad5") { e.preventDefault(); k.fitToScreen(); return; }
+      if (e.code === "NumpadAdd" || (e.code === "Equal" && !e.shiftKey)) {
+        e.preventDefault();
+        k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.85) }));
+        return;
+      }
+      if (e.code === "NumpadSubtract" || e.code === "Minus") {
+        e.preventDefault();
+        k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.18) }));
+        return;
+      }
+      if (e.code === "NumpadMultiply") {
+        e.preventDefault();
+        k.setViewBox((v) => ({ ...v, zoom: Math.max(0.25, v.zoom * 0.6) }));
+        return;
+      }
+      if (e.code === "NumpadDivide") {
+        e.preventDefault();
+        k.setViewBox((v) => ({ ...v, zoom: Math.min(4, v.zoom * 1.67) }));
+        return;
+      }
+      if (e.code === "Numpad0" || e.code === "Numpad5") {
+        e.preventDefault();
+        k.fitToScreen();
+        return;
+      }
       if (e.code.startsWith("Numpad")) {
         e.preventDefault();
         k.setViewBox((v) => {
           const pan = k.W * v.zoom * 0.12;
-          const dirs: Record<string, [number, number]> = { Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1] };
-          const d = dirs[e.code]; if (!d) return v;
+          const dirs: Record<string, [number, number]> = {
+            Numpad8: [0, -1],
+            Numpad2: [0, 1],
+            Numpad4: [-1, 0],
+            Numpad6: [1, 0],
+            Numpad7: [-1, -1],
+            Numpad9: [1, -1],
+            Numpad1: [-1, 1],
+            Numpad3: [1, 1],
+          };
+          const d = dirs[e.code];
+          if (!d) return v;
           return { ...v, x: v.x + d[0] * pan, y: v.y + d[1] * pan };
         });
         return;
       }
       if (e.altKey) return;
-      if (e.key === "l" || e.key === "L") { k.runAutoLayout(true, true); return; }
-if (e.key === "c" || e.key === "C") {
+      if (e.key === "l" || e.key === "L") {
+        k.runAutoLayout(true, true);
+        return;
+      }
+      if (e.key === "c" || e.key === "C") {
         if (k.selectedIds.size === 2) {
           const ids = [...k.selectedIds];
-          const nA = k.canvasNodes.find(n => n.id === ids[0]);
-          const nB = k.canvasNodes.find(n => n.id === ids[1]);
-          if (nA && nB && ((nA.type === "male" && nB.type === "female") || (nA.type === "female" && nB.type === "male"))) {
+          const nA = k.canvasNodes.find((n) => n.id === ids[0]);
+          const nB = k.canvasNodes.find((n) => n.id === ids[1]);
+          if (
+            nA &&
+            nB &&
+            ((nA.type === "male" && nB.type === "female") || (nA.type === "female" && nB.type === "male"))
+          ) {
             const maleId = nA.type === "male" ? nA.id : nB.id;
             const femaleId = nA.type === "female" ? nA.id : nB.id;
             k.createCoupleAndChild(maleId, femaleId);
@@ -164,24 +277,42 @@ if (e.key === "c" || e.key === "C") {
         k.addContextNode("child");
         return;
       }
-      if (e.key === "r" || e.key === "R") { k.addContextNode("partner"); return; }
-      if (e.key === "b" || e.key === "B") { k.addContextNode("sibling"); return; }
+      if (e.key === "r" || e.key === "R") {
+        k.addContextNode("partner");
+        return;
+      }
+      if (e.key === "b" || e.key === "B") {
+        k.addContextNode("sibling");
+        return;
+      }
       if (e.key === "m" || e.key === "M") {
-        if (k.selectedNode) { k.updateSelectedNode({ type: "male" }); return; }
+        if (k.selectedNode) {
+          k.updateSelectedNode({ type: "male" });
+          return;
+        }
         k.addNode("male");
         return;
       }
       if (e.key === "f" || e.key === "F") {
-        if (k.selectedNode) { k.updateSelectedNode({ type: "female" }); return; }
+        if (k.selectedNode) {
+          k.updateSelectedNode({ type: "female" });
+          return;
+        }
         k.addNode("female");
         return;
       }
       if (e.key === "u" || e.key === "U") {
-        if (k.selectedNode) { k.updateSelectedNode({ type: "unknown" }); return; }
+        if (k.selectedNode) {
+          k.updateSelectedNode({ type: "unknown" });
+          return;
+        }
         k.addNode("unknown");
         return;
       }
-      if (e.key === "p" || e.key === "P") { k.addNode("pregnancy"); return; }
+      if (e.key === "p" || e.key === "P") {
+        k.addNode("pregnancy");
+        return;
+      }
       if (e.key === "k" || e.key === "K") {
         if (k.selectedIds.size === 2) {
           const ids = [...k.selectedIds];
@@ -198,11 +329,17 @@ if (e.key === "c" || e.key === "C") {
         k.setLinkSource(null);
         return;
       }
-      if (e.key === "s" || e.key === "S") { k.addNode("sab"); return; }
+      if (e.key === "s" || e.key === "S") {
+        k.addNode("sab");
+        return;
+      }
     };
 
     const upHandler = (e: KeyboardEvent) => {
-      if (e.code === "Space") { kbRef.current.spaceHeldRef.current = false; kbRef.current.setSpaceHeld(false); }
+      if (e.code === "Space") {
+        kbRef.current.spaceHeldRef.current = false;
+        kbRef.current.setSpaceHeld(false);
+      }
     };
 
     window.addEventListener("keydown", handler);
@@ -213,6 +350,5 @@ if (e.key === "c" || e.key === "C") {
       window.removeEventListener("keyup", upHandler);
       cleanupSearchFocusTimeout();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

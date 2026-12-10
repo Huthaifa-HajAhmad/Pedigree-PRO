@@ -1,12 +1,6 @@
 import { AlertTriangle, RefreshCw, Plus } from "lucide-react";
 
-export function WizardPlacementConfirm({
-  onReplace,
-  onAppend,
-}: {
-  onReplace: () => void;
-  onAppend: () => void;
-}) {
+export function WizardPlacementConfirm({ onReplace, onAppend }: { onReplace: () => void; onAppend: () => void }) {
   return (
     <div className="flex-1 p-6 overflow-y-auto min-h-0 flex flex-col items-center justify-center text-center">
       <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center mb-2">

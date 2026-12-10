@@ -3,7 +3,7 @@ import {
   resolveAllCollisions,
   swapCouplePartners,
   recenterAllFamilies,
-  resolveAndRecenter
+  resolveAndRecenter,
 } from "../lib/layout-engine";
 import { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
@@ -55,9 +55,8 @@ describe("siblings-recenter-test", () => {
 
     // Let's simulate adding sibling to I:4 (which has no parents in nodes).
     // This requires auto-creating parents above I:4.
-    const s = nodes.find(n => n.id === "I:4")!;
-    const now = Date.now();
-    
+    const s = nodes.find((n) => n.id === "I:4")!;
+
     // Auto-create parents for I:4 (gp_father, gp_mother)
     const fid = "gp_father";
     const mid = "gp_mother";
@@ -69,13 +68,11 @@ describe("siblings-recenter-test", () => {
       { id: fid, type: "male", ...baseNode, x: fatherX, y: parentY },
       { id: mid, type: "female", ...baseNode, x: motherX, y: parentY },
     ];
-    const coupleEdges = [
-      { id: `e_couple_gp`, type: "couple" as const, sourceId: fid, targetId: mid }
-    ];
+    const coupleEdges = [{ id: `e_couple_gp`, type: "couple" as const, sourceId: fid, targetId: mid }];
 
     // We add new sibling 'new_sib'
     const newSibId = "new_sib";
-    
+
     // finalChildIdsOrder contains the order: [I:4, new_sib]
     const finalChildIdsOrder = ["I:4", "new_sib"];
     const existingChildren = [s]; // just I:4
@@ -154,39 +151,37 @@ describe("siblings-recenter-test", () => {
     const allEdges = [...edges, ...coupleEdges, ...parentChildEdges];
 
     console.log("BEFORE RESOLVE AND RECENTER:");
-    allNodes.forEach(n => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
+    allNodes.forEach((n) => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
 
-    const excludeIds = new Set([
-      ...newNodes.map(n => n.id)
-    ]);
+    const excludeIds = new Set([...newNodes.map((n) => n.id)]);
 
     const resolved = resolveAllCollisions(allNodes, allEdges, excludeIds);
     console.log("\nAFTER resolveAllCollisions:");
-    resolved.forEach(n => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
+    resolved.forEach((n) => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
 
     const swapped = swapCouplePartners(resolved, allEdges);
     console.log("\nAFTER swapCouplePartners:");
-    swapped.forEach(n => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
+    swapped.forEach((n) => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
 
     const final = recenterAllFamilies(swapped, allEdges, excludeIds);
     console.log("\nAFTER recenterAllFamilies:");
-    final.forEach(n => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
+    final.forEach((n) => console.log(`${n.id}: x=${n.x}, y=${n.y}`));
 
     // Verify:
     // 1. Family A nodes (I:1, I:2, II:5) should remain stable at their x coordinates
-    const i1 = final.find(n => n.id === "I:1")!;
-    const i2 = final.find(n => n.id === "I:2")!;
-    const ii5 = final.find(n => n.id === "II:5")!;
+    const i1 = final.find((n) => n.id === "I:1")!;
+    const i2 = final.find((n) => n.id === "I:2")!;
+    const ii5 = final.find((n) => n.id === "II:5")!;
 
     expect(i1.x).toBe(120);
     expect(i2.x).toBe(216.8);
     expect(ii5.x).toBe(168.4);
 
     // 2.gp_father and gp_mother should be centered above I:4 and new_sib
-    const gpf = final.find(n => n.id === "gp_father")!;
-    const gpm = final.find(n => n.id === "gp_mother")!;
-    const i4 = final.find(n => n.id === "I:4")!;
-    const ns = final.find(n => n.id === "new_sib")!;
+    const gpf = final.find((n) => n.id === "gp_father")!;
+    const gpm = final.find((n) => n.id === "gp_mother")!;
+    const i4 = final.find((n) => n.id === "I:4")!;
+    const ns = final.find((n) => n.id === "new_sib")!;
 
     console.log(`gp_father: x=${gpf.x}, gp_mother: x=${gpm.x}`);
     console.log(`I:4: x=${i4.x}, new_sib: x=${ns.x}`);
@@ -208,8 +203,8 @@ describe("siblings-recenter-test", () => {
 
     const final = resolveAndRecenter(nodes, edges);
 
-    const m = final.find(n => n.id === "III:9")!;
-    const f = final.find(n => n.id === "III:10")!;
+    const m = final.find((n) => n.id === "III:9")!;
+    const f = final.find((n) => n.id === "III:10")!;
 
     // Male should remain to the right of female because inverted: true
     expect(m.x).toBeGreaterThan(f.x);
@@ -234,8 +229,8 @@ describe("siblings-recenter-test", () => {
 
     const final = resolveAndRecenter(nodes, edges);
 
-    const f = final.find(n => n.id === "II:5")!;
-    const m = final.find(n => n.id === "II:6")!;
+    const f = final.find((n) => n.id === "II:5")!;
+    const m = final.find((n) => n.id === "II:6")!;
 
     // Male (II:6) should remain to the right of female (II:5) because inverted: true
     expect(m.x).toBeGreaterThan(f.x);

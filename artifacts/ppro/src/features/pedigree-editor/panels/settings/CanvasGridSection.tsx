@@ -1,8 +1,8 @@
 import { Grid } from "lucide-react";
+import { ToggleRow } from "./ToggleRow";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { ToggleRow } from "./ToggleRow";
 
 export function CanvasGridSection() {
   const { state, dispatch } = usePedigreeEditor();
@@ -15,11 +15,13 @@ export function CanvasGridSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Grid Intensity</span>
-              {(config.gridOpacity !== 0.10) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Grid Intensity
+              </span>
+              {config.gridOpacity !== 0.1 && (
                 <button
                   type="button"
-                  onClick={() => updateConfig({ gridOpacity: 0.10 })}
+                  onClick={() => updateConfig({ gridOpacity: 0.1 })}
                   className="text-[9px] text-primary hover:text-primary-foreground hover:bg-primary/20 px-1 rounded transition-colors"
                   title="Reset to 10%"
                 >
@@ -27,14 +29,16 @@ export function CanvasGridSection() {
                 </button>
               )}
             </div>
-            <span className="font-mono text-foreground tabular-nums">{Math.round((config.gridOpacity ?? 0.10) * 100)}%</span>
+            <span className="font-mono text-foreground tabular-nums">
+              {Math.round((config.gridOpacity ?? 0.1) * 100)}%
+            </span>
           </div>
           <input
             type="range"
             min={0.05}
-            max={1.00}
+            max={1.0}
             step={0.05}
-            value={config.gridOpacity ?? 0.10}
+            value={config.gridOpacity ?? 0.1}
             onChange={(e) => updateConfig({ gridOpacity: Number(e.target.value) })}
             className="w-full cursor-pointer border-none outline-none focus-visible:ring-1 focus-visible:ring-primary"
           />

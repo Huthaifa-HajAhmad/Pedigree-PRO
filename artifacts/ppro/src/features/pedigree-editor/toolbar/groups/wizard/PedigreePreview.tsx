@@ -1,51 +1,51 @@
 import React from "react";
-import { computeAutoLayout } from "@/lib/auto-layout";
-import type { PedigreeWizardConfig } from "./types";
 import { generateWizardPedigree } from "./generator";
+import type { PedigreeWizardConfig } from "./types";
+import { computeAutoLayout } from "@/lib/auto-layout";
 
 export function PedigreePreview({ step, config }: { step: number; config: PedigreeWizardConfig }) {
   const rawData = generateWizardPedigree(config, "prev_");
-  
-  const stepNodes = rawData.nodes.filter(n => {
+
+  const stepNodes = rawData.nodes.filter((n) => {
     if (n.id.endsWith("proband")) return true;
     if (step === 1) return false;
-    
+
     if (n.id.includes("partner") || n.id.includes("son_") || n.id.includes("daughter_")) {
       return step >= 2;
     }
-    
+
     if (n.id.includes("father") || n.id.includes("mother") || n.id.includes("brother_") || n.id.includes("sister_")) {
       return step >= 3;
     }
-    
+
     if (n.id.includes("pgf") || n.id.includes("pgm") || n.id.includes("pat_uncle_") || n.id.includes("pat_aunt_")) {
       return step >= 4;
     }
-    
+
     if (n.id.includes("mgf") || n.id.includes("mgm") || n.id.includes("mat_uncle_") || n.id.includes("mat_aunt_")) {
       return step >= 5;
     }
-    
+
     return true;
   });
 
-  const stepNodeIds = new Set(stepNodes.map(n => n.id));
-  const stepEdges = rawData.edges.filter(e => stepNodeIds.has(e.sourceId) && stepNodeIds.has(e.targetId));
+  const stepNodeIds = new Set(stepNodes.map((n) => n.id));
+  const stepEdges = rawData.edges.filter((e) => stepNodeIds.has(e.sourceId) && stepNodeIds.has(e.targetId));
 
-  const layoutNodes = stepNodes.map(n => ({ id: n.id, x: 0, y: 0, type: n.type }));
-  const layoutEdges = stepEdges.map(e => ({ id: e.id, type: e.type, sourceId: e.sourceId, targetId: e.targetId }));
+  const layoutNodes = stepNodes.map((n) => ({ id: n.id, x: 0, y: 0, type: n.type }));
+  const layoutEdges = stepEdges.map((e) => ({ id: e.id, type: e.type, sourceId: e.sourceId, targetId: e.targetId }));
   const positions = computeAutoLayout(layoutNodes, layoutEdges, false, { enableCache: false });
-  
-  const nodes = stepNodes.map(n => {
-    const pos = positions.find(p => p.id === n.id);
+
+  const nodes = stepNodes.map((n) => {
+    const pos = positions.find((p) => p.id === n.id);
     return pos ? { ...n, x: pos.x, y: pos.y } : { ...n, x: 0, y: 0 };
   });
   const edges = stepEdges;
 
   if (nodes.length === 0) return null;
 
-  const xs = nodes.map(n => n.x);
-  const ys = nodes.map(n => n.y);
+  const xs = nodes.map((n) => n.x);
+  const ys = nodes.map((n) => n.y);
   const minX = Math.min(...xs) - 80;
   const maxX = Math.max(...xs) + 80;
   const minY = Math.min(...ys) - 80;
@@ -54,10 +54,10 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
   const height = maxY - minY;
 
   const coupleLines = edges
-    .filter(e => e.type === "couple")
-    .map(e => {
-      const n1 = nodes.find(n => n.id === e.sourceId);
-      const n2 = nodes.find(n => n.id === e.targetId);
+    .filter((e) => e.type === "couple")
+    .map((e) => {
+      const n1 = nodes.find((n) => n.id === e.sourceId);
+      const n2 = nodes.find((n) => n.id === e.targetId);
       if (!n1 || !n2) return null;
       return (
         <line
@@ -75,9 +75,9 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
 
   const parentToChildren = new Map<string, string[]>();
   for (const node of nodes) {
-    const pEdges = edges.filter(e => e.type === "parent-child" && e.targetId === node.id);
+    const pEdges = edges.filter((e) => e.type === "parent-child" && e.targetId === node.id);
     if (pEdges.length > 0) {
-      const pIds = pEdges.map(e => e.sourceId).sort();
+      const pIds = pEdges.map((e) => e.sourceId).sort();
       const pKey = pIds.join("|");
       if (!parentToChildren.has(pKey)) {
         parentToChildren.set(pKey, []);
@@ -91,12 +91,12 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
 
   for (const [pKey, childIds] of parentToChildren) {
     const parentIds = pKey.split("|");
-    const childrenNodes = nodes.filter(n => childIds.includes(n.id));
+    const childrenNodes = nodes.filter((n) => childIds.includes(n.id));
     if (childrenNodes.length === 0) continue;
 
     if (parentIds.length === 2) {
-      const p1 = nodes.find(n => n.id === parentIds[0]);
-      const p2 = nodes.find(n => n.id === parentIds[1]);
+      const p1 = nodes.find((n) => n.id === parentIds[0]);
+      const p2 = nodes.find((n) => n.id === parentIds[1]);
       if (p1 && p2) {
         const midX = (p1.x + p2.x) / 2;
         const midY = (p1.y + p2.y) / 2;
@@ -111,10 +111,10 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
             y2={sibshipY}
             className="stroke-slate-300 dark:stroke-slate-700"
             strokeWidth={1.5}
-          />
+          />,
         );
 
-        const childXs = childrenNodes.map(c => c.x);
+        const childXs = childrenNodes.map((c) => c.x);
         const minXBound = Math.min(midX, ...childXs);
         const maxXBound = Math.max(midX, ...childXs);
         if (maxXBound - minXBound > 1) {
@@ -127,7 +127,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
               y2={sibshipY}
               className="stroke-slate-300 dark:stroke-slate-700"
               strokeWidth={1.5}
-            />
+            />,
           );
         }
 
@@ -141,12 +141,12 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
               y2={child.y}
               className="stroke-slate-300 dark:stroke-slate-700"
               strokeWidth={1.5}
-            />
+            />,
           );
         }
       }
     } else if (parentIds.length === 1) {
-      const p = nodes.find(n => n.id === parentIds[0]);
+      const p = nodes.find((n) => n.id === parentIds[0]);
       if (p) {
         for (const child of childrenNodes) {
           parentChildLines.push(
@@ -158,7 +158,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
               y2={child.y}
               className="stroke-slate-300 dark:stroke-slate-700"
               strokeWidth={1.5}
-            />
+            />,
           );
         }
       }
@@ -187,7 +187,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
       <g>{coupleLines}</g>
       <g>{parentChildLines}</g>
 
-      {nodes.map(n => {
+      {nodes.map((n) => {
         const isMale = n.type === "male";
         const isFemale = n.type === "female";
         const isUnknown = n.type === "unknown";
@@ -201,9 +201,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
                 width={28}
                 height={28}
                 className={`${
-                  n.affected
-                    ? "fill-slate-800 dark:fill-slate-200"
-                    : "fill-white dark:fill-slate-900"
+                  n.affected ? "fill-slate-800 dark:fill-slate-200" : "fill-white dark:fill-slate-900"
                 } stroke-slate-800 dark:stroke-slate-200`}
                 strokeWidth={1.75}
                 rx={1.5}
@@ -215,9 +213,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
                 cy={n.y}
                 r={14}
                 className={`${
-                  n.affected
-                    ? "fill-slate-800 dark:fill-slate-200"
-                    : "fill-white dark:fill-slate-900"
+                  n.affected ? "fill-slate-800 dark:fill-slate-200" : "fill-white dark:fill-slate-900"
                 } stroke-slate-800 dark:stroke-slate-200`}
                 strokeWidth={1.75}
               />
@@ -226,9 +222,7 @@ export function PedigreePreview({ step, config }: { step: number; config: Pedigr
               <polygon
                 points={`${n.x},${n.y - 18} ${n.x + 18},${n.y} ${n.x},${n.y + 18} ${n.x - 18},${n.y}`}
                 className={`${
-                  n.affected
-                    ? "fill-slate-800 dark:fill-slate-200"
-                    : "fill-white dark:fill-slate-900"
+                  n.affected ? "fill-slate-800 dark:fill-slate-200" : "fill-white dark:fill-slate-900"
                 } stroke-slate-800 dark:stroke-slate-200`}
                 strokeWidth={1.75}
               />

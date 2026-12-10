@@ -1,8 +1,8 @@
 import { Hash, User, Calendar, Eye, Settings } from "lucide-react";
+import { ToggleRow } from "./ToggleRow";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { ToggleRow } from "./ToggleRow";
 
 export function LabelsAndLayoutSection() {
   const { state, dispatch, ops } = usePedigreeEditor();
@@ -47,7 +47,9 @@ export function LabelsAndLayoutSection() {
             {/* Colorpicker */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">Label Color</span>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
+                  Label Color
+                </span>
                 {config.autoLabelColor && (
                   <button
                     type="button"
@@ -125,7 +127,9 @@ export function LabelsAndLayoutSection() {
         {state.showGenerationRail && (
           <div className="pl-6 border-l border-border/40 space-y-2 mt-1 select-none">
             <div className="space-y-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Rail Layout Mode</span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Rail Layout Mode
+              </span>
               <div className="grid grid-cols-2 gap-1">
                 {(["per-family", "global"] as const).map((mode) => (
                   <button
@@ -165,7 +169,9 @@ export function LabelsAndLayoutSection() {
             <Hash className="w-3.5 h-3.5 text-primary shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">Fill unlabeled nodes</div>
-              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">Write identifiers into nodes without a name</div>
+              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">
+                Write identifiers into nodes without a name
+              </div>
             </div>
           </button>
 
@@ -178,7 +184,9 @@ export function LabelsAndLayoutSection() {
             <Hash className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">Apply to all nodes</div>
-              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">Overwrite all labels with generation identifiers</div>
+              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">
+                Overwrite all labels with generation identifiers
+              </div>
             </div>
           </button>
 
@@ -195,7 +203,9 @@ export function LabelsAndLayoutSection() {
             <Eye className="w-3.5 h-3.5 text-primary shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">Toggle all annotations</div>
-              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">Hide or show manually added text annotations</div>
+              <div className="text-[10px] text-muted-foreground leading-normal mt-0.5">
+                Hide or show manually added text annotations
+              </div>
             </div>
           </button>
         </div>
