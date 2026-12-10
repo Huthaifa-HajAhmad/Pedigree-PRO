@@ -17,13 +17,18 @@ function makeNode(id: string, overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeEdge(id: string, sourceId: string, targetId: string, type: "couple" | "parent-child" | "consanguinity" | "divorced" | "separated" = "couple") {
+function makeEdge(
+  id: string,
+  sourceId: string,
+  targetId: string,
+  type: "couple" | "parent-child" | "consanguinity" | "divorced" | "separated" = "couple",
+) {
   return { id, type, sourceId, targetId };
 }
 
 describe("validatePedigree", () => {
   it("passes an empty pedigree", () => {
-    const result = validatePedigree({ nodes: [], edges: [], annotations: [] });
+    const result = validatePedigree({ nodes: [], edges: [] });
     expect(result.errorCount).toBe(0);
     expect(result.warningCount).toBe(0);
     expect(result.issues).toHaveLength(0);
@@ -31,10 +36,8 @@ describe("validatePedigree", () => {
 
   it("detects a male as his own father (self_loop)", () => {
     const nodes = [makeNode("n1", { type: "male" })];
-    const edges = [
-      makeEdge("e1", "n1", "n1", "parent-child"),
-    ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const edges = [makeEdge("e1", "n1", "n1", "parent-child")];
+    const result = validatePedigree({ nodes, edges });
     const selfLoop = result.issues.find((i) => i.type === "self_loop");
     expect(selfLoop).toBeTruthy();
     expect(result.errorCount).toBeGreaterThan(0);
@@ -42,47 +45,32 @@ describe("validatePedigree", () => {
 
   it("detects duplicate edges", () => {
     const nodes = [makeNode("n1", { type: "male" }), makeNode("n2", { type: "female" })];
-    const edges = [
-      makeEdge("e1", "n1", "n2", "couple"),
-      makeEdge("e2", "n1", "n2", "couple"),
-    ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const edges = [makeEdge("e1", "n1", "n2", "couple"), makeEdge("e2", "n1", "n2", "couple")];
+    const result = validatePedigree({ nodes, edges });
     const dup = result.issues.find((i) => i.type === "duplicate_edge");
     expect(dup).toBeTruthy();
   });
 
   it("detects orphaned edges (edge references nonexistent node)", () => {
     const nodes = [makeNode("n1", { type: "male" })];
-    const edges = [
-      makeEdge("e1", "n1", "ghost", "parent-child"),
-    ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const edges = [makeEdge("e1", "n1", "ghost", "parent-child")];
+    const result = validatePedigree({ nodes, edges });
     const orphaned = result.issues.find((i) => i.type === "orphaned_edge");
     expect(orphaned).toBeTruthy();
   });
 
   it("does not warn for orphan nodes (no edges)", () => {
-    const nodes = [
-      makeNode("n1"),
-      makeNode("n2", { type: "female" }),
-      makeNode("n3", { type: "unknown" }),
-    ];
-    const result = validatePedigree({ nodes, edges: [], annotations: [] });
+    const nodes = [makeNode("n1"), makeNode("n2", { type: "female" }), makeNode("n3", { type: "unknown" })];
+    const result = validatePedigree({ nodes, edges: [] });
     // The validator may flag isolated nodes as warnings — that's fine
     // We just verify there are no errors
     expect(result.errorCount).toBe(0);
   });
 
   it("flags cycles in parent-child relationships", () => {
-    const nodes = [
-      makeNode("n1", { type: "male" }),
-      makeNode("n2", { type: "female" }),
-    ];
-    const edges = [
-      makeEdge("e1", "n1", "n2", "parent-child"),
-      makeEdge("e2", "n2", "n1", "parent-child"),
-    ];
-    const result = validatePedigree({ nodes, edges, annotations: [] });
+    const nodes = [makeNode("n1", { type: "male" }), makeNode("n2", { type: "female" })];
+    const edges = [makeEdge("e1", "n1", "n2", "parent-child"), makeEdge("e2", "n2", "n1", "parent-child")];
+    const result = validatePedigree({ nodes, edges });
     const cycle = result.issues.find((i) => i.type === "cycle");
     expect(cycle).toBeTruthy();
   });
@@ -102,7 +90,7 @@ describe("validatePedigree", () => {
     const result = validatePedigree({ nodes, edges });
     const parentErrors = result.issues.filter((i) => i.type === "invalid_parent_type");
     expect(parentErrors).toHaveLength(3);
-    expect(parentErrors.every(i => i.severity === "error")).toBe(true);
+    expect(parentErrors.every((i) => i.severity === "error")).toBe(true);
   });
 
   it("flags invalid partner types (pregnancy, sab)", () => {
@@ -111,14 +99,11 @@ describe("validatePedigree", () => {
       makeNode("n2", { type: "sab" }),
       makeNode("n3", { type: "male" }),
     ];
-    const edges = [
-      makeEdge("e1", "n1", "n3", "couple"),
-      makeEdge("e2", "n2", "n3", "couple"),
-    ];
+    const edges = [makeEdge("e1", "n1", "n3", "couple"), makeEdge("e2", "n2", "n3", "couple")];
     const result = validatePedigree({ nodes, edges });
     const partnerErrors = result.issues.filter((i) => i.type === "invalid_partner_type");
     expect(partnerErrors).toHaveLength(2);
-    expect(partnerErrors.every(i => i.severity === "error")).toBe(true);
+    expect(partnerErrors.every((i) => i.severity === "error")).toBe(true);
   });
 
   it("flags child with more than 2 parents", () => {
@@ -145,10 +130,7 @@ describe("validatePedigree", () => {
       makeNode("n2", { type: "male" }),
       makeNode("n3", { type: "female" }),
     ];
-    const edges = [
-      makeEdge("e1", "n1", "n3", "parent-child"),
-      makeEdge("e2", "n2", "n3", "parent-child"),
-    ];
+    const edges = [makeEdge("e1", "n1", "n3", "parent-child"), makeEdge("e2", "n2", "n3", "parent-child")];
     const result = validatePedigree({ nodes, edges });
     const sameSexParents = result.issues.find((i) => i.type === "same_sex_parents");
     expect(sameSexParents).toBeTruthy();
@@ -156,13 +138,8 @@ describe("validatePedigree", () => {
   });
 
   it("warns for same-sex couples", () => {
-    const nodes = [
-      makeNode("n1", { type: "female" }),
-      makeNode("n2", { type: "female" }),
-    ];
-    const edges = [
-      makeEdge("e1", "n1", "n2", "couple"),
-    ];
+    const nodes = [makeNode("n1", { type: "female" }), makeNode("n2", { type: "female" })];
+    const edges = [makeEdge("e1", "n1", "n2", "couple")];
     const result = validatePedigree({ nodes, edges });
     const sameSexCouple = result.issues.find((i) => i.type === "same_sex_couple");
     expect(sameSexCouple).toBeTruthy();
@@ -190,10 +167,7 @@ describe("validatePedigree", () => {
   });
 
   it("flags direct lineage incest (parent-child)", () => {
-    const nodes = [
-      makeNode("father", { type: "male" }),
-      makeNode("daughter", { type: "female" }),
-    ];
+    const nodes = [makeNode("father", { type: "male" }), makeNode("daughter", { type: "female" })];
     const edges = [
       makeEdge("e1", "father", "daughter", "parent-child"),
       makeEdge("e2", "father", "daughter", "couple"),
@@ -261,13 +235,8 @@ describe("validatePedigree", () => {
   });
 
   it("flags stillbirths as invalid parents", () => {
-    const nodes = [
-      makeNode("n1", { type: "male", stillbirth: true }),
-      makeNode("n2", { type: "female" }),
-    ];
-    const edges = [
-      makeEdge("e1", "n1", "n2", "parent-child"),
-    ];
+    const nodes = [makeNode("n1", { type: "male", stillbirth: true }), makeNode("n2", { type: "female" })];
+    const edges = [makeEdge("e1", "n1", "n2", "parent-child")];
     const result = validatePedigree({ nodes, edges });
     const issue = result.issues.find((i) => i.type === "invalid_parent_type");
     expect(issue).toBeTruthy();
@@ -275,14 +244,31 @@ describe("validatePedigree", () => {
     expect(issue?.detail).toContain("stillbirth");
   });
 
-  it("flags stillbirths as invalid partners", () => {
+  it("flags 4-generation direct-lineage union as incest_union without flagging cousins", () => {
     const nodes = [
-      makeNode("n1", { type: "female", stillbirth: true }),
-      makeNode("n2", { type: "male" }),
+      makeNode("g1", { type: "male", label: "GGGP" }),
+      makeNode("g2", { type: "female" }),
+      makeNode("g3", { type: "male" }),
+      makeNode("g4", { type: "female" }),
+      makeNode("g5", { type: "female", label: "GGGChild" }),
     ];
     const edges = [
-      makeEdge("e1", "n1", "n2", "couple"),
+      makeEdge("e1", "g1", "g2", "parent-child"),
+      makeEdge("e2", "g2", "g3", "parent-child"),
+      makeEdge("e3", "g3", "g4", "parent-child"),
+      makeEdge("e4", "g4", "g5", "parent-child"),
+      makeEdge("e5", "g1", "g5", "couple"),
     ];
+    const result = validatePedigree({ nodes, edges });
+    const issue = result.issues.find((i) => i.type === "incest_union");
+    expect(issue).toBeTruthy();
+    expect(issue?.severity).toBe("error");
+    expect(issue?.detail).toContain("direct lineage");
+  });
+
+  it("flags stillbirths as invalid partners", () => {
+    const nodes = [makeNode("n1", { type: "female", stillbirth: true }), makeNode("n2", { type: "male" })];
+    const edges = [makeEdge("e1", "n1", "n2", "couple")];
     const result = validatePedigree({ nodes, edges });
     const issue = result.issues.find((i) => i.type === "invalid_partner_type");
     expect(issue).toBeTruthy();
