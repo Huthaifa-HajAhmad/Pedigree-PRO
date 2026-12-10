@@ -12,20 +12,20 @@ export function calculateAgeFromDob(dob?: string): string {
   const birthDate = new Date(dob);
   if (isNaN(birthDate.getTime())) return "";
   const today = new Date();
-  
+
   let months = (today.getFullYear() - birthDate.getFullYear()) * 12;
   months -= birthDate.getMonth();
   months += today.getMonth();
-  
+
   if (today.getDate() < birthDate.getDate()) {
     months--;
   }
-  
+
   if (months < 0) return "";
   if (months < 12) {
     return `${months}m`;
   }
-  
+
   const years = Math.floor(months / 12);
   return String(years);
 }

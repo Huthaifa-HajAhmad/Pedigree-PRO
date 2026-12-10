@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { parseHaploPainterCSV, parseFile } from "@/lib/import-pedigree";
 import fs from "fs";
 import path from "path";
+import { describe, it, expect } from "vitest";
+import { parseHaploPainterCSV, parseFile } from "@/lib/import-pedigree";
 
 describe("parseHaploPainterCSV", () => {
   it("parses a basic 3-generation tab-delimited pedigree", () => {
@@ -20,14 +20,13 @@ describe("parseHaploPainterCSV", () => {
   });
 
   it("parses deceased, proband, and SAB flags", () => {
-    const lines = [
-      "FAM001\t1\t0\t0\t1\t1\t1\t1\t1\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
-    ];
+    const lines = ["FAM001\t1\t0\t0\t1\t1\t1\t1\t1\t0\t.\t.\t.\t.\t.\t.\t.\t.\t."];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.utf8");
     const node = result.canvasData.nodes[0];
-    expect(node.deceased).toBe(true);
-    expect(node.proband).toBe(true);
-    expect(node.notes).toContain("(SAB)");
+    expect(node).toBeDefined();
+    expect(node!.deceased).toBe(true);
+    expect(node!.proband).toBe(true);
+    expect(node!.notes).toContain("(SAB)");
   });
 
   it("parses twin groups and sets twinGroup on edges", () => {
@@ -56,9 +55,7 @@ describe("parseHaploPainterCSV", () => {
   });
 
   it("collects text fields into notes", () => {
-    const lines = [
-      "FAM001\t1\t0\t0\t1\t1\t0\t0\t0\t0\t.\t.\tA\tB\tC\tD\tE\t.\t.",
-    ];
+    const lines = ["FAM001\t1\t0\t0\t1\t1\t0\t0\t0\t0\t.\t.\tA\tB\tC\tD\tE\t.\t."];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.utf8");
     expect(result.canvasData.nodes[0]?.notes).toContain("Inner: A");
     expect(result.canvasData.nodes[0]?.notes).toContain("Side: B");
@@ -68,9 +65,7 @@ describe("parseHaploPainterCSV", () => {
   });
 
   it("strips UTF-8 BOM", () => {
-    const lines = [
-      "FAM001\t1\t0\t0\t1\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
-    ];
+    const lines = ["FAM001\t1\t0\t0\t1\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t."];
     const bomContent = "\uFEFF" + lines.join("\n");
     const result = parseHaploPainterCSV(bomContent, "test.utf8");
     expect(result.canvasData.nodes).toHaveLength(1);
@@ -78,8 +73,9 @@ describe("parseHaploPainterCSV", () => {
   });
 
   it("caps warnings at 20 errors", () => {
-    const lines = Array.from({ length: 25 }, (_, i) =>
-      `FAM001\t${i + 1}\t0\t0\t9\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.`
+    const lines = Array.from(
+      { length: 25 },
+      (_, i) => `FAM001\t${i + 1}\t0\t0\t9\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.`,
     );
     const result = parseHaploPainterCSV(lines.join("\n"), "test.utf8");
     expect(result.warnings.length).toBeGreaterThanOrEqual(20);
@@ -115,18 +111,14 @@ describe("parseFile auto-detect for HaploPainter CSV", () => {
 
 describe("parseHaploPainterCSV robustness enhancements", () => {
   it("parses semicolon-delimited files correctly", () => {
-    const lines = [
-      "FAM001;1;0;0;1;1;0;0;0;0;.;.;.;.;.;.;.;.;."
-    ];
+    const lines = ["FAM001;1;0;0;1;1;0;0;0;0;.;.;.;.;.;.;.;.;."];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
     expect(result.canvasData.nodes[0]?.label).toBe("1");
   });
 
   it("parses comma-delimited files correctly", () => {
-    const lines = [
-      "FAM001,1,0,0,1,1,0,0,0,0,.,.,.,.,.,.,.,.,."
-    ];
+    const lines = ["FAM001,1,0,0,1,1,0,0,0,0,.,.,.,.,.,.,.,.,."];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
     expect(result.canvasData.nodes[0]?.label).toBe("1");
@@ -134,7 +126,7 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
 
   it("parses double-quoted fields correctly", () => {
     const lines = [
-      "\"FAM001\"\t\"1\"\t\"0\"\t\"0\"\t\"1\"\t\"1\"\t\"0\"\t\"0\"\t\"0\"\t\"0\"\t\".\"\t\".\"\t\".\"\t\".\"\t\".\"\t\".\"\t\".\"\t\".\"\t\".\""
+      '"FAM001"\t"1"\t"0"\t"0"\t"1"\t"1"\t"0"\t"0"\t"0"\t"0"\t"."\t"."\t"."\t"."\t"."\t"."\t"."\t"."\t"."',
     ];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
@@ -142,10 +134,7 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
   });
 
   it("detects and skips prefix-free header rows without generating warnings", () => {
-    const lines = [
-      "FAMILY\tPERSON\tFATHER\tMOTHER\tGENDER\tAFFECTION\tIS_DECEASED",
-      "FAM001\t1\t0\t0\t1\t1\t0"
-    ];
+    const lines = ["FAMILY\tPERSON\tFATHER\tMOTHER\tGENDER\tAFFECTION\tIS_DECEASED", "FAM001\t1\t0\t0\t1\t1\t0"];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
     expect(result.warnings).toHaveLength(0);
@@ -155,7 +144,7 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
     const lines = [
       "FAM001\t1\t0\t0\tMale\tAffected\t0",
       "FAM001\t2\t0\t0\tfemale\tunaffected\t0",
-      "FAM001\t3\t0\t0\tunknown\t-9\t0"
+      "FAM001\t3\t0\t0\tunknown\t-9\t0",
     ];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(3);
@@ -165,9 +154,7 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
   });
 
   it("parses word-based and case-insensitive boolean flags", () => {
-    const lines = [
-      "FAM001\t1\t0\t0\t1\t1\tdeceased\tSAB\tproband\tadopted\t.\t.\t.\t.\t.\t.\t.\t.\t."
-    ];
+    const lines = ["FAM001\t1\t0\t0\t1\t1\tdeceased\tSAB\tproband\tadopted\t.\t.\t.\t.\t.\t.\t.\t.\t."];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
     const node = result.canvasData.nodes[0]!;
@@ -180,20 +167,22 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
   it("parses twin groups with dashes or no delimiters", () => {
     const lines = [
       "FAM001\t1\t0\t0\t1\t1\t0\t0\t0\t0\tm-A\t.\t.\t.\t.\t.\t.\t.\t.",
-      "FAM001\t2\t0\t0\t1\t1\t0\t0\t0\t0\tmA\t.\t.\t.\t.\t.\t.\t.\t."
+      "FAM001\t2\t0\t0\t1\t1\t0\t0\t0\t0\tmA\t.\t.\t.\t.\t.\t.\t.\t.",
     ];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(2);
   });
 
   it("warns when referenced parents are missing from the file", () => {
-    const lines = [
-      "FAM001\t1\tFATHER_1\tMOTHER_1\t1\t1\t0"
-    ];
+    const lines = ["FAM001\t1\tFATHER_1\tMOTHER_1\t1\t1\t0"];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
     expect(result.canvasData.nodes).toHaveLength(1);
-    expect(result.warnings).toContain('Individual "1" references father "FATHER_1" but this father is not defined in the file.');
-    expect(result.warnings).toContain('Individual "1" references mother "MOTHER_1" but this mother is not defined in the file.');
+    expect(result.warnings).toContain(
+      'Individual "1" references father "FATHER_1" but this father is not defined in the file.',
+    );
+    expect(result.warnings).toContain(
+      'Individual "1" references mother "MOTHER_1" but this mother is not defined in the file.',
+    );
   });
 
   it("aligns spouses and sibling groups horizontally on the same Y-row", () => {
@@ -207,10 +196,10 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
       "1\tII:3\tI:1\tI:2\t1\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
       "1\tII:4\tI:3\tI:4\t2\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
       "1\t1\t0\t0\t1\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
-      "1\t2\t0\t0\t2\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t."
+      "1\t2\t0\t0\t2\t1\t0\t0\t0\t0\t.\t.\t.\t.\t.\t.\t.\t.\t.",
     ];
     const result = parseHaploPainterCSV(lines.join("\n"), "test.csv");
-    const nodeMap = new Map(result.canvasData.nodes.map(n => [n.label, n]));
+    const nodeMap = new Map(result.canvasData.nodes.map((n) => [n.label, n]));
 
     const checkSpouses = (id1: string, id2: string) => {
       const n1 = nodeMap.get(id1);
@@ -236,10 +225,9 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
     const content = fs.readFileSync(fixturePath, "utf8");
     const result = parseFile(content, "hpcsv_family-1.txt");
     expect(result.warnings).toHaveLength(0);
-    
-    const nodeMap = new Map(result.canvasData.nodes.map(n => [n.label, n]));
 
-    
+    const nodeMap = new Map(result.canvasData.nodes.map((n) => [n.label, n]));
+
     // Spouses must share the same Y row
     const checkSpouses = (id1: string, id2: string) => {
       const n1 = nodeMap.get(id1);
@@ -248,7 +236,7 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
       expect(n2).toBeDefined();
       expect(n1!.y).toBe(n2!.y);
     };
-    
+
     checkSpouses("1", "2");
     checkSpouses("I:1", "I:2");
     checkSpouses("I:3", "I:4");
@@ -258,38 +246,45 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
     // Sibling groups for III:1-8 and III:9-12 must not overlap in X space
     const child1_8 = Array.from({ length: 8 }, (_, i) => nodeMap.get(`III:${i + 1}`)!);
     const child9_12 = Array.from({ length: 4 }, (_, i) => nodeMap.get(`III:${i + 9}`)!);
-    
-    const maxX_1_8 = Math.max(...child1_8.map(c => c.x));
-    const minX_9_12 = Math.min(...child9_12.map(c => c.x));
-    
+
+    const maxX_1_8 = Math.max(...child1_8.map((c) => c.x));
+    const minX_9_12 = Math.min(...child9_12.map((c) => c.x));
+
     // There must be a gap between the two sibships to prevent sibling bar merging
     expect(minX_9_12).toBeGreaterThan(maxX_1_8);
   });
 
   it("warns and drops invalid cyclic parent-child relationships during import", () => {
     // 2-node cycle: A is parent of B, B is parent of A
-    const content = [
-      "FAM001\tA\tB\t0\t1\t1",
-      "FAM001\tB\tA\t0\t2\t1",
-    ].join("\n");
+    const content = ["FAM001\tA\tB\t0\t1\t1", "FAM001\tB\tA\t0\t2\t1"].join("\n");
     const result = parseFile(content, "cycle.txt");
     expect(result.warnings.length).toBeGreaterThan(0);
-    expect(result.warnings.some(w => w.includes("Dropped invalid structure") || w.includes("Dropped node") || w.includes("Circular") || w.includes("Validation issue") || w.includes("cycle"))).toBe(true);
+    expect(
+      result.warnings.some(
+        (w) =>
+          w.includes("Dropped invalid structure") ||
+          w.includes("Dropped node") ||
+          w.includes("Circular") ||
+          w.includes("Validation issue") ||
+          w.includes("cycle"),
+      ),
+    ).toBe(true);
     // Since cycle is dropped, layout succeeds, and the orphaned nodes are removed
     expect(result.canvasData.nodes).toHaveLength(0);
-    expect(result.canvasData.edges.filter(e => e.type === "parent-child")).toHaveLength(0);
+    expect(result.canvasData.edges.filter((e) => e.type === "parent-child")).toHaveLength(0);
   });
 
   it("warns and drops self-loop edges and associated isolated/invalid nodes during import", () => {
     // Node A is parent of itself (self-loop), Node B is completely isolated
-    const content = [
-      "FAM001\tA\tA\t0\t1\t1",
-      "FAM001\tB\t0\t0\t2\t1",
-    ].join("\n");
+    const content = ["FAM001\tA\tA\t0\t1\t1", "FAM001\tB\t0\t0\t2\t1"].join("\n");
     const result = parseFile(content, "self_loop_isolated.txt");
     expect(result.warnings.length).toBeGreaterThan(0);
     // Warning for self-loop: edge is dropped
-    expect(result.warnings.some(w => w.includes("Dropped edge") || w.includes("Self-connection") || w.includes("Validation warning"))).toBe(true);
+    expect(
+      result.warnings.some(
+        (w) => w.includes("Dropped edge") || w.includes("Self-connection") || w.includes("Validation warning"),
+      ),
+    ).toBe(true);
     // Since B is isolated, it is kept, but A is dropped because its self-loop edge was dropped.
     // Result has 1 node and 0 edges.
     expect(result.canvasData.nodes).toHaveLength(1);

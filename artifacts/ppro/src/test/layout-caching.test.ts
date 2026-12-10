@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { globalLayoutCache, clearLayoutCache, setCacheEntry, getCacheEntry } from "../lib/layout-cache";
-import { computeAutoLayout } from "../lib/auto-layout";
 import { PedigreeNode, PedigreeEdge } from "../features/pedigree-editor/canvas/types";
+import { computeAutoLayout } from "../lib/auto-layout";
+import { globalLayoutCache, clearLayoutCache, setCacheEntry, getCacheEntry } from "../lib/layout-cache";
 
 describe("layout-caching utilities and config integration", () => {
   const baseNode = {
@@ -31,18 +31,18 @@ describe("layout-caching utilities and config integration", () => {
         setCacheEntry(`node-${i}`, { x: i, y: i, hash: `hash-${i}` });
       }
       expect(globalLayoutCache.size).toBe(1000);
-      
+
       // Access node-0 to update its recency
       getCacheEntry("node-0");
 
       setCacheEntry("node-overflow", { x: 9999, y: 9999, hash: "overflow" });
-      
+
       // Size should remain at 1000
       expect(globalLayoutCache.size).toBe(1000);
-      
+
       // node-1 (oldest non-accessed) should be evicted
       expect(globalLayoutCache.has("node-1")).toBe(false);
-      
+
       // node-0 (accessed) should still be in the cache
       expect(globalLayoutCache.has("node-0")).toBe(true);
       expect(globalLayoutCache.get("node-overflow")?.x).toBe(9999);
@@ -51,13 +51,11 @@ describe("layout-caching utilities and config integration", () => {
 
   describe("computeAutoLayout cache integration", () => {
     it("should seed positions from cache when enableCache is true", () => {
-      const nodes: PedigreeNode[] = [
-        { ...baseNode, id: "A", type: "male" },
-      ];
+      const nodes: PedigreeNode[] = [{ ...baseNode, id: "A", type: "male" }];
       const edges: PedigreeEdge[] = [];
 
       // Run auto-layout, which populates cache
-      const firstRun = computeAutoLayout(nodes, edges, false, { enableCache: true });
+      computeAutoLayout(nodes, edges, false, { enableCache: true });
       const cached = globalLayoutCache.get("A");
       expect(cached).toBeDefined();
 
@@ -70,13 +68,11 @@ describe("layout-caching utilities and config integration", () => {
     });
 
     it("should NOT seed or update cache when enableCache is false", () => {
-      const nodes: PedigreeNode[] = [
-        { ...baseNode, id: "A", type: "male" },
-      ];
+      const nodes: PedigreeNode[] = [{ ...baseNode, id: "A", type: "male" }];
       const edges: PedigreeEdge[] = [];
 
       // Run layout with cache disabled
-      const run = computeAutoLayout(nodes, edges, false, { enableCache: false });
+      computeAutoLayout(nodes, edges, false, { enableCache: false });
       expect(globalLayoutCache.size).toBe(0);
     });
   });

@@ -46,7 +46,9 @@ export function SiblingPreviewSVG({ siblings, displayName }: SiblingPreviewSVGPr
 
   return (
     <div className="rounded-xl border border-border bg-card/45 p-4 flex flex-col items-center justify-center shadow-inner">
-      <span className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-wider mb-2.5">Live Pedigree Preview</span>
+      <span className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-wider mb-2.5">
+        Live Pedigree Preview
+      </span>
       <svg width={W_SVG} height={H_SVG} className="overflow-visible bg-transparent">
         <defs>
           <radialGradient id="svgGlow" cx="50%" cy="50%" r="50%">
@@ -90,8 +92,16 @@ export function SiblingPreviewSVG({ siblings, displayName }: SiblingPreviewSVGPr
               const r = 11;
               const isSource = node.isSource;
 
-              const fill = node.affected ? (isSource ? "hsl(var(--primary))" : "hsl(var(--foreground))") : "hsl(var(--card))";
-              const stroke = isSource ? "hsl(var(--primary))" : (node.affected ? "hsl(var(--foreground))" : "currentColor");
+              const fill = node.affected
+                ? isSource
+                  ? "hsl(var(--primary))"
+                  : "hsl(var(--foreground))"
+                : "hsl(var(--card))";
+              const stroke = isSource
+                ? "hsl(var(--primary))"
+                : node.affected
+                  ? "hsl(var(--foreground))"
+                  : "currentColor";
               const sw = isSource ? 2.5 : 1.5;
 
               const dropLineY2 = cy - r;
@@ -122,30 +132,91 @@ export function SiblingPreviewSVG({ siblings, displayName }: SiblingPreviewSVGPr
 
               let shapeElement: React.ReactNode;
               if (node.type === "male") {
-                shapeElement = <rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} fill={fill} stroke={stroke} strokeWidth={sw} rx={0.5} className="transition-all duration-300" />;
+                shapeElement = (
+                  <rect
+                    x={cx - r}
+                    y={cy - r}
+                    width={r * 2}
+                    height={r * 2}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={sw}
+                    rx={0.5}
+                    className="transition-all duration-300"
+                  />
+                );
               } else if (node.type === "female") {
-                shapeElement = <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={sw} className="transition-all duration-300" />;
+                shapeElement = (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={sw}
+                    className="transition-all duration-300"
+                  />
+                );
               } else {
-                shapeElement = <polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`} fill={fill} stroke={stroke} strokeWidth={sw} className="transition-all duration-300" />;
+                shapeElement = (
+                  <polygon
+                    points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={sw}
+                    className="transition-all duration-300"
+                  />
+                );
               }
 
               return (
                 <g key={idx} className="text-foreground cursor-default">
                   {verticalLine}
                   {isSource && (
-                    <circle cx={cx} cy={cy} r={r + 4} fill="none" stroke="hsl(var(--primary) / 0.3)" strokeWidth={1} strokeDasharray="3,3" />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={r + 4}
+                      fill="none"
+                      stroke="hsl(var(--primary) / 0.3)"
+                      strokeWidth={1}
+                      strokeDasharray="3,3"
+                    />
                   )}
                   {shapeElement}
                   {node.carrier && !node.affected && (
-                    <circle cx={cx} cy={cy} r={2.5} fill={isSource ? "hsl(var(--primary-foreground))" : "hsl(var(--primary))"} />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={2.5}
+                      fill={isSource ? "hsl(var(--primary-foreground))" : "hsl(var(--primary))"}
+                    />
                   )}
                   {node.deceased && (
-                    <line x1={cx - r - 3} y1={cy + r + 3} x2={cx + r + 3} y2={cy - r - 3} stroke={isSource ? "hsl(var(--primary-foreground))" : "currentColor"} strokeWidth={1.5} />
+                    <line
+                      x1={cx - r - 3}
+                      y1={cy + r + 3}
+                      x2={cx + r + 3}
+                      y2={cy - r - 3}
+                      stroke={isSource ? "hsl(var(--primary-foreground))" : "currentColor"}
+                      strokeWidth={1.5}
+                    />
                   )}
                   {node.proband && (
                     <g className={isSource ? "text-primary-foreground" : "text-foreground"}>
-                      <line x1={cx - r - 6} y1={cy + r + 6} x2={cx - r - 2} y2={cy + r + 2} stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
-                      <polygon points={`${cx - r},${cy + r} ${cx - r - 2},${cy + r + 4} ${cx - r - 4},${cy + r + 2}`} fill="currentColor" />
+                      <line
+                        x1={cx - r - 6}
+                        y1={cy + r + 6}
+                        x2={cx - r - 2}
+                        y2={cy + r + 2}
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                      />
+                      <polygon
+                        points={`${cx - r},${cy + r} ${cx - r - 2},${cy + r + 4} ${cx - r - 4},${cy + r + 2}`}
+                        fill="currentColor"
+                      />
                     </g>
                   )}
                   <text

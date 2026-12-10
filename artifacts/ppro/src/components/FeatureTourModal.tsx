@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
 import { X, ArrowRight, ArrowLeft, ShieldAlert, Sparkles, Check, Plus, Activity, Grid } from "lucide-react";
+import { useState, useEffect } from "react";
+import { safeSetItem } from "@/lib/safe-local-storage";
 
 interface FeatureTourModalProps {
   open: boolean;
@@ -26,8 +27,8 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight" && currentSlide < slides.length - 1) setCurrentSlide(prev => prev + 1);
-      if (e.key === "ArrowLeft" && currentSlide > 0) setCurrentSlide(prev => prev - 1);
+      if (e.key === "ArrowRight" && currentSlide < slides.length - 1) setCurrentSlide((prev) => prev + 1);
+      if (e.key === "ArrowLeft" && currentSlide > 0) setCurrentSlide((prev) => prev - 1);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -43,10 +44,19 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
       color: "text-primary",
       bgColor: "bg-primary/10",
       features: [
-        { title: "Dynamic Canvas", desc: "Zoom with trackpad pinch or Ctrl + mouse wheel, drag the canvas while holding Space, or toggle snap guides." },
-        { title: "Version Timeline", desc: "Save historical drafts with the save button or auto-saving, and restore them using the Version Timeline." },
-        { title: "Canvas Settings", desc: "Customize node border colors, default spacing gaps, and toggle generation labels in the Canvas Settings sidebar." }
-      ]
+        {
+          title: "Dynamic Canvas",
+          desc: "Zoom with trackpad pinch or Ctrl + mouse wheel, drag the canvas while holding Space, or toggle snap guides.",
+        },
+        {
+          title: "Version Timeline",
+          desc: "Save historical drafts with the save button or auto-saving, and restore them using the Version Timeline.",
+        },
+        {
+          title: "Canvas Settings",
+          desc: "Customize node border colors, default spacing gaps, and toggle generation labels in the Canvas Settings sidebar.",
+        },
+      ],
     },
     {
       title: "Tool: Adding Symbols",
@@ -55,10 +65,19 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
       color: "text-indigo-500",
       bgColor: "bg-indigo-500/10",
       features: [
-        { title: "Symbol Quick-Add", desc: "Click Male, Female, or Unknown to place a node, or use keybinds: M (Mother), F (Father), U (Partner), S (Sibling)." },
-        { title: "Clinical Status", desc: "Select a node to toggle Affected, Carrier, Deceased, or Proband status from the Properties sidepanel." },
-        { title: "Quick Annotations", desc: "Double-click any empty canvas space to create a text annotation, or drag to position them relative to nodes." }
-      ]
+        {
+          title: "Symbol Quick-Add",
+          desc: "Click Male, Female, or Unknown to place a node, or use keybinds: M (Mother), F (Father), U (Partner), S (Sibling).",
+        },
+        {
+          title: "Clinical Status",
+          desc: "Select a node to toggle Affected, Carrier, Deceased, or Proband status from the Properties sidepanel.",
+        },
+        {
+          title: "Quick Annotations",
+          desc: "Double-click any empty canvas space to create a text annotation, or drag to position them relative to nodes.",
+        },
+      ],
     },
     {
       title: "Tool: Linking Relationships",
@@ -67,10 +86,19 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
       color: "text-teal-500",
       bgColor: "bg-teal-500/10",
       features: [
-        { title: "Connection Tool", desc: "Select a link type (Couple, Parent-Child, Consanguinity) and click the source and destination symbols." },
-        { title: "Twin Tool", desc: "Click the Twin button, select two siblings, and designate them as Identical or Fraternal twins." },
-        { title: "Keyboard Linking", desc: "Hold Ctrl and drag from one symbol to another to quickly draw relationship lines." }
-      ]
+        {
+          title: "Connection Tool",
+          desc: "Select a link type (Couple, Parent-Child, Consanguinity) and click the source and destination symbols.",
+        },
+        {
+          title: "Twin Tool",
+          desc: "Click the Twin button, select two siblings, and designate them as Identical or Fraternal twins.",
+        },
+        {
+          title: "Keyboard Linking",
+          desc: "Hold Ctrl and drag from one symbol to another to quickly draw relationship lines.",
+        },
+      ],
     },
     {
       title: "Tool: Layout & Spacing",
@@ -79,10 +107,19 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
       color: "text-amber-500",
       bgColor: "bg-amber-500/10",
       features: [
-        { title: "Auto-Layout", desc: "Click the 'Auto-Layout' button (or press `L`) to re-arrange nodes cleanly according to clinical standards." },
-        { title: "Live Layout", desc: "Enable 'Live Layout' from settings to automatically re-route and position symbols as you draw." },
-        { title: "Generation Rail", desc: "Drag the vertical Roman numeral rail on the left to adjust horizontal positioning offset." }
-      ]
+        {
+          title: "Auto-Layout",
+          desc: "Click the 'Auto-Layout' button (or press `L`) to re-arrange nodes cleanly according to clinical standards.",
+        },
+        {
+          title: "Live Layout",
+          desc: "Enable 'Live Layout' from settings to automatically re-route and position symbols as you draw.",
+        },
+        {
+          title: "Generation Rail",
+          desc: "Drag the vertical Roman numeral rail on the left to adjust horizontal positioning offset.",
+        },
+      ],
     },
     {
       title: "Tool: Diagnostics & Sharing",
@@ -91,16 +128,25 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
       color: "text-emerald-500",
       bgColor: "bg-emerald-500/10",
       features: [
-        { title: "Validation Panel", desc: "Check real-time clinical errors (e.g. gender conflicts, generational cycles) and focus directly on problem nodes." },
-        { title: "Risk Calculator", desc: "Select any node as an index patient to compute Autosomal Dominant or Recessive inheritance risk probabilities." },
-        { title: "Secure Sharing", desc: "Hybrid-encrypt pedigrees via zero-knowledge relay links or export reports in PDF, PPTX, PNG, and native formats." }
-      ]
-    }
+        {
+          title: "Validation Panel",
+          desc: "Check real-time clinical errors (e.g. gender conflicts, generational cycles) and focus directly on problem nodes.",
+        },
+        {
+          title: "Risk Calculator",
+          desc: "Select any node as an index patient to compute Autosomal Dominant or Recessive inheritance risk probabilities.",
+        },
+        {
+          title: "Secure Sharing",
+          desc: "Hybrid-encrypt pedigrees via zero-knowledge relay links or export reports in PDF, PPTX, PNG, and native formats.",
+        },
+      ],
+    },
   ];
 
   const handleNext = () => {
     if (currentSlide < slides.length - 1) {
-      setCurrentSlide(prev => prev + 1);
+      setCurrentSlide((prev) => prev + 1);
     } else {
       handleComplete();
     }
@@ -108,12 +154,12 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
 
   const handleBack = () => {
     if (currentSlide > 0) {
-      setCurrentSlide(prev => prev - 1);
+      setCurrentSlide((prev) => prev - 1);
     }
   };
 
   const handleComplete = () => {
-    localStorage.setItem("ppro_feature_tour_seen", "true");
+    safeSetItem("ppro_feature_tour_seen", "true");
     onClose();
   };
 
@@ -121,7 +167,7 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+      <div
         className="w-full max-w-lg border border-border bg-card rounded-2xl shadow-2xl p-6 flex flex-col items-center justify-between relative overflow-hidden transition-all duration-300"
         style={{ minHeight: "460px" }}
       >
@@ -156,20 +202,18 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
           <div className={`w-14 h-14 rounded-2xl ${slide.bgColor} flex items-center justify-center mb-4 shadow-sm`}>
             {slide.icon}
           </div>
-          
-          <h2 className="text-lg font-bold tracking-tight text-foreground">
-            {slide.title}
-          </h2>
-          
-          <p className="text-muted-foreground text-xs mt-1.5 max-w-sm leading-normal">
-            {slide.desc}
-          </p>
+
+          <h2 className="text-lg font-bold tracking-tight text-foreground">{slide.title}</h2>
+
+          <p className="text-muted-foreground text-xs mt-1.5 max-w-sm leading-normal">{slide.desc}</p>
 
           {/* Features Checklist */}
           <div className="w-full space-y-3 my-5 text-left max-w-sm">
             {slide.features.map((f, idx) => (
               <div key={idx} className="flex gap-3 p-2.5 rounded-lg border border-border/40 bg-muted/10">
-                <div className={`w-5 h-5 rounded-full ${slide.bgColor} flex items-center justify-center shrink-0 mt-0.5`}>
+                <div
+                  className={`w-5 h-5 rounded-full ${slide.bgColor} flex items-center justify-center shrink-0 mt-0.5`}
+                >
                   <Check className={`w-3 h-3 ${slide.color}`} />
                 </div>
                 <div className="min-w-0">
@@ -201,7 +245,7 @@ export function FeatureTourModal({ open, onClose }: FeatureTourModalProps) {
               Skip
             </button>
           )}
-          
+
           <button
             type="button"
             onClick={handleNext}

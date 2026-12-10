@@ -17,7 +17,7 @@ const W = 160;
 const H = 100;
 const PAD = 12;
 const NEON = "#16a34a";
-const BG   = "#f8f9fa";
+const BG = "#f8f9fa";
 const LINE = "#94a3b8";
 const NODE_FILL = "#ffffff";
 const NODE_STROKE = "#334155";
@@ -26,11 +26,11 @@ function makeMapper(nodes: PedigreeNode[]) {
   if (nodes.length === 0) {
     return {
       map: (_x: number, _y: number) => ({ x: W / 2, y: H / 2 }),
-      scale: 1
+      scale: 1,
     };
   }
-  const xs = nodes.map(n => n.x);
-  const ys = nodes.map(n => n.y);
+  const xs = nodes.map((n) => n.x);
+  const ys = nodes.map((n) => n.y);
   const minX = Math.min(...xs) - 40;
   const minY = Math.min(...ys) - 40;
   const srcW = Math.max(...xs) + 40 - minX || 1;
@@ -49,7 +49,7 @@ function makeMapper(nodes: PedigreeNode[]) {
 // SVG path helpers
 // ---------------------------------------------------------------------------
 function svgRect(x: number, y: number, s: number, fill: string, stroke: string, sw = 0.8) {
-  return `<rect x="${(x - s).toFixed(1)}" y="${(y - s).toFixed(1)}" width="${(s*2).toFixed(1)}" height="${(s*2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  return `<rect x="${(x - s).toFixed(1)}" y="${(y - s).toFixed(1)}" width="${(s * 2).toFixed(1)}" height="${(s * 2).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
 }
 
 function svgCircle(x: number, y: number, r: number, fill: string, stroke: string, sw = 0.8) {
@@ -81,12 +81,12 @@ function svgLine(x1: number, y1: number, x2: number, y2: number, color: string, 
 export function generateThumbnail(canvas: Canvas): string {
   if (canvas.nodes.length === 0) {
     // Empty pedigree — return a placeholder
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/><text x="${W/2}" y="${H/2+3}" font-family="monospace" font-size="9" fill="#2A2A2A" text-anchor="middle">empty</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/><text x="${W / 2}" y="${H / 2 + 3}" font-family="monospace" font-size="9" fill="#2A2A2A" text-anchor="middle">empty</text></svg>`;
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   }
 
   const { map, scale } = makeMapper(canvas.nodes);
-  const byId = new Map(canvas.nodes.map(n => [n.id, n]));
+  const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
   const parts: string[] = [];
 
   // Dynamic node half-size, scaled down for larger pedigrees but constrained
@@ -120,7 +120,7 @@ export function generateThumbnail(canvas: Canvas): string {
   // Nodes
   for (const node of canvas.nodes) {
     const { x, y } = map(node.x, node.y);
-    const fill   = node.affected ? NEON : node.type === "sab" ? "#e2e8f0" : NODE_FILL;
+    const fill = node.affected ? NEON : node.type === "sab" ? "#e2e8f0" : NODE_FILL;
     const stroke = node.affected ? NEON : node.deceased ? "#9ca3af" : NODE_STROKE;
 
     const nodeS = node.stillbirth ? s * 0.65 : s;
@@ -143,12 +143,23 @@ export function generateThumbnail(canvas: Canvas): string {
 
     // Deceased slash
     if (node.deceased || node.stillbirth) {
-      parts.push(svgLine(x - nodeS - 1 * scale, y + nodeS + 1 * scale, x + nodeS + 1 * scale, y - nodeS - 1 * scale, "#9ca3af", 0.7));
+      parts.push(
+        svgLine(
+          x - nodeS - 1 * scale,
+          y + nodeS + 1 * scale,
+          x + nodeS + 1 * scale,
+          y - nodeS - 1 * scale,
+          "#9ca3af",
+          0.7,
+        ),
+      );
     }
 
     // Proband arrow
     if (node.proband) {
-      parts.push(`<text x="${(x - nodeS - 3 * scale).toFixed(1)}" y="${(y + 3 * scale).toFixed(1)}" font-family="monospace" font-size="${Math.max(4, 8 * scale)}" fill="${NEON}" text-anchor="end">→</text>`);
+      parts.push(
+        `<text x="${(x - nodeS - 3 * scale).toFixed(1)}" y="${(y + 3 * scale).toFixed(1)}" font-family="monospace" font-size="${Math.max(4, 8 * scale)}" fill="${NEON}" text-anchor="end">→</text>`,
+      );
     }
   }
 

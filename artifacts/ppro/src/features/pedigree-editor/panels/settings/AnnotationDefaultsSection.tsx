@@ -17,7 +17,12 @@ export function AnnotationDefaultsSection() {
             <span className="font-mono text-foreground">{config.annFontSize ?? 12}px</span>
           </div>
           <div className="flex gap-1">
-            {[{ l: "S", v: 10 }, { l: "M", v: 12 }, { l: "L", v: 14 }, { l: "XL", v: 16 }].map((s) => (
+            {[
+              { l: "S", v: 10 },
+              { l: "M", v: 12 },
+              { l: "L", v: 14 },
+              { l: "XL", v: 16 },
+            ].map((s) => (
               <button
                 type="button"
                 key={s.v}
@@ -97,7 +102,9 @@ export function AnnotationDefaultsSection() {
 
         {/* Default Position */}
         <div className="space-y-1.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Default Position</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+            Default Position
+          </span>
           <div className="grid grid-cols-2 gap-1">
             {(["above", "below", "left", "right"] as const).map((p) => (
               <button

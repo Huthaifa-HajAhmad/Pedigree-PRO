@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { safeGetItem, safeSetItem, safeRemoveItem } from "@/lib/safe-local-storage";
 
 export interface PedigreeTab {
   id: number;
@@ -11,24 +12,20 @@ const MAX_TABS = 8;
 const TABS_CHANGE_EVENT = "ppro-tabs-change";
 
 function migrateTabsKey(): void {
-  try {
-    const legacy = localStorage.getItem(LEGACY_TABS_KEY);
-    if (legacy) {
-      localStorage.setItem(TABS_KEY, legacy);
-      localStorage.removeItem(LEGACY_TABS_KEY);
-    }
-  } catch {}
+  const legacy = safeGetItem(LEGACY_TABS_KEY);
+  if (legacy) {
+    safeSetItem(TABS_KEY, legacy);
+    safeRemoveItem(LEGACY_TABS_KEY);
+  }
 }
 
 function readTabs(): PedigreeTab[] {
   try {
-    const raw = localStorage.getItem(TABS_KEY);
+    const raw = safeGetItem(TABS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed.filter(
-        (t): t is PedigreeTab => typeof t?.id === "number" && typeof t?.title === "string",
-      );
+      return parsed.filter((t): t is PedigreeTab => typeof t?.id === "number" && typeof t?.title === "string");
     }
     return [];
   } catch {
@@ -37,14 +34,18 @@ function readTabs(): PedigreeTab[] {
 }
 
 function writeTabs(tabs: PedigreeTab[]): void {
-  try {
-    localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
-    window.dispatchEvent(new CustomEvent(TABS_CHANGE_EVENT, { detail: tabs }));
-  } catch {}
+  if (safeSetItem(TABS_KEY, JSON.stringify(tabs))) {
+    try {
+      window.dispatchEvent(new CustomEvent(TABS_CHANGE_EVENT, { detail: tabs }));
+    } catch {}
+  }
 }
 
 export function usePedigreeTabs() {
-  const [tabs, setTabs] = useState<PedigreeTab[]>(() => { migrateTabsKey(); return readTabs(); });
+  const [tabs, setTabs] = useState<PedigreeTab[]>(() => {
+    migrateTabsKey();
+    return readTabs();
+  });
 
   useEffect(() => {
     const storageHandler = (e: StorageEvent) => {
@@ -137,8 +138,7 @@ export function usePedigreeTabs() {
       }
 
       const isSame =
-        updated.length === prev.length &&
-        updated.every((t, i) => prev[i]?.id === t.id && prev[i]?.title === t.title);
+        updated.length === prev.length && updated.every((t, i) => prev[i]?.id === t.id && prev[i]?.title === t.title);
 
       if (isSame) return prev;
 

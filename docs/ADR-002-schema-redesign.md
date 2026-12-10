@@ -29,13 +29,13 @@ app_preferences (deviceId) ← already device-centric ✅
 
 The API server has established query patterns that must remain functional during and after migration:
 
-| Query | Current Join | New Join Target |
-|---|---|---|
-| Pedigree list (with creator name) | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
-| Version history (with saver name) | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
-| Activity log (with actor name) | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
-| Dashboard stats | `SELECT COUNT(*) FROM users` | Removed or replaced with profile count |
-| Patient list (clinician assignment) | `clinicianId` FK | `clinician_key` text field |
+| Query                               | Current Join                 | New Join Target                                  |
+| ----------------------------------- | ---------------------------- | ------------------------------------------------ |
+| Pedigree list (with creator name)   | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
+| Version history (with saver name)   | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
+| Activity log (with actor name)      | `LEFT JOIN users` for `name` | `local_profiles` lookup by public key (app-side) |
+| Dashboard stats                     | `SELECT COUNT(*) FROM users` | Removed or replaced with profile count           |
+| Patient list (clinician assignment) | `clinicianId` FK             | `clinician_key` text field                       |
 
 ### 1.3 Design Goals
 
@@ -68,6 +68,7 @@ CREATE TABLE local_profiles (
 ```
 
 **Notes:**
+
 - Private key NEVER stored in database — resides in OS keychain (via Tauri `tauri-plugin-keystore`)
 - Display name is self-asserted (acceptable for niche colleague-to-colleague contexts per ADR-001)
 - `role_label` is free-text, not an enum (avoids central authority defining roles)
@@ -96,6 +97,7 @@ CREATE INDEX idx_patients_name ON patients(last_name, first_name);
 ```
 
 **Changes from v0:**
+
 - `clinician_id INTEGER` → `clinician_key TEXT` (Ed25519 public key, nullable)
 - Removed: `clinician_id` FK constraint
 - Indexes added for common lookup patterns
@@ -124,25 +126,32 @@ CREATE INDEX idx_pedigrees_share_token ON pedigrees(share_token);
 ```
 
 **Changes from v0:**
+
 - `created_by_id INTEGER` → `creator_key TEXT` + `creator_signature TEXT`
 - `canvas_hash TEXT` added — SHA-256 of `canvas_data` for tamper-evident versioning
 - `share_token` marked deprecated (moving to relay in Phase 0-D)
 - Indexes added for common query patterns and the share token lookup
 
 **Content Hashing Semantics:**
+
 ```
 canvas_hash = SHA256(canvas_data || '')
 ```
+
 Updated on every `canvas_data` write. Verification:
+
 ```
 assert(sha256(stored.canvas_data) === stored.canvas_hash)
 ```
+
 Ensures data hasn't been tampered with outside the application.
 
 **Signature Semantics:**
+
 ```
 creator_signature = Ed25519.sign(sk, canvas_hash || created_at)
 ```
+
 Where `sk` is the creator's private key (retrieved from OS keychain at creation time).
 
 #### 2.1.4 pedigree_versions (MODIFIED)
@@ -166,6 +175,7 @@ CREATE INDEX idx_pedigree_versions_saver_key ON pedigree_versions(saver_key);
 ```
 
 **Changes from v0:**
+
 - `saved_by_id INTEGER` → `saver_key TEXT` + `saver_signature TEXT`
 - `canvas_hash TEXT` added
 - Index tuned for the common query pattern (list versions by pedigree, ordered by version_number DESC)
@@ -187,6 +197,7 @@ CREATE INDEX idx_activity_log_actor_key ON activity_log(actor_key);
 ```
 
 **Changes from v0:**
+
 - `user_id INTEGER` → `actor_key TEXT` + `actor_signature TEXT`
 - Timestamp stored as ISO 8601 text (SQLite compatibility)
 
@@ -232,6 +243,7 @@ CREATE INDEX idx_node_annotations_pedigree ON pedigree_node_annotations(pedigree
 ```
 
 **Test Results JSON Schema (normative):**
+
 ```json
 {
   "results": [
@@ -270,15 +282,15 @@ CREATE INDEX idx_pedigree_phenotypes_pedigree ON pedigree_phenotypes(pedigree_id
 
 ### 2.3 Drop/Deprecation Schedule
 
-| Artifact | Status | Removal Phase |
-|---|---|---|
-| `users` table (both schemas) | **DEPRECATED** — keep for migration window, remove in Phase 0-D | Phase 0-D |
-| `patients.clinicianId` | **DEPRECATED** — dual-write to `clinician_key`, remove FK in Phase 0-D | Phase 0-D |
-| `pedigrees.createdById` | **DEPRECATED** — dual-write to `creator_key` + `creator_signature` | Phase 0-D |
-| `pedigrees.shareToken` | **DEPRECATED** — moves to relay service in Phase 0-D | Phase 0-D |
-| `pedigree_versions.savedById` | **DEPRECATED** — dual-write to `saver_key` + `saver_signature` | Phase 0-D |
-| `activity_log.userId` | **DEPRECATED** — dual-write to `actor_key` + `actor_signature` | Phase 0-D |
-| `users` routes (`/api/users/*`) | **DEPRECATED** — UI pages transition to local profile management | Phase 0-D |
+| Artifact                        | Status                                                                 | Removal Phase |
+| ------------------------------- | ---------------------------------------------------------------------- | ------------- |
+| `users` table (both schemas)    | **DEPRECATED** — keep for migration window, remove in Phase 0-D        | Phase 0-D     |
+| `patients.clinicianId`          | **DEPRECATED** — dual-write to `clinician_key`, remove FK in Phase 0-D | Phase 0-D     |
+| `pedigrees.createdById`         | **DEPRECATED** — dual-write to `creator_key` + `creator_signature`     | Phase 0-D     |
+| `pedigrees.shareToken`          | **DEPRECATED** — moves to relay service in Phase 0-D                   | Phase 0-D     |
+| `pedigree_versions.savedById`   | **DEPRECATED** — dual-write to `saver_key` + `saver_signature`         | Phase 0-D     |
+| `activity_log.userId`           | **DEPRECATED** — dual-write to `actor_key` + `actor_signature`         | Phase 0-D     |
+| `users` routes (`/api/users/*`) | **DEPRECATED** — UI pages transition to local profile management       | Phase 0-D     |
 
 ---
 
@@ -311,6 +323,7 @@ CREATE INDEX idx_pedigree_phenotypes_pedigree ON pedigree_phenotypes(pedigree_id
 ### 4.1 Pedigree List with Creator Name
 
 **Before:**
+
 ```sql
 SELECT p.*, u.name AS createdByName
 FROM pedigrees p
@@ -318,6 +331,7 @@ LEFT JOIN users u ON u.id = p.createdById
 ```
 
 **After (Phase 0-C dual-read):**
+
 ```sql
 SELECT p.*,
   COALESCE(p.creator_key, CAST(p.createdById AS TEXT)) AS creator_key,
@@ -327,6 +341,7 @@ LEFT JOIN users u ON u.id = p.createdById
 ```
 
 **After (Phase 0-D clean):**
+
 ```sql
 -- Creator name resolved app-side via local_profiles lookup or profile cache
 SELECT p.* FROM pedigrees p
@@ -350,12 +365,12 @@ SELECT p.* FROM pedigrees p
 
 The Postgres schema (`lib/db/src/schema/*.ts`) mirrors the SQLite changes with PostgreSQL-native types:
 
-| SQLite Type | Postgres Type |
-|---|---|
-| `TEXT PRIMARY KEY` | `text PRIMARY KEY` |
-| `INTEGER PRIMARY KEY AUTOINCREMENT` | `serial PRIMARY KEY` |
+| SQLite Type                               | Postgres Type                                     |
+| ----------------------------------------- | ------------------------------------------------- |
+| `TEXT PRIMARY KEY`                        | `text PRIMARY KEY`                                |
+| `INTEGER PRIMARY KEY AUTOINCREMENT`       | `serial PRIMARY KEY`                              |
 | `TEXT NOT NULL DEFAULT (datetime('now'))` | `timestamp with time zone NOT NULL DEFAULT NOW()` |
-| `INTEGER REFERENCES` | `integer REFERENCES` |
+| `INTEGER REFERENCES`                      | `integer REFERENCES`                              |
 
 The Drizzle ORM schema generator handles this automatically through its dialect-specific table builders (`sqliteTable` vs. `pgTable`).
 
@@ -363,12 +378,12 @@ The Drizzle ORM schema generator handles this automatically through its dialect-
 
 ## 6. Decision Summary
 
-| Decision | Details |
-|---|---|
-| **Identity columns** | Replace all `*ById INTEGER FK → users.id` with `*_key TEXT` (Ed25519 public key) + `*_signature TEXT` (Ed25519 signature) |
-| **Content integrity** | Add `canvas_hash TEXT` (SHA-256 of canvas_data) to pedigrees and pedigree_versions |
-| **Share tokens** | Deprecate `share_token` in local DB; migrate to zero-knowledge relay in Phase 0-D |
-| **Phenotype annotations** | New optional tables: `pedigree_node_annotations`, `pedigree_phenotypes` |
-| **Profile model** | New `local_profiles` table (device-only, never synced) |
-| **Migration approach** | Dual-write + dual-read with fallback, then cleanup in Phase 0-D |
-| **Users table** | Kept temporarily for migration, removed in Phase 0-D |
+| Decision                  | Details                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Identity columns**      | Replace all `*ById INTEGER FK → users.id` with `*_key TEXT` (Ed25519 public key) + `*_signature TEXT` (Ed25519 signature) |
+| **Content integrity**     | Add `canvas_hash TEXT` (SHA-256 of canvas_data) to pedigrees and pedigree_versions                                        |
+| **Share tokens**          | Deprecate `share_token` in local DB; migrate to zero-knowledge relay in Phase 0-D                                         |
+| **Phenotype annotations** | New optional tables: `pedigree_node_annotations`, `pedigree_phenotypes`                                                   |
+| **Profile model**         | New `local_profiles` table (device-only, never synced)                                                                    |
+| **Migration approach**    | Dual-write + dual-read with fallback, then cleanup in Phase 0-D                                                           |
+| **Users table**           | Kept temporarily for migration, removed in Phase 0-D                                                                      |

@@ -37,8 +37,7 @@ const NON_GENE_LOWERCASE_ONLY = new Set(["ins", "inv", "fs", "ter"]);
 
 // Matches HGVS variant descriptions (e.g. c.68_69del, p.V600E) or candidate
 // gene symbols (e.g. BRCA1, TP53, F8, HLA-B, BCR-ABL1).
-const GENOTYPE_TOKEN_REGEX =
-  /[cgmrnp]\.[A-Za-z0-9_.*+\->]+|[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g;
+const GENOTYPE_TOKEN_REGEX = /[cgmrnp]\.[A-Za-z0-9_.*+\->]+|[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g;
 
 function isGeneNameToken(token: string, prevChar: string | undefined): boolean {
   if (/^[cgmrnp]\./.test(token)) return false;

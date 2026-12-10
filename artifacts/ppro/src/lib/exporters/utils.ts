@@ -1,7 +1,10 @@
 import type { ExportNode, ExportEdge } from "./types";
 
 export function safeFilename(title: string): string {
-  return title.replace(/[^a-z0-9\-_. ]/gi, "_").replace(/\s+/g, "_").slice(0, 60);
+  return title
+    .replace(/[^a-z0-9\-_. ]/gi, "_")
+    .replace(/\s+/g, "_")
+    .slice(0, 60);
 }
 
 export function browserDownload(blob: Blob, filename: string): void {
@@ -50,7 +53,7 @@ export async function triggerDownload(blob: Blob, filename: string): Promise<voi
 
 export function computeGenerations(nodes: ExportNode[], edges: ExportEdge[]): Map<string, number> {
   const gen = new Map<string, number>();
-  const hasParent = new Set(edges.filter(e => e.type === "parent-child").map(e => e.targetId));
+  const hasParent = new Set(edges.filter((e) => e.type === "parent-child").map((e) => e.targetId));
   for (const n of nodes) if (!hasParent.has(n.id)) gen.set(n.id, 1);
   let changed = true;
   while (changed) {
@@ -60,7 +63,10 @@ export function computeGenerations(nodes: ExportNode[], edges: ExportEdge[]): Ma
       const pg = gen.get(e.sourceId);
       if (pg === undefined) continue;
       const cg = gen.get(e.targetId) ?? 0;
-      if (pg + 1 > cg) { gen.set(e.targetId, pg + 1); changed = true; }
+      if (pg + 1 > cg) {
+        gen.set(e.targetId, pg + 1);
+        changed = true;
+      }
     }
   }
   return gen;

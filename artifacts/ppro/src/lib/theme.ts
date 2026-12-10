@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, createElement, useMemo } from "react";
 import { getPreferences, savePreferences as savePreferencesApi } from "@workspace/api-client-react";
+import { createContext, useContext, useEffect, useRef, useState, createElement, useMemo } from "react";
+import { safeGetItem, safeSetItem, safeRemoveItem } from "./safe-local-storage";
 
 export type ThemeId = "light" | "dark";
 export type ThemeColor = "blue" | "sky" | "teal" | "amber" | "indigo" | "rose" | "purple";
@@ -15,18 +16,34 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
-  { id: "light", name: "Light Mode", desc: "Clean professional light", isDark: false, accent: "#2563EB", bg: "#FAFAFA", fg: "#0F172A" },
-  { id: "dark",  name: "Dark Mode",  desc: "Modern immersive dark",  isDark: true,  accent: "#6475F7", bg: "#0B0D18", fg: "#EAECF4" },
+  {
+    id: "light",
+    name: "Light Mode",
+    desc: "Clean professional light",
+    isDark: false,
+    accent: "#2563EB",
+    bg: "#FAFAFA",
+    fg: "#0F172A",
+  },
+  {
+    id: "dark",
+    name: "Dark Mode",
+    desc: "Modern immersive dark",
+    isDark: true,
+    accent: "#6475F7",
+    bg: "#0B0D18",
+    fg: "#EAECF4",
+  },
 ];
 
 export const COLOR_PALETTES: Array<{ id: ThemeColor; name: string; hex: string }> = [
-  { id: "blue",   name: "Blue",   hex: "#2563EB" },
-  { id: "sky",    name: "Sky",    hex: "#0284C7" },
-  { id: "teal",   name: "Teal",   hex: "#0D9488" },
+  { id: "blue", name: "Blue", hex: "#2563EB" },
+  { id: "sky", name: "Sky", hex: "#0284C7" },
+  { id: "teal", name: "Teal", hex: "#0D9488" },
   { id: "indigo", name: "Indigo", hex: "#6366F1" },
   { id: "purple", name: "Purple", hex: "#A855F7" },
-  { id: "rose",   name: "Rose",   hex: "#E11D48" },
-  { id: "amber",  name: "Amber",  hex: "#D97706" },
+  { id: "rose", name: "Rose", hex: "#E11D48" },
+  { id: "amber", name: "Amber", hex: "#D97706" },
 ];
 
 const PALETTE_ACCENTS: Record<ThemeColor, string> = {
@@ -46,11 +63,11 @@ const LEGACY_PED_PRO_KEY = "pedigree-pro-theme";
 export function parseThemeString(raw: string): { mode: ThemeId; color: ThemeColor } {
   if (raw && raw.includes(":")) {
     const [mode, color] = raw.split(":");
-    const resolvedMode: ThemeId = (mode === "dark" || mode === "light") ? mode : "light";
-    const resolvedColor: ThemeColor = COLOR_PALETTES.some(c => c.id === color) ? (color as ThemeColor) : "blue";
+    const resolvedMode: ThemeId = mode === "dark" || mode === "light" ? mode : "light";
+    const resolvedColor: ThemeColor = COLOR_PALETTES.some((c) => c.id === color) ? (color as ThemeColor) : "blue";
     return { mode: resolvedMode, color: resolvedColor };
   }
-  
+
   const legacyMap: Record<string, { mode: ThemeId; color: ThemeColor }> = {
     clinical: { mode: "light", color: "blue" },
     daylight: { mode: "light", color: "sky" },
@@ -67,22 +84,18 @@ export function parseThemeString(raw: string): { mode: ThemeId; color: ThemeColo
 }
 
 export function getStoredThemeInfo(): { mode: ThemeId; color: ThemeColor } {
-  try {
-    const v = localStorage.getItem(STORAGE_KEY);
-    if (v) return parseThemeString(v);
-    
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY) || localStorage.getItem(LEGACY_PED_PRO_KEY);
-    if (legacy) {
-      const resolved = parseThemeString(legacy);
-      // Migrate immediately
-      localStorage.setItem(STORAGE_KEY, `${resolved.mode}:${resolved.color}`);
-      try {
-        localStorage.removeItem(LEGACY_STORAGE_KEY);
-        localStorage.removeItem(LEGACY_PED_PRO_KEY);
-      } catch {}
-      return resolved;
-    }
-  } catch {}
+  const v = safeGetItem(STORAGE_KEY);
+  if (v) return parseThemeString(v);
+
+  const legacy = safeGetItem(LEGACY_STORAGE_KEY) || safeGetItem(LEGACY_PED_PRO_KEY);
+  if (legacy) {
+    const resolved = parseThemeString(legacy);
+    // Migrate immediately
+    safeSetItem(STORAGE_KEY, `${resolved.mode}:${resolved.color}`);
+    safeRemoveItem(LEGACY_STORAGE_KEY);
+    safeRemoveItem(LEGACY_PED_PRO_KEY);
+    return resolved;
+  }
   return { mode: "light", color: "blue" };
 }
 
@@ -102,9 +115,7 @@ export function applyThemeDom(mode: ThemeId, color: ThemeColor = "blue") {
 
 export function applyTheme(mode: ThemeId, color: ThemeColor = "blue") {
   applyThemeDom(mode, color);
-  try {
-    localStorage.setItem(STORAGE_KEY, `${mode}:${color}`);
-  } catch {}
+  safeSetItem(STORAGE_KEY, `${mode}:${color}`);
 }
 
 export function getAccentHex(): string {
@@ -150,19 +161,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [themeId, colorPalette]);
 
   useEffect(() => {
-    getPreferences().then((prefs) => {
-      if (prefs?.theme) {
-        const resolved = parseThemeString(prefs.theme);
-        if (resolved.mode !== themeId || resolved.color !== colorPalette) {
-          setThemeId(resolved.mode);
-          setColorPaletteState(resolved.color);
+    getPreferences()
+      .then((prefs) => {
+        if (prefs?.theme) {
+          const resolved = parseThemeString(prefs.theme);
+          if (resolved.mode !== themeId || resolved.color !== colorPalette) {
+            setThemeId(resolved.mode);
+            setColorPaletteState(resolved.color);
+          }
         }
-      }
-      setSynced(true);
-    }).catch(() => {
-      setSynced(true);
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+        setSynced(true);
+      })
+      .catch(() => {
+        setSynced(true);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setTheme = (id: ThemeId) => {
@@ -171,7 +184,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme(id, colorPalette);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      savePreferencesApi(combined).catch(() => { /* silent */ });
+      savePreferencesApi(combined).catch(() => {
+        /* silent */
+      });
     }, 600);
   };
 
@@ -181,15 +196,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme(themeId, color);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      savePreferencesApi(combined).catch(() => { /* silent */ });
+      savePreferencesApi(combined).catch(() => {
+        /* silent */
+      });
     }, 600);
   };
 
   const baseTheme = THEMES.find((t) => t.id === themeId) ?? THEMES[0]!;
-  const theme = useMemo(() => ({
-    ...baseTheme,
-    accent: PALETTE_ACCENTS[colorPalette] || baseTheme.accent,
-  }), [baseTheme, colorPalette]);
+  const theme = useMemo(
+    () => ({
+      ...baseTheme,
+      accent: PALETTE_ACCENTS[colorPalette] || baseTheme.accent,
+    }),
+    [baseTheme, colorPalette],
+  );
 
   return createElement(
     ThemeContext.Provider,

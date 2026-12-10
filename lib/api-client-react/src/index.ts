@@ -1,8 +1,10 @@
 // Pedigree PRO — Unified API Client (React Query Hooks + Direct Functions)
 
 // Unified API adapter (Tauri desktop + browser standalone)
-export { apiCall, detectApiMode, getBackendInitError } from "./adapter";
-export type { ApiMode } from "./adapter";
+export { apiCall, detectApiMode, isTauriRuntime, getBackendInitError } from "./adapter";
+export type { ApiMode, CommandName, IpcArgs, IpcContract, IpcResult } from "./adapter";
+export { IPC_COMMAND_NAMES } from "./ipc-contract";
+export { getShareFragment, getShareSymmetricKey, resetShareFragmentCache } from "./share-fragment";
 
 // Direct API functions (for imperative calls, not React Query)
 export {
@@ -44,7 +46,14 @@ export {
   rotateEncryptionKey,
   storeProfilePrivateKey,
   getProfilePrivateKey,
+  deleteProfilePrivateKey,
   listProfilePrivateKeys,
+  wipeAllData,
+  stopBrowserAutoSave,
+  disableZoom,
+  encryptDraft,
+  decryptDraft,
+  validatePproExport,
 } from "./backend-client";
 
 export type {
@@ -64,6 +73,7 @@ export type {
   RelayPayload,
   LegacyImportSummary,
   SafetySnapshot,
+  PproExport,
 } from "./backend-client";
 
 // React Query hooks — canonical API for Pedigree PRO data access

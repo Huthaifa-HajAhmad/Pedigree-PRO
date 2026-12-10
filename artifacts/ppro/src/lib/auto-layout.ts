@@ -22,17 +22,29 @@
 import type { LayoutNode, EdgeSubset as LayoutEdge } from "./layout-shared";
 export type { LayoutNode, LayoutEdge };
 
-import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
-import { resolveAllCollisions, recenterAllFamilies, swapCouplePartners, collectSubtree, detectRowCollisions } from "./layout-engine";
-import { buildAdjacency, buildGenerations, DEFAULT_LAYOUT_CONFIG, evaluateCostAwareInversion } from "./layout-shared";
 import type { LayoutConfig } from "./layout-shared";
+import {
+  assertLayoutPostconditions,
+  buildAdjacency,
+  buildGenerations,
+  DEFAULT_LAYOUT_CONFIG,
+  evaluateCostAwareInversion,
+} from "./layout-shared";
+import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
+import {
+  resolveAllCollisions,
+  recenterAllFamilies,
+  swapCouplePartners,
+  collectSubtree,
+  detectRowCollisions,
+} from "./layout-engine";
 import { minimizeCrossings } from "./crossing-minimization";
 import { computeNodeStructuralHash, getCacheEntry, setCacheEntry, checkAndClearCache } from "./layout-cache";
 
 function getTwinInfo(
   nodeId: string,
   twinGroupOf: Map<string, string | undefined>,
-  twinTypeOf: Map<string, "m" | "d" | undefined>
+  twinTypeOf: Map<string, "m" | "d" | undefined>,
 ) {
   const group = twinGroupOf.get(nodeId);
   return group ? { group, type: twinTypeOf.get(nodeId) } : null;
@@ -43,7 +55,7 @@ export function computeAutoLayout<T extends LayoutNode>(
   edges: LayoutEdge[],
   respectPinned: boolean,
   config?: Partial<LayoutConfig>,
-  canvasWidth?: number
+  canvasWidth?: number,
 ): T[] {
   const cfg = { ...DEFAULT_LAYOUT_CONFIG, ...config };
   const { nodeGap, genGrid, hSpacing, coupleSpacing, groupGap, twinGapMono, twinGapDizygotic } = cfg;
@@ -57,15 +69,15 @@ export function computeAutoLayout<T extends LayoutNode>(
   const DEFAULT_LEFT_MARGIN = 120;
 
   if (nodes.length === 0) return nodes;
-  
+
   // Sanitize any NaN/Infinite coordinates that may have been passed in or stored in cache
   nodes = nodes.map((n, i) => {
     const x = isFinite(n.x) ? n.x : (i + 1) * nodeGap;
     const y = isFinite(n.y) ? n.y : genGrid;
-    return (x !== n.x || y !== n.y) ? { ...n, x, y } as T : n;
+    return x !== n.x || y !== n.y ? ({ ...n, x, y } as T) : n;
   });
 
-  const pinnedNodes = respectPinned ? nodes.filter(n => n.pinned) : [];
+  const pinnedNodes = respectPinned ? nodes.filter((n) => n.pinned) : [];
   let effectiveCenterX = cfg.canvasCenterX;
   if (pinnedNodes.length > 0) {
     effectiveCenterX = pinnedNodes.reduce((sum, n) => sum + n.x, 0) / pinnedNodes.length;
@@ -116,8 +128,6 @@ export function computeAutoLayout<T extends LayoutNode>(
     }
   }
 
-
-
   // ── Lay out each generation ─────────────────────────────────────────────
   const knownPos = new Map<string, { x: number; y: number }>();
 
@@ -153,7 +163,7 @@ export function computeAutoLayout<T extends LayoutNode>(
         }
       }
       const parentKey = [...effectiveParents].sort().join("_") || `orphan_group_${id}`;
-      
+
       if (!groupsMap.has(parentKey)) {
         groupsMap.set(parentKey, []);
         const pxs = getEffectiveParentXs(id, parentsOf, couplesOf, knownPos, nodeMap);
@@ -245,7 +255,6 @@ export function computeAutoLayout<T extends LayoutNode>(
         nodeToGroupKey.set(id, root);
       }
     }
-
 
     // 3. Group remaining founders (founder couples and single founders)
     const assignedFounders = new Set<string>();
@@ -339,18 +348,18 @@ export function computeAutoLayout<T extends LayoutNode>(
     }
 
     // 6. Set ordered founder groups X center coordinates with subtree-aware widths
-    const founderGroupByKey = new Map(founderGroups.map(fg => [fg.key, fg]));
-    
+    const founderGroupByKey = new Map(founderGroups.map((fg) => [fg.key, fg]));
+
     // Estimate the horizontal width required by a founder group's subtree
     const getSubtreeWidth = (fgIds: string[]): number => {
       const visited = new Set<string>();
-      
+
       const traverse = (startId: string) => {
         const stack = [startId];
         while (stack.length > 0) {
           const nodeId = stack.pop()!;
           if (visited.has(nodeId)) continue;
-          
+
           // Find all transitively connected partners
           const partnersQueue = [nodeId];
           const component = new Set<string>([nodeId]);
@@ -361,7 +370,7 @@ export function computeAutoLayout<T extends LayoutNode>(
             for (const partnerId of couplesOf.get(curr) ?? []) {
               if (!component.has(partnerId)) {
                 const partnerParents = parentsOf.get(partnerId) ?? [];
-                const hasOutsideParents = partnerParents.some(p => !visited.has(p));
+                const hasOutsideParents = partnerParents.some((p) => !visited.has(p));
                 if (hasOutsideParents) {
                   continue;
                 }
@@ -439,18 +448,19 @@ export function computeAutoLayout<T extends LayoutNode>(
 
     for (let i = 0; i < orderedFgKeys.length; i++) {
       const key = orderedFgKeys[i]!;
-      const w = groupWidths.get(key) ?? (nodeGap * 2.06);
+      const w = groupWidths.get(key) ?? nodeGap * 2.06;
       if (i > 0) {
         const prevKey = orderedFgKeys[i - 1]!;
-        const prevW = groupWidths.get(prevKey) ?? (nodeGap * 2.06);
+        const prevW = groupWidths.get(prevKey) ?? nodeGap * 2.06;
         currentX += (prevW + w) / 2 + nodeGap;
       }
       relativeX.set(key, currentX);
     }
 
     const totalSpan = currentX;
-    const firstW = orderedFgKeys.length > 0 ? (groupWidths.get(orderedFgKeys[0]!) ?? (nodeGap * 2.06)) : 0;
-    const lastW = orderedFgKeys.length > 0 ? (groupWidths.get(orderedFgKeys[orderedFgKeys.length - 1]!) ?? (nodeGap * 2.06)) : 0;
+    const firstW = orderedFgKeys.length > 0 ? (groupWidths.get(orderedFgKeys[0]!) ?? nodeGap * 2.06) : 0;
+    const lastW =
+      orderedFgKeys.length > 0 ? (groupWidths.get(orderedFgKeys[orderedFgKeys.length - 1]!) ?? nodeGap * 2.06) : 0;
     const totalWidth = totalSpan + firstW / 2 + lastW / 2;
     const startX = effectiveCenterX - totalWidth / 2 + firstW / 2;
 
@@ -460,7 +470,6 @@ export function computeAutoLayout<T extends LayoutNode>(
       const cx = startX + (relativeX.get(key) ?? 0);
       groupCenterX.set(fg.key, cx);
     }
-
 
     // Convert to the array shape sibGroups expects
     const sibGroups: { ids: string[]; centerX: number; key?: string; subtreeWidth?: number }[] = [];
@@ -487,7 +496,7 @@ export function computeAutoLayout<T extends LayoutNode>(
         edges,
         effectiveCenterX,
         twinGroupOf,
-        twinTypeOf
+        twinTypeOf,
       );
 
       let totalWidth = 0;
@@ -510,7 +519,7 @@ export function computeAutoLayout<T extends LayoutNode>(
       }
 
       const idealStartX = group.centerX - totalWidth / 2;
-      
+
       let shortfall = nextAvailableX - idealStartX;
       if (shortfall > 0 && prevGroupNodeIds && prevGroupNodeIds.length > 0) {
         const shiftSet = new Set<string>();
@@ -534,19 +543,19 @@ export function computeAutoLayout<T extends LayoutNode>(
         }
 
         let maxPossibleLeftShift = shortfall;
-        
+
         for (const id of shiftSet) {
           const pos = knownPos.get(id);
           if (!pos) continue;
-          
+
           const limitX = pos.x - maxPossibleLeftShift;
           if (limitX < DEFAULT_LEFT_MARGIN) {
             maxPossibleLeftShift = pos.x - DEFAULT_LEFT_MARGIN;
           }
-          
+
           const yKey = Math.round(pos.y);
           const rowNodes = rowMap.get(yKey) ?? [];
-          
+
           // Binary search for closest left node
           let closestLeftNode: { id: string; x: number } | null = null;
           let low = 0;
@@ -560,7 +569,7 @@ export function computeAutoLayout<T extends LayoutNode>(
               high = mid - 1;
             }
           }
-          
+
           if (closestLeftNode) {
             const minAllowedX = closestLeftNode.x + nodeGap;
             if (pos.x - maxPossibleLeftShift < minAllowedX) {
@@ -568,9 +577,9 @@ export function computeAutoLayout<T extends LayoutNode>(
             }
           }
         }
-        
+
         if (maxPossibleLeftShift < 0) maxPossibleLeftShift = 0;
-        
+
         if (maxPossibleLeftShift > 0) {
           // Temporarily apply the shift
           const originalPositions = new Map<string, { x: number; y: number }>();
@@ -656,7 +665,7 @@ export function computeAutoLayout<T extends LayoutNode>(
   }
 
   // ── Apply initial positions (seeding from cache where structure is unchanged) ──
-  const unpinnedNodes = nodes.filter(n => !(respectPinned && n.pinned));
+  const unpinnedNodes = nodes.filter((n) => !(respectPinned && n.pinned));
   for (const n of unpinnedNodes) {
     const currentHash = computeNodeStructuralHash(n.id, adj);
     const cached = cfg.enableCache !== false ? getCacheEntry(n.id) : undefined;
@@ -670,9 +679,10 @@ export function computeAutoLayout<T extends LayoutNode>(
     }
   }
 
-  const minX = unpinnedNodes.length > 0
-    ? unpinnedNodes.reduce((min, n) => Math.min(min, knownPos.get(n.id)!.x), Infinity)
-    : DEFAULT_LEFT_MARGIN;
+  const minX =
+    unpinnedNodes.length > 0
+      ? unpinnedNodes.reduce((min, n) => Math.min(min, knownPos.get(n.id)!.x), Infinity)
+      : DEFAULT_LEFT_MARGIN;
 
   if (minX < DEFAULT_LEFT_MARGIN) {
     const shift = DEFAULT_LEFT_MARGIN - minX;
@@ -690,38 +700,27 @@ export function computeAutoLayout<T extends LayoutNode>(
     return { ...n, x: pos.x, y: pos.y };
   });
 
-  const optimizedNodes = applyBarycenterHeuristic(initialNodes, edges, genOf, adj, nodeGap, hSpacing, twinGapMono, twinGapDizygotic);
-
-  const pinnedIds = new Set(
-    nodes.filter((n) => respectPinned && n.pinned).map((n) => n.id)
+  const optimizedNodes = applyBarycenterHeuristic(
+    initialNodes,
+    edges,
+    genOf,
+    adj,
+    nodeGap,
+    hSpacing,
+    twinGapMono,
+    twinGapDizygotic,
   );
+
+  const pinnedIds = new Set(nodes.filter((n) => respectPinned && n.pinned).map((n) => n.id));
 
   const minimizedNodes = minimizeCrossings(optimizedNodes, edges, genOf, pinnedIds);
 
   // ── Overlap resolution: use shared collision resolver for horizontal overlaps ──
-  const resolvedNodes = resolveAllCollisions(
-    minimizedNodes,
-    edges,
-    pinnedIds,
-    nodeGap,
-    genGrid,
-    genOf,
-    canvasWidth
-  );
+  const resolvedNodes = resolveAllCollisions(minimizedNodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth);
 
   const swappedNodes = swapCouplePartners(resolvedNodes, edges, nodeGap);
 
-  const result = recenterAllFamilies(
-    swappedNodes,
-    edges,
-    pinnedIds,
-    nodeGap,
-    genGrid,
-    genOf,
-    canvasWidth
-  ) as T[];
-
-
+  const result = recenterAllFamilies(swappedNodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth) as T[];
 
   // Update layout cache with finalized coordinates
   if (cfg.enableCache !== false) {
@@ -730,15 +729,14 @@ export function computeAutoLayout<T extends LayoutNode>(
       setCacheEntry(resNode.id, {
         x: resNode.x,
         y: resNode.y,
-        hash: currentHash
+        hash: currentHash,
       });
     }
   }
 
+  assertLayoutPostconditions(result, nodes.length);
   return result;
 }
-
-
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -753,7 +751,7 @@ function getEffectiveParentXs(
   parentsOf: Map<string, string[]>,
   couplesOf: Map<string, string[]>,
   knownPos: Map<string, { x: number; y: number }>,
-  nodeMap: Map<string, LayoutNode>
+  nodeMap: Map<string, LayoutNode>,
 ): number[] {
   const effectiveIds = new Set<string>(parentsOf.get(childId) ?? []);
   for (const pid of [...effectiveIds]) {
@@ -796,29 +794,27 @@ function orderNodesForGen(
   for (const id of nodeIds) {
     if (seen.has(id)) continue;
     seen.add(id);
-    const partners = (couplesOf.get(id) ?? []).filter(
-      (p) => nodeIdsSet.has(p) && !seen.has(p)
-    );
-    
+    const partners = (couplesOf.get(id) ?? []).filter((p) => nodeIdsSet.has(p) && !seen.has(p));
+
     const partnerGroup = [id];
     for (const p of partners) {
       seen.add(p);
       partnerGroup.push(p);
     }
-    
+
     if (partnerGroup.length > 1) {
       partnerGroup.sort((a, b) => {
         const p1 = nodeMap.get(a);
         const p2 = nodeMap.get(b);
         if (!p1 || !p2) return 0;
-        
+
         const key = a < b ? `${a}|${b}` : `${b}|${a}`;
         const edge = coupleEdgeMap.get(key);
         let isInverted = edge?.inverted;
         if (isInverted === undefined) {
           isInverted = evaluateCostAwareInversion(a, b, nodeMap, parentsOf, childrenOf, knownPos);
         }
-        
+
         if (p1.type !== p2.type) {
           if (isInverted) {
             return p1.type === "female" ? -1 : 1;
@@ -893,7 +889,7 @@ function orderNodesForGen(
       for (const p of partners) {
         if (!nodeIdsSet.has(p)) {
           const spouseParentX = avgParentX([p], parentsOf, couplesOf, knownPos, nodeMap, effectiveCenterX);
-          offset += (spouseParentX - ownParentX);
+          offset += spouseParentX - ownParentX;
         }
       }
     }
@@ -934,7 +930,7 @@ function orderNodesForGen(
 
     const idxA = getGroupSiblingIndex(a);
     const idxB = getGroupSiblingIndex(b);
-    
+
     if (idxA === idxB) {
       const originalIdxA = Math.min(...a.map((id) => indexMap.get(id) ?? 999));
       const originalIdxB = Math.min(...b.map((id) => indexMap.get(id) ?? 999));
@@ -952,7 +948,7 @@ function avgParentX(
   couplesOf: Map<string, string[]>,
   knownPos: Map<string, { x: number; y: number }>,
   nodeMap: Map<string, LayoutNode>,
-  effectiveCenterX: number
+  effectiveCenterX: number,
 ): number {
   const xs: number[] = [];
   for (const id of ids) {
@@ -969,7 +965,7 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
   nodeGap: number,
   hSpacing: number,
   twinGapMono = NODE_SIZE * 0.55,
-  twinGapDizygotic = NODE_SIZE * 0.8
+  twinGapDizygotic = NODE_SIZE * 0.8,
 ): T[] {
   const genGroups = new Map<number, T[]>();
   for (const n of nodes) {
@@ -979,7 +975,7 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
   }
 
   const sortedGens = [...genGroups.keys()].sort((a, b) => a - b);
-  const nodeMap = new Map(nodes.map(n => [n.id, n]));
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
 
   for (let pass = 0; pass < 2; pass++) {
     const sweepOrder = pass % 2 === 0 ? sortedGens : [...sortedGens].reverse();
@@ -988,7 +984,7 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
       const genNodes = genGroups.get(gen) ?? [];
       if (genNodes.length <= 1) continue;
 
-      const hasPinnedInGen = genNodes.some(n => n.pinned);
+      const hasPinnedInGen = genNodes.some((n) => n.pinned);
       if (hasPinnedInGen) continue;
 
       let components: T[][] = [];
@@ -1058,13 +1054,12 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
       // Non-sibling components (founders or unknown parentage) each get their own unique cluster.
       const clusters = new Map<string, T[][]>();
       let uniqueCounter = 0;
-      components.forEach(comp => {
+      components.forEach((comp) => {
         let parentKey = "";
-        const nodesWithParents = comp.filter(n => {
+        const nodesWithParents = comp.filter((n) => {
           const pIds = adj.parentsOf.get(n.id);
           return pIds && pIds.length > 0;
         });
-
 
         if (nodesWithParents.length === 1) {
           const pIds = adj.parentsOf.get(nodesWithParents[0]!.id)!;
@@ -1073,13 +1068,15 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
           // Cousin marriage: multiple nodes have parents.
           // Deterministically select one to anchor to their sibling group.
           // We prefer the female partner, falling back to ID sorting.
-          const femaleNode = nodesWithParents.find(n => n.type === "female");
+          const femaleNode = nodesWithParents.find((n) => n.type === "female");
           const anchorNode = femaleNode ?? [...nodesWithParents].sort((a, b) => a.id.localeCompare(b.id))[0]!;
           const pIds = adj.parentsOf.get(anchorNode.id)!;
           parentKey = [...pIds].sort().join("_");
         }
 
-        const clusterKey = parentKey ? `siblings_${parentKey}` : `unique_${uniqueCounter++}_${compInitialIndex.get(comp)}`;
+        const clusterKey = parentKey
+          ? `siblings_${parentKey}`
+          : `unique_${uniqueCounter++}_${compInitialIndex.get(comp)}`;
         if (!clusters.has(clusterKey)) {
           clusters.set(clusterKey, []);
         }
@@ -1107,7 +1104,7 @@ function applyBarycenterHeuristic<T extends LayoutNode>(
         return a.barycenter - b.barycenter;
       });
 
-      components = clusterList.flatMap(c => c.comps);
+      components = clusterList.flatMap((c) => c.comps);
 
       let currentX = genNodes.reduce((min, n) => Math.min(min, n.x), Infinity);
       const newNodesOrder = components.flat();

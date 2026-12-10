@@ -1,5 +1,5 @@
-import { Fragment } from "react";
 import { Plus, X } from "lucide-react";
+import { Fragment } from "react";
 
 /**
  * Genotype presets grouped by inheritance pattern.
@@ -123,10 +123,7 @@ export function GenotypeField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 min-h-4">
-        <label
-          htmlFor={inputId}
-          className="text-xs text-muted-foreground uppercase tracking-wider truncate"
-        >
+        <label htmlFor={inputId} className="text-xs text-muted-foreground uppercase tracking-wider truncate">
           {label}
         </label>
         {onAdd && (

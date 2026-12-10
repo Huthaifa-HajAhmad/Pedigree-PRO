@@ -1,9 +1,9 @@
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeWizardConfig } from "./types";
+import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 export function generateWizardPedigree(
   config: PedigreeWizardConfig,
-  prefix: string
+  prefix: string,
 ): { nodes: PedigreeNode[]; edges: PedigreeEdge[] } {
   const nodes: PedigreeNode[] = [];
   const edges: PedigreeEdge[] = [];
@@ -13,7 +13,7 @@ export function generateWizardPedigree(
     type: PedigreeNode["type"],
     label: string,
     affected: boolean = false,
-    extra: Partial<PedigreeNode> = {}
+    extra: Partial<PedigreeNode> = {},
   ): PedigreeNode => ({
     id: prefix + id,
     type,
@@ -28,11 +28,7 @@ export function generateWizardPedigree(
     ...extra,
   });
 
-  const createEdge = (
-    type: PedigreeEdge["type"],
-    sourceId: string,
-    targetId: string
-  ): PedigreeEdge => ({
+  const createEdge = (type: PedigreeEdge["type"], sourceId: string, targetId: string): PedigreeEdge => ({
     id: `${prefix}e_${edges.length + 1}`,
     type,
     sourceId: prefix + sourceId,

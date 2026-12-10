@@ -35,6 +35,24 @@ export function safeRemoveItem(key: string): boolean {
   }
 }
 
+export function safeClear(): boolean {
+  try {
+    localStorage.clear();
+    return true;
+  } catch (e) {
+    warn(`Failed to clear localStorage: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
+  }
+}
+
+export function safeLength(): number {
+  try {
+    return localStorage.length;
+  } catch {
+    return 0;
+  }
+}
+
 export function safeGetJSON<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key);
@@ -68,7 +86,9 @@ const KEY_MIGRATIONS: Array<[string, string]> = [
 export function migrateLegacyKeys(): void {
   try {
     if (localStorage.getItem(MIGRATION_FLAG)) return;
-  } catch { return; }
+  } catch {
+    return;
+  }
 
   try {
     for (const [oldPrefix, newPrefix] of KEY_MIGRATIONS) {

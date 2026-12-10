@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { useListPedigrees } from "@workspace/api-client-react";
 import { Dna, Upload } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { ImportDialog } from "@/components/ImportDialog";
 
 export function TabPickerPopover({
@@ -42,7 +42,12 @@ export function TabPickerPopover({
     mountedRef.current = true;
     const handler = (e: MouseEvent) => {
       const target = e.target as Element;
-      if (panelRef.current && !panelRef.current.contains(target) && !target.closest("[data-tab-picker-trigger]") && !target.closest('[role="dialog"]')) {
+      if (
+        panelRef.current &&
+        !panelRef.current.contains(target) &&
+        !target.closest("[data-tab-picker-trigger]") &&
+        !target.closest('[role="dialog"]')
+      ) {
         onCloseRef.current();
       }
     };
@@ -104,13 +109,16 @@ export function TabPickerPopover({
       </div>
       <div className="border-t border-border p-1.5">
         <ImportDialog>
-          <button type="button" className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-md hover:bg-accent text-primary font-medium transition-colors">
+          <button
+            type="button"
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-md hover:bg-accent text-primary font-medium transition-colors"
+          >
             <Upload className="w-3 h-3" />
             <span>Import</span>
           </button>
         </ImportDialog>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

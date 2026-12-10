@@ -1,16 +1,19 @@
 import { Settings, RotateCcw } from "lucide-react";
-import { PanelShell } from "@/components/shared/panels/PanelShell";
-import { useTheme } from "@/lib/theme";
-import { useCanvasConfig, DEFAULT_CANVAS_CONFIG, CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-
+import { AnnotationDefaultsSection } from "./settings/AnnotationDefaultsSection";
 import { AppearanceSection } from "./settings/AppearanceSection";
 import { CanvasGridSection } from "./settings/CanvasGridSection";
-import { LayoutSpacingSection } from "./settings/LayoutSpacingSection";
-import { ToolbarSection } from "./settings/ToolbarSection";
-import { LabelsAndLayoutSection } from "./settings/LabelsAndLayoutSection";
 import { GenotypesSection } from "./settings/GenotypesSection";
+import { LabelsAndLayoutSection } from "./settings/LabelsAndLayoutSection";
+import { LayoutSpacingSection } from "./settings/LayoutSpacingSection";
 import { NodeGeometrySection } from "./settings/NodeGeometrySection";
-import { AnnotationDefaultsSection } from "./settings/AnnotationDefaultsSection";
+import { ToolbarSection } from "./settings/ToolbarSection";
+import { PanelShell } from "@/components/shared/panels/PanelShell";
+import {
+  useCanvasConfig,
+  DEFAULT_CANVAS_CONFIG,
+  CanvasConfig,
+} from "@/features/pedigree-editor/context/CanvasConfigContext";
+import { useTheme } from "@/lib/theme";
 
 export interface SettingsPanelProps {
   onClose: () => void;
@@ -30,12 +33,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
   };
 
   return (
-    <PanelShell
-      title="Canvas Settings"
-      icon={<Settings className="w-3.5 h-3.5" />}
-      onClose={onClose}
-      width="w-full"
-    >
+    <PanelShell title="Canvas Settings" icon={<Settings className="w-3.5 h-3.5" />} onClose={onClose} width="w-full">
       <div className="space-y-4">
         <AppearanceSection />
         <CanvasGridSection />

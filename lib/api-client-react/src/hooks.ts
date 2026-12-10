@@ -15,6 +15,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiCall } from "./adapter";
 import {
   listProfiles,
   createProfile,
@@ -50,15 +51,10 @@ import {
   backupDatabase,
   restoreDatabase,
   rotateEncryptionKey,
+  listProfilePrivateKeys,
 } from "./backend-client";
-
-
-import type {
-  CreateProfileInput,
-  CreatePatientInput,
-  CreatePedigreeInput,
-  SaveVersionInput,
-} from "./backend-client";
+import type { CreateProfileInput, CreatePatientInput, CreatePedigreeInput, SaveVersionInput } from "./backend-client";
+import { getShareFragment, getShareSymmetricKey } from "./share-fragment";
 
 // =============================================================================
 // Query Key Helpers
@@ -174,8 +170,7 @@ export function useCreatePatient() {
 export function useUpdatePatient() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: Partial<CreatePatientInput> }) =>
-      updatePatient(id, input),
+    mutationFn: ({ id, input }: { id: number; input: Partial<CreatePatientInput> }) => updatePatient(id, input),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.patients });
       queryClient.invalidateQueries({ queryKey: queryKeys.patient(id) });
@@ -234,8 +229,7 @@ export function useCreatePedigree() {
 export function useUpdatePedigree() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: Partial<CreatePedigreeInput> }) =>
-      updatePedigree(id, input),
+    mutationFn: ({ id, input }: { id: number; input: Partial<CreatePedigreeInput> }) => updatePedigree(id, input),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
       queryClient.invalidateQueries({ queryKey: queryKeys.pedigree(id) });
@@ -271,13 +265,8 @@ export function useListVersions(pedigreeId: number) {
 export function useSaveVersion() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      pedigreeId,
-      input,
-    }: {
-      pedigreeId: number;
-      input: SaveVersionInput;
-    }) => saveVersion(pedigreeId, input),
+    mutationFn: ({ pedigreeId, input }: { pedigreeId: number; input: SaveVersionInput }) =>
+      saveVersion(pedigreeId, input),
     onSuccess: (_, { pedigreeId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.versions(pedigreeId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.pedigree(pedigreeId) });
@@ -290,13 +279,8 @@ export function useSaveVersion() {
 export function useRestoreVersion() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      pedigreeId,
-      versionId,
-    }: {
-      pedigreeId: number;
-      versionId: number;
-    }) => restoreVersion(pedigreeId, versionId),
+    mutationFn: ({ pedigreeId, versionId }: { pedigreeId: number; versionId: number }) =>
+      restoreVersion(pedigreeId, versionId),
     onSuccess: (_, { pedigreeId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pedigree(pedigreeId) });
     },
@@ -306,13 +290,8 @@ export function useRestoreVersion() {
 export function useDeleteVersion() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      pedigreeId,
-      versionId,
-    }: {
-      pedigreeId: number;
-      versionId: number;
-    }) => deleteVersion(pedigreeId, versionId),
+    mutationFn: ({ pedigreeId, versionId }: { pedigreeId: number; versionId: number }) =>
+      deleteVersion(pedigreeId, versionId),
     onSuccess: (_, { pedigreeId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.versions(pedigreeId) });
     },
@@ -345,8 +324,12 @@ export function useClearActivity() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => clearActivityLog(),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys.recentActivity }); },
-    onError: (err) => { console.error("Failed to clear activity log:", err); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.recentActivity });
+    },
+    onError: (err) => {
+      console.error("Failed to clear activity log:", err);
+    },
   });
 }
 
@@ -375,13 +358,7 @@ export function useSavePreferences() {
 
 export function useSharePedigree() {
   return useMutation({
-    mutationFn: async ({
-      pedigreeId,
-      recipientKey,
-    }: {
-      pedigreeId: number;
-      recipientKey: string;
-    }) => {
+    mutationFn: async ({ pedigreeId, recipientKey }: { pedigreeId: number; recipientKey: string }) => {
       const { detectApiMode } = await import("./adapter");
       const mode = detectApiMode();
 
@@ -432,10 +409,10 @@ export function useSharePedigree() {
 }
 
 async function decryptRelayPayload(
-  ciphertext: string
+  ciphertext: string,
 ): Promise<{ raw: string; encrypted: boolean; decryptError?: string }> {
   const stdBase64 = ciphertext.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = stdBase64 + "=".repeat((4 - stdBase64.length % 4) % 4);
+  const padded = stdBase64 + "=".repeat((4 - (stdBase64.length % 4)) % 4);
   const rawBytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 
   // Decompress if gzip-compressed
@@ -447,23 +424,20 @@ async function decryptRelayPayload(
     raw = new TextDecoder().decode(rawBytes);
   }
 
-  // Check URL hash for symmetric key first
-  let symKeyBase64url: string | undefined;
-  if (typeof window !== "undefined" && window.location.hash) {
-    const hash = window.location.hash.slice(1);
-    const params = new URLSearchParams(hash);
-    symKeyBase64url = params.get("key") ?? undefined;
-    if (!symKeyBase64url && hash.startsWith("key=")) {
-      symKeyBase64url = hash.slice(4);
-    }
-  }
+  // Check the cached share-link fragment for the symmetric key first. The
+  // fragment is captured on first read so it survives address-bar scrubbing.
+  const symKeyBase64url = getShareSymmetricKey();
 
   if (symKeyBase64url) {
     try {
       const parsedEnvelope = JSON.parse(raw);
       if (parsedEnvelope?.v === "symmetric-gcm" && parsedEnvelope.ciphertext && parsedEnvelope.nonce) {
         const { decryptAesGcm, base64urlToBytes } = await import("@workspace/crypto");
-        const decrypted = await decryptAesGcm(parsedEnvelope.ciphertext, parsedEnvelope.nonce, base64urlToBytes(symKeyBase64url));
+        const decrypted = await decryptAesGcm(
+          parsedEnvelope.ciphertext,
+          parsedEnvelope.nonce,
+          base64urlToBytes(symKeyBase64url),
+        );
         return { raw: decrypted, encrypted: false };
       }
     } catch {}
@@ -471,14 +445,13 @@ async function decryptRelayPayload(
 
   // Try recipient-encrypted decryption (libsodium sealed box)
   const { sodiumOpenSealedBox } = await import("@workspace/crypto");
-  const { listProfilePrivateKeys } = await import("@workspace/browser-backend");
 
   const privateKeys = await listProfilePrivateKeys();
   if (privateKeys.length === 0) {
     return {
       raw: "",
       encrypted: true,
-      decryptError: "This share is encrypted. Decryption key or matching profile private key not found."
+      decryptError: "This share is encrypted. Decryption key or matching profile private key not found.",
     };
   }
 
@@ -495,7 +468,7 @@ async function decryptRelayPayload(
   return {
     raw: "",
     encrypted: true,
-    decryptError: lastError?.message ?? "This share is encrypted. Matching profile private key not found."
+    decryptError: lastError?.message ?? "This share is encrypted. Matching profile private key not found.",
   };
 }
 
@@ -513,25 +486,20 @@ export function useImportShared() {
         if (active?.public_key) {
           importerKey = active.public_key;
         }
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       if (mode === "browser") {
-        const backend = await import("@workspace/browser-backend");
-        await backend.initDb();
-
-        let fallbackToken: string | undefined;
-        try {
-          const hash = window.location.hash;
-          if (hash && hash.length > 1) {
-            fallbackToken = decodeURIComponent(hash.slice(1)) || undefined;
-          }
-        } catch { /* ignore */ }
-
-        return backend.import_shared({
+        const res = await apiCall("import_shared", {
           share_token: shareToken,
-          fallback_token: fallbackToken,
-          importer_key: importerKey
+          fallback_token: getShareFragment(),
+          importer_key: importerKey,
         });
+        if ("ciphertext" in res) {
+          throw new Error("Unexpected relay payload in browser import_shared");
+        }
+        return res;
       }
 
       // Tauri mode: fetch payload from relay, decrypt/decompress, then import
@@ -632,17 +600,9 @@ export function useGetSharedPedigree(token: string) {
         const backend = await import("@workspace/browser-backend");
         await backend.initDb();
 
-        let fallbackToken: string | undefined;
-        try {
-          const hash = window.location.hash;
-          if (hash && hash.length > 1) {
-            fallbackToken = decodeURIComponent(hash.slice(1)) || undefined;
-          }
-        } catch { /* ignore */ }
-
         return backend.decode_shared_pedigree({
           share_token: token,
-          fallback_token: fallbackToken,
+          fallback_token: getShareFragment(),
         });
       }
 
@@ -671,7 +631,9 @@ export function useGetSharedPedigree(token: string) {
             encrypted: false,
           } satisfies SharedPedigreeView;
         }
-      } catch { /* not JSON */ }
+      } catch {
+        /* not JSON */
+      }
 
       return {
         title: "",

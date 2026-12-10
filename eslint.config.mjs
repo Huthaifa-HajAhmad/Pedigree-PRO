@@ -19,6 +19,9 @@ export default tseslint.config(
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+      "no-constant-binary-expression": "error",
+      "no-self-compare": "error",
+      eqeqeq: ["error", "smart"],
       "jsx-a11y/alt-text": "warn",
       "jsx-a11y/anchor-has-content": "warn",
       "jsx-a11y/aria-props": "warn",
@@ -42,14 +45,7 @@ export default tseslint.config(
       "import/order": [
         "warn",
         {
-          groups: [
-            "builtin",
-            "external",
-            "internal",
-            "parent",
-            "sibling",
-            "index",
-          ],
+          groups: ["builtin", "external", "internal", "parent", "sibling", "index"],
           "newlines-between": "never",
           alphabetize: { order: "asc" },
         },
@@ -57,5 +53,65 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": "off",
     },
-  }
+  },
+  {
+    files: [
+      "artifacts/ppro/src/**/*.{ts,tsx}",
+      "artifacts/ppro/test/**/*.ts",
+      "lib/*/src/**/*.{ts,tsx}",
+      "services/relay/src/**/*.ts",
+    ],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        project: [
+          "./artifacts/ppro/tsconfig.json",
+          "./artifacts/ppro/tsconfig.test.json",
+          "./lib/crypto/tsconfig.json",
+          "./lib/browser-backend/tsconfig.json",
+          "./lib/api-client-react/tsconfig.json",
+          "./services/relay/tsconfig.json",
+        ],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/no-floating-promises": "warn",
+    },
+  },
+  {
+    files: ["artifacts/ppro/src/**/*.{ts,tsx}"],
+    ignores: ["artifacts/ppro/src/test/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@tauri-apps/api/core",
+              message: "Route IPC calls through @workspace/api-client-react (IpcContract).",
+            },
+            {
+              name: "@workspace/browser-backend",
+              message: "Route backend calls through @workspace/api-client-react.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["artifacts/ppro/src/**/*.{ts,tsx}"],
+    ignores: ["artifacts/ppro/src/test/**", "artifacts/ppro/src/lib/safe-local-storage.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "localStorage",
+          message: "Use helpers from @/lib/safe-local-storage instead of raw localStorage.",
+        },
+      ],
+    },
+  },
 );

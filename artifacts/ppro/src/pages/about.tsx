@@ -1,4 +1,17 @@
-import { Server, Lock, Database, Fingerprint, Wifi, Hash, Code, Heart, Globe, GitBranch, CloudOff, Dna } from "lucide-react";
+import {
+  Server,
+  Lock,
+  Database,
+  Fingerprint,
+  Wifi,
+  Hash,
+  Code,
+  Heart,
+  Globe,
+  GitBranch,
+  CloudOff,
+  Dna,
+} from "lucide-react";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { getAppVersion } from "@/lib/version";
 
@@ -24,7 +37,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">Local-first architecture</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    All data stays on your device in local SQLite (desktop) or browser IndexedDB. An optional zero-knowledge relay enables encrypted link sharing — it never sees plaintext data.
+                    All data stays on your device in local SQLite (desktop) or browser IndexedDB. An optional
+                    zero-knowledge relay enables encrypted link sharing — it never sees plaintext data.
                   </p>
                 </div>
               </div>
@@ -33,7 +47,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">Encrypted at rest</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Browser mode encrypts the database with AES-256-GCM before writing to IndexedDB. SQLCipher protects the desktop SQLite database.
+                    Browser mode encrypts the database with AES-256-GCM before writing to IndexedDB. SQLCipher protects
+                    the desktop SQLite database.
                   </p>
                 </div>
               </div>
@@ -42,7 +57,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">HIPAA-aligned &amp; Serverless</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    No third-party analytics, telemetry trackers, or background logging. Private keys are saved securely via IndexedDB (never in plaintext localStorage).
+                    No third-party analytics, telemetry trackers, or background logging. Private keys are saved securely
+                    via IndexedDB (never in plaintext localStorage).
                   </p>
                 </div>
               </div>
@@ -56,7 +72,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">Self-contained encrypted links</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Share pedigrees directly via compressed base64url links containing the encrypted dataset. Requires zero server infrastructure.
+                    Share pedigrees directly via compressed base64url links containing the encrypted dataset. Requires
+                    zero server infrastructure.
                   </p>
                 </div>
               </div>
@@ -65,7 +82,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">Zero-knowledge relay</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Encrypted link sharing via an ephemeral relay storing encrypted blobs with auto-expiration. The relay operator never accesses plaintext.
+                    Encrypted link sharing via an ephemeral relay storing encrypted blobs with auto-expiration. The
+                    relay operator never accesses plaintext.
                   </p>
                 </div>
               </div>
@@ -74,7 +92,8 @@ export default function AboutPage() {
                 <div>
                   <div className="text-sm font-medium">Hybrid encryption</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Ed25519 keypairs with AES-256-GCM envelopes. Only designated recipients holding the corresponding private key can decrypt the data.
+                    Ed25519 keypairs with AES-256-GCM envelopes. Only designated recipients holding the corresponding
+                    private key can decrypt the data.
                   </p>
                 </div>
               </div>
@@ -101,7 +120,6 @@ export default function AboutPage() {
               </div>
             </div>
           </PanelSection>
-
 
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground/60">
             <Heart className="w-3 h-3 text-destructive" />

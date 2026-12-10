@@ -1,19 +1,25 @@
-import { useParams, Link } from "wouter";
-import { useGetPatient, useListPedigrees, useCreatePedigree, useListProfiles, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { ArrowLeft, Dna, Plus, ChevronRight } from "lucide-react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useGetPatient,
+  useListPedigrees,
+  useCreatePedigree,
+  useListProfiles,
+  queryKeys,
+  getProfilePrivateKey,
+} from "@workspace/api-client-react";
+import { signData, computeHash, getPublicKeyFromPrivate } from "@workspace/crypto";
+import { ArrowLeft, Dna, Plus, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useParams, Link } from "wouter";
 import { z } from "zod";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { FormLayout } from "@/components/shared/FormLayout";
+import { TableSkeleton } from "@/components/shared/Skeleton";
+import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { FormLayout } from "@/components/shared/FormLayout";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { TableSkeleton } from "@/components/shared/Skeleton";
-import { signData, computeHash, getPublicKeyFromPrivate } from "@workspace/crypto";
-
 
 const schema = z.object({ title: z.string().min(1, "Title required"), notes: z.string().optional() });
 type FormData = z.infer<typeof schema>;
@@ -55,7 +61,7 @@ export default function PatientDetail() {
           form.reset();
           setOpen(false);
         },
-      }
+      },
     );
   };
 
@@ -89,16 +95,29 @@ export default function PatientDetail() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="border border-border rounded bg-card p-5">
-              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">Demographics</h2>
+              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
+                Demographics
+              </h2>
               <Detail label="Date of Birth" value={patient.date_of_birth} />
               <Detail label="Sex" value={patient.sex} />
               <Detail label="Ethnicity" value={patient.ethnicity} />
-              <Detail label="Registered" value={(() => { try { return new Date(patient.created_at).toLocaleDateString(); } catch { return "—"; } })()} />
+              <Detail
+                label="Registered"
+                value={(() => {
+                  try {
+                    return new Date(patient.created_at).toLocaleDateString();
+                  } catch {
+                    return "—";
+                  }
+                })()}
+              />
             </div>
 
             <div className="lg:col-span-2 border border-border rounded bg-card">
               <div className="p-4 border-b border-border flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Pedigrees ({pedigrees?.length ?? 0})</h2>
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+                  Pedigrees ({pedigrees?.length ?? 0})
+                </h2>
                 <FormLayout
                   open={open}
                   onOpenChange={setOpen}
@@ -113,19 +132,39 @@ export default function PatientDetail() {
                     </Button>
                   }
                 >
-                  <FormField control={form.control} name="title" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Title</FormLabel>
-                      <FormControl><Input {...field} data-testid="input-pedigree-title" className="bg-muted border-border text-sm" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="notes" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Notes</FormLabel>
-                      <FormControl><Input {...field} data-testid="input-pedigree-notes" className="bg-muted border-border text-sm" /></FormControl>
-                    </FormItem>
-                  )} />
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Title</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            data-testid="input-pedigree-title"
+                            className="bg-muted border-border text-sm"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Notes</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            data-testid="input-pedigree-notes"
+                            className="bg-muted border-border text-sm"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
                 </FormLayout>
               </div>
               <div className="divide-y divide-border">
@@ -136,11 +175,23 @@ export default function PatientDetail() {
                 ) : (
                   pedigrees?.map((p) => (
                     <Link key={p.id} href={`/pedigrees/${p.id}`}>
-                      <div data-testid={`pedigree-${p.id}`} className="p-4 flex items-center gap-4 cursor-pointer hover:bg-accent transition-colors group">
+                      <div
+                        data-testid={`pedigree-${p.id}`}
+                        className="p-4 flex items-center gap-4 cursor-pointer hover:bg-accent transition-colors group"
+                      >
                         <Dna className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium">{p.title}</div>
-                          <div className="text-xs text-muted-foreground">{p.version_count} version{p.version_count !== 1 ? "s" : ""} · Updated {(() => { try { return new Date(p.updated_at).toLocaleDateString(); } catch { return "—"; } })()}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.version_count} version{p.version_count !== 1 ? "s" : ""} · Updated{" "}
+                            {(() => {
+                              try {
+                                return new Date(p.updated_at).toLocaleDateString();
+                              } catch {
+                                return "—";
+                              }
+                            })()}
+                          </div>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>

@@ -1,8 +1,8 @@
-import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
-import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 import { computeLegendItems } from "./legend";
 import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
 export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
   let PptxGenJs: typeof import("pptxgenjs").default;
@@ -33,7 +33,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     fontSize: 16,
     bold: true,
     color: "0F172A",
-    fontFace: "Arial"
+    fontFace: "Arial",
   });
 
   slide.addText(`Exported: ${new Date().toLocaleDateString()}`, {
@@ -44,15 +44,15 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     fontSize: 9,
     color: "64748B",
     fontFace: "Arial",
-    align: "right"
+    align: "right",
   });
 
   const margin = 0.6;
   const dw = SW - 2 * margin;
   const dh = SH - 2 * margin - 0.8;
 
-  const xs = canvas.nodes.map(n => n.x);
-  const ys = canvas.nodes.map(n => n.y);
+  const xs = canvas.nodes.map((n) => n.x);
+  const ys = canvas.nodes.map((n) => n.y);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
@@ -85,7 +85,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       w: nodeS,
       h: nodeS,
       fill: { color: n.affected ? "0F172A" : "FFFFFF" },
-      line: { color: "0F172A", width: 1.5 }
+      line: { color: "0F172A", width: 1.5 },
     };
 
     if (n.type === "female") {
@@ -113,7 +113,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         color: "0F172A",
         fontFace: "Arial",
         align: "right",
-        valign: "middle"
+        valign: "middle",
       });
       slide.addText("]", {
         x: px + nodeS / 2,
@@ -124,7 +124,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         color: "0F172A",
         fontFace: "Arial",
         align: "left",
-        valign: "middle"
+        valign: "middle",
       });
     }
 
@@ -139,7 +139,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         color: n.affected ? "FFFFFF" : "0F172A",
         fontFace: "Arial",
         align: "center",
-        valign: "middle"
+        valign: "middle",
       });
     }
 
@@ -151,7 +151,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: dotSize,
         h: dotSize,
         fill: { color: "0D9488" },
-        line: { color: "0D9488", width: 0 }
+        line: { color: "0D9488", width: 0 },
       });
     }
 
@@ -162,7 +162,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: nodeS * 1.7,
         h: 0,
         rotate: -45,
-        line: { color: "0F172A", width: 2 }
+        line: { color: "0F172A", width: 2 },
       });
     }
 
@@ -174,7 +174,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         h: 0.15,
         fontSize: 8,
         color: "0F172A",
-        bold: true
+        bold: true,
       });
     }
 
@@ -185,7 +185,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: nodeS * 0.707,
         h: 0,
         rotate: -45,
-        line: { color: "0F172A", width: 2, endArrowType: "triangle" }
+        line: { color: "0F172A", width: 2, endArrowType: "triangle" },
       });
     }
 
@@ -193,7 +193,10 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     if (n.label) runs.push({ text: n.label, options: { breakLine: true } });
     if (n.age) {
       const ageText = n.age.toLowerCase();
-      runs.push({ text: ageText.endsWith("m") || ageText.endsWith("y") ? n.age : `${n.age}y`, options: { breakLine: true } });
+      runs.push({
+        text: ageText.endsWith("m") || ageText.endsWith("y") ? n.age : `${n.age}y`,
+        options: { breakLine: true },
+      });
     }
     if (n.condition) runs.push({ text: n.condition, options: { breakLine: true } });
     const genotypes = [n.genotype, n.genotype2, ...(n.additionalGenotypes ?? [])].filter(
@@ -225,12 +228,14 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         color: "334155",
         fontFace: "Arial",
         align: "center",
-        valign: "top"
+        valign: "top",
       });
     }
   }
 
-  const coupleEdges = canvas.edges.filter(e => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated");
+  const coupleEdges = canvas.edges.filter(
+    (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
+  );
   for (const edge of coupleEdges) {
     const p1 = nodePosMap.get(edge.sourceId);
     const p2 = nodePosMap.get(edge.targetId);
@@ -248,7 +253,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       y: y,
       w: xEnd - xStart,
       h: 0,
-      line: { color: "0F172A", width: edge.type === "consanguinity" ? 2.5 : 1.5 }
+      line: { color: "0F172A", width: edge.type === "consanguinity" ? 2.5 : 1.5 },
     });
 
     if (edge.type === "divorced" || edge.type === "separated") {
@@ -259,7 +264,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: 0.18,
         h: 0,
         rotate: -63,
-        line: { color: "0F172A", width: 1.5 }
+        line: { color: "0F172A", width: 1.5 },
       });
       if (edge.type === "divorced") {
         slide.addShape(pptx.ShapeType.line, {
@@ -268,16 +273,19 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: 0.18,
           h: 0,
           rotate: -63,
-          line: { color: "0F172A", width: 1.5 }
+          line: { color: "0F172A", width: 1.5 },
         });
       }
     }
   }
 
-  const childEdges = canvas.edges.filter(e => e.type === "parent-child");
+  const childEdges = canvas.edges.filter((e) => e.type === "parent-child");
   const parentPairMap = new Map<string, string[]>();
   for (const n of canvas.nodes) {
-    const parents = childEdges.filter(e => e.targetId === n.id).map(e => e.sourceId).sort();
+    const parents = childEdges
+      .filter((e) => e.targetId === n.id)
+      .map((e) => e.sourceId)
+      .sort();
     if (parents.length > 0) {
       const key = parents.join(",");
       if (!parentPairMap.has(key)) parentPairMap.set(key, []);
@@ -287,11 +295,13 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
 
   for (const [parentKey, childrenIds] of parentPairMap.entries()) {
     const parentIds = parentKey.split(",");
-    const children = childrenIds.map(id => {
-      const n = canvas.nodes.find(node => node.id === id);
-      const pos = nodePosMap.get(id);
-      return n && pos ? { node: n, ...pos } : null;
-    }).filter(Boolean) as { node: ExportNode; px: number; py: number }[];
+    const children = childrenIds
+      .map((id) => {
+        const n = canvas.nodes.find((node) => node.id === id);
+        const pos = nodePosMap.get(id);
+        return n && pos ? { node: n, ...pos } : null;
+      })
+      .filter(Boolean) as { node: ExportNode; px: number; py: number }[];
 
     if (children.length === 0) continue;
 
@@ -328,10 +338,10 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       y: my,
       w: 0,
       h: midY - my,
-      line: { color: "0F172A", width: 1.5 }
+      line: { color: "0F172A", width: 1.5 },
     });
 
-    const cxList = children.map(c => c.px);
+    const cxList = children.map((c) => c.px);
     const minCX = Math.min(...cxList);
     const maxCX = Math.max(...cxList);
 
@@ -340,7 +350,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       y: midY,
       w: maxCX - minCX,
       h: 0,
-      line: { color: "0F172A", width: 1.5 }
+      line: { color: "0F172A", width: 1.5 },
     });
 
     for (const c of children) {
@@ -348,8 +358,8 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         x: c.px,
         y: midY,
         w: 0,
-        h: (c.py - nodeSize / 2) - midY,
-        line: { color: "0F172A", width: 1.5 }
+        h: c.py - nodeSize / 2 - midY,
+        line: { color: "0F172A", width: 1.5 },
       });
     }
   }
@@ -370,7 +380,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       w: lSize,
       h: lSize,
       fill: { color: "FFFFFF" },
-      line: { color: "0F172A", width: 1 }
+      line: { color: "0F172A", width: 1 },
     };
 
     if (item.shape === "circle") {
@@ -390,7 +400,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: lSize,
         h: lSize,
         fill: { color: "FFFFFF" },
-        line: { color: "0F172A", width: 1 }
+        line: { color: "0F172A", width: 1 },
       });
       const dotSize = lSize * 0.3;
       slide.addShape(pptx.ShapeType.ellipse, {
@@ -399,7 +409,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: dotSize,
         h: dotSize,
         fill: { color: "0D9488" },
-        line: { color: "0D9488", width: 0 }
+        line: { color: "0D9488", width: 0 },
       });
     } else if (item.shape === "slash") {
       slide.addShape(pptx.ShapeType.rect, {
@@ -408,7 +418,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: lSize,
         h: lSize,
         fill: { color: "FFFFFF" },
-        line: { color: "0F172A", width: 1 }
+        line: { color: "0F172A", width: 1 },
       });
       slide.addShape(pptx.ShapeType.line, {
         x: lx + lSize / 2 - (lSize + 0.1) * 0.707,
@@ -416,7 +426,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: (lSize + 0.1) * 1.414,
         h: 0,
         rotate: -45,
-        line: { color: "0F172A", width: 1.5 }
+        line: { color: "0F172A", width: 1.5 },
       });
     } else if (item.shape === "arrow") {
       slide.addShape(pptx.ShapeType.line, {
@@ -425,7 +435,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: 1.7 * lSize,
         h: 0,
         rotate: -45,
-        line: { color: "0F172A", width: 1.5, endArrowType: "triangle" }
+        line: { color: "0F172A", width: 1.5, endArrowType: "triangle" },
       });
     } else if (item.shape.startsWith("shading-")) {
       const style = item.shape.replace("shading-", "");
@@ -435,7 +445,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         w: lSize,
         h: lSize,
         fill: { color: "FFFFFF" },
-        line: { color: "0F172A", width: 1 }
+        line: { color: "0F172A", width: 1 },
       });
 
       if (style === "solid") {
@@ -445,9 +455,17 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: lSize,
           h: lSize,
           fill: { color: "64748B" },
-          line: { color: "64748B", width: 0 }
+          line: { color: "64748B", width: 0 },
         });
-      } else if (style && (style === "left-half" || style === "right-half" || style === "top-half" || style === "bottom-half" || style === "quadrant" || style.startsWith("q"))) {
+      } else if (
+        style &&
+        (style === "left-half" ||
+          style === "right-half" ||
+          style === "top-half" ||
+          style === "bottom-half" ||
+          style === "quadrant" ||
+          style.startsWith("q"))
+      ) {
         const [q1, q2, q3, q4] = getQuadrantsForStyle(style);
         if (q1) {
           slide.addShape(pptx.ShapeType.rect, {
@@ -456,7 +474,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
             w: lSize / 2,
             h: lSize / 2,
             fill: { color: "64748B" },
-            line: { color: "64748B", width: 0 }
+            line: { color: "64748B", width: 0 },
           });
         }
         if (q2) {
@@ -466,7 +484,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
             w: lSize / 2,
             h: lSize / 2,
             fill: { color: "64748B" },
-            line: { color: "64748B", width: 0 }
+            line: { color: "64748B", width: 0 },
           });
         }
         if (q3) {
@@ -476,7 +494,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
             w: lSize / 2,
             h: lSize / 2,
             fill: { color: "64748B" },
-            line: { color: "64748B", width: 0 }
+            line: { color: "64748B", width: 0 },
           });
         }
         if (q4) {
@@ -486,7 +504,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
             w: lSize / 2,
             h: lSize / 2,
             fill: { color: "64748B" },
-            line: { color: "64748B", width: 0 }
+            line: { color: "64748B", width: 0 },
           });
         }
         slide.addShape(pptx.ShapeType.ellipse, {
@@ -495,7 +513,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: lSize,
           h: lSize,
           fill: { color: "transparent" },
-          line: { color: "0F172A", width: 1 }
+          line: { color: "0F172A", width: 1 },
         });
       } else if (style === "striped") {
         slide.addShape(pptx.ShapeType.line, {
@@ -504,7 +522,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: lSize - 0.1,
           h: 0,
           line: { color: "64748B", width: 1.5 },
-          rotate: 45
+          rotate: 45,
         });
       } else if (style === "cross-hatched") {
         slide.addShape(pptx.ShapeType.line, {
@@ -513,7 +531,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: lSize - 0.1,
           h: 0,
           line: { color: "64748B", width: 1.2 },
-          rotate: 45
+          rotate: 45,
         });
         slide.addShape(pptx.ShapeType.line, {
           x: lx + 0.05,
@@ -521,7 +539,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: lSize - 0.1,
           h: 0,
           line: { color: "64748B", width: 1.2 },
-          rotate: -45
+          rotate: -45,
         });
       } else if (style === "dots") {
         slide.addShape(pptx.ShapeType.ellipse, {
@@ -530,7 +548,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
           w: 0.06,
           h: 0.06,
           fill: { color: "64748B" },
-          line: { color: "64748B", width: 0 }
+          line: { color: "64748B", width: 0 },
         });
       }
     } else if (item.shape === "dbl-line") {
@@ -539,14 +557,14 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         y: ly - 0.03,
         w: lSize,
         h: 0,
-        line: { color: "0F172A", width: 1 }
+        line: { color: "0F172A", width: 1 },
       });
       slide.addShape(pptx.ShapeType.line, {
         x: lx,
         y: ly + 0.03,
         w: lSize,
         h: 0,
-        line: { color: "0F172A", width: 1 }
+        line: { color: "0F172A", width: 1 },
       });
     }
 
@@ -566,7 +584,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         color: "0F172A",
         fontFace: "Arial",
         align: "center",
-        valign: "middle"
+        valign: "middle",
       });
     }
 
@@ -579,7 +597,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       color: "475569",
       fontFace: "Arial",
       align: "left",
-      valign: "middle"
+      valign: "middle",
     });
   });
 
@@ -617,7 +635,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       color: (ann.color || "#475569").replace("#", ""),
       fontFace: "Arial",
       align,
-      valign: "middle"
+      valign: "middle",
     });
   }
 

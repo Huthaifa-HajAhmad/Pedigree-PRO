@@ -17,20 +17,25 @@ All contributors and participants are expected to adhere to our [Code of Conduct
 Before writing code, please review our core architectural rules:
 
 ### 1. Dual-Build Parity Mandate (Strict)
+
 Pedigree PRO operates in two runtime modes from a unified codebase:
+
 1. **Tauri Desktop (`tauri`)**: Rust backend + SQLite3 Multiple Ciphers on the local filesystem, using the SQLCipher 4 file format.
 2. **Browser Standalone (`browser`)**: sql.js WASM SQLite + IndexedDB persistence + Web Crypto API.
 
 **Every feature, bug fix, or code change in `artifacts/ppro/src/` or `lib/` MUST be implemented and verified for BOTH modes.**
-* If adding a new backend operation, update both `lib/browser-backend/src/commands/` and `artifacts/ppro/src-tauri/src/commands.rs`.
-* Register the command in `BrowserCommandName` / `CommandMap` in `lib/api-client-react/src/adapter.ts`.
-* Handle both the browser download (Blob/URL) path and native desktop file dialogs.
+
+- If adding a new backend operation, update both `lib/browser-backend/src/commands/` and `artifacts/ppro/src-tauri/src/commands.rs`.
+- Register the command in `BrowserCommandName` / `CommandMap` in `lib/api-client-react/src/adapter.ts`.
+- Handle both the browser download (Blob/URL) path and native desktop file dialogs.
 
 ### 2. Zero-Server / Local-First Privacy
-* **Never store cryptographic private keys in `localStorage`** (vulnerable to XSS). Always use the isolated IndexedDB store in `@workspace/browser-backend`.
-* **No remote telemetry or analytics**. Pedigree data must never leave the user's device without explicit, peer-to-peer user action.
+
+- **Never store cryptographic private keys in `localStorage`** (vulnerable to XSS). Always use the isolated IndexedDB store in `@workspace/browser-backend`.
+- **No remote telemetry or analytics**. Pedigree data must never leave the user's device without explicit, peer-to-peer user action.
 
 ### 3. Layout Engine Constraints
+
 The pedigree auto-layout engine (`artifacts/ppro/src/lib/layout-engine.ts`) handles complex family topologies and consanguineous marriages. Any change must preserve performance constraints ($O(N \log N)$ sweep-line, no per-collision cloning) and pass all topological regression tests.
 
 ---
@@ -38,10 +43,11 @@ The pedigree auto-layout engine (`artifacts/ppro/src/lib/layout-engine.ts`) hand
 ## Development Setup
 
 ### Prerequisites
-* **Node.js** (v22+ LTS recommended)
-* **pnpm** (`npm install -g pnpm`)
-* **Rust toolchain** (required only for Tauri desktop builds)
-* **Native desktop builds:** a C compiler (Visual Studio C++ Build Tools and Windows SDK on Windows, Xcode command-line tools on macOS, GCC/Clang on Linux). Perl and OpenSSL are not required.
+
+- **Node.js** (v22+ LTS recommended)
+- **pnpm** (`npm install -g pnpm`)
+- **Rust toolchain** (required only for Tauri desktop builds)
+- **Native desktop builds:** a C compiler (Visual Studio C++ Build Tools and Windows SDK on Windows, Xcode command-line tools on macOS, GCC/Clang on Linux). Perl and OpenSSL are not required.
 
 Tauri commands prepare the static SQLite3 Multiple Ciphers library automatically. Run `pnpm test:native` from the repository root for encryption regression tests. Before direct Cargo commands, run `node scripts/build-native-database.mjs`.
 
@@ -100,6 +106,6 @@ pnpm run format:check
 
 ## Reporting Bugs & Suggesting Features
 
-* **Bug Reports:** Please use our [Bug Report Template](.github/ISSUE_TEMPLATE/bug_report.yml) and specify whether the issue occurs on Desktop (Windows, macOS, Linux) or Browser.
-* **Clinical Feedback:** Clinicians and genetic researchers are invited to submit feedback via the [Clinical Feedback Template](.github/ISSUE_TEMPLATE/clinical_feedback.yml).
-* **Security Issues:** Please refer to [SECURITY.md](SECURITY.md) for confidential vulnerability reporting.
+- **Bug Reports:** Please use our [Bug Report Template](.github/ISSUE_TEMPLATE/bug_report.yml) and specify whether the issue occurs on Desktop (Windows, macOS, Linux) or Browser.
+- **Clinical Feedback:** Clinicians and genetic researchers are invited to submit feedback via the [Clinical Feedback Template](.github/ISSUE_TEMPLATE/clinical_feedback.yml).
+- **Security Issues:** Please refer to [SECURITY.md](SECURITY.md) for confidential vulnerability reporting.

@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import axe from "axe-core";
-import { Button } from "@/components/ui/button";
-import { SearchBar } from "@/components/shared/SearchBar";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Dna } from "lucide-react";
+import { describe, it, expect } from "vitest";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { SearchBar } from "@/components/shared/SearchBar";
+import { Button } from "@/components/ui/button";
 
 async function checkA11y(container: HTMLElement) {
   const results = await axe.run(container);
@@ -31,18 +31,14 @@ describe("Button a11y", () => {
 
 describe("SearchBar a11y", () => {
   it("has no violations", async () => {
-    const { container } = render(
-      <SearchBar value="" onChange={() => {}} />
-    );
+    const { container } = render(<SearchBar value="" onChange={() => {}} />);
     await checkA11y(container);
   });
 });
 
 describe("EmptyState a11y", () => {
   it("has no violations", async () => {
-    const { container } = render(
-      <EmptyState icon={Dna} title="No data" description="Nothing here yet." />
-    );
+    const { container } = render(<EmptyState icon={Dna} title="No data" description="Nothing here yet." />);
     await checkA11y(container);
   });
 });
@@ -56,7 +52,7 @@ describe("ConfirmDialog a11y", () => {
         message="Are you sure?"
         onConfirm={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
     await checkA11y(container);
   });

@@ -42,35 +42,64 @@ export function WizardSteps({
   step: number;
   setStep: (s: number) => void;
   config: {
-    generations: 2 | 3; setGenerations: (v: 2 | 3) => void;
-    includePaternal: boolean; setIncludePaternal: (v: boolean) => void;
-    paternalUncles: number; setPaternalUncles: (v: number) => void;
-    paternalAunts: number; setPaternalAunts: (v: number) => void;
-    includeMaternal: boolean; setIncludeMaternal: (v: boolean) => void;
-    maternalUncles: number; setMaternalUncles: (v: number) => void;
-    maternalAunts: number; setMaternalAunts: (v: number) => void;
-    probandSex: "male" | "female" | "unknown"; setProbandSex: (v: "male" | "female" | "unknown") => void;
-    probandAffected: boolean; setProbandAffected: (v: boolean) => void;
-    brothers: number; setBrothers: (v: number) => void;
-    sisters: number; setSisters: (v: number) => void;
-    hasPartner: boolean; setHasPartner: (v: boolean) => void;
-    partnerSex: "male" | "female" | "unknown"; setPartnerSex: (v: "male" | "female" | "unknown") => void;
-    sons: number; setSons: (v: number) => void;
-    daughters: number; setDaughters: (v: number) => void;
-    affectedFather: boolean; setAffectedFather: (v: boolean) => void;
-    affectedMother: boolean; setAffectedMother: (v: boolean) => void;
-    affectedPaternalGF: boolean; setAffectedPaternalGF: (v: boolean) => void;
-    affectedPaternalGM: boolean; setAffectedPaternalGM: (v: boolean) => void;
-    affectedMaternalGF: boolean; setAffectedMaternalGF: (v: boolean) => void;
-    affectedMaternalGM: boolean; setAffectedMaternalGM: (v: boolean) => void;
-    affectedBrothersCount: number; setAffectedBrothersCount: (v: number) => void;
-    affectedSistersCount: number; setAffectedSistersCount: (v: number) => void;
-    affectedPaternalUnclesCount: number; setAffectedPaternalUnclesCount: (v: number) => void;
-    affectedPaternalAuntsCount: number; setAffectedPaternalAuntsCount: (v: number) => void;
-    affectedMaternalUnclesCount: number; setAffectedMaternalUnclesCount: (v: number) => void;
-    affectedMaternalAuntsCount: number; setAffectedMaternalAuntsCount: (v: number) => void;
-    affectedSonsCount: number; setAffectedSonsCount: (v: number) => void;
-    affectedDaughtersCount: number; setAffectedDaughtersCount: (v: number) => void;
+    generations: 2 | 3;
+    setGenerations: (v: 2 | 3) => void;
+    includePaternal: boolean;
+    setIncludePaternal: (v: boolean) => void;
+    paternalUncles: number;
+    setPaternalUncles: (v: number) => void;
+    paternalAunts: number;
+    setPaternalAunts: (v: number) => void;
+    includeMaternal: boolean;
+    setIncludeMaternal: (v: boolean) => void;
+    maternalUncles: number;
+    setMaternalUncles: (v: number) => void;
+    maternalAunts: number;
+    setMaternalAunts: (v: number) => void;
+    probandSex: "male" | "female" | "unknown";
+    setProbandSex: (v: "male" | "female" | "unknown") => void;
+    probandAffected: boolean;
+    setProbandAffected: (v: boolean) => void;
+    brothers: number;
+    setBrothers: (v: number) => void;
+    sisters: number;
+    setSisters: (v: number) => void;
+    hasPartner: boolean;
+    setHasPartner: (v: boolean) => void;
+    partnerSex: "male" | "female" | "unknown";
+    setPartnerSex: (v: "male" | "female" | "unknown") => void;
+    sons: number;
+    setSons: (v: number) => void;
+    daughters: number;
+    setDaughters: (v: number) => void;
+    affectedFather: boolean;
+    setAffectedFather: (v: boolean) => void;
+    affectedMother: boolean;
+    setAffectedMother: (v: boolean) => void;
+    affectedPaternalGF: boolean;
+    setAffectedPaternalGF: (v: boolean) => void;
+    affectedPaternalGM: boolean;
+    setAffectedPaternalGM: (v: boolean) => void;
+    affectedMaternalGF: boolean;
+    setAffectedMaternalGF: (v: boolean) => void;
+    affectedMaternalGM: boolean;
+    setAffectedMaternalGM: (v: boolean) => void;
+    affectedBrothersCount: number;
+    setAffectedBrothersCount: (v: number) => void;
+    affectedSistersCount: number;
+    setAffectedSistersCount: (v: number) => void;
+    affectedPaternalUnclesCount: number;
+    setAffectedPaternalUnclesCount: (v: number) => void;
+    affectedPaternalAuntsCount: number;
+    setAffectedPaternalAuntsCount: (v: number) => void;
+    affectedMaternalUnclesCount: number;
+    setAffectedMaternalUnclesCount: (v: number) => void;
+    affectedMaternalAuntsCount: number;
+    setAffectedMaternalAuntsCount: (v: number) => void;
+    affectedSonsCount: number;
+    setAffectedSonsCount: (v: number) => void;
+    affectedDaughtersCount: number;
+    setAffectedDaughtersCount: (v: number) => void;
   };
 }) {
   return (
@@ -80,17 +109,21 @@ export function WizardSteps({
         <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-foreground">Step 1: Proband (Index Case)</h3>
-            <p className="text-xs text-muted-foreground">We start with the Proband. Define the core traits of the index patient.</p>
+            <p className="text-xs text-muted-foreground">
+              We start with the Proband. Define the core traits of the index patient.
+            </p>
           </div>
 
           <div className="p-4 rounded-xl border border-border bg-card space-y-4">
             <div className="grid grid-cols-1 gap-5">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">Proband Biological Sex</label>
+                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
+                  Proband Biological Sex
+                </label>
                 <div className="relative">
                   <select
                     value={config.probandSex}
-                    onChange={(e) => config.setProbandSex(e.target.value as any)}
+                    onChange={(e) => config.setProbandSex(e.target.value as "male" | "female" | "unknown")}
                     className="w-full bg-muted border border-border rounded-lg pl-3 pr-10 py-2 text-sm outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
                   >
                     <option value="male">Male (Square)</option>
@@ -147,11 +180,13 @@ export function WizardSteps({
             {config.hasPartner && (
               <div className="space-y-5 pl-6 pt-4 border-t border-border/40 animate-in fade-in duration-200">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block font-semibold">Spouse Biological Sex</label>
+                  <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block font-semibold">
+                    Spouse Biological Sex
+                  </label>
                   <div className="relative">
                     <select
                       value={config.partnerSex}
-                      onChange={(e) => config.setPartnerSex(e.target.value as any)}
+                      onChange={(e) => config.setPartnerSex(e.target.value as "male" | "female" | "unknown")}
                       className="w-full bg-muted border border-border rounded-lg pl-3 pr-10 py-2 text-sm outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
                     >
                       <option value="male">Male (Square)</option>
@@ -169,17 +204,27 @@ export function WizardSteps({
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-foreground">Sons</div>
-                        <div className="text-[10px] text-muted-foreground leading-normal">Number of biological sons</div>
+                        <div className="text-[10px] text-muted-foreground leading-normal">
+                          Number of biological sons
+                        </div>
                       </div>
                       <NumberInput value={config.sons} onChange={config.setSons} />
                     </div>
                     {config.sons > 0 && (
                       <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                         <div>
-                          <div className="text-xs font-bold text-foreground font-semibold text-primary">Clinically Affected Sons</div>
-                          <div className="text-[10px] text-muted-foreground leading-normal">How many biological sons are affected?</div>
+                          <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                            Clinically Affected Sons
+                          </div>
+                          <div className="text-[10px] text-muted-foreground leading-normal">
+                            How many biological sons are affected?
+                          </div>
                         </div>
-                        <NumberInput value={config.affectedSonsCount} onChange={config.setAffectedSonsCount} max={config.sons} />
+                        <NumberInput
+                          value={config.affectedSonsCount}
+                          onChange={config.setAffectedSonsCount}
+                          max={config.sons}
+                        />
                       </div>
                     )}
                   </div>
@@ -188,17 +233,27 @@ export function WizardSteps({
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-foreground">Daughters</div>
-                        <div className="text-[10px] text-muted-foreground leading-normal">Number of biological daughters</div>
+                        <div className="text-[10px] text-muted-foreground leading-normal">
+                          Number of biological daughters
+                        </div>
                       </div>
                       <NumberInput value={config.daughters} onChange={config.setDaughters} />
                     </div>
                     {config.daughters > 0 && (
                       <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                         <div>
-                          <div className="text-xs font-bold text-foreground font-semibold text-primary">Clinically Affected Daughters</div>
-                          <div className="text-[10px] text-muted-foreground leading-normal">How many biological daughters are affected?</div>
+                          <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                            Clinically Affected Daughters
+                          </div>
+                          <div className="text-[10px] text-muted-foreground leading-normal">
+                            How many biological daughters are affected?
+                          </div>
                         </div>
-                        <NumberInput value={config.affectedDaughtersCount} onChange={config.setAffectedDaughtersCount} max={config.daughters} />
+                        <NumberInput
+                          value={config.affectedDaughtersCount}
+                          onChange={config.setAffectedDaughtersCount}
+                          max={config.daughters}
+                        />
                       </div>
                     )}
                   </div>
@@ -229,10 +284,18 @@ export function WizardSteps({
               {config.brothers > 0 && (
                 <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                   <div>
-                    <div className="text-xs font-bold text-foreground font-semibold text-primary">Clinically Affected Brothers</div>
-                    <div className="text-[10px] text-muted-foreground leading-normal">How many brothers are affected?</div>
+                    <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                      Clinically Affected Brothers
+                    </div>
+                    <div className="text-[10px] text-muted-foreground leading-normal">
+                      How many brothers are affected?
+                    </div>
                   </div>
-                  <NumberInput value={config.affectedBrothersCount} onChange={config.setAffectedBrothersCount} max={config.brothers} />
+                  <NumberInput
+                    value={config.affectedBrothersCount}
+                    onChange={config.setAffectedBrothersCount}
+                    max={config.brothers}
+                  />
                 </div>
               )}
             </div>
@@ -248,10 +311,18 @@ export function WizardSteps({
               {config.sisters > 0 && (
                 <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                   <div>
-                    <div className="text-xs font-bold text-foreground font-semibold text-primary">Clinically Affected Sisters</div>
-                    <div className="text-[10px] text-muted-foreground leading-normal">How many sisters are affected?</div>
+                    <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                      Clinically Affected Sisters
+                    </div>
+                    <div className="text-[10px] text-muted-foreground leading-normal">
+                      How many sisters are affected?
+                    </div>
                   </div>
-                  <NumberInput value={config.affectedSistersCount} onChange={config.setAffectedSistersCount} max={config.sisters} />
+                  <NumberInput
+                    value={config.affectedSistersCount}
+                    onChange={config.setAffectedSistersCount}
+                    max={config.sisters}
+                  />
                 </div>
               )}
             </div>
@@ -263,14 +334,16 @@ export function WizardSteps({
       {step === 4 && (
         <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">Step 4: Ancestors & {config.generations === 2 ? "Parents" : "Paternal Lineage"}</h3>
+            <h3 className="text-sm font-bold text-foreground">
+              Step 4: Ancestors & {config.generations === 2 ? "Parents" : "Paternal Lineage"}
+            </h3>
             <p className="text-xs text-muted-foreground">
-              {config.generations === 2 
-                ? "Configure the biological parents of the Proband." 
+              {config.generations === 2
+                ? "Configure the biological parents of the Proband."
                 : "Configure the paternal lineage (Father's side) of the family."}
             </p>
           </div>
-          
+
           <div className="space-y-2">
             <label className="text-xs font-semibold text-muted-foreground block">Ancestral Generations</label>
             <div className="flex gap-3">
@@ -310,11 +383,21 @@ export function WizardSteps({
               <span className="text-xs font-bold text-foreground block">Parents Affected Status</span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/40 bg-muted/10 text-xs font-semibold text-foreground cursor-pointer select-none">
-                  <input type="checkbox" checked={config.affectedFather} onChange={(e) => config.setAffectedFather(e.target.checked)} className="rounded border-border h-4 w-4" />
+                  <input
+                    type="checkbox"
+                    checked={config.affectedFather}
+                    onChange={(e) => config.setAffectedFather(e.target.checked)}
+                    className="rounded border-border h-4 w-4"
+                  />
                   <span>Mark Father as Affected</span>
                 </label>
                 <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/40 bg-muted/10 text-xs font-semibold text-foreground cursor-pointer select-none">
-                  <input type="checkbox" checked={config.affectedMother} onChange={(e) => config.setAffectedMother(e.target.checked)} className="rounded border-border h-4 w-4" />
+                  <input
+                    type="checkbox"
+                    checked={config.affectedMother}
+                    onChange={(e) => config.setAffectedMother(e.target.checked)}
+                    className="rounded border-border h-4 w-4"
+                  />
                   <span>Mark Mother as Affected</span>
                 </label>
               </div>
@@ -331,7 +414,10 @@ export function WizardSteps({
                       onChange={(e) => config.setIncludePaternal(e.target.checked)}
                       className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                     />
-                    <label htmlFor="inc_paternal" className="text-xs font-bold text-foreground select-none cursor-pointer">
+                    <label
+                      htmlFor="inc_paternal"
+                      className="text-xs font-bold text-foreground select-none cursor-pointer"
+                    >
                       Include Paternal Lineage (Father's side)
                     </label>
                   </div>
@@ -339,20 +425,37 @@ export function WizardSteps({
 
                 <div className="space-y-3.5 pl-6 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                   <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-semibold">
-                    <input type="checkbox" checked={config.affectedFather} onChange={(e) => config.setAffectedFather(e.target.checked)} className="rounded border-border h-4 w-4" />
+                    <input
+                      type="checkbox"
+                      checked={config.affectedFather}
+                      onChange={(e) => config.setAffectedFather(e.target.checked)}
+                      className="rounded border-border h-4 w-4"
+                    />
                     <span>Mark Father as Clinically Affected</span>
                   </label>
 
                   {config.includePaternal && (
                     <div className="space-y-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                      <span className="text-xs font-bold text-foreground block">Paternal Grandparents Affected Status</span>
+                      <span className="text-xs font-bold text-foreground block">
+                        Paternal Grandparents Affected Status
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                          <input type="checkbox" checked={config.affectedPaternalGF} onChange={(e) => config.setAffectedPaternalGF(e.target.checked)} className="rounded border-border h-4 w-4" />
+                          <input
+                            type="checkbox"
+                            checked={config.affectedPaternalGF}
+                            onChange={(e) => config.setAffectedPaternalGF(e.target.checked)}
+                            className="rounded border-border h-4 w-4"
+                          />
                           <span>Pat. Grandfather</span>
                         </label>
                         <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                          <input type="checkbox" checked={config.affectedPaternalGM} onChange={(e) => config.setAffectedPaternalGM(e.target.checked)} className="rounded border-border h-4 w-4" />
+                          <input
+                            type="checkbox"
+                            checked={config.affectedPaternalGM}
+                            onChange={(e) => config.setAffectedPaternalGM(e.target.checked)}
+                            className="rounded border-border h-4 w-4"
+                          />
                           <span>Pat. Grandmother</span>
                         </label>
                       </div>
@@ -361,18 +464,30 @@ export function WizardSteps({
                         <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
                           <div className="flex items-center justify-between">
                             <div>
-                              <div className="text-xs font-bold text-foreground font-semibold">Father's Brothers (Uncles)</div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">Number of paternal uncles</div>
+                              <div className="text-xs font-bold text-foreground font-semibold">
+                                Father's Brothers (Uncles)
+                              </div>
+                              <div className="text-[10px] text-muted-foreground leading-normal">
+                                Number of paternal uncles
+                              </div>
                             </div>
                             <NumberInput value={config.paternalUncles} onChange={config.setPaternalUncles} />
                           </div>
                           {config.paternalUncles > 0 && (
                             <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                               <div>
-                                <div className="text-xs font-bold text-foreground font-semibold text-primary">Affected Paternal Uncles</div>
-                                <div className="text-[10px] text-muted-foreground leading-normal">How many paternal uncles are affected?</div>
+                                <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                                  Affected Paternal Uncles
+                                </div>
+                                <div className="text-[10px] text-muted-foreground leading-normal">
+                                  How many paternal uncles are affected?
+                                </div>
                               </div>
-                              <NumberInput value={config.affectedPaternalUnclesCount} onChange={config.setAffectedPaternalUnclesCount} max={config.paternalUncles} />
+                              <NumberInput
+                                value={config.affectedPaternalUnclesCount}
+                                onChange={config.setAffectedPaternalUnclesCount}
+                                max={config.paternalUncles}
+                              />
                             </div>
                           )}
                         </div>
@@ -380,18 +495,30 @@ export function WizardSteps({
                         <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
                           <div className="flex items-center justify-between">
                             <div>
-                              <div className="text-xs font-bold text-foreground font-semibold">Father's Sisters (Aunts)</div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">Number of paternal aunts</div>
+                              <div className="text-xs font-bold text-foreground font-semibold">
+                                Father's Sisters (Aunts)
+                              </div>
+                              <div className="text-[10px] text-muted-foreground leading-normal">
+                                Number of paternal aunts
+                              </div>
                             </div>
                             <NumberInput value={config.paternalAunts} onChange={config.setPaternalAunts} />
                           </div>
                           {config.paternalAunts > 0 && (
                             <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                               <div>
-                                <div className="text-xs font-bold text-foreground font-semibold text-primary">Affected Paternal Aunts</div>
-                                <div className="text-[10px] text-muted-foreground leading-normal">How many paternal aunts are affected?</div>
+                                <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                                  Affected Paternal Aunts
+                                </div>
+                                <div className="text-[10px] text-muted-foreground leading-normal">
+                                  How many paternal aunts are affected?
+                                </div>
                               </div>
-                              <NumberInput value={config.affectedPaternalAuntsCount} onChange={config.setAffectedPaternalAuntsCount} max={config.paternalAunts} />
+                              <NumberInput
+                                value={config.affectedPaternalAuntsCount}
+                                onChange={config.setAffectedPaternalAuntsCount}
+                                max={config.paternalAunts}
+                              />
                             </div>
                           )}
                         </div>
@@ -410,7 +537,9 @@ export function WizardSteps({
         <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-foreground">Step 5: Maternal Lineage</h3>
-            <p className="text-xs text-muted-foreground">Configure the maternal lineage (Mother's side) of the family.</p>
+            <p className="text-xs text-muted-foreground">
+              Configure the maternal lineage (Mother's side) of the family.
+            </p>
           </div>
 
           <div className="space-y-4">
@@ -424,7 +553,10 @@ export function WizardSteps({
                     onChange={(e) => config.setIncludeMaternal(e.target.checked)}
                     className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                   />
-                  <label htmlFor="inc_maternal" className="text-xs font-bold text-foreground select-none cursor-pointer">
+                  <label
+                    htmlFor="inc_maternal"
+                    className="text-xs font-bold text-foreground select-none cursor-pointer"
+                  >
                     Include Maternal Lineage (Mother's side)
                   </label>
                 </div>
@@ -432,20 +564,37 @@ export function WizardSteps({
 
               <div className="space-y-3.5 pl-6 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                 <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-semibold">
-                  <input type="checkbox" checked={config.affectedMother} onChange={(e) => config.setAffectedMother(e.target.checked)} className="rounded border-border h-4 w-4" />
+                  <input
+                    type="checkbox"
+                    checked={config.affectedMother}
+                    onChange={(e) => config.setAffectedMother(e.target.checked)}
+                    className="rounded border-border h-4 w-4"
+                  />
                   <span>Mark Mother as Clinically Affected</span>
                 </label>
 
                 {config.includeMaternal && (
                   <div className="space-y-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                    <span className="text-xs font-bold text-foreground block">Maternal Grandparents Affected Status</span>
+                    <span className="text-xs font-bold text-foreground block">
+                      Maternal Grandparents Affected Status
+                    </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                        <input type="checkbox" checked={config.affectedMaternalGF} onChange={(e) => config.setAffectedMaternalGF(e.target.checked)} className="rounded border-border h-4 w-4" />
+                        <input
+                          type="checkbox"
+                          checked={config.affectedMaternalGF}
+                          onChange={(e) => config.setAffectedMaternalGF(e.target.checked)}
+                          className="rounded border-border h-4 w-4"
+                        />
                         <span>Mat. Grandfather</span>
                       </label>
                       <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                        <input type="checkbox" checked={config.affectedMaternalGM} onChange={(e) => config.setAffectedMaternalGM(e.target.checked)} className="rounded border-border h-4 w-4" />
+                        <input
+                          type="checkbox"
+                          checked={config.affectedMaternalGM}
+                          onChange={(e) => config.setAffectedMaternalGM(e.target.checked)}
+                          className="rounded border-border h-4 w-4"
+                        />
                         <span>Mat. Grandmother</span>
                       </label>
                     </div>
@@ -454,18 +603,30 @@ export function WizardSteps({
                       <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="text-xs font-bold text-foreground font-semibold">Mother's Brothers (Uncles)</div>
-                            <div className="text-[10px] text-muted-foreground leading-normal">Number of maternal uncles</div>
+                            <div className="text-xs font-bold text-foreground font-semibold">
+                              Mother's Brothers (Uncles)
+                            </div>
+                            <div className="text-[10px] text-muted-foreground leading-normal">
+                              Number of maternal uncles
+                            </div>
                           </div>
                           <NumberInput value={config.maternalUncles} onChange={config.setMaternalUncles} />
                         </div>
                         {config.maternalUncles > 0 && (
                           <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                             <div>
-                              <div className="text-xs font-bold text-foreground font-semibold text-primary">Affected Maternal Uncles</div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">How many maternal uncles are affected?</div>
+                              <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                                Affected Maternal Uncles
+                              </div>
+                              <div className="text-[10px] text-muted-foreground leading-normal">
+                                How many maternal uncles are affected?
+                              </div>
                             </div>
-                            <NumberInput value={config.affectedMaternalUnclesCount} onChange={config.setAffectedMaternalUnclesCount} max={config.maternalUncles} />
+                            <NumberInput
+                              value={config.affectedMaternalUnclesCount}
+                              onChange={config.setAffectedMaternalUnclesCount}
+                              max={config.maternalUncles}
+                            />
                           </div>
                         )}
                       </div>
@@ -473,18 +634,30 @@ export function WizardSteps({
                       <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="text-xs font-bold text-foreground font-semibold">Mother's Sisters (Aunts)</div>
-                            <div className="text-[10px] text-muted-foreground leading-normal">Number of maternal aunts</div>
+                            <div className="text-xs font-bold text-foreground font-semibold">
+                              Mother's Sisters (Aunts)
+                            </div>
+                            <div className="text-[10px] text-muted-foreground leading-normal">
+                              Number of maternal aunts
+                            </div>
                           </div>
                           <NumberInput value={config.maternalAunts} onChange={config.setMaternalAunts} />
                         </div>
                         {config.maternalAunts > 0 && (
                           <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
                             <div>
-                              <div className="text-xs font-bold text-foreground font-semibold text-primary">Affected Maternal Aunts</div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">How many maternal aunts are affected?</div>
+                              <div className="text-xs font-bold text-foreground font-semibold text-primary">
+                                Affected Maternal Aunts
+                              </div>
+                              <div className="text-[10px] text-muted-foreground leading-normal">
+                                How many maternal aunts are affected?
+                              </div>
                             </div>
-                            <NumberInput value={config.affectedMaternalAuntsCount} onChange={config.setAffectedMaternalAuntsCount} max={config.maternalAunts} />
+                            <NumberInput
+                              value={config.affectedMaternalAuntsCount}
+                              onChange={config.setAffectedMaternalAuntsCount}
+                              max={config.maternalAunts}
+                            />
                           </div>
                         )}
                       </div>

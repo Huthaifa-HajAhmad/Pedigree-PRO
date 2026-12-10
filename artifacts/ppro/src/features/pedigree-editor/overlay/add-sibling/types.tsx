@@ -56,7 +56,11 @@ export function traitsSummary(siblings: SiblingEntry[]): string {
   return parts.join(" · ");
 }
 
-export function renderMiniTraitIcon(type: PedigreeNode["type"], trait: "affected" | "carrier" | "deceased" | "proband", size = 12) {
+export function renderMiniTraitIcon(
+  type: PedigreeNode["type"],
+  trait: "affected" | "carrier" | "deceased" | "proband",
+  size = 12,
+) {
   const isMale = type === "male";
   const isFemale = type === "female";
 
@@ -65,24 +69,59 @@ export function renderMiniTraitIcon(type: PedigreeNode["type"], trait: "affected
 
   let shape: React.ReactNode;
   if (isMale) {
-    shape = <rect x="2" y="2" width="8" height="8" fill={trait === "affected" ? "currentColor" : "none"} stroke={stroke} strokeWidth={strokeWidth} rx={0.5} />;
+    shape = (
+      <rect
+        x="2"
+        y="2"
+        width="8"
+        height="8"
+        fill={trait === "affected" ? "currentColor" : "none"}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        rx={0.5}
+      />
+    );
   } else if (isFemale) {
-    shape = <circle cx="6" cy="6" r="4.5" fill={trait === "affected" ? "currentColor" : "none"} stroke={stroke} strokeWidth={strokeWidth} />;
+    shape = (
+      <circle
+        cx="6"
+        cy="6"
+        r="4.5"
+        fill={trait === "affected" ? "currentColor" : "none"}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
   } else {
-    shape = <polygon points="6,1.5 10.5,6 6,10.5 1.5,6" fill={trait === "affected" ? "currentColor" : "none"} stroke={stroke} strokeWidth={strokeWidth} />;
+    shape = (
+      <polygon
+        points="6,1.5 10.5,6 6,10.5 1.5,6"
+        fill={trait === "affected" ? "currentColor" : "none"}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
   }
 
   return (
-    <svg width={size} height={size} viewBox="0 0 12 12" className="overflow-visible inline-block select-none flex-shrink-0">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      className="overflow-visible inline-block select-none flex-shrink-0"
+    >
       {shape}
-      {trait === "carrier" && (
-        <circle cx="6" cy="6" r="1.5" fill="currentColor" />
-      )}
-      {trait === "deceased" && (
-        <line x1="0" y1="12" x2="12" y2="0" stroke="currentColor" strokeWidth={1.2} />
-      )}
+      {trait === "carrier" && <circle cx="6" cy="6" r="1.5" fill="currentColor" />}
+      {trait === "deceased" && <line x1="0" y1="12" x2="12" y2="0" stroke="currentColor" strokeWidth={1.2} />}
       {trait === "proband" && (
-        <path d="M3.5 8.5 L0.5 11.5 M0.5 11.5 L3 11.5 M0.5 11.5 L0.5 9" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M3.5 8.5 L0.5 11.5 M0.5 11.5 L3 11.5 M0.5 11.5 L0.5 9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       )}
     </svg>
   );

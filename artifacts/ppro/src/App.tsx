@@ -1,17 +1,17 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useListProfiles } from "@workspace/api-client-react";
+import { Loader2 } from "lucide-react";
 import { Suspense, lazy, useEffect } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Layout } from "@/components/Layout";
+import { AutoLockModal } from "@/components/shared/AutoLockModal";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
-import { Layout } from "@/components/Layout";
-import { Loader2 } from "lucide-react";
-import { ThemeProvider } from "@/lib/theme";
-import { FontProvider } from "@/lib/font";
 import { CanvasConfigProvider } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { useListProfiles } from "@workspace/api-client-react";
 import { useInactivityAutoLock } from "@/hooks/use-inactivity-autolock";
-import { AutoLockModal } from "@/components/shared/AutoLockModal";
+import { FontProvider } from "@/lib/font";
+import { ThemeProvider } from "@/lib/theme";
 
 const NotFound = lazy(() => import("@/pages/not-found"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
@@ -65,27 +65,27 @@ function Router() {
 
   return (
     <div className={isTauri ? "border-t border-border/60" : ""}>
-    <Suspense fallback={<PageLoader />}>
-      <Switch>
-        <Route path="/pedigrees/:id" component={PedigreeCanvas} />
-        <Route path="/share/:token" component={PedigreeShare} />
-        <Route>
-          <Layout>
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/patients" component={Patients} />
-              <Route path="/patients/:id" component={PatientDetail} />
-              <Route path="/pedigrees" component={Pedigrees} />
-              <Route path="/profiles" component={Profiles} />
-              <Route path="/settings" component={Settings} />
-              <Route path="/whats-new" component={WhatsNew} />
-              <Route path="/about" component={About} />
-              <Route component={NotFound} />
-            </Switch>
-          </Layout>
-        </Route>
-      </Switch>
-    </Suspense>
+      <Suspense fallback={<PageLoader />}>
+        <Switch>
+          <Route path="/pedigrees/:id" component={PedigreeCanvas} />
+          <Route path="/share/:token" component={PedigreeShare} />
+          <Route>
+            <Layout>
+              <Switch>
+                <Route path="/" component={Dashboard} />
+                <Route path="/patients" component={Patients} />
+                <Route path="/patients/:id" component={PatientDetail} />
+                <Route path="/pedigrees" component={Pedigrees} />
+                <Route path="/profiles" component={Profiles} />
+                <Route path="/settings" component={Settings} />
+                <Route path="/whats-new" component={WhatsNew} />
+                <Route path="/about" component={About} />
+                <Route component={NotFound} />
+              </Switch>
+            </Layout>
+          </Route>
+        </Switch>
+      </Suspense>
     </div>
   );
 }
@@ -110,15 +110,15 @@ function App() {
       <ThemeProvider>
         <FontProvider>
           <CanvasConfigProvider>
-          <QueryClientProvider client={queryClient}>
-          <TooltipProvider>
-            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-              <Router />
-            </WouterRouter>
-            <AutoLockModal isOpen={isLocked} onUnlock={unlock} />
-            <Toaster />
-          </TooltipProvider>
-        </QueryClientProvider>
+            <QueryClientProvider client={queryClient}>
+              <TooltipProvider>
+                <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+                  <Router />
+                </WouterRouter>
+                <AutoLockModal isOpen={isLocked} onUnlock={unlock} />
+                <Toaster />
+              </TooltipProvider>
+            </QueryClientProvider>
           </CanvasConfigProvider>
         </FontProvider>
       </ThemeProvider>

@@ -1,11 +1,8 @@
-import { exec, query, queryOne, lastInsertRowId } from "../db";
 import { computeHash } from "@workspace/crypto";
+import { exec, query, queryOne, lastInsertRowId } from "../db";
 import { withTransaction, type PedigreeSummary, type Pedigree, type CreatePedigreeInput } from "./types";
 
-export function list_pedigrees(args?: {
-  patient_id?: number;
-  search?: string;
-}): PedigreeSummary[] {
+export function list_pedigrees(args?: { patient_id?: number; search?: string }): PedigreeSummary[] {
   let sql = `
     SELECT p.id, p.title, p.patient_id,
            CASE
@@ -34,20 +31,16 @@ export function list_pedigrees(args?: {
 export function get_pedigree(args: { id: number }): Pedigree {
   const pedigree = queryOne<Pedigree>(
     "SELECT id, title, patient_id, canvas_data, canvas_hash, notes, creator_key, creator_signature, created_at, updated_at FROM pedigrees WHERE id = ?",
-    [args.id]
+    [args.id],
   );
   if (!pedigree) throw new Error("Pedigree not found");
   return pedigree;
 }
 
-export function create_pedigree(
-  args: CreatePedigreeInput | { input: CreatePedigreeInput }
-): Pedigree {
+export function create_pedigree(args: CreatePedigreeInput | { input: CreatePedigreeInput }): Pedigree {
   const input = "input" in args ? args.input : args;
   return withTransaction(() => {
-    const canvas_hash = input.canvas_data
-      ? computeHash(input.canvas_data)
-      : null;
+    const canvas_hash = input.canvas_data ? computeHash(input.canvas_data) : null;
     exec(
       "INSERT INTO pedigrees (title, patient_id, canvas_data, canvas_hash, notes, creator_key, creator_signature, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
       [
@@ -58,47 +51,51 @@ export function create_pedigree(
         input.notes ?? null,
         input.creator_key,
         input.creator_signature ?? null,
-      ]
+      ],
     );
 
     const id = lastInsertRowId();
 
-    exec(
-      "INSERT INTO activity_log (action, subject, actor_key, timestamp) VALUES ('created', ?, ?, datetime('now'))",
-      [`pedigree_${id}`, input.creator_key]
-    );
+    exec("INSERT INTO activity_log (action, subject, actor_key, timestamp) VALUES ('created', ?, ?, datetime('now'))", [
+      `pedigree_${id}`,
+      input.creator_key,
+    ]);
 
     return get_pedigree({ id });
   });
 }
 
-export function update_pedigree(args: {
-  id: number;
-  input: Partial<CreatePedigreeInput>;
-}): Pedigree {
+export function update_pedigree(args: { id: number; input: Partial<CreatePedigreeInput> }): Pedigree {
   return withTransaction(() => {
     const existing = get_pedigree({ id: args.id });
-    const cleanInput = Object.fromEntries(
-      Object.entries(args.input).filter(([_, v]) => v !== undefined)
-    );
+    const cleanInput = Object.fromEntries(Object.entries(args.input).filter(([_, v]) => v !== undefined));
     const merged = { ...existing, ...cleanInput };
     const canvas_hash = merged.canvas_data ? computeHash(merged.canvas_data) : null;
+    const canvasChanged = args.input.canvas_data !== undefined && args.input.canvas_data !== existing.canvas_data;
+    const creator_signature =
+      args.input.creator_signature !== undefined
+        ? (args.input.creator_signature ?? null)
+        : canvasChanged
+          ? null
+          : (existing.creator_signature ?? null);
     exec(
-      "UPDATE pedigrees SET title = ?, patient_id = ?, canvas_data = ?, canvas_hash = ?, notes = ?, updated_at = datetime('now') WHERE id = ?",
+      "UPDATE pedigrees SET title = ?, patient_id = ?, canvas_data = ?, canvas_hash = ?, notes = ?, creator_key = ?, creator_signature = ?, updated_at = datetime('now') WHERE id = ?",
       [
         merged.title,
         merged.patient_id ?? null,
         merged.canvas_data ?? null,
         canvas_hash,
         merged.notes ?? null,
+        merged.creator_key ?? null,
+        creator_signature,
         args.id,
-      ]
+      ],
     );
 
-    exec(
-      "INSERT INTO activity_log (action, subject, actor_key, timestamp) VALUES ('updated', ?, ?, datetime('now'))",
-      [`pedigree_${args.id}`, merged.creator_key ?? ""]
-    );
+    exec("INSERT INTO activity_log (action, subject, actor_key, timestamp) VALUES ('updated', ?, ?, datetime('now'))", [
+      `pedigree_${args.id}`,
+      merged.creator_key ?? "",
+    ]);
 
     return get_pedigree({ id: args.id });
   });
@@ -106,10 +103,7 @@ export function update_pedigree(args: {
 
 export function delete_pedigree(args: { id: number }): void {
   withTransaction(() => {
-    const pedigree = queryOne<{ id: number }>(
-      "SELECT id FROM pedigrees WHERE id = ?",
-      [args.id]
-    );
+    const pedigree = queryOne<{ id: number }>("SELECT id FROM pedigrees WHERE id = ?", [args.id]);
     if (!pedigree) throw new Error("Pedigree not found");
 
     exec("DELETE FROM pedigree_versions WHERE pedigree_id = ?", [args.id]);
@@ -118,9 +112,8 @@ export function delete_pedigree(args: { id: number }): void {
 
     exec("DELETE FROM pedigrees WHERE id = ?", [args.id]);
 
-    exec(
-      "INSERT INTO activity_log (action, subject, timestamp) VALUES ('deleted', ?, datetime('now'))",
-      [`pedigree_${args.id}`]
-    );
+    exec("INSERT INTO activity_log (action, subject, timestamp) VALUES ('deleted', ?, datetime('now'))", [
+      `pedigree_${args.id}`,
+    ]);
   });
 }

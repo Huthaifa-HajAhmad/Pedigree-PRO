@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { NodeShape } from "./NodeShape";
+import { getAnnotationBaseOffset } from "./AnnotationShape";
 import { EdgeLine } from "./EdgeLine";
+import { NodeShape } from "./NodeShape";
 import { SibshipGroup, computeFamilyChildYOffset } from "./SibshipGroup";
 import type { CanvasData, PedigreeNode } from "./types";
 import { NODE_SIZE } from "./types";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { getAnnotationBaseOffset } from "./AnnotationShape";
+import { groupFamiliesByParents } from "@/lib/layout-shared";
 
 const NOOP_EVENT = (_e: React.MouseEvent) => {};
 
@@ -98,15 +98,20 @@ function AnnotationReadOnly({ canvas }: { canvas: CanvasData }) {
         return (
           <g key={ann.id}>
             <rect x={bx} y={by} width={boxW} height={boxH} rx={3} fill="transparent" stroke="none" />
-            <text x={bx + padX} y={by + padY + fs * 0.78} fontSize={fs} fill={ann.color}
+            <text
+              x={bx + padX}
+              y={by + padY + fs * 0.78}
+              fontSize={fs}
+              fill={ann.color}
               style={{
                 fontFamily: cfg.config.annFontFamily,
                 userSelect: "none",
                 pointerEvents: "none",
                 fontWeight: isBold ? 600 : 400,
                 fontStyle: isItalic ? "italic" : "normal",
-                textTransform: isUppercase ? "uppercase" : "none"
-              }}>
+                textTransform: isUppercase ? "uppercase" : "none",
+              }}
+            >
               {text}
             </text>
           </g>
@@ -116,7 +121,14 @@ function AnnotationReadOnly({ canvas }: { canvas: CanvasData }) {
   );
 }
 
-function SibshipLayer({ edges, nodes, annotations = [], showAutoLabels = false, autoLabels, familyOffsets }: {
+function SibshipLayer({
+  edges,
+  nodes,
+  annotations = [],
+  showAutoLabels = false,
+  autoLabels,
+  familyOffsets,
+}: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
   annotations?: CanvasData["annotations"];
@@ -135,8 +147,10 @@ function SibshipLayer({ edges, nodes, annotations = [], showAutoLabels = false, 
     return familyList.map(({ parentIds, childIds }) => {
       const key = [...parentIds].sort().join("|");
       const coupleEdge = edges.find(
-        (e) => (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-          parentIds.includes(e.sourceId) && parentIds.includes(e.targetId)
+        (e) =>
+          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
+          parentIds.includes(e.sourceId) &&
+          parentIds.includes(e.targetId),
       );
       return {
         key: `family-${key}`,
@@ -171,12 +185,20 @@ function SibshipLayer({ edges, nodes, annotations = [], showAutoLabels = false, 
   );
 }
 
-export function ReadOnlyCanvas({ canvas, showGrid = false, showAutoLabels = false, autoLabels = new Map<string, string>() }: ReadOnlyCanvasProps) {
+export function ReadOnlyCanvas({
+  canvas,
+  showGrid = false,
+  showAutoLabels = false,
+  autoLabels = new Map<string, string>(),
+}: ReadOnlyCanvasProps) {
   const { config } = useCanvasConfig();
   const { x, y, w, h } = computeViewBox(canvas.nodes);
   const nodeIdsWithEdges = useMemo(() => {
     const ids = new Set<string>();
-    for (const e of canvas.edges) { ids.add(e.sourceId); ids.add(e.targetId); }
+    for (const e of canvas.edges) {
+      ids.add(e.sourceId);
+      ids.add(e.targetId);
+    }
     return ids;
   }, [canvas.edges]);
 
@@ -218,14 +240,14 @@ export function ReadOnlyCanvas({ canvas, showGrid = false, showAutoLabels = fals
           autoLabels,
           offsets,
           canvas.edges,
-          config
+          config,
         );
         for (const [nid, delta] of familyMap) offsets.set(nid, delta);
       }
 
       // Align couple offsets on the child generation row
       const coupleEdges = canvas.edges.filter(
-        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated"
+        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
       );
       for (let pass = 0; pass < 2; pass++) {
         for (const e of coupleEdges) {
@@ -244,59 +266,109 @@ export function ReadOnlyCanvas({ canvas, showGrid = false, showAutoLabels = fals
       }
     }
     return offsets;
-  }, [canvas.nodes, canvas.edges, canvas.annotations, showAutoLabels, autoLabels, config.genotypeFontSize, config.genotypeOffset, config.showGenotypes, config.nodeSize]);
+  }, [
+    canvas.nodes,
+    canvas.edges,
+    canvas.annotations,
+    showAutoLabels,
+    autoLabels,
+    config.genotypeFontSize,
+    config.genotypeOffset,
+    config.showGenotypes,
+    config.nodeSize,
+  ]);
 
   return (
     <div className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center p-4">
       <div
         className="relative bg-white shadow-md border border-border/75 rounded-lg overflow-hidden flex-shrink-0 theme-light-canvas"
-        style={{ aspectRatio: `${w} / ${h}`, width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", margin: "auto" }}
+        style={{
+          aspectRatio: `${w} / ${h}`,
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          margin: "auto",
+        }}
       >
         <svg className="w-full h-full" viewBox={`${x} ${y} ${w} ${h}`}>
-        <defs>
-          <pattern id="grid-pattern-readonly" width="40" height="40" patternUnits="userSpaceOnUse">
-            {config.gridStyle === "dots" ? (
-              <circle cx="0" cy="0" r="1.5" fill="currentColor" opacity={config.gridOpacity ?? 0.10} />
-            ) : config.gridStyle === "crosses" ? (
-              <path d="M -4 0 L 4 0 M 0 -4 L 0 4" fill="none" stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={config.gridOpacity ?? 0.10} />
-            ) : (
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={config.gridOpacity ?? 0.10} />
-            )}
-          </pattern>
-        </defs>
-        <rect x={x} y={y} width={w} height={h} fill="white" />
-        {showGrid && (
-          <rect x={x} y={y} width={w} height={h} fill="url(#grid-pattern-readonly)" pointerEvents="none" />
-        )}
-        <g>
-          {canvas.edges.filter((e) => e.type !== "parent-child").map((edge) => (
-            <EdgeLine key={edge.id} edge={edge} nodes={canvas.nodes} invalid={false} annotations={canvas.annotations} renderOffsets={familyOffsets} edges={canvas.edges} showAutoLabels={showAutoLabels} autoLabels={autoLabels} />
-          ))}
-        </g>
+          <defs>
+            <pattern id="grid-pattern-readonly" width="40" height="40" patternUnits="userSpaceOnUse">
+              {config.gridStyle === "dots" ? (
+                <circle cx="0" cy="0" r="1.5" fill="currentColor" opacity={config.gridOpacity ?? 0.1} />
+              ) : config.gridStyle === "crosses" ? (
+                <path
+                  d="M -4 0 L 4 0 M 0 -4 L 0 4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                  opacity={config.gridOpacity ?? 0.1}
+                />
+              ) : (
+                <path
+                  d="M 40 0 L 0 0 0 40"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                  opacity={config.gridOpacity ?? 0.1}
+                />
+              )}
+            </pattern>
+          </defs>
+          <rect x={x} y={y} width={w} height={h} fill="white" />
+          {showGrid && (
+            <rect x={x} y={y} width={w} height={h} fill="url(#grid-pattern-readonly)" pointerEvents="none" />
+          )}
+          <g>
+            {canvas.edges
+              .filter((e) => e.type !== "parent-child")
+              .map((edge) => (
+                <EdgeLine
+                  key={edge.id}
+                  edge={edge}
+                  nodes={canvas.nodes}
+                  invalid={false}
+                  annotations={canvas.annotations}
+                  renderOffsets={familyOffsets}
+                  edges={canvas.edges}
+                  showAutoLabels={showAutoLabels}
+                  autoLabels={autoLabels}
+                />
+              ))}
+          </g>
 
-        <SibshipLayer edges={canvas.edges} nodes={canvas.nodes} annotations={canvas.annotations} showAutoLabels={showAutoLabels} autoLabels={autoLabels} familyOffsets={familyOffsets} />
+          <SibshipLayer
+            edges={canvas.edges}
+            nodes={canvas.nodes}
+            annotations={canvas.annotations}
+            showAutoLabels={showAutoLabels}
+            autoLabels={autoLabels}
+            familyOffsets={familyOffsets}
+          />
 
-        <g>
-          {canvas.nodes.map((node) => (
-            <NodeShape
-              key={node.id}
-              node={node}
-              selected={false}
-              isLinkSource={false}
-              invalid={false}
-              autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
-              hasEdges={nodeIdsWithEdges.has(node.id)}
-              renderOffsetY={0}
-              onClick={NOOP_EVENT}
-              onDragStart={NOOP_EVENT}
-              onContextMenu={NOOP_EVENT}
-              onDoubleClick={NOOP_EVENT}
-            />
-          ))}
-        </g>
+          <g>
+            {canvas.nodes.map((node) => (
+              <NodeShape
+                key={node.id}
+                node={node}
+                selected={false}
+                isLinkSource={false}
+                invalid={false}
+                autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
+                hasEdges={nodeIdsWithEdges.has(node.id)}
+                renderOffsetY={0}
+                onClick={NOOP_EVENT}
+                onDragStart={NOOP_EVENT}
+                onContextMenu={NOOP_EVENT}
+                onDoubleClick={NOOP_EVENT}
+              />
+            ))}
+          </g>
 
-        <AnnotationReadOnly canvas={canvas} />
-      </svg>
+          <AnnotationReadOnly canvas={canvas} />
+        </svg>
       </div>
     </div>
   );

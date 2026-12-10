@@ -1,5 +1,6 @@
+import { AlertTriangle, Check, Copy } from "lucide-react";
 import { Component, type ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
+import { getDiagnosticsReport } from "@/lib/diagnostics";
 
 interface Props {
   children: ReactNode;
@@ -9,15 +10,16 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  copiedDiagnostics: boolean;
 }
 
 export class PedigreeCanvasErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, copiedDiagnostics: false };
   }
 
-  static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): Partial<State> {
     return { hasError: true, error };
   }
 
@@ -26,7 +28,19 @@ export class PedigreeCanvasErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, copiedDiagnostics: false });
+  };
+
+  handleCopyDiagnostics = async () => {
+    try {
+      await navigator.clipboard.writeText(getDiagnosticsReport());
+      this.setState({ copiedDiagnostics: true });
+      setTimeout(() => {
+        this.setState({ copiedDiagnostics: false });
+      }, 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
   };
 
   override render() {
@@ -46,21 +60,41 @@ export class PedigreeCanvasErrorBoundary extends Component<Props, State> {
                 Technical Details
               </summary>
               <pre className="text-[11px] text-muted-foreground bg-muted border border-border rounded p-3 mt-2 overflow-auto max-h-32 font-mono whitespace-pre-wrap">
-                An unexpected canvas rendering error occurred. Technical diagnostics have been logged to the developer console.
+                An unexpected canvas rendering error occurred. Technical diagnostics have been logged to the developer
+                console.
               </pre>
             </details>
-            <div className="flex gap-3 justify-center pt-2">
+            <div className="flex flex-wrap gap-3 justify-center pt-2">
               <button
+                type="button"
                 onClick={this.handleReset}
                 className="px-4 py-2 text-sm rounded border border-border hover:border-primary hover:text-primary transition-colors"
               >
                 Try Again
               </button>
               <button
+                type="button"
                 onClick={() => window.location.reload()}
                 className="px-4 py-2 text-sm rounded bg-primary text-primary-foreground hover:opacity-90 transition-colors"
               >
                 Reload App
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void this.handleCopyDiagnostics();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm rounded border border-border hover:border-primary hover:text-primary transition-colors"
+              >
+                {this.state.copiedDiagnostics ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" /> Copy Diagnostics
+                  </>
+                )}
               </button>
             </div>
           </div>

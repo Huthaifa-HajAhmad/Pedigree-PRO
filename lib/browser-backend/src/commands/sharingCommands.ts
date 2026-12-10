@@ -1,5 +1,5 @@
-import { exec, queryOne } from "../db";
 import { listProfilePrivateKeys } from "../crypto-store";
+import { exec, queryOne } from "../db";
 import { export_pedigree_ppro, import_pedigree_native } from "./importExportCommands";
 import type { ShareResult, SharedPedigreeView, Pedigree, PproExport } from "./types";
 
@@ -163,10 +163,7 @@ async function decryptSharedRaw(raw: string, symKeyBase64url?: string): Promise<
   throw lastError ?? new Error("This share is encrypted. Decryption key or matching profile private key not found.");
 }
 
-export async function share_pedigree(args: {
-  pedigree_id: number;
-  recipient_key: string;
-}): Promise<ShareResult> {
+export async function share_pedigree(args: { pedigree_id: number; recipient_key: string }): Promise<ShareResult> {
   try {
     cleanupExpiredShareLinks();
   } catch (err) {
@@ -194,9 +191,10 @@ export async function share_pedigree(args: {
 
   try {
     const relayResult = await relay_share({ ciphertext: compressedBase64, encrypted_key: "", ttl_hours: 168 });
-    const appBaseUrl = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
-      ? "https://pedigree-pro.pages.dev"
-      : window.location.origin;
+    const appBaseUrl =
+      typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
+        ? "https://pedigree-pro.pages.dev"
+        : window.location.origin;
     return {
       share_token: relayResult.share_token,
       share_url: `${appBaseUrl}/share/${relayResult.share_token}${keyFragment}`,
@@ -209,7 +207,9 @@ export async function share_pedigree(args: {
 
   const token = compressedBase64;
   let shortCode = generateShortCode(8);
-  while (queryOne<{ short_code: string }>("SELECT short_code FROM share_links WHERE short_code = ? LIMIT 1", [shortCode])) {
+  while (
+    queryOne<{ short_code: string }>("SELECT short_code FROM share_links WHERE short_code = ? LIMIT 1", [shortCode])
+  ) {
     shortCode = generateShortCode(8);
   }
   exec("INSERT INTO share_links (short_code, token) VALUES (?, ?)", [shortCode, token]);
@@ -217,9 +217,10 @@ export async function share_pedigree(args: {
   const { saveDb } = await import("../db");
   await saveDb();
 
-  const shareBaseUrl = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
-    ? "https://pedigree-pro.pages.dev"
-    : window.location.origin;
+  const shareBaseUrl =
+    typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
+      ? "https://pedigree-pro.pages.dev"
+      : window.location.origin;
 
   return {
     share_token: token,
@@ -227,7 +228,11 @@ export async function share_pedigree(args: {
   };
 }
 
-export async function import_shared(args: { share_token: string; importer_key?: string; fallback_token?: string }): Promise<Pedigree> {
+export async function import_shared(args: {
+  share_token: string;
+  importer_key?: string;
+  fallback_token?: string;
+}): Promise<Pedigree> {
   let token = args.share_token;
   const symKey = extractKeyFromLocationOrFallback(args.fallback_token);
 
@@ -311,7 +316,8 @@ export async function decode_shared_pedigree(args: {
         notes: null,
         updated_at: new Date().toISOString(),
         encrypted: false,
-        decryptError: "Short code not found in this browser's database. This share link was generated on a different device or in a private/incognito session. Open it in the same browser where it was created, or ask the sender to use File → Export for cross-device transfer.",
+        decryptError:
+          "Short code not found in this browser's database. This share link was generated on a different device or in a private/incognito session. Open it in the same browser where it was created, or ask the sender to use File → Export for cross-device transfer.",
       };
     }
   }
@@ -413,9 +419,10 @@ export async function relay_share(args: {
   if (!result || typeof result !== "object" || typeof result.share_token !== "string") {
     throw new Error("Invalid response received from relay: missing required fields");
   }
-  const appBaseUrl = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
-    ? "https://pedigree-pro.pages.dev"
-    : window.location.origin;
+  const appBaseUrl =
+    typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
+      ? "https://pedigree-pro.pages.dev"
+      : window.location.origin;
   return {
     share_token: result.share_token,
     share_url: `${appBaseUrl}/share/${result.share_token}`,
@@ -452,7 +459,8 @@ export async function relay_receive(args: { share_token: string }): Promise<{
         throw new Error("Share token already consumed");
       }
       const errorData = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
-      const message = response.status >= 500 ? "Server error" : (errorData.error ?? errorData.message ?? response.statusText);
+      const message =
+        response.status >= 500 ? "Server error" : (errorData.error ?? errorData.message ?? response.statusText);
       throw new Error(`Relay error: ${message}`);
     }
 

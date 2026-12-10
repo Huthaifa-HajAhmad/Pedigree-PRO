@@ -1,10 +1,10 @@
-import React, { useState } from "react";
 import { Users, Dna, LayoutGrid, Stethoscope, Plus, Link2, Heart, GitBranch, Trash2 } from "lucide-react";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
-import { PanelShell } from "@/components/shared/panels/PanelShell";
-import { PanelSection } from "@/components/shared/panels/PanelSection";
-import { COUPLE_LABELS } from "./types";
+import React, { useState } from "react";
 import { GenotypeField } from "./GenotypeControls";
+import { COUPLE_LABELS } from "./types";
+import { PanelSection } from "@/components/shared/panels/PanelSection";
+import { PanelShell } from "@/components/shared/panels/PanelShell";
+import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 /**
  * Resolve the two roles for a couple-creating action from the two selected nodes.
@@ -66,7 +66,7 @@ export function BulkSelectionSection({
 }) {
   const [genotypeRowsCount, setGenotypeRowsCount] = useState(1);
 
-  const getStatus = (node: PedigreeNode) => node.affected ? "affected" : node.carrier ? "carrier" : "unaffected";
+  const getStatus = (node: PedigreeNode) => (node.affected ? "affected" : node.carrier ? "carrier" : "unaffected");
   const applyStatus = (status: string) => {
     const upd: Partial<PedigreeNode> = {
       affected: status === "affected",
@@ -79,37 +79,51 @@ export function BulkSelectionSection({
     else onBulkUpdate(upd);
   };
 
-  const siblingNodes = selectedIds.size >= 2
-    ? canvasNodes.filter((n) => selectedIds.has(n.id))
-    : null;
-  const areSiblings = siblingNodes && siblingNodes.length >= 2 && (() => {
-    const getParents = (n: PedigreeNode) => canvasEdges.filter((e) => e.type === "parent-child" && e.targetId === n.id).map((e) => e.sourceId).sort().join("|");
-    const firstKey = getParents(siblingNodes[0]!);
-    if (!firstKey) return false;
-    return siblingNodes.every((n) => getParents(n) === firstKey);
-  })();
-  const hasExistingTwins = areSiblings && canvasEdges.some((e) => e.type === "parent-child" && e.twinGroup && selectedIds.has(e.targetId));
+  const siblingNodes = selectedIds.size >= 2 ? canvasNodes.filter((n) => selectedIds.has(n.id)) : null;
+  const areSiblings =
+    siblingNodes &&
+    siblingNodes.length >= 2 &&
+    (() => {
+      const getParents = (n: PedigreeNode) =>
+        canvasEdges
+          .filter((e) => e.type === "parent-child" && e.targetId === n.id)
+          .map((e) => e.sourceId)
+          .sort()
+          .join("|");
+      const firstKey = getParents(siblingNodes[0]!);
+      if (!firstKey) return false;
+      return siblingNodes.every((n) => getParents(n) === firstKey);
+    })();
+  const hasExistingTwins =
+    areSiblings && canvasEdges.some((e) => e.type === "parent-child" && e.twinGroup && selectedIds.has(e.targetId));
 
   const autoLabels = new Map<string, string>();
-  canvasNodes.forEach(n => autoLabels.set(n.id, n.label || n.id));
+  canvasNodes.forEach((n) => autoLabels.set(n.id, n.label || n.id));
 
   return (
-    <PanelShell key={`bulk-${Array.from(selectedIds).sort().join(",")}`} title={`${selectedIds.size} Nodes`} icon={<Users className="w-3.5 h-3.5" />} width="w-full">
+    <PanelShell
+      key={`bulk-${Array.from(selectedIds).sort().join(",")}`}
+      title={`${selectedIds.size} Nodes`}
+      icon={<Users className="w-3.5 h-3.5" />}
+      width="w-full"
+    >
       {(() => {
-        const selectedNodes = Array.from(selectedIds).map(id => canvasNodes.find(n => n.id === id)).filter(Boolean) as PedigreeNode[];
-        const allDeceased = selectedNodes.length > 0 && selectedNodes.every(n => n.deceased);
-        const allStillbirth = selectedNodes.length > 0 && selectedNodes.every(n => n.stillbirth);
-        const allProband = selectedNodes.length > 0 && selectedNodes.every(n => n.proband);
-        const allPinned = selectedNodes.length > 0 && selectedNodes.every(n => n.pinned);
-        
+        const selectedNodes = Array.from(selectedIds)
+          .map((id) => canvasNodes.find((n) => n.id === id))
+          .filter(Boolean) as PedigreeNode[];
+        const allDeceased = selectedNodes.length > 0 && selectedNodes.every((n) => n.deceased);
+        const allStillbirth = selectedNodes.length > 0 && selectedNodes.every((n) => n.stillbirth);
+        const allProband = selectedNodes.length > 0 && selectedNodes.every((n) => n.proband);
+        const allPinned = selectedNodes.length > 0 && selectedNodes.every((n) => n.pinned);
+
         const firstStatus = selectedNodes[0] ? getStatus(selectedNodes[0]) : "";
-        const isCommonStatus = selectedNodes.every(n => getStatus(n) === firstStatus);
+        const isCommonStatus = selectedNodes.every((n) => getStatus(n) === firstStatus);
         const commonStatus = isCommonStatus ? firstStatus : "";
 
         const commonCondition = (() => {
-          const conds = selectedNodes.map(n => n.condition).filter(Boolean);
+          const conds = selectedNodes.map((n) => n.condition).filter(Boolean);
           if (conds.length === 0) return "";
-          return conds.every(c => c === conds[0]) ? (conds[0] || "") : "";
+          return conds.every((c) => c === conds[0]) ? conds[0] || "" : "";
         })();
 
         return (
@@ -117,13 +131,17 @@ export function BulkSelectionSection({
             <PanelSection title="Bulk Status" icon={<Dna className="w-3 h-3" />}>
               <div className="space-y-3">
                 <div>
-                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">Status (all)</label>
+                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">
+                    Status (all)
+                  </label>
                   <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                    {([
-                      { value: "unaffected", label: "Unaffected" },
-                      { value: "affected", label: "Affected" },
-                      { value: "carrier", label: "Carrier" }
-                    ] as const).map((opt, idx) => {
+                    {(
+                      [
+                        { value: "unaffected", label: "Unaffected" },
+                        { value: "affected", label: "Affected" },
+                        { value: "carrier", label: "Carrier" },
+                      ] as const
+                    ).map((opt, idx) => {
                       const isActive = commonStatus === opt.value;
                       return (
                         <React.Fragment key={opt.value}>
@@ -146,14 +164,18 @@ export function BulkSelectionSection({
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">Flags (all)</label>
+                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">
+                    Flags (all)
+                  </label>
                   <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                    {([
-                      { key: "deceased", label: "Deceased", active: allDeceased },
-                      { key: "stillbirth", label: "Stillbirth", active: allStillbirth },
-                      { key: "proband", label: "Proband", active: allProband },
-                      { key: "pinned", label: "Pinned", active: allPinned }
-                    ] as const).map((opt, idx) => {
+                    {(
+                      [
+                        { key: "deceased", label: "Deceased", active: allDeceased },
+                        { key: "stillbirth", label: "Stillbirth", active: allStillbirth },
+                        { key: "proband", label: "Proband", active: allProband },
+                        { key: "pinned", label: "Pinned", active: allPinned },
+                      ] as const
+                    ).map((opt, idx) => {
                       return (
                         <React.Fragment key={opt.key}>
                           {idx > 0 && <div className="w-[1px] h-3.5 bg-border/50 shrink-0 self-center" />}
@@ -188,19 +210,47 @@ export function BulkSelectionSection({
                 <div>
                   <span className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">Align</span>
                   <div className="grid grid-cols-2 gap-1">
-                    <button type="button" onClick={() => onAlignSelected("y")} title="Align selected elements horizontally (same row)"
-                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Horizontal</button>
-                    <button type="button" onClick={() => onAlignSelected("x")} title="Align selected elements vertically (same column)"
-                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Vertical</button>
+                    <button
+                      type="button"
+                      onClick={() => onAlignSelected("y")}
+                      title="Align selected elements horizontally (same row)"
+                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      Horizontal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAlignSelected("x")}
+                      title="Align selected elements vertically (same column)"
+                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      Vertical
+                    </button>
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">Distribute (3+ nodes)</span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">
+                    Distribute (3+ nodes)
+                  </span>
                   <div className="grid grid-cols-2 gap-1">
-                    <button type="button" onClick={() => onDistributeSelected("x")} disabled={selectedIds.size < 3} title="Distribute selected elements horizontally"
-                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed">Horizontal</button>
-                    <button type="button" onClick={() => onDistributeSelected("y")} disabled={selectedIds.size < 3} title="Distribute selected elements vertically"
-                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed">Vertical</button>
+                    <button
+                      type="button"
+                      onClick={() => onDistributeSelected("x")}
+                      disabled={selectedIds.size < 3}
+                      title="Distribute selected elements horizontally"
+                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Horizontal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDistributeSelected("y")}
+                      disabled={selectedIds.size < 3}
+                      title="Distribute selected elements vertically"
+                      className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Vertical
+                    </button>
                   </div>
                 </div>
               </div>
@@ -209,7 +259,12 @@ export function BulkSelectionSection({
             <PanelSection title="Condition & Genotype" icon={<Stethoscope className="w-3.5 h-3.5" />}>
               <div className="space-y-3">
                 <div>
-                  <label htmlFor="bulk-condition" className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1">Condition (all)</label>
+                  <label
+                    htmlFor="bulk-condition"
+                    className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-1"
+                  >
+                    Condition (all)
+                  </label>
                   <input
                     id="bulk-condition"
                     placeholder="e.g. BRCA1, Lynch"
@@ -227,15 +282,19 @@ export function BulkSelectionSection({
                 </div>
 
                 <div className="space-y-3.5 pt-1">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-medium">Genotypes (all)</span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider block font-medium">
+                    Genotypes (all)
+                  </span>
                   {(() => {
                     const getCommonGenotypeForIndex = (rowIdx: number) => {
-                      const vals = selectedNodes.map(n => {
-                        if (rowIdx === 0) return n.genotype;
-                        if (rowIdx === 1) return n.genotype2;
-                        return n.additionalGenotypes?.[rowIdx - 2];
-                      }).map(v => v || "");
-                      return vals.every(v => v === vals[0]) ? (vals[0] || "") : "";
+                      const vals = selectedNodes
+                        .map((n) => {
+                          if (rowIdx === 0) return n.genotype;
+                          if (rowIdx === 1) return n.genotype2;
+                          return n.additionalGenotypes?.[rowIdx - 2];
+                        })
+                        .map((v) => v || "");
+                      return vals.every((v) => v === vals[0]) ? vals[0] || "" : "";
                     };
 
                     const handleBulkGenotypeChange = (rowIdx: number, val: string) => {
@@ -243,16 +302,17 @@ export function BulkSelectionSection({
                         const nodeGenotypes = [
                           node.genotype ?? "",
                           node.genotype2 ?? "",
-                          ...(node.additionalGenotypes ?? [])
+                          ...(node.additionalGenotypes ?? []),
                         ];
                         while (nodeGenotypes.length <= rowIdx) {
                           nodeGenotypes.push("");
                         }
                         nodeGenotypes[rowIdx] = val;
-                        
+
                         const genotype = nodeGenotypes[0] || undefined;
                         const genotype2 = nodeGenotypes[1] || undefined;
-                        const additionalGenotypes = nodeGenotypes.slice(2).filter(Boolean).length > 0 ? nodeGenotypes.slice(2) : undefined;
+                        const additionalGenotypes =
+                          nodeGenotypes.slice(2).filter(Boolean).length > 0 ? nodeGenotypes.slice(2) : undefined;
                         return { genotype, genotype2, additionalGenotypes };
                       });
                     };
@@ -262,16 +322,17 @@ export function BulkSelectionSection({
                         const nodeGenotypes = [
                           node.genotype ?? "",
                           node.genotype2 ?? "",
-                          ...(node.additionalGenotypes ?? [])
+                          ...(node.additionalGenotypes ?? []),
                         ];
                         nodeGenotypes.splice(rowIdx, 1);
-                        
+
                         const genotype = nodeGenotypes[0] || undefined;
                         const genotype2 = nodeGenotypes[1] || undefined;
-                        const additionalGenotypes = nodeGenotypes.slice(2).filter(Boolean).length > 0 ? nodeGenotypes.slice(2) : undefined;
+                        const additionalGenotypes =
+                          nodeGenotypes.slice(2).filter(Boolean).length > 0 ? nodeGenotypes.slice(2) : undefined;
                         return { genotype, genotype2, additionalGenotypes };
                       });
-                      setGenotypeRowsCount(prev => Math.max(1, prev - 1));
+                      setGenotypeRowsCount((prev) => Math.max(1, prev - 1));
                     };
 
                     return (
@@ -287,7 +348,7 @@ export function BulkSelectionSection({
                                   value={gVal}
                                   mode="commit"
                                   onChange={(next) => handleBulkGenotypeChange(idx, next)}
-                                  onAdd={idx === 0 ? () => setGenotypeRowsCount(prev => prev + 1) : undefined}
+                                  onAdd={idx === 0 ? () => setGenotypeRowsCount((prev) => prev + 1) : undefined}
                                   onRemove={idx > 0 ? () => handleBulkRemoveRow(idx) : undefined}
                                 />
                               </div>
@@ -307,20 +368,19 @@ export function BulkSelectionSection({
       {/* Add Relationship */}
       {(() => {
         if (selectedIds.size !== 2 || !onCreateCoupleEdge || !onCreateConsanguinityEdge) return null;
-        const nodes = canvasNodes.filter(n => selectedIds.has(n.id));
+        const nodes = canvasNodes.filter((n) => selectedIds.has(n.id));
         if (nodes.length !== 2) return null;
         const a = nodes[0]!;
         const b = nodes[1]!;
 
-        const hasRelEdge = canvasEdges.some(e => 
-          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") && 
-          ((e.sourceId === a.id && e.targetId === b.id) || (e.sourceId === b.id && e.targetId === a.id))
+        const hasRelEdge = canvasEdges.some(
+          (e) =>
+            (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
+            ((e.sourceId === a.id && e.targetId === b.id) || (e.sourceId === b.id && e.targetId === a.id)),
         );
 
         const getParents = (id: string): string[] => {
-          return canvasEdges
-            .filter((e) => e.type === "parent-child" && e.targetId === id)
-            .map((e) => e.sourceId);
+          return canvasEdges.filter((e) => e.type === "parent-child" && e.targetId === id).map((e) => e.sourceId);
         };
 
         const getAncestors = (id: string, visited = new Set<string>()): Set<string> => {
@@ -345,7 +405,7 @@ export function BulkSelectionSection({
         const ancestorsB = getAncestors(b.id);
 
         const isDirectParentChild = ancestorsA.has(b.id) || ancestorsB.has(a.id);
-        const isSibling = parentsA.length > 0 && parentsB.length > 0 && parentsA.some(p => parentsB.includes(p));
+        const isSibling = parentsA.length > 0 && parentsB.length > 0 && parentsA.some((p) => parentsB.includes(p));
 
         let shareAncestor = false;
         for (const ans of ancestorsA) {
@@ -372,15 +432,16 @@ export function BulkSelectionSection({
             ) : null}
 
             <div className="grid grid-cols-2 gap-1">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => onCreateCoupleEdge(maleId, femaleId)}
                 className="border-border/80 text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground py-1.5 text-xs border rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <Heart className="w-3 h-3 inline mr-1" />Couple
+                <Heart className="w-3 h-3 inline mr-1" />
+                Couple
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => onCreateConsanguinityEdge(maleId, femaleId)}
                 className={`py-1.5 text-xs border rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   isGeneticRelative
@@ -388,27 +449,30 @@ export function BulkSelectionSection({
                     : "border-border/80 text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground"
                 }`}
               >
-                <GitBranch className="w-3 h-3 inline mr-1" />Consang.
+                <GitBranch className="w-3 h-3 inline mr-1" />
+                Consang.
               </button>
             </div>
 
             {onCreateCoupleAndChild && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => onCreateCoupleAndChild(maleId, femaleId)}
                 className="w-full mt-1 py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <Plus className="w-3 h-3 inline mr-1" />Add Child
+                <Plus className="w-3 h-3 inline mr-1" />
+                Add Child
               </button>
             )}
 
             {hasNoParents && onCreateParentsForGroup && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => onCreateParentsForGroup([a.id, b.id])}
                 className="w-full mt-1.5 py-1.5 text-xs border border-primary/40 rounded-lg text-primary bg-primary/5 hover:bg-primary/10 transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-medium"
               >
-                <Plus className="w-3 h-3 inline mr-1" />Add Shared Parents
+                <Plus className="w-3 h-3 inline mr-1" />
+                Add Shared Parents
               </button>
             )}
           </PanelSection>
@@ -418,7 +482,10 @@ export function BulkSelectionSection({
       {/* Existing Couple / Relationship Edits */}
       {(() => {
         const coupleEdges = canvasEdges.filter(
-          (e) => (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") && selectedIds.has(e.sourceId) && selectedIds.has(e.targetId)
+          (e) =>
+            (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
+            selectedIds.has(e.sourceId) &&
+            selectedIds.has(e.targetId),
         );
         if (coupleEdges.length === 0 || !onRemoveEdges) return null;
 
@@ -431,7 +498,7 @@ export function BulkSelectionSection({
           });
         };
 
-        const coupleHasNoChildren = coupleEdges.some(e => !hasChildren(e.sourceId, e.targetId));
+        const coupleHasNoChildren = coupleEdges.some((e) => !hasChildren(e.sourceId, e.targetId));
         const sectionTitle = coupleHasNoChildren ? "Parents" : "Relationship";
 
         return (
@@ -448,15 +515,20 @@ export function BulkSelectionSection({
                     <span className="text-xs text-muted-foreground truncate">
                       {srcLabel} — {tgtLabel}
                     </span>
-                    <button type="button" onClick={() => onRemoveEdges([e.id])}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveEdges([e.id])}
                       aria-label={`Remove relationship between ${srcLabel} and ${tgtLabel}`}
-                      className="text-xs text-destructive/70 hover:text-destructive transition-colors">
+                      className="text-xs text-destructive/70 hover:text-destructive transition-colors"
+                    >
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-1">
                     {(["couple", "consanguinity", "divorced", "separated"] as const).map((t) => (
-                      <button key={t} type="button"
+                      <button
+                        key={t}
+                        type="button"
                         aria-label={`Set relationship to ${COUPLE_LABELS[t]}`}
                         aria-pressed={e.type === t}
                         onClick={() => onUpdateEdgeType?.(e.id, t)}
@@ -464,13 +536,15 @@ export function BulkSelectionSection({
                           e.type === t
                             ? "border-primary/60 text-primary bg-primary/5 hover:bg-primary/10 font-medium"
                             : "border-border/80 text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground"
-                        }`}>
+                        }`}
+                      >
                         {COUPLE_LABELS[t]}
                       </button>
                     ))}
                   </div>
                   {noChildren && onCreateCoupleAndChild && (
-                    <button type="button" 
+                    <button
+                      type="button"
                       onClick={() => {
                         const { maleId, femaleId } = resolveCouplePair(
                           { id: e.sourceId, type: srcNode?.type ?? "unknown" },
@@ -480,7 +554,8 @@ export function BulkSelectionSection({
                       }}
                       className="w-full mt-1 py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
-                      <Plus className="w-3 h-3 inline mr-1" />Add Child
+                      <Plus className="w-3 h-3 inline mr-1" />
+                      Add Child
                     </button>
                   )}
                 </div>
@@ -494,18 +569,27 @@ export function BulkSelectionSection({
       {areSiblings && onMarkAsTwins && onUnmarkTwins && (
         <PanelSection title="Twins" icon={<GitBranch className="w-3 h-3" />}>
           {hasExistingTwins ? (
-            <button type="button" onClick={() => onUnmarkTwins([...selectedIds])}
-              className="w-full py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:border-destructive/60 hover:text-destructive transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <button
+              type="button"
+              onClick={() => onUnmarkTwins([...selectedIds])}
+              className="w-full py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:border-destructive/60 hover:text-destructive transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               Remove twin marking
             </button>
           ) : (
             <div className="grid grid-cols-2 gap-1">
-              <button type="button" onClick={() => onMarkAsTwins([...selectedIds], "m")}
-                className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+              <button
+                type="button"
+                onClick={() => onMarkAsTwins([...selectedIds], "m")}
+                className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
                 Identical
               </button>
-              <button type="button" onClick={() => onMarkAsTwins([...selectedIds], "d")}
-                className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+              <button
+                type="button"
+                onClick={() => onMarkAsTwins([...selectedIds], "d")}
+                className="py-1.5 text-xs border border-border/80 rounded-lg text-muted-foreground hover:bg-accent/30 hover:border-muted-foreground/30 hover:text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
                 Fraternal
               </button>
             </div>
@@ -520,7 +604,7 @@ export function BulkSelectionSection({
         const coupleEdge = canvasEdges.find(
           (e) =>
             (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-            ((e.sourceId === ids[0] && e.targetId === ids[1]) || (e.sourceId === ids[1] && e.targetId === ids[0]))
+            ((e.sourceId === ids[0] && e.targetId === ids[1]) || (e.sourceId === ids[1] && e.targetId === ids[0])),
         );
         if (!coupleEdge || !onToggleCoupleInverted) return null;
         return (
@@ -537,8 +621,12 @@ export function BulkSelectionSection({
       })()}
 
       {/* Bulk delete */}
-      <button type="button" data-testid="button-bulk-delete" onClick={onDeleteSelected}
-        className="w-full py-1.5 text-xs border border-destructive/40 rounded-lg text-destructive/90 hover:bg-destructive/10 hover:border-destructive/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      <button
+        type="button"
+        data-testid="button-bulk-delete"
+        onClick={onDeleteSelected}
+        className="w-full py-1.5 text-xs border border-destructive/40 rounded-lg text-destructive/90 hover:bg-destructive/10 hover:border-destructive/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
         Delete {selectedIds.size} Nodes
       </button>
     </PanelShell>

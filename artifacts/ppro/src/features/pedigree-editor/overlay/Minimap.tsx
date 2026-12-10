@@ -10,39 +10,65 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
   const fill = node.affected
     ? "hsl(var(--foreground))"
     : node.carrier
-    ? "hsl(var(--primary) / 0.15)"
-    : "hsl(var(--card))";
-  const stroke = node.affected
-    ? "hsl(var(--foreground))"
-    : "hsl(var(--foreground) / 0.5)";
+      ? "hsl(var(--primary) / 0.15)"
+      : "hsl(var(--card))";
+  const stroke = node.affected ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)";
   const sw = 1.5;
 
   let shape: React.ReactNode;
   switch (node.type) {
     case "male":
-      shape = <rect x={node.x - SHAPE_R} y={node.y - SHAPE_R} width={SHAPE_R * 2} height={SHAPE_R * 2} fill={fill} stroke={stroke} strokeWidth={sw} rx={1} />;
+      shape = (
+        <rect
+          x={node.x - SHAPE_R}
+          y={node.y - SHAPE_R}
+          width={SHAPE_R * 2}
+          height={SHAPE_R * 2}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+          rx={1}
+        />
+      );
       break;
     case "female":
       shape = <circle cx={node.x} cy={node.y} r={SHAPE_R} fill={fill} stroke={stroke} strokeWidth={sw} />;
       break;
     case "sab":
-      shape = <polygon points={`${node.x},${node.y - SHAPE_R} ${node.x + SHAPE_R},${node.y + SHAPE_R} ${node.x - SHAPE_R},${node.y + SHAPE_R}`} fill={fill} stroke={stroke} strokeWidth={sw} />;
+      shape = (
+        <polygon
+          points={`${node.x},${node.y - SHAPE_R} ${node.x + SHAPE_R},${node.y + SHAPE_R} ${node.x - SHAPE_R},${node.y + SHAPE_R}`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+      );
       break;
-    default:
-      shape = <polygon points={`${node.x},${node.y - SHAPE_R} ${node.x + SHAPE_R},${node.y} ${node.x},${node.y + SHAPE_R} ${node.x - SHAPE_R},${node.y}`} fill={fill} stroke={stroke} strokeWidth={sw} />;
+    case "pregnancy":
+    case "unknown":
+      shape = (
+        <polygon
+          points={`${node.x},${node.y - SHAPE_R} ${node.x + SHAPE_R},${node.y} ${node.x},${node.y + SHAPE_R} ${node.x - SHAPE_R},${node.y}`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+      );
+      break;
   }
 
   return (
     <g>
       {shape}
-      {node.carrier && !node.affected && (
-        <circle cx={node.x} cy={node.y} r={2.5} fill="hsl(var(--primary))" />
-      )}
+      {node.carrier && !node.affected && <circle cx={node.x} cy={node.y} r={2.5} fill="hsl(var(--primary))" />}
       {node.deceased && (
         <line
-          x1={node.x - SHAPE_R} y1={node.y - SHAPE_R}
-          x2={node.x + SHAPE_R} y2={node.y + SHAPE_R}
-          stroke={stroke} strokeWidth={sw}
+          x1={node.x - SHAPE_R}
+          y1={node.y - SHAPE_R}
+          x2={node.x + SHAPE_R}
+          y2={node.y + SHAPE_R}
+          stroke={stroke}
+          strokeWidth={sw}
         />
       )}
       {node.proband && (
@@ -82,30 +108,34 @@ function computeMinimapEdges(
         const pairKey = left.id < right.id ? `${left.id}:${right.id}` : `${right.id}:${left.id}`;
         if (!couplePairKeys.has(pairKey)) {
           if (e.type === "couple" || e.type === "divorced" || e.type === "separated") {
-        result.push(
-          <line key={e.id}
-            x1={left.x + SHAPE_R} y1={left.y}
-            x2={right.x - SHAPE_R} y2={right.y}
-            stroke={stroke} strokeWidth={sw}
-          />
-        );
-      } else {
-        const dx = (right.x - SHAPE_R) - (left.x + SHAPE_R);
-        const dy = right.y - left.y;
-        const len = Math.sqrt(dx * dx + dy * dy) || 1;
-        const ox = (-dy / len) * 3;
-        const oy = (dx / len) * 3;
-        result.push(
-          <g key={e.id} stroke={stroke} strokeWidth={sw} fill="none">
-            <line x1={left.x + SHAPE_R + ox} y1={left.y + oy} x2={right.x - SHAPE_R + ox} y2={right.y + oy} />
-            <line x1={left.x + SHAPE_R - ox} y1={left.y - oy} x2={right.x - SHAPE_R - ox} y2={right.y - oy} />
-          </g>
-        );
-      }
-      const pairKey = [left.id, right.id].sort().join("|");
-      couplePairs.set(left.id, right.id);
-      couplePairs.set(right.id, left.id);
-      couplePairKeys.add(pairKey);
+            result.push(
+              <line
+                key={e.id}
+                x1={left.x + SHAPE_R}
+                y1={left.y}
+                x2={right.x - SHAPE_R}
+                y2={right.y}
+                stroke={stroke}
+                strokeWidth={sw}
+              />,
+            );
+          } else {
+            const dx = right.x - SHAPE_R - (left.x + SHAPE_R);
+            const dy = right.y - left.y;
+            const len = Math.sqrt(dx * dx + dy * dy) || 1;
+            const ox = (-dy / len) * 3;
+            const oy = (dx / len) * 3;
+            result.push(
+              <g key={e.id} stroke={stroke} strokeWidth={sw} fill="none">
+                <line x1={left.x + SHAPE_R + ox} y1={left.y + oy} x2={right.x - SHAPE_R + ox} y2={right.y + oy} />
+                <line x1={left.x + SHAPE_R - ox} y1={left.y - oy} x2={right.x - SHAPE_R - ox} y2={right.y - oy} />
+              </g>,
+            );
+          }
+          const pairKey = [left.id, right.id].sort().join("|");
+          couplePairs.set(left.id, right.id);
+          couplePairs.set(right.id, left.id);
+          couplePairKeys.add(pairKey);
         }
       }
     }
@@ -134,9 +164,7 @@ function computeMinimapEdges(
   }
 
   for (const [, family] of familyMap) {
-    const children = family.childIds
-      .map((id) => nodeById.get(id))
-      .filter((n): n is PedigreeNode => !!n);
+    const children = family.childIds.map((id) => nodeById.get(id)).filter((n): n is PedigreeNode => !!n);
     if (children.length === 0) continue;
 
     const childTops = children.map((c) => c.y - SHAPE_R);
@@ -154,10 +182,14 @@ function computeMinimapEdges(
       if (!p) continue;
       dropX = p.x;
       result.push(
-        <path key={`pc-drop-${pid}`}
+        <path
+          key={`pc-drop-${pid}`}
           d={`M ${dropX} ${p.y + SHAPE_R} L ${dropX} ${barY}`}
-          fill="none" stroke={stroke} strokeWidth={sw} strokeLinecap="square"
-        />
+          fill="none"
+          stroke={stroke}
+          strokeWidth={sw}
+          strokeLinecap="square"
+        />,
       );
     } else {
       const pid1 = family.parentIds[0]!;
@@ -169,28 +201,41 @@ function computeMinimapEdges(
       const right = p1.x <= p2.x ? p2 : p1;
       dropX = (left.x + SHAPE_R + right.x - SHAPE_R) / 2;
       result.push(
-        <path key={`pc-drop-${pid1}-${pid2}`}
+        <path
+          key={`pc-drop-${pid1}-${pid2}`}
           d={`M ${dropX} ${left.y} L ${dropX} ${barY}`}
-          fill="none" stroke={stroke} strokeWidth={sw} strokeLinecap="square"
-        />
+          fill="none"
+          stroke={stroke}
+          strokeWidth={sw}
+          strokeLinecap="square"
+        />,
       );
     }
 
     // Horizontal sibship bar
     result.push(
-      <line key={`pc-bar-${family.parentIds.join("-")}`}
-        x1={barLeft} y1={barY} x2={barRight} y2={barY}
-        stroke={stroke} strokeWidth={sw}
-      />
+      <line
+        key={`pc-bar-${family.parentIds.join("-")}`}
+        x1={barLeft}
+        y1={barY}
+        x2={barRight}
+        y2={barY}
+        stroke={stroke}
+        strokeWidth={sw}
+      />,
     );
 
     // Vertical drops to each child
     for (const child of children) {
       result.push(
-        <path key={`pc-child-${child.id}`}
+        <path
+          key={`pc-child-${child.id}`}
           d={`M ${child.x} ${barY} L ${child.x} ${child.y - SHAPE_R}`}
-          fill="none" stroke={stroke} strokeWidth={sw} strokeLinecap="square"
-        />
+          fill="none"
+          stroke={stroke}
+          strokeWidth={sw}
+          strokeLinecap="square"
+        />,
       );
     }
   }
@@ -199,7 +244,16 @@ function computeMinimapEdges(
 }
 
 export function Minimap({
-  nodes, edges, viewBox, vbW, vbH, mmW, mmH, onPan, shifted = false, containerClassName = "",
+  nodes,
+  edges,
+  viewBox,
+  vbW,
+  vbH,
+  mmW,
+  mmH,
+  onPan,
+  shifted = false,
+  containerClassName = "",
 }: {
   nodes: PedigreeNode[];
   edges: PedigreeEdge[];
@@ -238,39 +292,37 @@ export function Minimap({
   );
 
   const hasVisible = visible.length > 0;
-  const vX = hasVisible
-    ? Math.min(...visible.map((n) => n.x)) - HALF
-    : viewBox.x;
-  const vY = hasVisible
-    ? Math.min(...visible.map((n) => n.y)) - HALF
-    : viewBox.y;
-  const vW = hasVisible
-    ? Math.max(...visible.map((n) => n.x)) - vX + NODE_SIZE
-    : vbW;
-  const vH = hasVisible
-    ? Math.max(...visible.map((n) => n.y)) - vY + NODE_SIZE
-    : vbH;
+  const vX = hasVisible ? Math.min(...visible.map((n) => n.x)) - HALF : viewBox.x;
+  const vY = hasVisible ? Math.min(...visible.map((n) => n.y)) - HALF : viewBox.y;
+  const vW = hasVisible ? Math.max(...visible.map((n) => n.x)) - vX + NODE_SIZE : vbW;
+  const vH = hasVisible ? Math.max(...visible.map((n) => n.y)) - vY + NODE_SIZE : vbH;
 
   const dragRef = useRef<{ startX: number; startY: number; vbX: number; vbY: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleViewportPointerDown = useCallback((e: React.PointerEvent<SVGRectElement>) => {
-    e.stopPropagation();
-    (e.target as SVGRectElement).setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, vbX: viewBox.x, vbY: viewBox.y };
-    setIsDragging(true);
-  }, [viewBox.x, viewBox.y]);
+  const handleViewportPointerDown = useCallback(
+    (e: React.PointerEvent<SVGRectElement>) => {
+      e.stopPropagation();
+      (e.target as SVGRectElement).setPointerCapture(e.pointerId);
+      dragRef.current = { startX: e.clientX, startY: e.clientY, vbX: viewBox.x, vbY: viewBox.y };
+      setIsDragging(true);
+    },
+    [viewBox.x, viewBox.y],
+  );
 
-  const handleViewportPointerMove = useCallback((e: React.PointerEvent<SVGRectElement>) => {
-    const d = dragRef.current;
-    if (!d) return;
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
-    const scale = W / mmW;
-    const newVbX = d.vbX + dx * scale;
-    const newVbY = d.vbY + dy * scale;
-    onPan(newVbX + vbW / 2, newVbY + vbH / 2);
-  }, [W, mmW, vbW, vbH, onPan]);
+  const handleViewportPointerMove = useCallback(
+    (e: React.PointerEvent<SVGRectElement>) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const dx = e.clientX - d.startX;
+      const dy = e.clientY - d.startY;
+      const scale = W / mmW;
+      const newVbX = d.vbX + dx * scale;
+      const newVbY = d.vbY + dy * scale;
+      onPan(newVbX + vbW / 2, newVbY + vbH / 2);
+    },
+    [W, mmW, vbW, vbH, onPan],
+  );
 
   const handleViewportPointerUp = useCallback((e: React.PointerEvent<SVGRectElement>) => {
     (e.target as SVGRectElement).releasePointerCapture(e.pointerId);
@@ -278,10 +330,7 @@ export function Minimap({
     setIsDragging(false);
   }, []);
 
-  const edgeElements = useMemo(
-    () => computeMinimapEdges(nodes, edges, nodeById),
-    [nodes, edges, nodeById],
-  );
+  const edgeElements = useMemo(() => computeMinimapEdges(nodes, edges, nodeById), [nodes, edges, nodeById]);
 
   return (
     <div

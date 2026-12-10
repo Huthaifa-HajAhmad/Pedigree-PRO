@@ -1,9 +1,13 @@
 .neon-glow {
-  text-shadow: 0 0 10px var(--glow-strong), 0 0 22px var(--glow-soft);
+  text-shadow:
+    0 0 10px var(--glow-strong),
+    0 0 22px var(--glow-soft);
 }
 
 .neon-border {
-  box-shadow: 0 0 0 1px var(--glow-soft), 0 0 10px var(--glow-soft);
+  box-shadow:
+    0 0 0 1px var(--glow-soft),
+    0 0 10px var(--glow-soft);
 }
 
 .glass-panel {
@@ -27,15 +31,32 @@
 }
 
 /* Tabs bar: hidden scrollbar, smooth transitions */
-.tabs-bar::-webkit-scrollbar { display: none; }
-.tabs-bar { scrollbar-width: none; -ms-overflow-style: none; }
+.tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+.tabs-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
 
 /* Elegant thin scrollbar for ribbon toolbar */
-.ribbon-scroll::-webkit-scrollbar { height: 3px; }
-.ribbon-scroll::-webkit-scrollbar-track { background: transparent; }
-.ribbon-scroll::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.15); border-radius: 999px; }
-.ribbon-scroll:hover::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.35); }
-.ribbon-scroll { scrollbar-width: thin; scrollbar-color: hsl(var(--muted-foreground) / 0.15) transparent; }
+.ribbon-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+.ribbon-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ribbon-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.15);
+  border-radius: 999px;
+}
+.ribbon-scroll:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.35);
+}
+.ribbon-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.15) transparent;
+}
 
 /* Fade indicators for ribbon overflow */
 .ribbon-fade-left,
@@ -49,10 +70,18 @@
   opacity: 0;
   transition: opacity 0.2s ease;
 }
-.ribbon-fade-left { left: 0; background: linear-gradient(to right, hsl(var(--card)), transparent); }
-.ribbon-fade-right { right: 0; background: linear-gradient(to left, hsl(var(--card)), transparent); }
+.ribbon-fade-left {
+  left: 0;
+  background: linear-gradient(to right, hsl(var(--card)), transparent);
+}
+.ribbon-fade-right {
+  right: 0;
+  background: linear-gradient(to left, hsl(var(--card)), transparent);
+}
 .ribbon-fade-left.visible,
-.ribbon-fade-right.visible { opacity: 1; }
+.ribbon-fade-right.visible {
+  opacity: 1;
+}
 
 /* Custom premium range input styling to ensure visible, theme-adaptive tracks in both dark and light modes */
 input[type="range"] {
@@ -93,7 +122,9 @@ input[type="range"]::-webkit-slider-thumb {
   border: 2px solid hsl(var(--card));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   margin-top: -4px; /* (track height 6px / 2) - (thumb height 14px / 2) */
-  transition: transform 0.1s ease, background-color 0.1s ease;
+  transition:
+    transform 0.1s ease,
+    background-color 0.1s ease;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
@@ -113,4 +144,3 @@ input[type="range"]::-moz-range-thumb {
 input[type="range"]::-moz-range-thumb:hover {
   transform: scale(1.15);
 }
-

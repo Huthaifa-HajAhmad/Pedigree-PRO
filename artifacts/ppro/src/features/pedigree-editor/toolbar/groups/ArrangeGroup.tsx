@@ -1,8 +1,8 @@
 import { LayoutGrid, ChevronDown, Hash, PinOff, Eye } from "lucide-react";
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
+import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { DEFAULT_CANVAS_CONFIG } from "@/features/pedigree-editor/context/CanvasConfigContext";
 
 interface ArrangeGroupProps {
@@ -23,9 +23,20 @@ interface ArrangeGroupProps {
 }
 
 export function ArrangeGroup({
-  showLayoutMenu, setShowLayoutMenu, showLabelsMenu, setShowLabelsMenu,
-  liveLayout, setLiveLayout, showAutoLabels, setShowAutoLabels,
-  runAutoLayout, bakeEmptyLabels, bakeAllLabels, updateCanvas, canvasNodesLength, labelHidden = false,
+  showLayoutMenu,
+  setShowLayoutMenu,
+  showLabelsMenu,
+  setShowLabelsMenu,
+  liveLayout,
+  setLiveLayout,
+  showAutoLabels,
+  setShowAutoLabels,
+  runAutoLayout,
+  bakeEmptyLabels,
+  bakeAllLabels,
+  updateCanvas,
+  canvasNodesLength,
+  labelHidden = false,
 }: ArrangeGroupProps) {
   const { config, updateConfig } = useCanvasConfig();
   const { state } = usePedigreeEditor();
@@ -34,7 +45,6 @@ export function ArrangeGroup({
   return (
     <div className="flex flex-col justify-between h-full border-r border-border flex-shrink-0 px-2 pt-2 pb-2">
       <div className="flex-1 flex items-center gap-1">
-        
         {/* Layout Popover */}
         <Popover open={showLayoutMenu} onOpenChange={setShowLayoutMenu}>
           <PopoverTrigger asChild>
@@ -44,7 +54,9 @@ export function ArrangeGroup({
               title="Auto-arrange nodes"
               aria-label="Auto-arrange nodes"
               className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded transition-colors ${
-                showLayoutMenu ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                showLayoutMenu
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               <div className="flex items-center gap-0.5">
@@ -271,7 +283,9 @@ export function ArrangeGroup({
               title="Generation labels"
               aria-label="Generation labels"
               className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded transition-colors ${
-                showLabelsMenu || showAutoLabels ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                showLabelsMenu || showAutoLabels
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               <div className="flex items-center gap-0.5">
@@ -298,7 +312,9 @@ export function ArrangeGroup({
               className="w-full flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-accent transition-colors text-left"
             >
               <div>
-                <div className="text-xs font-medium text-foreground">{showAutoLabels ? "Hide labels" : "Show labels"}</div>
+                <div className="text-xs font-medium text-foreground">
+                  {showAutoLabels ? "Hide labels" : "Show labels"}
+                </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {showAutoLabels ? "Turn off overlay" : "Show I:1, II:3 … above each node"}
                 </div>
@@ -360,7 +376,6 @@ export function ArrangeGroup({
             </button>
           </PopoverContent>
         </Popover>
-
       </div>
       {!labelHidden && (
         <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
@@ -370,4 +385,3 @@ export function ArrangeGroup({
     </div>
   );
 }
-

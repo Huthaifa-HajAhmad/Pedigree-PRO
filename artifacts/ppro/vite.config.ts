@@ -1,11 +1,11 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import { visualizer } from "rollup-plugin-visualizer";
-import path from "path";
 import fs from "fs";
-import pkg from "./package.json";
 import { createRequire } from "module";
+import path from "path";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { visualizer } from "rollup-plugin-visualizer";
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from "vite";
+import pkg from "./package.json";
 
 const rawPort = process.env.PORT ?? "4173";
 const port = Number(rawPort);
@@ -19,7 +19,9 @@ const basePath = process.env.BASE_PATH ?? "/";
 function sqljsWasmPlugin() {
   let wasmPath = "";
   try {
-    const require = createRequire(path.join(import.meta.dirname, "..", "..", "lib", "browser-backend", "src", "index.ts"));
+    const require = createRequire(
+      path.join(import.meta.dirname, "..", "..", "lib", "browser-backend", "src", "index.ts"),
+    );
     const sqljsDir = path.dirname(require.resolve("sql.js"));
     wasmPath = path.join(sqljsDir, "sql-wasm-browser.wasm");
   } catch {
@@ -73,78 +75,109 @@ function spaFallbackPlugin() {
   };
 }
 
-export default defineConfig({
-  base: basePath,
-  define: {
-    __APP_VERSION__: JSON.stringify(`v${pkg.version}`),
-  },
-  plugins: [
-    react(),
-    tailwindcss(),
-    visualizer({
-      filename: "dist/stats.html",
-      open: false,
-      gzipSize: true,
-    }),
-    sqljsWasmPlugin(),
-    spaFallbackPlugin(),
-  ],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "src"),
-      "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
-      "@workspace/crypto": path.resolve(import.meta.dirname, "..", "..", "lib", "crypto", "src", "index.ts"),
-      "@workspace/browser-backend": path.resolve(import.meta.dirname, "..", "..", "lib", "browser-backend", "src", "index.ts"),
+function relayHeadersPlugin(relayUrl?: string) {
+  return {
+    name: "relay-headers-csp",
+    closeBundle() {
+      if (!relayUrl) return;
+      let origin: string;
+      try {
+        const parsed = new URL(relayUrl);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+        origin = parsed.origin;
+      } catch {
+        return;
+      }
+
+      const headersPath = path.join(import.meta.dirname, "dist", "public", "_headers");
+      if (!fs.existsSync(headersPath)) return;
+
+      const current = fs.readFileSync(headersPath, "utf8");
+      const updated = current.replace(/(connect-src\s+[^;\r\n]*)/, (directive) => {
+        if (directive.includes(origin)) return directive;
+        return `${directive} ${origin}`;
+      });
+      if (updated !== current) {
+        fs.writeFileSync(headersPath, updated, "utf8");
+      }
     },
-    dedupe: ["react", "react-dom"],
-  },
-  root: path.resolve(import.meta.dirname),
-  build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
-    emptyOutDir: true,
-    sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-radix": [
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-label",
-            "@radix-ui/react-select",
-            "@radix-ui/react-separator",
-            "@radix-ui/react-slot",
-            "@radix-ui/react-toast",
-            "@radix-ui/react-tooltip",
-          ],
-          "vendor-ui": [
-            "lucide-react",
-            "class-variance-authority",
-            "clsx",
-            "tailwind-merge",
-          ],
-          "vendor-form": ["react-hook-form", "@hookform/resolvers", "zod"],
-          "vendor-api": ["@workspace/api-client-react", "@workspace/crypto"],
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, path.resolve(import.meta.dirname), "");
+  const relayUrl = process.env.VITE_RELAY_URL ?? env.VITE_RELAY_URL;
+  return {
+    base: basePath,
+    define: {
+      __APP_VERSION__: JSON.stringify(`v${pkg.version}`),
+    },
+    plugins: [
+      react(),
+      tailwindcss(),
+      visualizer({
+        filename: "dist/stats.html",
+        open: false,
+        gzipSize: true,
+      }),
+      sqljsWasmPlugin(),
+      spaFallbackPlugin(),
+      relayHeadersPlugin(relayUrl),
+    ],
+    resolve: {
+      alias: {
+        "@": path.resolve(import.meta.dirname, "src"),
+        "@workspace/crypto": path.resolve(import.meta.dirname, "..", "..", "lib", "crypto", "src", "index.ts"),
+        "@workspace/browser-backend": path.resolve(
+          import.meta.dirname,
+          "..",
+          "..",
+          "lib",
+          "browser-backend",
+          "src",
+          "index.ts",
+        ),
+      },
+      dedupe: ["react", "react-dom"],
+    },
+    root: path.resolve(import.meta.dirname),
+    build: {
+      outDir: path.resolve(import.meta.dirname, "dist/public"),
+      emptyOutDir: true,
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "vendor-react": ["react", "react-dom"],
+            "vendor-query": ["@tanstack/react-query"],
+            "vendor-radix": [
+              "@radix-ui/react-dialog",
+              "@radix-ui/react-label",
+              "@radix-ui/react-select",
+              "@radix-ui/react-separator",
+              "@radix-ui/react-slot",
+              "@radix-ui/react-toast",
+              "@radix-ui/react-tooltip",
+            ],
+            "vendor-ui": ["lucide-react", "class-variance-authority", "clsx", "tailwind-merge"],
+            "vendor-form": ["react-hook-form", "@hookform/resolvers", "zod"],
+            "vendor-api": ["@workspace/api-client-react", "@workspace/crypto"],
+          },
         },
       },
     },
-  },
-  server: {
-    port,
-    strictPort: true,
-    host: "0.0.0.0",
-    allowedHosts: true,
-    fs: {
-      strict: false,
-      allow: [
-        path.resolve(import.meta.dirname),
-        path.resolve(import.meta.dirname, "..", "..", "node_modules", "sql.js"),
-      ],
+    server: {
+      port,
+      strictPort: true,
+      host: "127.0.0.1",
+      fs: {
+        strict: true,
+        allow: [searchForWorkspaceRoot(import.meta.dirname)],
+      },
     },
-  },
-  preview: {
-    port,
-    host: "0.0.0.0",
-    allowedHosts: true,
-  },
+    preview: {
+      port,
+      host: "127.0.0.1",
+    },
+  };
 });

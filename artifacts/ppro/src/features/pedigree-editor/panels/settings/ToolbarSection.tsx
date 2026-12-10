@@ -11,8 +11,10 @@ export function ToolbarSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Toolbar Height</span>
-              {(config.toolbarHeight !== undefined && config.toolbarHeight !== 96) && (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                Toolbar Height
+              </span>
+              {config.toolbarHeight !== undefined && config.toolbarHeight !== 96 && (
                 <button
                   type="button"
                   onClick={() => updateConfig({ toolbarHeight: undefined })}

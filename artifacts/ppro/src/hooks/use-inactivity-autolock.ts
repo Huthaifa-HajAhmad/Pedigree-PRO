@@ -1,15 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { safeGetItem, safeSetItem } from "@/lib/safe-local-storage";
 
 const AUTO_LOCK_PREF_KEY = "ppro:inactivity_autolock_minutes";
 
 export function useInactivityAutoLock() {
   const [lockMinutes, setLockMinutes] = useState<number>(() => {
-    try {
-      const stored = localStorage.getItem(AUTO_LOCK_PREF_KEY);
-      return stored ? parseInt(stored, 10) : 0; // 0 = disabled
-    } catch {
-      return 0;
-    }
+    const stored = safeGetItem(AUTO_LOCK_PREF_KEY);
+    return stored ? parseInt(stored, 10) : 0; // 0 = disabled
   });
 
   const [isLocked, setIsLocked] = useState(false);
@@ -27,9 +24,7 @@ export function useInactivityAutoLock() {
 
   const updateTimeout = useCallback((minutes: number) => {
     setLockMinutes(minutes);
-    try {
-      localStorage.setItem(AUTO_LOCK_PREF_KEY, minutes.toString());
-    } catch {}
+    safeSetItem(AUTO_LOCK_PREF_KEY, minutes.toString());
   }, []);
 
   useEffect(() => {
