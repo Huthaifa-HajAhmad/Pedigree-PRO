@@ -1,4 +1,6 @@
+import { encryptDraft, decryptDraft } from "@workspace/api-client-react";
 import type { CanvasData, PedigreeNode } from "../canvas/types";
+import { safeGetItem, safeSetItem } from "@/lib/safe-local-storage";
 
 export interface TemplateOption {
   key: string;
@@ -8,24 +10,94 @@ export interface TemplateOption {
 }
 
 const PEDIGREE_TEMPLATES: readonly TemplateOption[] = [
-  { key: "nuclear",           name: "Nuclear Family",      desc: "2 parents + proband child", category: "basic" },
-  { key: "three-gen",         name: "Three-Generation",    desc: "4 grandparents, 2 parents, proband", category: "basic" },
-  { key: "affected-siblings", name: "Affected Siblings",   desc: "Parents + proband + 2 siblings", category: "basic" },
-  { key: "consanguineous",    name: "Consanguineous",      desc: "Related parents + proband child", category: "consanguinity" },
-  { key: "cousin-marriage",   name: "First-Cousin Marriage", desc: "3-generation tree showing cousin union", category: "consanguinity" },
-  { key: "dominant-transmission", name: "Autosomal Dominant", desc: "3-generation dominant disease transmission", category: "inheritance" },
-  { key: "recessive-transmission", name: "Autosomal Recessive", desc: "3-generation recessive disease transmission", category: "inheritance" },
-  { key: "x-linked-carrier",  name: "X-Linked Recessive",  desc: "Carrier females and affected males transmission", category: "inheritance" },
-  { key: "x-linked-dominant", name: "X-Linked Dominant",   desc: "3-generation X-linked dominant transmission", category: "inheritance" },
-  { key: "mitochondrial-transmission", name: "Mitochondrial", desc: "3-generation maternal mitochondrial transmission", category: "inheritance" },
-  { key: "y-linked-transmission", name: "Y-Linked",          desc: "3-generation Y-chromosomal transmission", category: "inheritance" },
-  { key: "incomplete-penetrance", name: "AD Incomplete Penetrance", desc: "Autosomal dominant with incomplete penetrance", category: "inheritance" },
-  { key: "imprinting-paternal", name: "Paternal Imprinting", desc: "Genomic imprinting with paternal allele silencing", category: "inheritance" },
-  { key: "imprinting-maternal", name: "Maternal Imprinting", desc: "Genomic imprinting with maternal allele silencing", category: "inheritance" },
-  { key: "pseudodominance",   name: "Pseudodominance",     desc: "Recessive trait appearing dominant in family", category: "inheritance" },
-  { key: "germline-mosaicism", name: "Germline Mosaicism",  desc: "Unaffected parents with multiple affected children", category: "inheritance" },
-  { key: "de-novo",           name: "De Novo Mutation",    desc: "Affected proband with unaffected parents and ancestors", category: "inheritance" },
-  { key: "twins-template",    name: "Twins Starter",       desc: "Parents with monozygotic & dizygotic twins", category: "special" },
+  { key: "nuclear", name: "Nuclear Family", desc: "2 parents + proband child", category: "basic" },
+  { key: "three-gen", name: "Three-Generation", desc: "4 grandparents, 2 parents, proband", category: "basic" },
+  { key: "affected-siblings", name: "Affected Siblings", desc: "Parents + proband + 2 siblings", category: "basic" },
+  { key: "consanguineous", name: "Consanguineous", desc: "Related parents + proband child", category: "consanguinity" },
+  {
+    key: "cousin-marriage",
+    name: "First-Cousin Marriage",
+    desc: "3-generation tree showing cousin union",
+    category: "consanguinity",
+  },
+  {
+    key: "dominant-transmission",
+    name: "Autosomal Dominant",
+    desc: "3-generation dominant disease transmission",
+    category: "inheritance",
+  },
+  {
+    key: "recessive-transmission",
+    name: "Autosomal Recessive",
+    desc: "3-generation recessive disease transmission",
+    category: "inheritance",
+  },
+  {
+    key: "x-linked-carrier",
+    name: "X-Linked Recessive",
+    desc: "Carrier females and affected males transmission",
+    category: "inheritance",
+  },
+  {
+    key: "x-linked-dominant",
+    name: "X-Linked Dominant",
+    desc: "3-generation X-linked dominant transmission",
+    category: "inheritance",
+  },
+  {
+    key: "mitochondrial-transmission",
+    name: "Mitochondrial",
+    desc: "3-generation maternal mitochondrial transmission",
+    category: "inheritance",
+  },
+  {
+    key: "y-linked-transmission",
+    name: "Y-Linked",
+    desc: "3-generation Y-chromosomal transmission",
+    category: "inheritance",
+  },
+  {
+    key: "incomplete-penetrance",
+    name: "AD Incomplete Penetrance",
+    desc: "Autosomal dominant with incomplete penetrance",
+    category: "inheritance",
+  },
+  {
+    key: "imprinting-paternal",
+    name: "Paternal Imprinting",
+    desc: "Genomic imprinting with paternal allele silencing",
+    category: "inheritance",
+  },
+  {
+    key: "imprinting-maternal",
+    name: "Maternal Imprinting",
+    desc: "Genomic imprinting with maternal allele silencing",
+    category: "inheritance",
+  },
+  {
+    key: "pseudodominance",
+    name: "Pseudodominance",
+    desc: "Recessive trait appearing dominant in family",
+    category: "inheritance",
+  },
+  {
+    key: "germline-mosaicism",
+    name: "Germline Mosaicism",
+    desc: "Unaffected parents with multiple affected children",
+    category: "inheritance",
+  },
+  {
+    key: "de-novo",
+    name: "De Novo Mutation",
+    desc: "Affected proband with unaffected parents and ancestors",
+    category: "inheritance",
+  },
+  {
+    key: "twins-template",
+    name: "Twins Starter",
+    desc: "Parents with monozygotic & dizygotic twins",
+    category: "special",
+  },
 ];
 
 export interface CustomTemplate {
@@ -42,9 +114,8 @@ let templatesInitialized = false;
 async function persistCustomTemplatesEncrypted(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    const { encryptDraft } = await import("@workspace/browser-backend");
     const encrypted = await encryptDraft(JSON.stringify(cachedCustomTemplates));
-    localStorage.setItem("pedigree-pro-custom-templates", encrypted);
+    safeSetItem("pedigree-pro-custom-templates", encrypted);
   } catch (err) {
     console.error("Failed to encrypt custom templates", err);
   }
@@ -54,10 +125,9 @@ export async function initCustomTemplates(): Promise<void> {
   if (typeof window === "undefined" || templatesInitialized) return;
   templatesInitialized = true;
   try {
-    const stored = localStorage.getItem("pedigree-pro-custom-templates");
+    const stored = safeGetItem("pedigree-pro-custom-templates");
     if (!stored) return;
     try {
-      const { decryptDraft } = await import("@workspace/browser-backend");
       const decrypted = await decryptDraft(stored);
       cachedCustomTemplates = JSON.parse(decrypted);
     } catch {
@@ -91,7 +161,7 @@ export function saveCustomTemplate(name: string, desc: string, canvasData: Canva
     desc,
     category: "custom",
     canvasData: {
-      nodes: canvasData.nodes.map(n => ({
+      nodes: canvasData.nodes.map((n) => ({
         id: n.id,
         type: n.type,
         x: n.x,
@@ -117,9 +187,9 @@ export function saveCustomTemplate(name: string, desc: string, canvasData: Canva
         stillbirth: n.stillbirth,
         insideText: n.insideText,
       })),
-      edges: canvasData.edges.map(e => ({ ...e })),
-      annotations: canvasData.annotations ? canvasData.annotations.map(a => ({ ...a })) : []
-    }
+      edges: canvasData.edges.map((e) => ({ ...e })),
+      annotations: canvasData.annotations ? canvasData.annotations.map((a) => ({ ...a })) : [],
+    },
   };
   cachedCustomTemplates = [...cachedCustomTemplates, newTpl];
   persistCustomTemplatesEncrypted().catch(() => {});
@@ -127,16 +197,16 @@ export function saveCustomTemplate(name: string, desc: string, canvasData: Canva
 
 export function deleteCustomTemplate(key: string): void {
   if (typeof window === "undefined") return;
-  cachedCustomTemplates = cachedCustomTemplates.filter(t => t.key !== key);
+  cachedCustomTemplates = cachedCustomTemplates.filter((t) => t.key !== key);
   persistCustomTemplatesEncrypted().catch(() => {});
 }
 
 export function getTemplateOptions(): readonly TemplateOption[] {
-  const customs = getCustomTemplates().map(t => ({
+  const customs = getCustomTemplates().map((t) => ({
     key: t.key,
     name: t.name,
     desc: t.desc,
-    category: t.category as any
+    category: t.category as any,
   }));
   return [...PEDIGREE_TEMPLATES, ...customs];
 }
@@ -144,28 +214,30 @@ export function getTemplateOptions(): readonly TemplateOption[] {
 export function buildTemplate(key: string): CanvasData {
   if (key.startsWith("custom_")) {
     const customTemplates = getCustomTemplates();
-    const match = customTemplates.find(t => t.key === key);
+    const match = customTemplates.find((t) => t.key === key);
     if (match) {
       const ts = Date.now();
       const mapId = (oldId: string) => `t${ts}_${oldId}`;
       return {
-        nodes: match.canvasData.nodes.map(n => ({
+        nodes: match.canvasData.nodes.map((n) => ({
           ...n,
-          id: mapId(n.id)
+          id: mapId(n.id),
         })),
-        edges: match.canvasData.edges.map(e => ({
+        edges: match.canvasData.edges.map((e) => ({
           ...e,
           id: `te${ts}_${e.id}`,
           sourceId: mapId(e.sourceId),
-          targetId: mapId(e.targetId)
+          targetId: mapId(e.targetId),
         })),
-        annotations: match.canvasData.annotations ? match.canvasData.annotations.map(a => ({
-          ...a,
-          id: `ta${ts}_${a.id}`,
-          // Free-floating annotations have an empty nodeId. Mapping "" would turn
-          // them into "t<ts>_" and break every `!ann.nodeId` check downstream.
-          nodeId: a.nodeId ? mapId(a.nodeId) : ""
-        })) : []
+        annotations: match.canvasData.annotations
+          ? match.canvasData.annotations.map((a) => ({
+              ...a,
+              id: `ta${ts}_${a.id}`,
+              // Free-floating annotations have an empty nodeId. Mapping "" would turn
+              // them into "t<ts>_" and break every `!ann.nodeId` check downstream.
+              nodeId: a.nodeId ? mapId(a.nodeId) : "",
+            }))
+          : [],
       };
     }
   }
@@ -173,66 +245,132 @@ export function buildTemplate(key: string): CanvasData {
   const ts = Date.now();
   const n = (s: string) => `t${ts}_${s}`;
   const e = (s: string) => `te${ts}_${s}`;
-  const node = (id: string, type: PedigreeNode["type"], label: string, x: number, y: number, extra: Partial<PedigreeNode> = {}): PedigreeNode =>
-    ({ id: n(id), type, affected: false, carrier: false, deceased: false, proband: false, label, age: "", x, y, ...extra });
+  const node = (
+    id: string,
+    type: PedigreeNode["type"],
+    label: string,
+    x: number,
+    y: number,
+    extra: Partial<PedigreeNode> = {},
+  ): PedigreeNode => ({
+    id: n(id),
+    type,
+    affected: false,
+    carrier: false,
+    deceased: false,
+    proband: false,
+    label,
+    age: "",
+    x,
+    y,
+    ...extra,
+  });
 
   if (key === "nuclear") {
-    const fId = n("f"), mId = n("m"), cId = n("c");
+    const fId = n("f"),
+      mId = n("m"),
+      cId = n("c");
     return {
-      nodes: [node("f", "male", "Father", 650, 130), node("m", "female", "Mother", 740, 130), node("c", "unknown", "Proband", 695, 270, { proband: true })],
-      edges: [{ id: e("1"), type: "couple", sourceId: fId, targetId: mId }, { id: e("2"), type: "parent-child", sourceId: fId, targetId: cId }, { id: e("3"), type: "parent-child", sourceId: mId, targetId: cId }],
+      nodes: [
+        node("f", "male", "Father", 650, 130),
+        node("m", "female", "Mother", 740, 130),
+        node("c", "unknown", "Proband", 695, 270, { proband: true }),
+      ],
+      edges: [
+        { id: e("1"), type: "couple", sourceId: fId, targetId: mId },
+        { id: e("2"), type: "parent-child", sourceId: fId, targetId: cId },
+        { id: e("3"), type: "parent-child", sourceId: mId, targetId: cId },
+      ],
       annotations: [],
     };
   }
   if (key === "three-gen") {
-    const pgf = n("pgf"), pgm = n("pgm"), mgf = n("mgf"), mgm = n("mgm"), f = n("f"), m = n("m"), c = n("c");
+    const pgf = n("pgf"),
+      pgm = n("pgm"),
+      mgf = n("mgf"),
+      mgm = n("mgm"),
+      f = n("f"),
+      m = n("m"),
+      c = n("c");
     return {
       nodes: [
-        node("pgf", "male", "Pat. GF", 530, 130), node("pgm", "female", "Pat. GM", 620, 130),
-        node("mgf", "male", "Mat. GF", 780, 130), node("mgm", "female", "Mat. GM", 870, 130),
-        node("f", "male", "Father", 575, 270), node("m", "female", "Mother", 825, 270),
+        node("pgf", "male", "Pat. GF", 530, 130),
+        node("pgm", "female", "Pat. GM", 620, 130),
+        node("mgf", "male", "Mat. GF", 780, 130),
+        node("mgm", "female", "Mat. GM", 870, 130),
+        node("f", "male", "Father", 575, 270),
+        node("m", "female", "Mother", 825, 270),
         node("c", "unknown", "Proband", 700, 410, { proband: true }),
       ],
       edges: [
-        { id: e("1"), type: "couple", sourceId: pgf, targetId: pgm }, { id: e("2"), type: "couple", sourceId: mgf, targetId: mgm },
-        { id: e("3"), type: "parent-child", sourceId: pgf, targetId: f }, { id: e("4"), type: "parent-child", sourceId: pgm, targetId: f },
-        { id: e("5"), type: "parent-child", sourceId: mgf, targetId: m }, { id: e("6"), type: "parent-child", sourceId: mgm, targetId: m },
+        { id: e("1"), type: "couple", sourceId: pgf, targetId: pgm },
+        { id: e("2"), type: "couple", sourceId: mgf, targetId: mgm },
+        { id: e("3"), type: "parent-child", sourceId: pgf, targetId: f },
+        { id: e("4"), type: "parent-child", sourceId: pgm, targetId: f },
+        { id: e("5"), type: "parent-child", sourceId: mgf, targetId: m },
+        { id: e("6"), type: "parent-child", sourceId: mgm, targetId: m },
         { id: e("7"), type: "couple", sourceId: f, targetId: m },
-        { id: e("8"), type: "parent-child", sourceId: f, targetId: c }, { id: e("9"), type: "parent-child", sourceId: m, targetId: c },
+        { id: e("8"), type: "parent-child", sourceId: f, targetId: c },
+        { id: e("9"), type: "parent-child", sourceId: m, targetId: c },
       ],
       annotations: [],
     };
   }
   if (key === "affected-siblings") {
-    const f = n("f"), m = n("m"), s1 = n("s1"), s2 = n("s2"), s3 = n("s3");
+    const f = n("f"),
+      m = n("m"),
+      s1 = n("s1"),
+      s2 = n("s2"),
+      s3 = n("s3");
     return {
       nodes: [
-        node("f", "male", "Father", 645, 130), node("m", "female", "Mother", 755, 130),
-        node("s1", "male", "Brother", 555, 270), node("s2", "unknown", "Proband", 700, 270, { proband: true, affected: true }),
+        node("f", "male", "Father", 645, 130),
+        node("m", "female", "Mother", 755, 130),
+        node("s1", "male", "Brother", 555, 270),
+        node("s2", "unknown", "Proband", 700, 270, { proband: true, affected: true }),
         node("s3", "female", "Sister", 845, 270, { affected: true }),
       ],
       edges: [
         { id: e("1"), type: "couple", sourceId: f, targetId: m },
-        { id: e("2"), type: "parent-child", sourceId: f, targetId: s1 }, { id: e("3"), type: "parent-child", sourceId: m, targetId: s1 },
-        { id: e("4"), type: "parent-child", sourceId: f, targetId: s2 }, { id: e("5"), type: "parent-child", sourceId: m, targetId: s2 },
-        { id: e("6"), type: "parent-child", sourceId: f, targetId: s3 }, { id: e("7"), type: "parent-child", sourceId: m, targetId: s3 },
+        { id: e("2"), type: "parent-child", sourceId: f, targetId: s1 },
+        { id: e("3"), type: "parent-child", sourceId: m, targetId: s1 },
+        { id: e("4"), type: "parent-child", sourceId: f, targetId: s2 },
+        { id: e("5"), type: "parent-child", sourceId: m, targetId: s2 },
+        { id: e("6"), type: "parent-child", sourceId: f, targetId: s3 },
+        { id: e("7"), type: "parent-child", sourceId: m, targetId: s3 },
       ],
       annotations: [],
     };
   }
   if (key === "consanguineous") {
-    const f = n("f"), m = n("m"), c = n("c");
+    const f = n("f"),
+      m = n("m"),
+      c = n("c");
     return {
-      nodes: [node("f", "male", "Father", 645, 130), node("m", "female", "Mother", 755, 130), node("c", "unknown", "Proband", 700, 270, { proband: true })],
-      edges: [{ id: e("1"), type: "consanguinity", sourceId: f, targetId: m }, { id: e("2"), type: "parent-child", sourceId: f, targetId: c }, { id: e("3"), type: "parent-child", sourceId: m, targetId: c }],
+      nodes: [
+        node("f", "male", "Father", 645, 130),
+        node("m", "female", "Mother", 755, 130),
+        node("c", "unknown", "Proband", 700, 270, { proband: true }),
+      ],
+      edges: [
+        { id: e("1"), type: "consanguinity", sourceId: f, targetId: m },
+        { id: e("2"), type: "parent-child", sourceId: f, targetId: c },
+        { id: e("3"), type: "parent-child", sourceId: m, targetId: c },
+      ],
       annotations: [],
     };
   }
   if (key === "cousin-marriage") {
     // Genetically accurate first-cousin marriage tree with symmetric alignment and one set of shared grandparents
-    const pgf = n("pgf"), pgm = n("pgm"),
-          fsib = n("fsib"), sp1 = n("sp1"), msib = n("msib"), sp2 = n("sp2"),
-          c1 = n("c1"), c2 = n("c2"), proband = n("proband");
+    const pgf = n("pgf"),
+      pgm = n("pgm"),
+      fsib = n("fsib"),
+      sp1 = n("sp1"),
+      msib = n("msib"),
+      sp2 = n("sp2"),
+      c1 = n("c1"),
+      c2 = n("c2"),
+      proband = n("proband");
     return {
       nodes: [
         // Generation 1: Shared Grandparents
@@ -275,8 +413,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "dominant-transmission") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -303,8 +446,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "recessive-transmission") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF", 600, 130),
@@ -331,8 +479,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "x-linked-carrier") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -359,8 +512,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "x-linked-dominant") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -387,8 +545,15 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "mitochondrial-transmission") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"), un_sp = n("unsp"),
-          proband = n("proband"), sib = n("sib"), un_c = n("unc");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      un_sp = n("unsp"),
+      proband = n("proband"),
+      sib = n("sib"),
+      un_c = n("unc");
     return {
       nodes: [
         node("gf", "male", "GF", 600, 130),
@@ -420,8 +585,15 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "y-linked-transmission") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"), un_sp = n("unsp"),
-          proband = n("proband"), sib = n("sib"), un_c = n("unc");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      un_sp = n("unsp"),
+      proband = n("proband"),
+      sib = n("sib"),
+      un_c = n("unc");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -453,8 +625,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "incomplete-penetrance") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -481,8 +658,14 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "imprinting-paternal") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"), un_sp = n("unsp"),
-          proband = n("proband"), un_c = n("unc");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      un_sp = n("unsp"),
+      proband = n("proband"),
+      un_c = n("unc");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -511,8 +694,14 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "imprinting-maternal") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"), uncle = n("uncle"), un_sp = n("unsp"),
-          proband = n("proband"), un_c = n("unc");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      uncle = n("uncle"),
+      un_sp = n("unsp"),
+      proband = n("proband"),
+      un_c = n("unc");
     return {
       nodes: [
         node("gf", "male", "GF (Affected)", 600, 130, { affected: true }),
@@ -541,8 +730,13 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "pseudodominance") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"),
-          proband = n("proband"), sib1 = n("sib1"), sib2 = n("sib2");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      proband = n("proband"),
+      sib1 = n("sib1"),
+      sib2 = n("sib2");
     return {
       nodes: [
         node("gf", "male", "GF (Carrier)", 600, 130, { carrier: true }),
@@ -569,7 +763,11 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "germline-mosaicism") {
-    const f = n("f"), m = n("m"), b = n("b"), proband = n("proband"), s = n("s");
+    const f = n("f"),
+      m = n("m"),
+      b = n("b"),
+      proband = n("proband"),
+      s = n("s");
     return {
       nodes: [
         node("f", "male", "Father", 650, 130),
@@ -591,8 +789,12 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "de-novo") {
-    const gf = n("gf"), gm = n("gm"), f = n("f"), m = n("m"),
-          proband = n("proband"), sib = n("sib");
+    const gf = n("gf"),
+      gm = n("gm"),
+      f = n("f"),
+      m = n("m"),
+      proband = n("proband"),
+      sib = n("sib");
     return {
       nodes: [
         node("gf", "male", "GF", 600, 130),
@@ -616,12 +818,20 @@ export function buildTemplate(key: string): CanvasData {
     };
   }
   if (key === "twins-template") {
-    const f = n("f"), m = n("m"), t1 = n("t1"), t2 = n("t2"), t3 = n("t3"), t4 = n("t4");
+    const f = n("f"),
+      m = n("m"),
+      t1 = n("t1"),
+      t2 = n("t2"),
+      t3 = n("t3"),
+      t4 = n("t4");
     return {
       nodes: [
-        node("f", "male", "Father", 630, 130), node("m", "female", "Mother", 770, 130),
-        node("t1", "male", "Twin 1 (MZ)", 500, 270), node("t2", "male", "Twin 2 (MZ)", 600, 270),
-        node("t3", "female", "Twin 3 (DZ)", 800, 270), node("t4", "female", "Twin 4 (DZ)", 900, 270),
+        node("f", "male", "Father", 630, 130),
+        node("m", "female", "Mother", 770, 130),
+        node("t1", "male", "Twin 1 (MZ)", 500, 270),
+        node("t2", "male", "Twin 2 (MZ)", 600, 270),
+        node("t3", "female", "Twin 3 (DZ)", 800, 270),
+        node("t4", "female", "Twin 4 (DZ)", 900, 270),
       ],
       edges: [
         { id: e("1"), type: "couple", sourceId: f, targetId: m },

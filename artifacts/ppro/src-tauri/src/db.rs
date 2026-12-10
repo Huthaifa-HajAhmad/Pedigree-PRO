@@ -2,15 +2,15 @@
 use rusqlite::Connection;
 use sha2::Sha256;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 
 use pbkdf2::pbkdf2_hmac;
 use sha2::Sha512;
 
-use tauri::Manager;
 use base64::Engine;
 use sha2::Digest;
+use tauri::Manager;
 
 /// PBKDF2 iteration count per ADR-003 §3.2.1.
 const PBKDF2_ITERATIONS: u32 = 256_000;
@@ -23,8 +23,7 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
         .app_data_dir()
         .map_err(|e| format!("Failed to get app data dir: {}", e))?;
 
-    fs::create_dir_all(&app_dir)
-        .map_err(|e| format!("Failed to create app data dir: {}", e))?;
+    fs::create_dir_all(&app_dir).map_err(|e| format!("Failed to create app data dir: {}", e))?;
 
     let db_path = app_dir.join("data.db");
     let key_path = app_dir.join(KEY_FILE);
@@ -44,10 +43,15 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
         );
         key
     };
-    let mut conn = ppro_database::open_encrypted(&db_path, &derived_key)
-        .map_err(|e| format!("Failed to open database: {}", e))?;
+    let mut conn = Some(
+        ppro_database::open_encrypted(&db_path, &derived_key)
+            .map_err(|e| format!("Failed to open database: {}", e))?,
+    );
 
-    let mut integrity_ok = conn.execute_batch("SELECT count(*) FROM sqlite_master;").is_ok();
+    let mut integrity_ok = conn.as_ref().is_some_and(|c| {
+        c.execute_batch("SELECT count(*) FROM sqlite_master;")
+            .is_ok()
+    });
 
     // The keychain and the legacy key file can disagree — for example after
     // restoring data onto a machine whose keychain still holds secrets from a
@@ -56,7 +60,7 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
     // primary store so the next launch reads the working one.
     if !integrity_ok && db_exists {
         if let Some(alternate) = alternate_master_secret(&master_secret, &key_path) {
-            drop(conn);
+            drop(conn.take());
             let mut alternate_key = [0u8; KEY_LEN];
             pbkdf2_hmac::<Sha512>(
                 &alternate,
@@ -71,11 +75,13 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
                 {
                     let alternate_b64 =
                         base64::engine::general_purpose::STANDARD.encode(&alternate);
-                    if let Ok(entry) = keyring::Entry::new("org.pedigreepro.app", "db_master_secret") {
+                    if let Ok(entry) =
+                        keyring::Entry::new("org.pedigreepro.app", "db_master_secret")
+                    {
                         let _ = entry.set_password(&alternate_b64);
                     }
                     let _ = fs::write(&key_path, &alternate_b64);
-                    conn = alternate_conn;
+                    conn = Some(alternate_conn);
                     integrity_ok = true;
                 } else {
                     drop(alternate_conn);
@@ -87,14 +93,16 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
     if !integrity_ok {
         if db_exists {
             let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
-            let quarantine_dir = app_dir.join("quarantine").join(format!("corrupt_{}", timestamp));
+            let quarantine_dir = app_dir
+                .join("quarantine")
+                .join(format!("corrupt_{}", timestamp));
             let _ = fs::create_dir_all(&quarantine_dir);
             eprintln!(
                 "WARNING: Database at {} failed integrity check (key mismatch or corruption). Quarantining to {}.",
                 db_path.display(),
                 quarantine_dir.display()
             );
-            drop(conn);
+            drop(conn.take());
             let _ = fs::rename(&db_path, quarantine_dir.join("data.db"));
             let wal_path = db_path.with_extension("db-wal");
             if wal_path.exists() {
@@ -117,6 +125,8 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
             db_path.display()
         ));
     }
+
+    let conn = conn.ok_or_else(|| "Database connection unavailable".to_string())?;
 
     run_migrations(&conn)?;
 
@@ -141,7 +151,8 @@ fn read_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
 
     if let Ok(entry) = Entry::new("org.pedigreepro.app", "db_master_secret") {
         if let Ok(secret_b64) = entry.get_password() {
-            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
                 return Ok(decoded);
             }
         }
@@ -173,9 +184,11 @@ fn derive_device_key(app_dir: &std::path::Path) -> Result<[u8; KEY_LEN], String>
 fn backup_opens_with(path: &std::path::Path, key: &[u8; KEY_LEN]) -> Result<(), String> {
     let conn = ppro_database::open_encrypted(path, key)
         .map_err(|e| format!("failed to open backup: {}", e))?;
-    conn.query_row("SELECT count(*) FROM sqlite_master;", [], |row| row.get::<_, i64>(0))
-        .map(|_| ())
-        .map_err(|e| format!("failed decryption or integrity check: {}", e))
+    conn.query_row("SELECT count(*) FROM sqlite_master;", [], |row| {
+        row.get::<_, i64>(0)
+    })
+    .map(|_| ())
+    .map_err(|e| format!("failed decryption or integrity check: {}", e))
 }
 
 fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
@@ -187,7 +200,8 @@ fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
     // 1. Try to read from OS keychain
     if let Ok(entry) = Entry::new(service, username) {
         if let Ok(secret_b64) = entry.get_password() {
-            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
                 return Ok(decoded);
             }
         }
@@ -196,7 +210,8 @@ fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
     // 2. Fall back: check if legacy key file exists on disk
     if key_path.exists() {
         if let Ok(secret_b64) = fs::read_to_string(key_path) {
-            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
                 // Try to migrate to keyring for future launches
                 if let Ok(entry) = Entry::new(service, username) {
                     let _ = entry.set_password(secret_b64.trim());
@@ -224,9 +239,10 @@ fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
 
     // 5. Fallback: If OS keychain fails, write to the file-based storage
     if !keychain_saved {
-        eprintln!("WARNING: Failed to write master secret to OS keychain. Falling back to file storage.");
-        fs::write(key_path, &secret_b64)
-            .map_err(|e| format!("Failed to write key file: {}", e))?;
+        eprintln!(
+            "WARNING: Failed to write master secret to OS keychain. Falling back to file storage."
+        );
+        fs::write(key_path, &secret_b64).map_err(|e| format!("Failed to write key file: {}", e))?;
     }
 
     Ok(secret)
@@ -245,7 +261,8 @@ fn alternate_master_secret(primary: &[u8], key_path: &PathBuf) -> Option<Vec<u8>
     let mut candidates: Vec<Vec<u8>> = Vec::new();
     if let Ok(entry) = Entry::new("org.pedigreepro.app", "db_master_secret") {
         if let Ok(secret_b64) = entry.get_password() {
-            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
                 candidates.push(decoded);
             }
         }
@@ -261,7 +278,7 @@ fn alternate_master_secret(primary: &[u8], key_path: &PathBuf) -> Option<Vec<u8>
     candidates.into_iter().find(|c| c.as_slice() != primary)
 }
 
-fn get_or_create_device_id(db_path: &PathBuf, _db_exists: bool) -> Result<String, String> {
+fn get_or_create_device_id(db_path: &Path, _db_exists: bool) -> Result<String, String> {
     let mut hasher = Sha256::new();
     hasher.update(db_path.to_string_lossy().as_bytes());
     let hash = hasher.finalize();
@@ -270,11 +287,9 @@ fn get_or_create_device_id(db_path: &PathBuf, _db_exists: bool) -> Result<String
 }
 
 pub fn read_device_id_from_db(conn: &Connection) -> Option<String> {
-    conn.query_row(
-        "SELECT device_id FROM app_preferences LIMIT 1",
-        [],
-        |row| row.get(0),
-    )
+    conn.query_row("SELECT device_id FROM app_preferences LIMIT 1", [], |row| {
+        row.get(0)
+    })
     .ok()
 }
 
@@ -440,8 +455,7 @@ pub fn backup_database(app: &tauri::AppHandle) -> Result<String, String> {
     let backup_name = format!("data_backup_{}.db", timestamp);
     let backup_path = backups_dir.join(&backup_name);
 
-    fs::copy(&db_path, &backup_path)
-        .map_err(|e| format!("Failed to copy database: {}", e))?;
+    fs::copy(&db_path, &backup_path).map_err(|e| format!("Failed to copy database: {}", e))?;
 
     // A backup that cannot be reopened is not a backup. Verify the copy with the
     // key that will be used to restore it, and discard it on failure rather than
@@ -542,13 +556,14 @@ pub fn restore_database(app: &tauri::AppHandle, backup_path: &str) -> Result<(),
         let _ = fs::remove_file(&shm_path);
     }
 
-    fs::copy(backup_path, &db_path)
-        .map_err(|e| format!("Failed to restore database: {}", e))?;
+    fs::copy(backup_path, &db_path).map_err(|e| format!("Failed to restore database: {}", e))?;
 
     Ok(())
 }
 
-pub fn list_safety_snapshots(app: &tauri::AppHandle) -> Result<Vec<crate::commands::SafetySnapshot>, String> {
+pub fn list_safety_snapshots(
+    app: &tauri::AppHandle,
+) -> Result<Vec<crate::commands::SafetySnapshot>, String> {
     let app_dir = app
         .path()
         .app_data_dir()
@@ -569,7 +584,7 @@ pub fn list_safety_snapshots(app: &tauri::AppHandle) -> Result<Vec<crate::comman
         files.reverse(); // Newest first
 
         for file in files {
-            if let Some(name) = file.file_name().and_then(|n| n.to_str()) {
+            if file.file_name().and_then(|n| n.to_str()).is_some() {
                 // Parse timestamp from name like "data_pre_restore_20260821_193000.db"
                 let created_at = if let Ok(meta) = fs::metadata(&file) {
                     if let Ok(created) = meta.created().or_else(|_| meta.modified()) {
@@ -644,7 +659,9 @@ pub fn wipe_all_database_data(app_dir: &PathBuf) -> Result<(), String> {
         for entry in entries.flatten() {
             let path = entry.path();
             if let Some(file_name) = path.file_name().and_then(|n| n.to_str()) {
-                if file_name.starts_with("data_backup_") || file_name.starts_with("data_pre_restore_") {
+                if file_name.starts_with("data_backup_")
+                    || file_name.starts_with("data_pre_restore_")
+                {
                     if let Err(e) = remove_file(&path) {
                         failures.push(e);
                     }
@@ -727,6 +744,11 @@ fn run_migrations(conn: &Connection) -> Result<(), String> {
             6,
             "006_nodes_couple_counts",
             include_str!("../../../../lib/db/migrations/006_nodes_couple_counts.sql"),
+        ),
+        (
+            7,
+            "007_patients_clinician_key_index",
+            include_str!("../../../../lib/db/migrations/007_patients_clinician_key_index.sql"),
         ),
     ];
 

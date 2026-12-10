@@ -6,8 +6,8 @@
  * Users may optionally protect keys with a passphrase.
  */
 
-import { get, set, del, createStore } from "idb-keyval";
 import { encryptAesGcm, decryptAesGcm } from "@workspace/crypto";
+import { get, set, del, createStore } from "idb-keyval";
 
 const KEY_STORE = createStore("pedigree-pro-keys", "keys");
 const DB_KEY_NAME = "db-encryption-key";
@@ -25,38 +25,25 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
  * Generates a random 256-bit AES key for database encryption.
  */
 async function generateAesKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
-    "encrypt",
-    "decrypt",
-  ]);
+  return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
 }
 
 /**
  * Generates a random 256-bit AES key for key wrapping (AES-KW).
  */
 async function generateWrappingKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey({ name: "AES-KW", length: 256 }, true, [
-    "wrapKey",
-    "unwrapKey",
-  ]);
+  return crypto.subtle.generateKey({ name: "AES-KW", length: 256 }, true, ["wrapKey", "unwrapKey"]);
 }
 
 /**
  * Derives an AES key from a passphrase using PBKDF2-HMAC-SHA512.
  */
-async function deriveKeyFromPassphrase(
-  passphrase: string,
-  salt: Uint8Array,
-  iterations = 256_000
-): Promise<CryptoKey> {
+async function deriveKeyFromPassphrase(passphrase: string, salt: Uint8Array, iterations = 256_000): Promise<CryptoKey> {
   const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(passphrase),
-    "PBKDF2",
-    false,
-    ["deriveBits", "deriveKey"]
-  );
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, [
+    "deriveBits",
+    "deriveKey",
+  ]);
   return crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
@@ -67,7 +54,7 @@ async function deriveKeyFromPassphrase(
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     true,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -83,19 +70,13 @@ async function exportKey(key: CryptoKey): Promise<Uint8Array> {
  * Imports raw bytes to a wrapping CryptoKey (AES-KW).
  */
 async function importWrappingKey(raw: Uint8Array): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", toArrayBuffer(raw), "AES-KW", true, [
-    "wrapKey",
-    "unwrapKey",
-  ]);
+  return crypto.subtle.importKey("raw", toArrayBuffer(raw), "AES-KW", true, ["wrapKey", "unwrapKey"]);
 }
 
 /**
  * Wraps a key with another key using AES-KW.
  */
-async function wrapKey(
-  keyToWrap: CryptoKey,
-  wrappingKey: CryptoKey
-): Promise<Uint8Array> {
+async function wrapKey(keyToWrap: CryptoKey, wrappingKey: CryptoKey): Promise<Uint8Array> {
   const wrapped = await crypto.subtle.wrapKey("raw", keyToWrap, wrappingKey, {
     name: "AES-KW",
   });
@@ -105,10 +86,7 @@ async function wrapKey(
 /**
  * Unwraps a key with another key using AES-KW.
  */
-async function unwrapKey(
-  wrappedKey: Uint8Array,
-  wrappingKey: CryptoKey
-): Promise<CryptoKey> {
+async function unwrapKey(wrappedKey: Uint8Array, wrappingKey: CryptoKey): Promise<CryptoKey> {
   return crypto.subtle.unwrapKey(
     "raw",
     toArrayBuffer(wrappedKey),
@@ -116,7 +94,7 @@ async function unwrapKey(
     { name: "AES-KW" },
     { name: "AES-GCM", length: 256 },
     true,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -125,9 +103,7 @@ async function unwrapKey(
  * If a passphrase is provided, the key is derived from it.
  * Otherwise, a random key is generated and stored in IndexedDB.
  */
-export async function getOrCreateDbKey(
-  passphrase?: string
-): Promise<CryptoKey> {
+export async function getOrCreateDbKey(passphrase?: string): Promise<CryptoKey> {
   if (passphrase) {
     let salt = await get<Uint8Array>(PASSPHRASE_SALT_NAME, KEY_STORE);
     if (!salt) {
@@ -142,10 +118,7 @@ export async function getOrCreateDbKey(
   // are stored side-by-side in IndexedDB. This provides at-rest obfuscation only, NOT
   // confidentiality. An attacker with IndexedDB access can trivially unwrap the key.
   // For real protection, require a passphrase or use WebAuthn-derived keys.
-  const stored = await get<{ wrappedKey: Uint8Array; wrappingKey: Uint8Array } | null>(
-    DB_KEY_NAME,
-    KEY_STORE
-  );
+  const stored = await get<{ wrappedKey: Uint8Array; wrappingKey: Uint8Array } | null>(DB_KEY_NAME, KEY_STORE);
   if (stored) {
     try {
       const wrappingKey = await importWrappingKey(stored.wrappingKey);
@@ -169,10 +142,7 @@ export async function getOrCreateDbKey(
 /**
  * Stores a private key in IndexedDB for a profile.
  */
-export async function storeProfilePrivateKey(
-  profileId: string,
-  privateKey: string
-): Promise<void> {
+export async function storeProfilePrivateKey(profileId: string, privateKey: string): Promise<void> {
   const key = await getOrCreateDbKey();
   const enc = new TextEncoder();
   const encoded = enc.encode(privateKey);
@@ -183,9 +153,7 @@ export async function storeProfilePrivateKey(
 /**
  * Retrieves a private key from IndexedDB for a profile.
  */
-export async function getProfilePrivateKey(
-  profileId: string
-): Promise<string | undefined> {
+export async function getProfilePrivateKey(profileId: string): Promise<string | undefined> {
   const stored = await get<any>(`ppro:profile_private_key:${profileId}`, KEY_STORE);
   if (!stored) return undefined;
   if (typeof stored === "string") {
@@ -202,21 +170,20 @@ export async function getProfilePrivateKey(
   return undefined;
 }
 
+export async function deleteProfilePrivateKey(profileId: string): Promise<void> {
+  await del(`ppro:profile_private_key:${profileId}`, KEY_STORE);
+}
+
 /**
  * Lists all stored profile private keys in IndexedDB.
  */
-export async function listProfilePrivateKeys(): Promise<
-  Array<{ profileId: string; privateKey: string }>
-> {
+export async function listProfilePrivateKeys(): Promise<Array<{ profileId: string; privateKey: string }>> {
   const { keys } = await import("idb-keyval");
   const allKeys = await keys(KEY_STORE);
   const entries: Array<{ profileId: string; privateKey: string }> = [];
   const key = await getOrCreateDbKey();
   for (const k of allKeys) {
-    if (
-      typeof k === "string" &&
-      k.startsWith("ppro:profile_private_key:")
-    ) {
+    if (typeof k === "string" && k.startsWith("ppro:profile_private_key:")) {
       const profileId = k.slice("ppro:profile_private_key:".length);
       const stored = await get<any>(k, KEY_STORE);
       if (stored) {
@@ -240,29 +207,21 @@ export async function listProfilePrivateKeys(): Promise<
  */
 export async function encryptDbBlob(
   data: Uint8Array,
-  key: CryptoKey
+  key: CryptoKey,
 ): Promise<{ ciphertext: Uint8Array; iv: Uint8Array }> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: toArrayBuffer(iv) },
-    key,
-    toArrayBuffer(data)
-  );
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: toArrayBuffer(iv) }, key, toArrayBuffer(data));
   return { ciphertext: new Uint8Array(ciphertext), iv };
 }
 
 /**
  * Decrypts a database blob using AES-256-GCM.
  */
-export async function decryptDbBlob(
-  ciphertext: Uint8Array,
-  iv: Uint8Array,
-  key: CryptoKey
-): Promise<Uint8Array> {
+export async function decryptDbBlob(ciphertext: Uint8Array, iv: Uint8Array, key: CryptoKey): Promise<Uint8Array> {
   const decrypted = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: toArrayBuffer(iv) },
     key,
-    toArrayBuffer(ciphertext)
+    toArrayBuffer(ciphertext),
   );
   return new Uint8Array(decrypted);
 }

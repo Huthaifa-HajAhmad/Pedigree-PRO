@@ -69,8 +69,6 @@ pub fn run() {
             commands::switch_profile,
             commands::update_profile,
             commands::delete_profile,
-            commands::export_profile,
-            commands::import_profile,
             commands::store_profile_key,
             commands::get_profile_key,
             commands::delete_profile_key,

@@ -9,6 +9,9 @@
  * (or key material) is still on disk.
  */
 
+import { stopBrowserAutoSave, wipeAllData, isTauriRuntime } from "@workspace/api-client-react";
+import { safeClear, safeLength } from "./safe-local-storage";
+
 export interface SecureDisposeReport {
   /** True only when every erase step completed. */
   ok: boolean;
@@ -21,16 +24,15 @@ export async function secureDispose(): Promise<SecureDisposeReport> {
 
   // Stop background database auto-save and close active connections
   try {
-    const { stopAutoSave } = await import("@workspace/browser-backend");
-    stopAutoSave();
+    await stopBrowserAutoSave();
   } catch (err) {
     failures.push(`stop auto-save (${describe(err)})`);
   }
 
   // Clear all localStorage data
   try {
-    localStorage.clear();
-    if (localStorage.length > 0) failures.push("localStorage still has entries");
+    if (!safeClear()) failures.push("localStorage clear failed");
+    if (safeLength() > 0) failures.push("localStorage still has entries");
   } catch (err) {
     failures.push(`localStorage (${describe(err)})`);
   }
@@ -66,11 +68,9 @@ export async function secureDispose(): Promise<SecureDisposeReport> {
   }
 
   // Desktop mode: trigger native database, backup, and keychain wipe
-  const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
-  if (isTauri) {
+  if (isTauriRuntime()) {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("wipe_all_data");
+      await wipeAllData();
     } catch (err) {
       failures.push(`desktop database wipe (${describe(err)})`);
     }
@@ -133,8 +133,8 @@ function describe(err: unknown): string {
 export async function secureDisposalWithConfirmation(): Promise<boolean> {
   const confirmed = window.confirm(
     "Permanently wipe ALL pedigree clinical data, patient records, encryption keys, and profiles from this device?\n\n" +
-    "This action cannot be undone.\n\n" +
-    "Click OK to proceed to final confirmation."
+      "This action cannot be undone.\n\n" +
+      "Click OK to proceed to final confirmation.",
   );
 
   if (!confirmed) return false;
@@ -147,8 +147,8 @@ export async function secureDisposalWithConfirmation(): Promise<boolean> {
     // Do not reload into a half-wiped state or imply success.
     window.alert(
       "Pedigree PRO could not erase every item from this device:\n\n" +
-      report.failures.map((f) => `• ${f}`).join("\n") +
-      "\n\nClose other Pedigree PRO tabs and try again."
+        report.failures.map((f) => `• ${f}`).join("\n") +
+        "\n\nClose other Pedigree PRO tabs and try again.",
     );
     return false;
   }

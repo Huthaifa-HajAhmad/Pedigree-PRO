@@ -12,8 +12,15 @@
  * 5. Auto-Expiration: KV records auto-expire after TTL (default 7 days, max 30 days).
  */
 
+export interface KVNamespace {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
 export interface Env {
   RELAY_KV: KVNamespace;
+  APP_ORIGIN?: string;
 }
 
 const BASE62_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -21,6 +28,8 @@ const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024; // 2 MB maximum payload cap
 const DEFAULT_TTL_SECONDS = 7 * 24 * 3600; // 7 days default
 const MAX_TTL_SECONDS = 30 * 24 * 3600; // 30 days maximum
 const MIN_TTL_SECONDS = 60; // 1 minute minimum
+const MAX_RATE_LIMIT_ENTRIES = 10_000;
+const DEFAULT_APP_ORIGIN = "https://pedigree-pro.pages.dev";
 
 // In-memory rate limiting map per worker isolate.
 // NOTE: Cloudflare Workers isolates are ephemeral and distributed across edge data centers.
@@ -28,10 +37,25 @@ const MIN_TTL_SECONDS = 60; // 1 minute minimum
 // should configure Cloudflare WAF Rate Limiting rules or Workers Rate Limiting bindings.
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
+function pruneRateLimitMap(now: number): void {
+  if (rateLimitMap.size < 1_000) return;
+  for (const [key, entry] of rateLimitMap) {
+    if (now > entry.resetTime) {
+      rateLimitMap.delete(key);
+    }
+  }
+  while (rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) {
+    const oldestKey = rateLimitMap.keys().next().value;
+    if (oldestKey === undefined) break;
+    rateLimitMap.delete(oldestKey);
+  }
+}
+
 function checkRateLimit(ip: string, limit = 60, windowMs = 60_000): boolean {
   const now = Date.now();
   const entry = rateLimitMap.get(ip);
   if (!entry || now > entry.resetTime) {
+    pruneRateLimitMap(now);
     rateLimitMap.set(ip, { count: 1, resetTime: now + windowMs });
     return true;
   }
@@ -40,6 +64,68 @@ function checkRateLimit(ip: string, limit = 60, windowMs = 60_000): boolean {
   }
   entry.count += 1;
   return true;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const aBytes = enc.encode(a);
+  const bBytes = enc.encode(b);
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+interface ParsedShareBody {
+  ciphertext: string;
+  encrypted_key: string;
+  ttl_hours: number | null;
+}
+
+function parseShareBody(
+  raw: unknown,
+): { ok: true; value: ParsedShareBody } | { ok: false; status: number; error: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, status: 400, error: "Request body must be a JSON object" };
+  }
+  const obj = raw as Record<string, unknown>;
+
+  if (typeof obj.ciphertext !== "string" || obj.ciphertext.length === 0) {
+    return { ok: false, status: 400, error: "Missing or invalid required 'ciphertext' field" };
+  }
+
+  if (obj.encrypted_key !== undefined && obj.encrypted_key !== null && typeof obj.encrypted_key !== "string") {
+    return { ok: false, status: 400, error: "Field 'encrypted_key' must be a string" };
+  }
+
+  let ttlHours: number | null = null;
+  if (obj.ttl_hours !== undefined && obj.ttl_hours !== null) {
+    if (typeof obj.ttl_hours !== "number" || !Number.isFinite(obj.ttl_hours) || obj.ttl_hours <= 0) {
+      return { ok: false, status: 400, error: "Field 'ttl_hours' must be a positive finite number" };
+    }
+    ttlHours = obj.ttl_hours;
+  }
+
+  return {
+    ok: true,
+    value: {
+      ciphertext: obj.ciphertext,
+      encrypted_key: typeof obj.encrypted_key === "string" ? obj.encrypted_key : "",
+      ttl_hours: ttlHours,
+    },
+  };
+}
+
+async function readJsonBody(
+  request: Request,
+): Promise<{ ok: true; value: unknown } | { ok: false; response: Response }> {
+  try {
+    return { ok: true, value: await request.json() };
+  } catch {
+    return { ok: false, response: jsonResponse({ error: "Invalid JSON request body" }, 400) };
+  }
 }
 
 /**
@@ -112,26 +198,26 @@ export default {
           return jsonResponse({ error: "Payload exceeds maximum allowed size (2 MB)" }, 413);
         }
 
-        const body = (await request.json()) as {
-          ciphertext?: string;
-          encrypted_key?: string;
-          ttl_hours?: number | null;
-        };
+        const rawJson = await readJsonBody(request);
+        if (!rawJson.ok) return rawJson.response;
 
-        if (!body.ciphertext || typeof body.ciphertext !== "string") {
-          return jsonResponse({ error: "Missing required 'ciphertext' field" }, 400);
+        const parsedBody = parseShareBody(rawJson.value);
+        if (!parsedBody.ok) {
+          return jsonResponse({ error: parsedBody.error }, parsedBody.status);
         }
+        const body = parsedBody.value;
 
-        const totalPayloadSize = body.ciphertext.length + (body.encrypted_key?.length || 0);
+        const totalPayloadSize = body.ciphertext.length + body.encrypted_key.length;
         if (totalPayloadSize > MAX_PAYLOAD_BYTES) {
           return jsonResponse({ error: "Payload exceeds maximum allowed size (2 MB)" }, 413);
         }
 
         const token = generate128BitToken();
         const revokeToken = generate128BitToken();
-        const ttlSeconds = body.ttl_hours
-          ? Math.max(MIN_TTL_SECONDS, Math.min(MAX_TTL_SECONDS, Math.round(body.ttl_hours * 3600)))
-          : DEFAULT_TTL_SECONDS;
+        const ttlSeconds =
+          body.ttl_hours !== null
+            ? Math.max(MIN_TTL_SECONDS, Math.min(MAX_TTL_SECONDS, Math.round(body.ttl_hours * 3600)))
+            : DEFAULT_TTL_SECONDS;
 
         const expiresAt = Date.now() + ttlSeconds * 1000;
 
@@ -139,12 +225,12 @@ export default {
           token,
           JSON.stringify({
             ciphertext: body.ciphertext,
-            encrypted_key: body.encrypted_key || "",
+            encrypted_key: body.encrypted_key,
             revoke_token: revokeToken,
             expires_at: expiresAt,
             created_at: new Date().toISOString(),
           }),
-          { expirationTtl: ttlSeconds }
+          { expirationTtl: ttlSeconds },
         );
 
         return jsonResponse({
@@ -156,7 +242,11 @@ export default {
 
       // ── Receive (POST /api/relay/receive) ───────────────────────
       if (path === "/api/relay/receive" && method === "POST") {
-        const body = (await request.json()) as { share_token?: string };
+        const rawJson = await readJsonBody(request);
+        if (!rawJson.ok) return rawJson.response;
+        const body = (rawJson.value && typeof rawJson.value === "object" ? rawJson.value : {}) as {
+          share_token?: unknown;
+        };
 
         if (!body.share_token || typeof body.share_token !== "string") {
           return jsonResponse({ error: "Missing required 'share_token' field" }, 400);
@@ -185,8 +275,13 @@ export default {
 
       // ── Revoke (POST /api/relay/revoke or DELETE /api/relay/revoke/:token) ──
       if (path === "/api/relay/revoke" && method === "POST") {
-        const body = (await request.json()) as { share_token?: string; revoke_token?: string };
-        if (!body.share_token || !/^[A-Za-z0-9]{8,64}$/.test(body.share_token)) {
+        const rawJson = await readJsonBody(request);
+        if (!rawJson.ok) return rawJson.response;
+        const body = (rawJson.value && typeof rawJson.value === "object" ? rawJson.value : {}) as {
+          share_token?: unknown;
+          revoke_token?: unknown;
+        };
+        if (typeof body.share_token !== "string" || !/^[A-Za-z0-9]{8,64}$/.test(body.share_token)) {
           return jsonResponse({ error: "Invalid or missing 'share_token' field" }, 400);
         }
 
@@ -197,8 +292,11 @@ export default {
 
         const parsed = JSON.parse(data) as { revoke_token?: string };
         // If revoke_token exists on the record, require matching authorization
-        if (parsed.revoke_token && parsed.revoke_token !== body.revoke_token) {
-          return jsonResponse({ error: "Unauthorized: invalid revoke token" }, 401);
+        if (parsed.revoke_token) {
+          const provided = typeof body.revoke_token === "string" ? body.revoke_token : "";
+          if (!constantTimeEqual(parsed.revoke_token, provided)) {
+            return jsonResponse({ error: "Unauthorized: invalid revoke token" }, 401);
+          }
         }
 
         await env.RELAY_KV.delete(body.share_token);
@@ -218,7 +316,11 @@ export default {
         }
 
         const parsed = JSON.parse(data) as { revoke_token?: string };
-        if (parsed.revoke_token && parsed.revoke_token !== authHeader && parsed.revoke_token !== token) {
+        if (
+          parsed.revoke_token &&
+          !constantTimeEqual(parsed.revoke_token, authHeader) &&
+          !constantTimeEqual(parsed.revoke_token, token)
+        ) {
           return jsonResponse({ error: "Unauthorized: invalid revoke token" }, 401);
         }
 
@@ -242,6 +344,7 @@ export default {
             headers: { "Content-Type": "text/plain; charset=utf-8", ...securityHeaders() },
           });
         }
+        const appOrigin = (env.APP_ORIGIN || DEFAULT_APP_ORIGIN).replace(/\/+$/, "");
         return new Response(
           `<!doctype html>
 <html lang="en">
@@ -253,10 +356,10 @@ export default {
 <body style="font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:48px 16px;background:#0f172a;color:#f8fafc">
   <h2 style="color:#2dd4bf;margin-bottom:8px">Pedigree PRO Encrypted Share</h2>
   <p style="color:#94a3b8;font-size:14px;max-width:480px;margin:0 auto 24px">This pedigree record is end-to-end encrypted and ready to open in Pedigree PRO.</p>
-  <a href="https://pedigree-pro.pages.dev/share/${token}" style="display:inline-block;padding:12px 28px;background:#0d9488;color:#ffffff;font-weight:600;font-size:14px;border-radius:8px;text-decoration:none">Open in Pedigree PRO</a>
+  <a href="${appOrigin}/share/${token}" style="display:inline-block;padding:12px 28px;background:#0d9488;color:#ffffff;font-weight:600;font-size:14px;border-radius:8px;text-decoration:none">Open in Pedigree PRO</a>
 </body>
 </html>`,
-          { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", ...securityHeaders() } }
+          { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", ...securityHeaders() } },
         );
       }
 

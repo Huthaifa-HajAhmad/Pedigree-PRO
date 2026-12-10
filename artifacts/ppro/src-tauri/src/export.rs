@@ -216,8 +216,7 @@ pub fn export_pedigree_ppro_inner(
         },
     };
 
-    serde_json::to_string_pretty(&export)
-        .map_err(|e| format!("Failed to serialize export: {}", e))
+    serde_json::to_string_pretty(&export).map_err(|e| format!("Failed to serialize export: {}", e))
 }
 
 /// Tauri command wrapper for export_pedigree_ppro.

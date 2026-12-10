@@ -39,8 +39,8 @@ pub fn verify(data: &[u8], signature_b64: &str, public_key_b64: &str) -> Result<
         .map_err(|_| "Public key must be 32 bytes".to_string())?;
 
     let signature = Signature::from_bytes(&sig_bytes);
-    let verifying_key = VerifyingKey::from_bytes(&pk_bytes)
-        .map_err(|e| format!("Invalid public key: {}", e))?;
+    let verifying_key =
+        VerifyingKey::from_bytes(&pk_bytes).map_err(|e| format!("Invalid public key: {}", e))?;
 
     Ok(verifying_key.verify(data, &signature).is_ok())
 }
@@ -51,4 +51,30 @@ pub fn hash_sha256(data: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(data);
     hex::encode(hasher.finalize())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::Signer;
+
+    #[test]
+    fn sha256_and_ed25519_verify_golden_fixture() {
+        assert_eq!(
+            hash_sha256(b"hello world"),
+            "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+        );
+
+        let (pub_b64, priv_b64) = generate_keypair();
+        let priv_bytes: [u8; 32] = URL_SAFE_NO_PAD
+            .decode(&priv_b64)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let signing_key = SigningKey::from_bytes(&priv_bytes);
+        let msg = b"pedigree-pro-provenance-check";
+        let sig_b64 = URL_SAFE_NO_PAD.encode(signing_key.sign(msg).to_bytes());
+        assert!(verify(msg, &sig_b64, &pub_b64).unwrap());
+        assert!(!verify(b"tampered", &sig_b64, &pub_b64).unwrap());
+    }
 }

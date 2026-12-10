@@ -36,6 +36,7 @@ pub fn insert_pedigree(
 }
 
 /// Inserts a pedigree version row and returns the new ID.
+#[allow(clippy::too_many_arguments)]
 pub fn insert_version(
     conn: &Connection,
     pedigree_id: i64,
@@ -68,6 +69,7 @@ pub fn insert_version(
 }
 
 /// Inserts a node annotation row.
+#[allow(clippy::too_many_arguments)]
 pub fn insert_node_annotation(
     conn: &Connection,
     pedigree_id: i64,
@@ -116,7 +118,14 @@ pub fn insert_phenotype(
         "INSERT INTO pedigree_phenotypes (pedigree_id, condition_name, omim_id, hpo_terms,
          inheritance_mode, notes, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'))",
-        params![pedigree_id, condition_name, omim_id, hpo_terms, inheritance_mode, notes],
+        params![
+            pedigree_id,
+            condition_name,
+            omim_id,
+            hpo_terms,
+            inheritance_mode,
+            notes
+        ],
     )
     .map_err(|e| format!("Failed to insert phenotype '{}': {}", condition_name, e))?;
 
@@ -124,6 +133,7 @@ pub fn insert_phenotype(
 }
 
 /// Inserts a patient row and returns the new ID.
+#[allow(clippy::too_many_arguments)]
 pub fn insert_patient(
     conn: &Connection,
     first_name: &str,
@@ -137,7 +147,7 @@ pub fn insert_patient(
     conn.execute(
         "INSERT INTO patients (first_name, last_name, date_of_birth, sex, ethnicity,
          referral_reason, clinician_key, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, datetime('now'), datetime('now'))",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'), datetime('now'))",
         params![
             first_name,
             last_name,
@@ -168,4 +178,30 @@ pub fn log_activity(
     .map_err(|e| format!("Failed to log activity: {}", e))?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn insert_patient_binds_matching_columns_and_params() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(include_str!(
+            "../../../../lib/db/migrations/001_initial.sql"
+        ))
+        .unwrap();
+        let id = insert_patient(
+            &conn,
+            "Ada",
+            "Lovelace",
+            &Some("1815-12-10".to_string()),
+            &Some("female".to_string()),
+            &None,
+            &Some("BRCA1".to_string()),
+            &Some("pk_test".to_string()),
+        )
+        .unwrap();
+        assert_eq!(id, 1);
+    }
 }
