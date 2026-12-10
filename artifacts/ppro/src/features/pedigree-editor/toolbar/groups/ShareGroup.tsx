@@ -1,8 +1,19 @@
+import {
+  Share2,
+  Download,
+  Loader2,
+  ShieldCheck,
+  FileText,
+  Presentation,
+  FileJson,
+  Image as ImageIcon,
+  FileCode,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { Share2, Download, Loader2, ShieldCheck, FileText, Presentation, FileJson, Image as ImageIcon, FileCode } from "lucide-react";
-import { useDraggable } from "@/hooks/use-draggable";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PedigreeSummaryPanel } from "@/components/shared/PedigreeSummaryPanel";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { useDraggable } from "@/hooks/use-draggable";
 
 interface ShareGroupProps {
   setShowShareModal: (v: boolean) => void;
@@ -18,24 +29,38 @@ interface ShareGroupProps {
   handleExportJSON: () => void;
   handleExportPED: () => void;
   pedigreeTitle: string;
-  canvasNodes: any[];
-  canvasEdges: any[];
+  canvasNodes: PedigreeNode[];
+  canvasEdges: PedigreeEdge[];
   labelHidden?: boolean;
 }
 
 export function ShareGroup({
-  setShowShareModal, showExportMenu, setShowExportMenu, exportingFormat,
-  handleExportReport, handleExportPDF, handleExportPPTX,
-  handleExportPNG, handleExportSVG, handleExportPPRO, handleExportJSON, handleExportPED,
-  pedigreeTitle, canvasNodes, canvasEdges, labelHidden = false,
+  setShowShareModal,
+  showExportMenu,
+  setShowExportMenu,
+  exportingFormat,
+  handleExportReport,
+  handleExportPDF,
+  handleExportPPTX,
+  handleExportPNG,
+  handleExportSVG,
+  handleExportPPRO,
+  handleExportJSON,
+  handleExportPED,
+  pedigreeTitle,
+  canvasNodes,
+  canvasEdges,
+  labelHidden = false,
 }: ShareGroupProps) {
-
   const { position, onPointerDown } = useDraggable();
 
   const [pngTransparent, setPngTransparent] = useState(false);
   const [svgTransparent, setSvgTransparent] = useState(false);
 
-  const formattedDate = useMemo(() => new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }), []);
+  const formattedDate = useMemo(
+    () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+    [],
+  );
 
   const exportCategories = [
     {
@@ -47,16 +72,16 @@ export function ShareGroup({
           name: "Clinical Report PDF",
           description: "Comprehensive 2-page report with pedigree chart, statistics, and validation analysis.",
           icon: <ShieldCheck className="w-5 h-5 text-teal-500" />,
-          action: handleExportReport
+          action: handleExportReport,
         },
         {
           id: "pptx",
           name: "PowerPoint Presentation",
           description: "Editable vector shapes slide deck formatted in a widescreen landscape template.",
           icon: <Presentation className="w-5 h-5 text-orange-500" />,
-          action: handleExportPPTX
-        }
-      ]
+          action: handleExportPPTX,
+        },
+      ],
     },
     {
       title: "Pedigree Graphics",
@@ -67,23 +92,23 @@ export function ShareGroup({
           name: "Landscape PDF Diagram",
           description: "High-DPI printable PDF of the canvas diagram with an auto-updating legend.",
           icon: <FileText className="w-5 h-5 text-rose-500" />,
-          action: handleExportPDF
+          action: handleExportPDF,
         },
         {
           id: "png",
           name: "High-Res PNG Image",
           description: "High-fidelity raster bitmap image suitable for electronic medical records (EMR).",
           icon: <ImageIcon className="w-5 h-5 text-sky-500" />,
-          action: () => handleExportPNG({ transparent: pngTransparent })
+          action: () => handleExportPNG({ transparent: pngTransparent }),
         },
         {
           id: "svg",
           name: "Vector SVG Graphic",
           description: "Scalable vector graphics XML format for web rendering and high-quality editing.",
           icon: <FileCode className="w-5 h-5 text-violet-500" />,
-          action: () => handleExportSVG({ transparent: svgTransparent })
-        }
-      ]
+          action: () => handleExportSVG({ transparent: svgTransparent }),
+        },
+      ],
     },
     {
       title: "Raw Data Exchange",
@@ -94,31 +119,37 @@ export function ShareGroup({
           name: "PRO Backup (.ppro)",
           description: "Complete encrypted profile backup containing pedigree nodes, edges, history, and notes.",
           icon: <FileJson className="w-5 h-5 text-teal-600" />,
-          action: handleExportPPRO
+          action: handleExportPPRO,
         },
         {
           id: "json",
           name: "Standard JSON",
           description: "Plain text machine-readable JSON structure for database exchange and API integrations.",
           icon: <FileCode className="w-5 h-5 text-slate-500" />,
-          action: handleExportJSON
+          action: handleExportJSON,
         },
         {
           id: "ped",
           name: "Linkage PED (.ped)",
           description: "Standard PLINK/GATK lineage format for genetics research and linkage analysis.",
           icon: <FileText className="w-5 h-5 text-indigo-500" />,
-          action: handleExportPED
-        }
-      ]
-    }
+          action: handleExportPED,
+        },
+      ],
+    },
   ];
 
   return (
     <div className="flex flex-col justify-between h-full flex-shrink-0 px-2 pt-2 pb-2">
       <div className="flex-1 flex items-center gap-2">
-        <button type="button" data-testid="button-share" onClick={() => setShowShareModal(true)} title="Share this pedigree" aria-label="Share this pedigree"
-          className="flex flex-col items-center gap-1.5 min-w-[46px] min-h-[46px] py-1 rounded text-[11px] leading-tight font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
+        <button
+          type="button"
+          data-testid="button-share"
+          onClick={() => setShowShareModal(true)}
+          title="Share this pedigree"
+          aria-label="Share this pedigree"
+          className="flex flex-col items-center gap-1.5 min-w-[46px] min-h-[46px] py-1 rounded text-[11px] leading-tight font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        >
           <Share2 className="w-5 h-5" />
           <span>Share</span>
         </button>
@@ -128,20 +159,20 @@ export function ShareGroup({
           onClick={() => setShowExportMenu(true)}
           title="Export pedigree options"
           aria-label="Export pedigree options"
-          className="flex flex-col items-center gap-1.5 min-w-[46px] min-h-[46px] py-1 rounded text-[11px] leading-tight font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
+          className="flex flex-col items-center gap-1.5 min-w-[46px] min-h-[46px] py-1 rounded text-[11px] leading-tight font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        >
           <Download className="w-5 h-5" />
           <span>Export</span>
         </button>
- 
+
         <Dialog open={showExportMenu} onOpenChange={setShowExportMenu}>
-          <DialogContent 
+          <DialogContent
             className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col md:flex-row h-[80vh] md:h-[580px] max-h-[90vh]"
-            style={{ 
-              left: `calc(50% + ${position.x}px)`, 
-              top: `calc(50% + ${position.y}px)` 
+            style={{
+              left: `calc(50% + ${position.x}px)`,
+              top: `calc(50% + ${position.y}px)`,
             }}
           >
-            
             <PedigreeSummaryPanel
               title={pedigreeTitle}
               subtitle={`Exported on ${formattedDate}`}
@@ -165,10 +196,12 @@ export function ShareGroup({
                   {exportCategories.map((category) => (
                     <div key={category.title} className="space-y-2.5">
                       <div>
-                        <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{category.title}</h4>
+                        <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                          {category.title}
+                        </h4>
                         <p className="text-[9px] text-muted-foreground/80">{category.description}</p>
                       </div>
-                      
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {category.items.map((item) => {
                           const isExporting = exportingFormat === item.id;
@@ -191,11 +224,7 @@ export function ShareGroup({
                                 className="flex items-start text-left w-full disabled:opacity-50 focus:outline-none"
                               >
                                 <div className="p-1.5 rounded bg-accent group-hover:bg-background transition-colors mr-3 mt-0.5 flex-shrink-0">
-                                  {isExporting ? (
-                                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                                  ) : (
-                                    item.icon
-                                  )}
+                                  {isExporting ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : item.icon}
                                 </div>
                                 <div className="min-w-0">
                                   <h5 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
@@ -247,11 +276,14 @@ export function ShareGroup({
                 </button>
               </div>
             </div>
-            
           </DialogContent>
         </Dialog>
       </div>
-      {!labelHidden && <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">Share</div>}
+      {!labelHidden && (
+        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
+          Share
+        </div>
+      )}
     </div>
   );
 }

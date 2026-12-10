@@ -24,7 +24,7 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
   nodeSize: NODE_SIZE,
   nodeGap: NODE_GAP,
   genGrid: GEN_GRID,
-  hSpacing: Math.round(NODE_GAP * 110 / 96.8), // 110
+  hSpacing: Math.round((NODE_GAP * 110) / 96.8), // 110
   coupleSpacing: NODE_GAP, // 96.8
   twinGapMono: NODE_SIZE * 0.55, // 24.2
   twinGapDizygotic: NODE_SIZE * 0.8, // 35.2
@@ -78,7 +78,7 @@ export interface LayoutQuality {
  * Builds static adjacency maps from a set of nodes and edges.
  */
 export function buildAdjacency(nodes: Array<{ id: string }>, edges: EdgeSubset[]): AdjacencyMaps {
-  const nodeIds = new Set(nodes.map(n => n.id));
+  const nodeIds = new Set(nodes.map((n) => n.id));
   const childrenOf = new Map<string, string[]>();
   const parentsOf = new Map<string, string[]>();
   const couplesOf = new Map<string, string[]>();
@@ -137,7 +137,10 @@ export function buildAdjacency(nodes: Array<{ id: string }>, edges: EdgeSubset[]
 
   for (const [, members] of groups.entries()) {
     for (const m of members) {
-      twinsOf.set(m, members.filter(id => id !== m));
+      twinsOf.set(
+        m,
+        members.filter((id) => id !== m),
+      );
     }
   }
 
@@ -181,7 +184,7 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
       return new Set(); // Prevent infinite recursion on malformed cyclic data
     }
     visiting.add(nodeId);
-    
+
     const set = new Set<string>();
     const children = adj.childrenOf.get(nodeId) ?? [];
     for (const childId of children) {
@@ -191,17 +194,13 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
         set.add(d);
       }
     }
-    
+
     visiting.delete(nodeId);
     map.set(nodeId, set);
     return set;
   }
 
-  const allNodes = new Set([
-    ...adj.childrenOf.keys(),
-    ...adj.parentsOf.keys(),
-    ...adj.couplesOf.keys()
-  ]);
+  const allNodes = new Set([...adj.childrenOf.keys(), ...adj.parentsOf.keys(), ...adj.couplesOf.keys()]);
   for (const nodeId of allNodes) {
     getDescendants(nodeId);
   }
@@ -212,7 +211,6 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
  * Builds node-to-generation maps using BFS & generation propagation with cyclic bounds checking.
  */
 export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset[]): Map<string, number> {
-  
   // 1. Build basic childrenOf, parentsOf, and couplesOf mappings
   const { childrenOf, parentsOf, couplesOf } = buildAdjacency(nodes, edges);
 
@@ -228,7 +226,7 @@ export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset
     const members: string[] = [];
     const queue = [n.id];
     visitedComponents.add(n.id);
-    
+
     let head = 0;
     while (head < queue.length) {
       const curr = queue[head]!;
@@ -372,7 +370,7 @@ export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset
   const maxIterations = nodes.length * 2;
   while (changed && iterations < maxIterations) {
     changed = false;
-    
+
     // Spouses must be on the same generation
     for (const e of edges) {
       if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
@@ -386,7 +384,7 @@ export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset
         }
       }
     }
-    
+
     // Children must be at least one generation below parents
     for (const e of edges) {
       if (e.type === "parent-child") {
@@ -398,7 +396,7 @@ export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset
         }
       }
     }
-    
+
     iterations++;
   }
 
@@ -429,7 +427,7 @@ export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset
 }
 
 export function buildNodeMap<T extends { id: string }>(nodes: T[]): Map<string, T> {
-  return new Map(nodes.map(n => [n.id, n]));
+  return new Map(nodes.map((n) => [n.id, n]));
 }
 
 /**
@@ -438,7 +436,7 @@ export function buildNodeMap<T extends { id: string }>(nodes: T[]): Map<string, 
 export function evaluateLayoutQuality(
   nodes: LayoutNode[],
   edges: EdgeSubset[],
-  config: LayoutConfig = DEFAULT_LAYOUT_CONFIG
+  config: LayoutConfig = DEFAULT_LAYOUT_CONFIG,
 ): LayoutQuality {
   const nodeMap = buildNodeMap(nodes);
   const adj = buildAdjacency(nodes, edges);
@@ -493,7 +491,7 @@ export function evaluateLayoutQuality(
   return {
     collisionCount,
     totalEdgeLength,
-    centeringDeviation: childWithTwoParentsCount > 0 ? totalCenteringDeviation / childWithTwoParentsCount : 0
+    centeringDeviation: childWithTwoParentsCount > 0 ? totalCenteringDeviation / childWithTwoParentsCount : 0,
   };
 }
 
@@ -503,7 +501,7 @@ export function evaluateCostAwareInversion(
   nodeMap: Map<string, LayoutNode>,
   parentsOf: Map<string, string[]>,
   childrenOf: Map<string, string[]>,
-  knownPos?: Map<string, { x: number; y: number }>
+  knownPos?: Map<string, { x: number; y: number }>,
 ): boolean {
   const n1 = nodeMap.get(nodeId1);
   const n2 = nodeMap.get(nodeId2);
@@ -511,7 +509,7 @@ export function evaluateCostAwareInversion(
 
   const getNeighborAvgX = (nodeId: string, spouseId: string) => {
     const parentIds = parentsOf.get(nodeId) ?? [];
-    
+
     // Find children with other spouses
     const otherChildrenIds: string[] = [];
     const childrenIds = childrenOf.get(nodeId) ?? [];
@@ -554,4 +552,25 @@ export function evaluateCostAwareInversion(
   }
 
   return false;
+}
+
+const IS_DEV_OR_TEST =
+  Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV) ||
+  (typeof process !== "undefined" && process.env?.NODE_ENV === "test");
+
+/**
+ * Dev/test Design-by-Contract exit assertion. Runs only at public entry boundaries,
+ * never inside per-collision hot loops (preserving C1-C5 throughput).
+ */
+export function assertLayoutPostconditions<T extends LayoutNode>(nodes: readonly T[], expectedCount: number): void {
+  if (!IS_DEV_OR_TEST) return;
+  if (nodes.length !== expectedCount) {
+    throw new Error(`Layout postcondition failed: node count changed (${expectedCount} -> ${nodes.length})`);
+  }
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]!;
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) {
+      throw new Error(`Layout postcondition failed: non-finite coordinates for node index ${i}`);
+    }
+  }
 }

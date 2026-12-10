@@ -1,10 +1,14 @@
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import { ValidationIssue, ISSUE_TYPE_LABELS } from "@/lib/validate-pedigree";
 import { ChevronDown, ChevronRight, Wrench } from "lucide-react";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
+import { ValidationIssue, ISSUE_TYPE_LABELS } from "@/lib/validate-pedigree";
 
 export function ValidationIssueRow({
-  issue, expanded, onToggle, onFocus, nodes,
+  issue,
+  expanded,
+  onToggle,
+  onFocus,
+  nodes,
 }: {
   issue: ValidationIssue;
   expanded: boolean;
@@ -70,7 +74,10 @@ export function ValidationIssueRow({
       case "cycle":
         ops.updateCanvas((prev) => ({
           ...prev,
-          edges: prev.edges.filter((e) => !(e.type === "parent-child" && issue.nodeIds.includes(e.sourceId) && issue.nodeIds.includes(e.targetId))),
+          edges: prev.edges.filter(
+            (e) =>
+              !(e.type === "parent-child" && issue.nodeIds.includes(e.sourceId) && issue.nodeIds.includes(e.targetId)),
+          ),
         }));
         break;
       case "too_many_parents":
@@ -83,24 +90,27 @@ export function ValidationIssueRow({
         const pId2 = issue.nodeIds[2];
         ops.updateCanvas((prev) => ({
           ...prev,
-          nodes: prev.nodes.map((n) => n.id === pId2 ? { ...n, type: n.type === "male" ? "female" : "male" } : n),
+          nodes: prev.nodes.map((n) => (n.id === pId2 ? { ...n, type: n.type === "male" ? "female" : "male" } : n)),
         }));
         break;
       case "same_sex_couple":
         const partnerId = issue.nodeIds[1];
         ops.updateCanvas((prev) => ({
           ...prev,
-          nodes: prev.nodes.map((n) => n.id === partnerId ? { ...n, type: n.type === "male" ? "female" : "male" } : n),
+          nodes: prev.nodes.map((n) =>
+            n.id === partnerId ? { ...n, type: n.type === "male" ? "female" : "male" } : n,
+          ),
         }));
         break;
       case "invalid_parent_type":
         const pId = issue.nodeIds[0];
         ops.updateCanvas((prev) => ({
           ...prev,
-          nodes: prev.nodes.map((n) => n.id === pId ? { ...n, type: "male" } : n),
+          nodes: prev.nodes.map((n) => (n.id === pId ? { ...n, type: "male" } : n)),
         }));
         break;
-      default:
+      case "multi_couple":
+      case "single_parent":
         break;
     }
   };
@@ -112,10 +122,7 @@ export function ValidationIssueRow({
         className="w-full flex items-start gap-2 px-3 py-2.5 text-left hover:bg-accent transition-colors"
         onClick={onToggle}
       >
-        <span
-          className="mt-1 flex-shrink-0 w-1.5 h-1.5 rounded-full"
-          style={{ background: severityColor }}
-        />
+        <span className="mt-1 flex-shrink-0 w-1.5 h-1.5 rounded-full" style={{ background: severityColor }} />
         <div className="flex-1 min-w-0">
           <div className="text-xs font-medium" style={{ color: severityColor }}>
             {ISSUE_TYPE_LABELS[issue.type]}
@@ -131,12 +138,12 @@ export function ValidationIssueRow({
 
       {expanded && (
         <div className="px-4 pb-3 space-y-2.5">
-          {issue.detail && (
-            <p className="text-xs text-muted-foreground leading-relaxed">{issue.detail}</p>
-          )}
+          {issue.detail && <p className="text-xs text-muted-foreground leading-relaxed">{issue.detail}</p>}
           {affectedNames.length > 0 && (
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">Affected: </span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
+                Affected:{" "}
+              </span>
               <span className="text-xs font-medium" style={{ color: severityColor }}>
                 {affectedNames.join(", ")}
               </span>
