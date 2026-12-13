@@ -43,7 +43,7 @@ import { computeAutoLayout } from "@/lib/auto-layout";
 import { recordDiagnostic } from "@/lib/diagnostics";
 import { generateThumbnail } from "@/lib/generate-thumbnail";
 import { resolveAndRecenter, buildGenerations, makeSpaceAtX, resolveAllCollisions } from "@/lib/layout-engine";
-import { computeAutoLabels } from "@/lib/pedigree-labels";
+import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
 import { validatePedigree } from "@/lib/validate-pedigree";
 
 const W = 1400;
@@ -290,72 +290,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       .map((n) => n.id);
   }, [state.canvas.nodes, state.searchQuery, autoLabels]);
 
-  const generationRailEntries = useMemo(() => {
-    const nodes = state.canvas.nodes;
-    if (nodes.length === 0) return [];
-
-    const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-
-    const adj = new Map<string, string[]>();
-    for (const n of nodes) adj.set(n.id, []);
-    for (const e of state.canvas.edges) {
-      if (adj.has(e.sourceId) && adj.has(e.targetId)) {
-        adj.get(e.sourceId)!.push(e.targetId);
-        adj.get(e.targetId)!.push(e.sourceId);
-      }
-    }
-
-    const visited = new Set<string>();
-    const components: PedigreeNode[][] = [];
-    for (const n of nodes) {
-      if (!visited.has(n.id)) {
-        const comp: PedigreeNode[] = [];
-        const queue = [n.id];
-        visited.add(n.id);
-        let head = 0;
-        while (head < queue.length) {
-          const currId = queue[head]!;
-          head++;
-          const currNode = nodes.find((node) => node.id === currId);
-          if (currNode) comp.push(currNode);
-          for (const neighbor of adj.get(currId) || []) {
-            if (!visited.has(neighbor)) {
-              visited.add(neighbor);
-              queue.push(neighbor);
-            }
-          }
-        }
-        components.push(comp);
-      }
-    }
-
-    const genMap = buildGenerations(nodes, state.canvas.edges);
-
-    return components.map((compNodes, famIdx) => {
-      const rowMap = new Map<number, number[]>();
-      for (const n of compNodes) {
-        const genIdx = genMap.get(n.id) ?? Math.round(n.y / GEN_GRID);
-        if (!rowMap.has(genIdx)) rowMap.set(genIdx, []);
-        rowMap.get(genIdx)!.push(n.y);
-      }
-
-      const famMinX = Math.min(...compNodes.map((n) => n.x));
-      const sortedGenIndices = Array.from(rowMap.keys()).sort((a, b) => a - b);
-
-      const entries = sortedGenIndices.map((genIdx, relIdx) => {
-        const ys = rowMap.get(genIdx)!;
-        const avgY = ys.reduce((sum, val) => sum + val, 0) / ys.length;
-        const roman = ROMAN[relIdx] ?? `G${relIdx + 1}`;
-        return { roman, y: avgY, genIdx: relIdx + 1 };
-      });
-
-      return {
-        id: `fam_${famIdx}`,
-        minX: famMinX,
-        entries,
-      };
-    });
-  }, [state.canvas.nodes, state.canvas.edges]);
+  const generationRailEntries = useMemo(
+    () => computeGenerationRailEntries(state.canvas.nodes, state.canvas.edges),
+    [state.canvas.nodes, state.canvas.edges],
+  );
 
   const legendEntries = useMemo(() => {
     const nt = new Set(state.canvas.nodes.map((n) => n.type));

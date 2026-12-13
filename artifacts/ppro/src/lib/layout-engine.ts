@@ -25,11 +25,12 @@ import {
   evaluateCostAwareInversion,
   buildDescendantsMap,
   groupFamiliesByParents,
+  resolveTargetGenerationY,
 } from "./layout-shared";
 import type { AdjacencyMaps, LayoutNode, EdgeSubset } from "./layout-shared";
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeNode, PedigreeEdge, CanvasData } from "@/features/pedigree-editor/canvas/types";
-export { buildGenerations };
+export { buildGenerations, resolveTargetGenerationY };
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

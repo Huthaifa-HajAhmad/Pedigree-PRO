@@ -559,6 +559,65 @@ const IS_DEV_OR_TEST =
   (typeof process !== "undefined" && process.env?.NODE_ENV === "test");
 
 /**
+ * Resolves the canonical Y coordinate for newly created relatives (`genDelta = -1`
+ * for parents, `+1` for children) so they align with existing nodes on that target
+ * generation even when templates or manual drags differ from `cfgGenGrid`.
+ */
+export function resolveTargetGenerationY(
+  nodes: Array<{ id: string; y: number }>,
+  edges: EdgeSubset[],
+  anchorNode: { id: string; y: number },
+  genDelta: -1 | 1,
+  fallbackStepY: number,
+): number {
+  const fallbackY = anchorNode.y + genDelta * fallbackStepY;
+  if (nodes.length === 0) return fallbackY;
+
+  const genOf = buildGenerations(nodes, edges);
+  const anchorGen = genOf.get(anchorNode.id);
+  if (anchorGen === undefined) return fallbackY;
+
+  const targetGen = anchorGen + genDelta;
+
+  const adj = new Map<string, string[]>();
+  for (const n of nodes) adj.set(n.id, []);
+  for (const e of edges) {
+    if (adj.has(e.sourceId) && adj.has(e.targetId)) {
+      adj.get(e.sourceId)!.push(e.targetId);
+      adj.get(e.targetId)!.push(e.sourceId);
+    }
+  }
+  const componentIds = new Set<string>([anchorNode.id]);
+  const queue = [anchorNode.id];
+  for (let head = 0; head < queue.length; head++) {
+    const curr = queue[head]!;
+    for (const nb of adj.get(curr) ?? []) {
+      if (!componentIds.has(nb)) {
+        componentIds.add(nb);
+        queue.push(nb);
+      }
+    }
+  }
+
+  const isPlausibleY = (y: number): boolean => {
+    if (!Number.isFinite(y)) return false;
+    if (genDelta < 0 && y >= anchorNode.y - NODE_SIZE) return false;
+    if (genDelta > 0 && y <= anchorNode.y + NODE_SIZE) return false;
+    return true;
+  };
+
+  const localPeers = nodes.filter((n) => componentIds.has(n.id) && genOf.get(n.id) === targetGen && isPlausibleY(n.y));
+  const peers =
+    localPeers.length > 0 ? localPeers : nodes.filter((n) => genOf.get(n.id) === targetGen && isPlausibleY(n.y));
+
+  if (peers.length === 0) return fallbackY;
+
+  const sortedYs = peers.map((n) => n.y).sort((a, b) => a - b);
+  const mid = Math.floor(sortedYs.length / 2);
+  return sortedYs.length % 2 === 1 ? sortedYs[mid]! : (sortedYs[mid - 1]! + sortedYs[mid]!) / 2;
+}
+
+/**
  * Dev/test Design-by-Contract exit assertion. Runs only at public entry boundaries,
  * never inside per-collision hot loops (preserving C1-C5 throughput).
  */

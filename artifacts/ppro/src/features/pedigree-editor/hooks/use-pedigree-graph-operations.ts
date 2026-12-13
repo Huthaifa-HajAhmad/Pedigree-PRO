@@ -5,7 +5,7 @@ import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canv
 import { NODE_SIZE, NODE_GAP, GEN_GRID, isCoupleEdge } from "@/features/pedigree-editor/canvas/types";
 import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { toast } from "@/hooks/use-toast";
-import { resolveAndRecenter, buildGenerations, ROW_TOLERANCE } from "@/lib/layout-engine";
+import { resolveAndRecenter, buildGenerations, resolveTargetGenerationY, ROW_TOLERANCE } from "@/lib/layout-engine";
 
 function calculateAgeFromDob(dob?: string): string {
   if (!dob) return "";
@@ -102,7 +102,7 @@ export function usePedigreeGraphOperations(
 
           const firstNode = p.nodes.find((n) => n.id === nodeIds[0]);
           if (!firstNode) return p;
-          const ny = firstNode.y - SY;
+          const ny = resolveTargetGenerationY(p.nodes, p.edges, firstNode, -1, SY);
 
           const selectedNodes = p.nodes.filter((n) => nodeIds.includes(n.id));
           const avgX = selectedNodes.reduce((sum, n) => sum + n.x, 0) / selectedNodes.length;
@@ -204,7 +204,8 @@ export function usePedigreeGraphOperations(
           );
           const now = Date.now();
           const nid = `n${now}-${Math.random().toString(36).slice(2, 6)}`;
-          const childY = Math.max(male.y, female.y) + cfgGenGrid;
+          const childAnchor = male.y >= female.y ? male : female;
+          const childY = resolveTargetGenerationY(p.nodes, p.edges, childAnchor, 1, cfgGenGrid);
           const childX = (male.x + female.x) / 2;
           const newChild: PedigreeNode = {
             id: nid,
@@ -293,7 +294,7 @@ export function usePedigreeGraphOperations(
           if (parentIds.length === 0) {
             const fid = `n${now}_father`;
             const mid = `n${now}_mother`;
-            const parentY = s.y - SY;
+            const parentY = resolveTargetGenerationY(p.nodes, p.edges, s, -1, SY);
             const fatherX = Math.max(cfgGenGrid, s.x - cfgNodeGap / 2 + 0.01);
             const motherX = Math.max(fatherX + cfgNodeGap, s.x + cfgNodeGap / 2 - 0.01);
 

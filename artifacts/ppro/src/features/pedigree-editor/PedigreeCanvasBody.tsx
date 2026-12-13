@@ -9,7 +9,7 @@ import { SidePanelDrawer } from "./canvas-body/SidePanelDrawer";
 import { ShareModal } from "@/components/ShareModal";
 import { EdgeLine } from "@/features/pedigree-editor/canvas/EdgeLine";
 import { NodeShape } from "@/features/pedigree-editor/canvas/NodeShape";
-import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
+import { computeFamilyRenderOffsets } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import { computeLabelBelowHeight } from "@/features/pedigree-editor/canvas/canvasUtils";
 import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -26,7 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { computeHash } from "@workspace/crypto";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
+import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
 
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
@@ -187,19 +187,8 @@ export function PedigreeCanvasBody() {
     unmarkTwins,
   } = ops;
 
-  const {
-    autoLabels,
-    validation,
-    searchMatches,
-    generationRailEntries,
-    legendEntries,
-    visibleGenRows,
-    vbW,
-    vbH,
-    MM_W,
-    MM_H,
-    anySelected,
-  } = memo;
+  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected } =
+    memo;
 
   const isPropertiesPanelOpen =
     (anySelected || selectedAnnotationId !== null) &&
@@ -437,80 +426,40 @@ export function PedigreeCanvasBody() {
     return ids;
   }, [canvas.edges]);
 
-  const familyOffsets = useMemo(() => {
-    const offsets = new Map<string, number>();
-    const pcEdges = canvas.edges.filter((e) => e.type === "parent-child");
-    const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
-    }
-    const familyList = groupFamiliesByParents(childParents);
-    const nodeMap = new Map(canvas.nodes.map((n) => [n.id, n]));
-    const sortedFamilies = familyList.sort((a, b) => {
-      const aParent = a.parentIds[0] ? nodeMap.get(a.parentIds[0]) : null;
-      const bParent = b.parentIds[0] ? nodeMap.get(b.parentIds[0]) : null;
-      return (aParent?.y ?? 0) - (bParent?.y ?? 0);
-    });
+  const familyOffsets = useMemo(
+    () =>
+      computeFamilyRenderOffsets(
+        canvas.nodes,
+        canvas.edges,
+        canvas.annotations,
+        config.nodeSize,
+        showAutoLabels,
+        autoLabels,
+        config,
+      ),
+    [
+      canvas.nodes,
+      canvas.edges,
+      canvas.annotations,
+      showAutoLabels,
+      autoLabels,
+      config.genotypeFontSize,
+      config.genotypeOffset,
+      config.showGenotypes,
+      config.nodeSize,
+      config.sibshipDropHeight,
+    ],
+  );
 
-    const familiesByRow = new Map<number, { parentIds: string[]; childIds: string[] }[]>();
-    for (const fam of sortedFamilies) {
-      const parentNode = fam.parentIds[0] ? nodeMap.get(fam.parentIds[0]) : null;
-      const py = parentNode?.y ?? 0;
-      if (!familiesByRow.has(py)) familiesByRow.set(py, []);
-      familiesByRow.get(py)!.push(fam);
-    }
+  const renderedAutoLabels = useMemo(
+    () => computeAutoLabels(canvas.nodes, canvas.edges, familyOffsets),
+    [canvas.nodes, canvas.edges, familyOffsets],
+  );
 
-    const sortedRowYs = [...familiesByRow.keys()].sort((a, b) => a - b);
-    for (const py of sortedRowYs) {
-      const rowFamilies = familiesByRow.get(py)!;
-      for (const fam of rowFamilies) {
-        const familyMap = computeFamilyChildYOffset(
-          fam.parentIds,
-          fam.childIds,
-          canvas.nodes,
-          canvas.annotations,
-          config.nodeSize,
-          showAutoLabels,
-          autoLabels,
-          offsets,
-          canvas.edges,
-          config,
-        );
-        for (const [nid, delta] of familyMap) offsets.set(nid, delta);
-      }
-
-      const coupleEdges = canvas.edges.filter(
-        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
-      );
-      for (let pass = 0; pass < 2; pass++) {
-        for (const e of coupleEdges) {
-          const uNode = nodeMap.get(e.sourceId);
-          const vNode = nodeMap.get(e.targetId);
-          if (uNode && vNode && Math.abs(uNode.y - vNode.y) < 30) {
-            const uOff = offsets.get(e.sourceId) ?? 0;
-            const vOff = offsets.get(e.targetId) ?? 0;
-            if (uOff !== vOff) {
-              const maxOff = Math.max(uOff, vOff);
-              offsets.set(e.sourceId, maxOff);
-              offsets.set(e.targetId, maxOff);
-            }
-          }
-        }
-      }
-    }
-    return offsets;
-  }, [
-    canvas.nodes,
-    canvas.edges,
-    canvas.annotations,
-    showAutoLabels,
-    autoLabels,
-    config.genotypeFontSize,
-    config.genotypeOffset,
-    config.showGenotypes,
-    config.nodeSize,
-  ]);
+  const generationRailEntries = useMemo(
+    () => computeGenerationRailEntries(canvas.nodes, canvas.edges, familyOffsets),
+    [canvas.nodes, canvas.edges, familyOffsets],
+  );
 
   const diffs = useMemo(() => {
     if (!state.isPreviewMode || !state.showVisualDiff || !state.liveCanvasCache) {
@@ -715,6 +664,7 @@ export function PedigreeCanvasBody() {
                   patternTransform="rotate(45 0 0)"
                   patternUnits="userSpaceOnUse"
                 >
+                  <rect width="8" height="8" fill="hsl(var(--card))" />
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="2.2" />
                 </pattern>
                 <pattern
@@ -724,10 +674,12 @@ export function PedigreeCanvasBody() {
                   patternTransform="rotate(45 0 0)"
                   patternUnits="userSpaceOnUse"
                 >
+                  <rect width="8" height="8" fill="hsl(var(--card))" />
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="1.8" />
                   <line x1="0" y1="0" x2="8" y2="0" stroke="currentColor" strokeWidth="1.8" />
                 </pattern>
                 <pattern id="shading-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="hsl(var(--card))" />
                   <circle cx="3" cy="3" r="1.6" fill="currentColor" />
                 </pattern>
               </defs>
@@ -887,7 +839,7 @@ export function PedigreeCanvasBody() {
                         <circle
                           key={`search-${n.id}`}
                           cx={n.x}
-                          cy={n.y}
+                          cy={n.y + (familyOffsets.get(n.id) ?? 0)}
                           r={NODE_SIZE / 2 + 11}
                           fill="none"
                           stroke={"hsl(var(--primary))"}
@@ -913,7 +865,7 @@ export function PedigreeCanvasBody() {
                       annotations={canvas.annotations}
                       edges={canvas.edges}
                       showAutoLabels={showAutoLabels}
-                      autoLabels={autoLabels}
+                      autoLabels={renderedAutoLabels}
                     />
                   ))}
               </g>
@@ -924,7 +876,7 @@ export function PedigreeCanvasBody() {
                 invalidEdgeIds={showValidation ? validation.invalidEdgeIds : EMPTY_SET}
                 annotations={canvas.annotations}
                 showAutoLabels={showAutoLabels}
-                autoLabels={autoLabels}
+                autoLabels={renderedAutoLabels}
                 familyOffsets={familyOffsets}
               />
 
@@ -937,7 +889,7 @@ export function PedigreeCanvasBody() {
                     isLinkSource={linkSource === node.id}
                     isTwinCandidate={twinCandidateIds.has(node.id)}
                     invalid={showValidation && validation.invalidNodeIds.has(node.id)}
-                    autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
+                    autoLabel={showAutoLabels ? renderedAutoLabels.get(node.id) : undefined}
                     hasEdges={nodeIdsWithEdges.has(node.id)}
                     renderOffsetY={familyOffsets.get(node.id) ?? 0}
                     onClick={(e) => handleNodeClick(node.id, e)}
@@ -990,7 +942,7 @@ export function PedigreeCanvasBody() {
                 onAnnotationClick={handleAnnotationClick}
                 onAnnotationDragStart={handleAnnotationDragStart}
                 onAnnotationDoubleClick={(annId) => dispatch({ type: "SET_STATE", patch: { editAnnotationId: annId } })}
-                autoLabels={autoLabels}
+                autoLabels={renderedAutoLabels}
                 showAutoLabels={showAutoLabels}
                 familyYOffsetMap={familyOffsets}
               />
@@ -1154,6 +1106,7 @@ export function PedigreeCanvasBody() {
           canvasNodes={canvas.nodes}
           canvasEdges={canvas.edges}
           canvasAnnotations={canvas.annotations}
+          autoLabels={renderedAutoLabels}
           selectedAnnotationId={selectedAnnotationId}
           onUpdateSelectedNode={updateSelectedNode}
           onBulkUpdate={bulkUpdate}
@@ -1229,7 +1182,7 @@ export function PedigreeCanvasBody() {
           return (
             <AddSiblingDialog
               sourceNode={srcNode}
-              autoLabel={showAutoLabels ? autoLabels.get(siblingSourceId) : undefined}
+              autoLabel={showAutoLabels ? renderedAutoLabels.get(siblingSourceId) : undefined}
               onConfirm={(siblings) => addSiblings(siblingSourceId, siblings)}
               onCancel={() =>
                 dispatch({ type: "SET_STATE", patch: { showAddSiblingDialog: false, siblingSourceId: null } })

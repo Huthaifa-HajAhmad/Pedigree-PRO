@@ -15,6 +15,7 @@ import {
   resolveAndRecenter,
   makeSpaceAtX,
   buildGenerations,
+  resolveTargetGenerationY,
 } from "@/lib/layout-engine";
 import { safeRemoveItem } from "@/lib/safe-local-storage";
 
@@ -146,7 +147,7 @@ export function usePedigreeMutations(
           let nx: number, ny: number, nt: PedigreeNode["type"];
           const ne: PedigreeEdge[] = [];
           if (rel === "child") {
-            ny = s.y + SY;
+            ny = resolveTargetGenerationY(p.nodes, p.edges, s, 1, SY);
             nt = "unknown";
             const ce = p.edges.find(
               (e) => (e.type === "couple" || e.type === "consanguinity") && (e.sourceId === sid || e.targetId === sid),
@@ -335,7 +336,7 @@ export function usePedigreeMutations(
           } else if (rel === "parents") {
             const fid = `n${now}`,
               mid2 = `n${now + 1}`;
-            ny = s.y - SY;
+            ny = resolveTargetGenerationY(p.nodes, p.edges, s, -1, SY);
             const fatherStartX = Math.max(cfgGenGrid, s.x - cfgNodeGap / 2);
 
             let collision = true;
@@ -589,7 +590,15 @@ export function usePedigreeMutations(
         type: "UPDATE_CANVAS",
         updater: (p) => ({
           ...p,
-          nodes: p.nodes.map((n) => (targets.has(n.id) ? { ...n, color } : n)),
+          nodes: p.nodes.map((n) =>
+            targets.has(n.id)
+              ? {
+                  ...n,
+                  color,
+                  ...(color && !n.affected && !n.shading ? { affected: true, carrier: false } : {}),
+                }
+              : n,
+          ),
         }),
       });
     },

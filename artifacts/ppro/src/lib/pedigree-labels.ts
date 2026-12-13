@@ -58,14 +58,24 @@ export function romanToInt(s: string): number {
   return total;
 }
 
-// ── Main export ───────────────────────────────────────────────────────────────
-export function computeAutoLabels(nodes: LabelNode[], edges: LabelEdge[]): Map<string, string> {
-  if (nodes.length === 0) return new Map();
+export interface GenerationRailEntry {
+  roman: string;
+  y: number;
+  genIdx: number;
+}
 
-  // 1. Build adjacency list of the graph (ignoring edge types/direction, treating as undirected)
+export interface GenerationRailFamily {
+  id: string;
+  minX: number;
+  entries: GenerationRailEntry[];
+}
+
+function buildConnectedComponents(nodes: LabelNode[], edges: LabelEdge[]): LabelNode[][] {
   const adj = new Map<string, string[]>();
+  const nodeMap = new Map<string, LabelNode>();
   for (const n of nodes) {
     adj.set(n.id, []);
+    nodeMap.set(n.id, n);
   }
   for (const e of edges) {
     if (adj.has(e.sourceId) && adj.has(e.targetId)) {
@@ -74,7 +84,6 @@ export function computeAutoLabels(nodes: LabelNode[], edges: LabelEdge[]): Map<s
     }
   }
 
-  // 2. Find connected components (families)
   const visited = new Set<string>();
   const components: LabelNode[][] = [];
 
@@ -87,7 +96,7 @@ export function computeAutoLabels(nodes: LabelNode[], edges: LabelEdge[]): Map<s
       while (head < queue.length) {
         const curr = queue[head]!;
         head++;
-        const currNode = nodes.find((node) => node.id === curr);
+        const currNode = nodeMap.get(curr);
         if (currNode) comp.push(currNode);
 
         for (const neighbor of adj.get(curr) || []) {
@@ -101,43 +110,94 @@ export function computeAutoLabels(nodes: LabelNode[], edges: LabelEdge[]): Map<s
     }
   }
 
-  // 3. Sort components by their leftmost node's X coordinate
   components.sort((a, b) => {
     const minA = Math.min(...a.map((n) => n.x));
     const minB = Math.min(...b.map((n) => n.x));
     return minA - minB;
   });
 
-  const labels = new Map<string, string>();
-  const TOLERANCE = 60;
+  return components;
+}
 
-  // 4. For each component (family), calculate Y-bands and assign labels locally
-  for (const comp of components) {
-    const bands: number[] = [];
-    const sortedByY = [...comp].sort((a, b) => a.y - b.y);
-    for (const n of sortedByY) {
-      if (!bands.some((y) => Math.abs(y - n.y) < TOLERANCE)) {
-        bands.push(n.y);
-      }
-    }
-    bands.sort((a, b) => a - b);
+function groupComponentByRenderedYBands(
+  comp: LabelNode[],
+  renderOffsets?: Map<string, number>,
+  tolerance = 60,
+): Array<{ y: number; nodes: LabelNode[] }> {
+  const getRenderY = (n: LabelNode) => n.y + (renderOffsets?.get(n.id) ?? 0);
+  const sortedByY = [...comp].sort((a, b) => getRenderY(a) - getRenderY(b));
 
-    const groups = new Map<number, LabelNode[]>();
-    for (const node of comp) {
-      const normGen = bands.findIndex((y) => Math.abs(y - node.y) < TOLERANCE);
-      const genKey = normGen < 0 ? 0 : normGen;
-      (groups.get(genKey) ?? (groups.set(genKey, []), groups.get(genKey)!)).push(node);
-    }
-
-    for (const group of groups.values()) {
-      group.sort((a, b) => a.x - b.x);
-    }
-
-    for (const [normGen, group] of groups) {
-      const roman = toRoman(normGen + 1);
-      group.forEach((node, idx) => labels.set(node.id, `${roman}:${idx + 1}`));
+  const bandClusters: Array<{ anchorY: number; nodes: LabelNode[] }> = [];
+  for (const n of sortedByY) {
+    const ry = getRenderY(n);
+    const existing = bandClusters.find((b) => Math.abs(b.anchorY - ry) < tolerance);
+    if (existing) {
+      existing.nodes.push(n);
+    } else {
+      bandClusters.push({ anchorY: ry, nodes: [n] });
     }
   }
 
+  return bandClusters
+    .map((cluster) => {
+      const avgY = cluster.nodes.reduce((sum, n) => sum + getRenderY(n), 0) / cluster.nodes.length;
+      const sortedNodes = [...cluster.nodes].sort((a, b) => a.x - b.x);
+      return { y: avgY, nodes: sortedNodes };
+    })
+    .sort((a, b) => a.y - b.y);
+}
+
+// ── Main export ───────────────────────────────────────────────────────────────
+export function computeAutoLabels(
+  nodes: LabelNode[],
+  edges: LabelEdge[],
+  renderOffsets?: Map<string, number>,
+): Map<string, string> {
+  if (nodes.length === 0) return new Map();
+
+  const components = buildConnectedComponents(nodes, edges);
+  const labels = new Map<string, string>();
+
+  // Assign Roman generation + left-to-right index from effective rendered Y bands
+  // so auto-labels stay monotonic top-to-bottom even when familyOffsets shift rows.
+  for (const comp of components) {
+    const bands = groupComponentByRenderedYBands(comp, renderOffsets, 60);
+    bands.forEach((band, bandIdx) => {
+      const roman = toRoman(bandIdx + 1);
+      band.nodes.forEach((node, idx) => labels.set(node.id, `${roman}:${idx + 1}`));
+    });
+  }
+
   return labels;
+}
+
+/**
+ * Computes generation rail Roman-numeral entries aligned to each rendered visual
+ * generation row (`node.y + familyOffsets.get(node.id)`), matching `computeAutoLabels`.
+ */
+export function computeGenerationRailEntries(
+  nodes: LabelNode[],
+  edges: LabelEdge[],
+  renderOffsets?: Map<string, number>,
+): GenerationRailFamily[] {
+  if (nodes.length === 0) return [];
+
+  const components = buildConnectedComponents(nodes, edges);
+
+  return components.map((comp, famIdx) => {
+    const famMinX = Math.min(...comp.map((n) => n.x));
+    const bands = groupComponentByRenderedYBands(comp, renderOffsets, 60);
+
+    const entries: GenerationRailEntry[] = bands.map((band, idx) => ({
+      roman: toRoman(idx + 1),
+      y: band.y,
+      genIdx: idx + 1,
+    }));
+
+    return {
+      id: `fam_${famIdx}`,
+      minX: famMinX,
+      entries,
+    };
+  });
 }
