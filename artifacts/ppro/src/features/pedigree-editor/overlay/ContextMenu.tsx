@@ -1,49 +1,34 @@
 import {
-  Square,
-  Circle,
-  Diamond,
-  Baby,
-  AlertTriangle,
-  CheckCircle2,
-  CircleDot,
-  X,
-  Star,
   ArrowDown,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
-  ArrowLeftRight,
-  Link2,
+  Check,
+  ChevronRight,
   GitBranch,
   GitMerge,
-  Trash2,
-  ChevronRight,
+  Link2,
   Palette,
+  Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useMemo, useState, useCallback } from "react";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import {
+  ClinicalTypeGlyph,
+  getSexShortLabel,
+  renderMiniTraitIcon,
+} from "@/features/pedigree-editor/overlay/add-sibling/types";
+import { VIVID_CLINICAL_SWATCHES } from "@/features/pedigree-editor/panels/properties/NodeAppearanceSection";
 
-const ICON_CLS = "w-3 h-3 flex-shrink-0";
-
-function TypeIcon({ type }: { type: PedigreeNode["type"] }) {
-  switch (type) {
-    case "male":
-      return <Square className={ICON_CLS} />;
-    case "female":
-      return <Circle className={ICON_CLS} />;
-    case "unknown":
-      return <Diamond className={ICON_CLS} />;
-    case "pregnancy":
-      return <Baby className={ICON_CLS} />;
-    case "sab":
-      return <AlertTriangle className={ICON_CLS} />;
-  }
-}
+const ICON_CLS = "w-3.5 h-3.5 flex-shrink-0";
+type SubmenuId = "type" | "add" | "connect" | null;
 
 export function ContextMenu({
   ctxNode,
   canvasEdges,
   canvasNodes,
   position,
+  autoLabel,
   onClose,
   onSetNodeType,
   onToggleNodeProp,
@@ -51,6 +36,7 @@ export function ContextMenu({
   onDeleteSelected,
   onSetLinkMode,
   onOpenColorPicker,
+  onSetNodeColor,
   selectedIds,
   onMarkAsTwins,
   onUnmarkTwins,
@@ -60,6 +46,7 @@ export function ContextMenu({
   canvasEdges: PedigreeEdge[];
   canvasNodes: PedigreeNode[];
   position: { x: number; y: number };
+  autoLabel?: string;
   onClose: () => void;
   onSetNodeType: (nodeId: string, type: PedigreeNode["type"]) => void;
   onToggleNodeProp: (nodeId: string, prop: "affected" | "carrier" | "deceased" | "proband" | "stillbirth") => void;
@@ -67,6 +54,7 @@ export function ContextMenu({
   onDeleteSelected: () => void;
   onSetLinkMode: (mode: "couple" | "parent-child" | "consanguinity", sourceId: string) => void;
   onOpenColorPicker: (nodeId: string) => void;
+  onSetNodeColor?: (nodeId: string, color: string | undefined) => void;
   selectedIds?: Set<string>;
   onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
   onUnmarkTwins?: (nodeIds: string[]) => void;
@@ -94,144 +82,121 @@ export function ContextMenu({
     };
   }, [canvasEdges, canvasNodes, ctxNode.id]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const typeButtonRef = useRef<HTMLButtonElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const typeFlyoutRef = useRef<HTMLDivElement>(null);
-  const addFlyoutRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x: position.x, y: position.y });
-  const [expandType, setExpandType] = useState(false);
-  const [expandAdd, setExpandAdd] = useState(false);
-  const expandTypeRef = useRef(expandType);
-  const expandAddRef = useRef(expandAdd);
-  expandTypeRef.current = expandType;
-  expandAddRef.current = expandAdd;
-  const [typeFlyoutPos, setTypeFlyoutPos] = useState<{ top: number; left: number } | null>(null);
-  const [addFlyoutPos, setAddFlyoutPos] = useState<{ top: number; left: number } | null>(null);
+  const connectButtonRef = useRef<HTMLButtonElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+
+  const [pos, setPos] = useState<{ x: number; y: number; maxHeight: number }>({
+    x: position.x,
+    y: position.y,
+    maxHeight: 540,
+  });
+  const [openSubmenu, setOpenSubmenu] = useState<SubmenuId>(null);
+  const openSubmenuRef = useRef<SubmenuId>(openSubmenu);
+  openSubmenuRef.current = openSubmenu;
+  const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number } | null>(null);
 
   const OPEN_DELAY = 75;
-  const CLOSE_DELAY = 200;
-  const hoverTypeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hoverAddTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const CLOSE_DELAY = 180;
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearHoverTimers = useCallback(() => {
-    if (hoverTypeTimerRef.current !== null) {
-      clearTimeout(hoverTypeTimerRef.current);
-      hoverTypeTimerRef.current = null;
-    }
-    if (hoverAddTimerRef.current !== null) {
-      clearTimeout(hoverAddTimerRef.current);
-      hoverAddTimerRef.current = null;
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
     }
   }, []);
 
-  const handleTypeEnter = useCallback(() => {
-    if (hoverTypeTimerRef.current !== null) {
-      clearTimeout(hoverTypeTimerRef.current);
-      hoverTypeTimerRef.current = null;
-    }
-    if (hoverAddTimerRef.current !== null) {
-      clearTimeout(hoverAddTimerRef.current);
-      hoverAddTimerRef.current = null;
-    }
-    setExpandAdd(false);
-    hoverTypeTimerRef.current = setTimeout(() => {
-      setExpandType(true);
-    }, OPEN_DELAY);
-  }, []);
+  const scheduleOpenSubmenu = useCallback(
+    (id: Exclude<SubmenuId, null>) => {
+      clearHoverTimer();
+      hoverTimerRef.current = setTimeout(() => {
+        setOpenSubmenu(id);
+      }, OPEN_DELAY);
+    },
+    [clearHoverTimer],
+  );
 
-  const handleTypeLeave = useCallback(() => {
-    if (hoverTypeTimerRef.current !== null) {
-      clearTimeout(hoverTypeTimerRef.current);
-      hoverTypeTimerRef.current = null;
-    }
-    hoverTypeTimerRef.current = setTimeout(() => {
-      setExpandType(false);
+  const scheduleCloseSubmenu = useCallback(() => {
+    clearHoverTimer();
+    hoverTimerRef.current = setTimeout(() => {
+      setOpenSubmenu(null);
     }, CLOSE_DELAY);
-  }, []);
+  }, [clearHoverTimer]);
 
-  const handleAddEnter = useCallback(() => {
-    if (hoverAddTimerRef.current !== null) {
-      clearTimeout(hoverAddTimerRef.current);
-      hoverAddTimerRef.current = null;
-    }
-    if (hoverTypeTimerRef.current !== null) {
-      clearTimeout(hoverTypeTimerRef.current);
-      hoverTypeTimerRef.current = null;
-    }
-    setExpandType(false);
-    hoverAddTimerRef.current = setTimeout(() => {
-      setExpandAdd(true);
-    }, OPEN_DELAY);
-  }, []);
-
-  const handleAddLeave = useCallback(() => {
-    if (hoverAddTimerRef.current !== null) {
-      clearTimeout(hoverAddTimerRef.current);
-      hoverAddTimerRef.current = null;
-    }
-    hoverAddTimerRef.current = setTimeout(() => {
-      setExpandAdd(false);
-    }, CLOSE_DELAY);
-  }, []);
-
-  // Measure and position with ResizeObserver to avoid overflow
-  useEffect(() => {
+  // Quadrant-aware dynamic viewport placement
+  useLayoutEffect(() => {
     const menu = menuRef.current;
     const content = contentRef.current;
     if (!menu || !content) return;
 
-    const ro = new ResizeObserver(() => {
-      const mh = menu.offsetHeight;
-      const mw = 220;
+    const updatePos = () => {
+      const margin = 10;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const mw = menu.offsetWidth || 244;
+      const mh = Math.min(content.scrollHeight + 14, vh - margin * 2);
+
+      // Horizontal: prefer right of cursor, flip left if overflow
       let x = position.x;
+      if (x + mw > vw - margin) {
+        x = Math.max(margin, position.x - mw);
+      }
+
+      // Vertical: prefer below cursor, flip above if not enough space below and more room above
+      const spaceBelow = vh - position.y - margin;
+      const spaceAbove = position.y - margin;
       let y = position.y;
-      if (x + mw > window.innerWidth) x = Math.max(8, position.x - mw);
-      if (y + mh > window.innerHeight - 16) y = Math.max(8, window.innerHeight - mh - 16);
-      setPos({ x, y });
-    });
+      if (mh > spaceBelow) {
+        if (spaceAbove >= mh || spaceAbove > spaceBelow) {
+          y = Math.max(margin, position.y - mh);
+        } else {
+          y = Math.max(margin, vh - mh - margin);
+        }
+      }
+
+      setPos({ x, y, maxHeight: Math.max(180, vh - margin * 2) });
+    };
+
+    updatePos();
+    const ro = new ResizeObserver(updatePos);
     ro.observe(content);
     return () => ro.disconnect();
   }, [position]);
 
-  // Measure flyout positions when expanded — with viewport overflow guard
-  useEffect(() => {
-    if (expandType && typeButtonRef.current) {
-      const rect = typeButtonRef.current.getBoundingClientRect();
-      const flyoutWidth = 180;
-      const goesOffRight = rect.right + 4 + flyoutWidth > window.innerWidth;
-      setTypeFlyoutPos({
-        top: rect.top,
-        left: goesOffRight ? Math.max(8, rect.left - flyoutWidth - 4) : rect.right + 4,
-      });
+  // Dynamic flyout placement clamped both horizontally and vertically
+  useLayoutEffect(() => {
+    if (!openSubmenu) {
+      setFlyoutPos(null);
+      return;
     }
-  }, [expandType]);
+    const trigger =
+      openSubmenu === "type"
+        ? typeButtonRef.current
+        : openSubmenu === "add"
+          ? addButtonRef.current
+          : connectButtonRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const flyoutWidth = openSubmenu === "add" ? 216 : 204;
+    const flyoutHeight = openSubmenu === "type" ? 190 : openSubmenu === "add" ? 156 : 120;
+    const margin = 8;
+    const goesOffRight = rect.right + 6 + flyoutWidth > window.innerWidth - margin;
+    const left = goesOffRight ? Math.max(margin, rect.left - flyoutWidth - 6) : rect.right + 6;
+    const top = Math.max(margin, Math.min(rect.top - 4, window.innerHeight - flyoutHeight - margin));
+    setFlyoutPos({ top, left });
+  }, [openSubmenu]);
 
   useEffect(() => {
-    if (expandAdd && addButtonRef.current) {
-      const rect = addButtonRef.current.getBoundingClientRect();
-      const flyoutWidth = 180;
-      const goesOffRight = rect.right + 4 + flyoutWidth > window.innerWidth;
-      setAddFlyoutPos({
-        top: rect.top,
-        left: goesOffRight ? Math.max(8, rect.left - flyoutWidth - 4) : rect.right + 4,
-      });
-    }
-  }, [expandAdd]);
-
-  // Focus first flyout item when opened
-  useEffect(() => {
-    if (!expandType) return;
-    const first = typeFlyoutRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
+    if (!openSubmenu || !flyoutPos) return;
+    const first = flyoutRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
     first?.focus({ preventScroll: true });
-  }, [expandType]);
-
-  useEffect(() => {
-    if (!expandAdd) return;
-    const first = addFlyoutRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
-    first?.focus({ preventScroll: true });
-  }, [expandAdd]);
+  }, [openSubmenu, flyoutPos]);
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -241,118 +206,98 @@ export function ContextMenu({
   }, []);
 
   useEffect(() => {
+    const container = containerRef.current;
     const menu = menuRef.current;
-    if (!menu) return;
+    if (!container || !menu) return;
+
+    const returnFocusToTrigger = (sub: SubmenuId) => {
+      if (sub === "type") typeButtonRef.current?.focus();
+      else if (sub === "add") addButtonRef.current?.focus();
+      else if (sub === "connect") connectButtonRef.current?.focus();
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      // Flyout keyboard handling
-      const typeFlyoutItems = typeFlyoutRef.current
-        ? Array.from(
-            typeFlyoutRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'),
-          )
-        : [];
-      const addFlyoutItems = addFlyoutRef.current
-        ? Array.from(
-            addFlyoutRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'),
-          )
+      const flyoutItems = flyoutRef.current
+        ? Array.from(flyoutRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'))
         : [];
 
       if (
-        expandTypeRef.current &&
-        typeFlyoutItems.length > 0 &&
-        typeFlyoutRef.current?.contains(document.activeElement as Node)
+        openSubmenuRef.current &&
+        flyoutItems.length > 0 &&
+        flyoutRef.current?.contains(document.activeElement as Node)
       ) {
-        const idx = typeFlyoutItems.indexOf(document.activeElement as HTMLElement);
+        const idx = flyoutItems.indexOf(document.activeElement as HTMLElement);
         if (e.key === "ArrowDown") {
           e.preventDefault();
-          typeFlyoutItems[Math.min(idx + 1, typeFlyoutItems.length - 1)]?.focus();
+          e.stopPropagation();
+          flyoutItems[Math.min(idx + 1, flyoutItems.length - 1)]?.focus();
           return;
         }
         if (e.key === "ArrowUp") {
           e.preventDefault();
-          typeFlyoutItems[Math.max(idx - 1, 0)]?.focus();
+          e.stopPropagation();
+          flyoutItems[Math.max(idx - 1, 0)]?.focus();
           return;
         }
         if (e.key === "Home") {
           e.preventDefault();
-          typeFlyoutItems[0]?.focus();
+          e.stopPropagation();
+          flyoutItems[0]?.focus();
           return;
         }
         if (e.key === "End") {
           e.preventDefault();
-          typeFlyoutItems[typeFlyoutItems.length - 1]?.focus();
+          e.stopPropagation();
+          flyoutItems[flyoutItems.length - 1]?.focus();
           return;
         }
         if (e.key === "Escape" || e.key === "ArrowLeft") {
           e.preventDefault();
-          setExpandType(false);
-          typeButtonRef.current?.focus();
-          return;
-        }
-      }
-      if (
-        expandAddRef.current &&
-        addFlyoutItems.length > 0 &&
-        addFlyoutRef.current?.contains(document.activeElement as Node)
-      ) {
-        const idx = addFlyoutItems.indexOf(document.activeElement as HTMLElement);
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          addFlyoutItems[Math.min(idx + 1, addFlyoutItems.length - 1)]?.focus();
-          return;
-        }
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          addFlyoutItems[Math.max(idx - 1, 0)]?.focus();
-          return;
-        }
-        if (e.key === "Home") {
-          e.preventDefault();
-          addFlyoutItems[0]?.focus();
-          return;
-        }
-        if (e.key === "End") {
-          e.preventDefault();
-          addFlyoutItems[addFlyoutItems.length - 1]?.focus();
-          return;
-        }
-        if (e.key === "Escape" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          setExpandAdd(false);
-          addButtonRef.current?.focus();
+          e.stopPropagation();
+          const prev = openSubmenuRef.current;
+          setOpenSubmenu(null);
+          returnFocusToTrigger(prev);
           return;
         }
       }
 
-      // Main menu keyboard navigation
       const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'));
       if (items.length === 0) return;
       const currentIndex = items.indexOf(document.activeElement as HTMLElement);
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        e.stopPropagation();
         items[Math.min(currentIndex + 1, items.length - 1)]?.focus();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        e.stopPropagation();
         items[Math.max(currentIndex - 1, 0)]?.focus();
       } else if (e.key === "ArrowRight") {
-        e.preventDefault();
         if (document.activeElement === typeButtonRef.current) {
-          setExpandType(true);
-          return;
-        }
-        if (document.activeElement === addButtonRef.current) {
-          setExpandAdd(true);
-          return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOpenSubmenu("type");
+        } else if (document.activeElement === addButtonRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpenSubmenu("add");
+        } else if (document.activeElement === connectButtonRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpenSubmenu("connect");
         }
       } else if (e.key === "Home") {
         e.preventDefault();
+        e.stopPropagation();
         items[0]?.focus();
       } else if (e.key === "End") {
         e.preventDefault();
+        e.stopPropagation();
         items[items.length - 1]?.focus();
       } else if (e.key === "Tab") {
         e.preventDefault();
+        e.stopPropagation();
         if (e.shiftKey) {
           items[currentIndex <= 0 ? items.length - 1 : currentIndex - 1]?.focus();
         } else {
@@ -360,43 +305,48 @@ export function ContextMenu({
         }
       } else if (e.key === "Escape") {
         e.preventDefault();
-        if (expandTypeRef.current) {
-          setExpandType(false);
-          return;
-        }
-        if (expandAddRef.current) {
-          setExpandAdd(false);
+        e.stopPropagation();
+        if (openSubmenuRef.current) {
+          const prev = openSubmenuRef.current;
+          setOpenSubmenu(null);
+          returnFocusToTrigger(prev);
           return;
         }
         onCloseRef.current();
       }
     };
-    menu.addEventListener("keydown", onKeyDown);
+
+    container.addEventListener("keydown", onKeyDown);
     const onResize = () => {
-      clearHoverTimers();
-      setExpandType(false);
-      setExpandAdd(false);
+      clearHoverTimer();
+      setOpenSubmenu(null);
       onCloseRef.current();
     };
     window.addEventListener("resize", onResize);
     return () => {
-      menu.removeEventListener("keydown", onKeyDown);
+      container.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
-      clearHoverTimers();
+      clearHoverTimer();
     };
-  }, [clearHoverTimers]);
+  }, [clearHoverTimer]);
 
-  const btn = "w-full text-left px-3 py-1.5 text-xs hover:bg-accent transition-colors flex items-center gap-2";
-  const abtn = btn + " text-primary font-medium";
-  const dbtn = btn + " text-red-400 hover:text-red-300";
-  const mbtn = btn + " opacity-40 cursor-not-allowed";
-  const sep = <div className="border-t border-border my-0.5" />;
-  const grp = (label: string, hint?: string) => (
-    <div className="px-3 pt-2 pb-0.5 flex items-baseline gap-1.5">
-      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
-      {hint && <span className="text-xs text-muted-foreground/60 italic">{hint}</span>}
-    </div>
-  );
+  const itemCls =
+    "w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-foreground hover:bg-accent transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-2 focus-visible:outline-none focus-visible:bg-accent cursor-pointer";
+  const activeItemCls =
+    "w-full text-left px-2.5 py-1.5 rounded-lg text-xs bg-primary/10 text-primary font-medium hover:bg-primary/15 transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer";
+  const dangerItemCls =
+    "w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-[background-color,color,transform] duration-150 active:scale-[0.98] flex items-center gap-2 focus-visible:outline-none focus-visible:bg-destructive/10 cursor-pointer";
+  const disabledItemCls =
+    "w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground opacity-45 cursor-not-allowed flex items-center gap-2";
+
+  const chipCls = (active: boolean, disabled?: boolean) =>
+    disabled
+      ? "px-2 py-1.5 rounded-lg border border-border/50 bg-muted/30 text-[11px] text-muted-foreground opacity-45 cursor-not-allowed flex items-center gap-1.5 min-w-0"
+      : active
+        ? "px-2 py-1.5 rounded-lg border border-primary/35 bg-primary/10 text-primary font-medium text-[11px] hover:bg-primary/15 transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        : "px-2 py-1.5 rounded-lg border border-border/70 bg-background/80 text-foreground text-[11px] hover:bg-accent hover:border-border transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
+  const sep = <div className="border-t border-border/60 my-1" />;
 
   const contextSummary = [
     hasPartner && `${partnerEdges.length} partner${partnerEdges.length > 1 ? "s" : ""}`,
@@ -406,27 +356,33 @@ export function ContextMenu({
     .filter(Boolean)
     .join(" · ");
 
+  const headerTitle = ctxNode.label
+    ? ctxNode.label
+    : autoLabel
+      ? `${autoLabel} · ${getSexShortLabel(ctxNode.type)}`
+      : getSexShortLabel(ctxNode.type);
+
   const typeOptions: Array<{
     key: PedigreeNode["type"];
     label: string;
-    icon: React.ReactNode;
-    disabled?: boolean;
+    isCurrent: boolean;
+    invalid?: boolean;
     title?: string;
   }> = [
-    { key: "male", label: "Male", icon: <Square className={ICON_CLS} />, disabled: ctxNode.type === "male" },
-    { key: "female", label: "Female", icon: <Circle className={ICON_CLS} />, disabled: ctxNode.type === "female" },
+    { key: "male", label: "Male", isCurrent: ctxNode.type === "male" },
+    { key: "female", label: "Female", isCurrent: ctxNode.type === "female" },
     {
       key: "unknown",
       label: "Unknown sex",
-      icon: <Diamond className={ICON_CLS} />,
-      disabled: ctxNode.type === "unknown" || hasChildren,
+      isCurrent: ctxNode.type === "unknown",
+      invalid: ctxNode.type !== "unknown" && hasChildren,
       title: hasChildren ? "Nodes with children cannot be unknown sex" : undefined,
     },
     {
       key: "pregnancy",
       label: "Pregnancy",
-      icon: <Baby className={ICON_CLS} />,
-      disabled: isMale || isSab || hasChildren || ctxNode.type === "pregnancy",
+      isCurrent: ctxNode.type === "pregnancy",
+      invalid: ctxNode.type !== "pregnancy" && (isMale || isSab || hasChildren),
       title: isMale
         ? "Males cannot carry a pregnancy"
         : hasChildren
@@ -436,575 +392,605 @@ export function ContextMenu({
     {
       key: "sab",
       label: isPregnancy ? "Mark as Loss (SAB)" : "Spontaneous Abortion (SAB)",
-      icon: <AlertTriangle className={ICON_CLS} />,
-      disabled: (ctxNode.type === "sab" && !isPregnancy) || hasChildren,
-      title: hasChildren ? "Nodes with children cannot be SAB" : isPregnancy ? undefined : "Already SAB",
+      isCurrent: ctxNode.type === "sab",
+      invalid: ctxNode.type !== "sab" && hasChildren,
+      title: hasChildren ? "Nodes with children cannot be SAB" : undefined,
     },
   ];
+
+  const handleQuickColor = (hex: string | undefined) => {
+    if (onSetNodeColor) {
+      onSetNodeColor(ctxNode.id, hex);
+      onClose();
+    } else {
+      onClose();
+      onOpenColorPicker(ctxNode.id);
+    }
+  };
 
   return (
     <>
       <div
+        data-testid="context-menu-backdrop"
         className="fixed inset-0 z-40"
         onClick={() => {
-          clearHoverTimers();
-          if (expandType || expandAdd) {
-            setExpandType(false);
-            setExpandAdd(false);
-            return;
-          }
+          clearHoverTimer();
+          setOpenSubmenu(null);
           onClose();
         }}
         onContextMenu={(e) => {
           e.preventDefault();
+          clearHoverTimer();
           onClose();
         }}
         role="presentation"
       />
-      <div
-        className="fixed z-50 min-w-[220px] max-h-[70vh] overflow-y-auto border border-border rounded-lg shadow-2xl bg-popover outline-none"
-        ref={menuRef}
-        role="menu"
-        aria-label="Node context menu"
-        tabIndex={0}
-        style={{ left: pos.x, top: pos.y }}
-      >
-        <div ref={contentRef}>
-          {/* Header */}
-          {isMultiSelect ? (
-            <div className="px-3 py-2 border-b border-border sticky top-0 bg-popover z-10">
-              <div className="flex items-center gap-2">
-                <Palette className="w-3.5 h-3.5 text-primary flex-shrink-0" />
-                <div>
-                  <div className="text-xs font-semibold text-foreground">Multiple Selection</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">
+      <div ref={containerRef}>
+        <div
+          className="fixed z-50 w-[244px] overflow-y-auto border border-border/80 rounded-xl shadow-2xl bg-popover text-popover-foreground p-1.5 outline-none"
+          ref={menuRef}
+          role="menu"
+          aria-label="Node context menu"
+          tabIndex={0}
+          style={{ left: pos.x, top: pos.y, maxHeight: pos.maxHeight }}
+        >
+          <div ref={contentRef} className="space-y-0.5">
+            {/* Header */}
+            {isMultiSelect ? (
+              <div className="px-2 py-1.5 mb-1 border-b border-border/70 flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                  <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-foreground truncate">Multiple Selection</div>
+                  <div className="text-[11px] text-muted-foreground tabular-nums">
                     {selectedIds?.size} individuals selected
                   </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div className="px-3 py-2 border-b border-border sticky top-0 bg-popover z-10">
-              <div className="flex items-center gap-2">
-                <TypeIcon type={ctxNode.type} />
-                <div>
-                  <div className="text-xs font-medium capitalize text-foreground">{ctxNode.label || ctxNode.type}</div>
-                  {contextSummary && <div className="text-xs text-muted-foreground mt-0.5">{contextSummary}</div>}
+            ) : (
+              <div className="px-2 py-1.5 mb-1 border-b border-border/70 flex items-center gap-2">
+                <div
+                  className="w-7 h-7 rounded-lg bg-muted/55 border border-border/70 flex items-center justify-center shrink-0"
+                  style={ctxNode.color ? { color: ctxNode.color } : undefined}
+                >
+                  {ctxNode.affected ? (
+                    renderMiniTraitIcon(ctxNode.type, "affected", 14)
+                  ) : (
+                    <ClinicalTypeGlyph type={ctxNode.type} size={14} />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-foreground truncate">{headerTitle}</div>
+                  {contextSummary && <div className="text-[11px] text-muted-foreground truncate">{contextSummary}</div>}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Set Type — flyout submenu */}
-          <div className="relative group">
+            {/* Flyout Submenu Triggers: Set Type, Add Relatives, Connect */}
             <button
               ref={typeButtonRef}
               type="button"
               role="menuitem"
-              className={btn}
-              onClick={() => {
-                setExpandType((v) => !v);
-                setExpandAdd(false);
-              }}
-              onMouseEnter={handleTypeEnter}
-              onMouseLeave={handleTypeLeave}
+              className={openSubmenu === "type" ? activeItemCls : itemCls}
+              onClick={() => setOpenSubmenu((v) => (v === "type" ? null : "type"))}
+              onMouseEnter={() => scheduleOpenSubmenu("type")}
+              onMouseLeave={scheduleCloseSubmenu}
               aria-haspopup="menu"
-              aria-expanded={expandType}
+              aria-expanded={openSubmenu === "type"}
             >
-              <TypeIcon type={ctxNode.type} />
-              <span className="flex-1">{isMultiSelect ? "Set Type for Selected" : "Set Type"}</span>
-              <ChevronRight className="w-3 h-3 text-muted-foreground" />
+              <ClinicalTypeGlyph type={ctxNode.type} size={14} className="text-muted-foreground" />
+              <span className="flex-1 truncate">{isMultiSelect ? "Set Type for Selected" : "Set Type"}</span>
+              <span className="text-[10px] text-muted-foreground">{getSexShortLabel(ctxNode.type)}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/70" aria-hidden="true" />
             </button>
-            {expandType && typeFlyoutPos && (
-              <div
-                ref={typeFlyoutRef}
-                role="menu"
-                className="fixed z-50 min-w-[180px] border border-border rounded-md shadow-xl bg-popover"
-                style={{ left: typeFlyoutPos.left, top: typeFlyoutPos.top }}
-                onMouseEnter={() => {
-                  if (hoverTypeTimerRef.current !== null) {
-                    clearTimeout(hoverTypeTimerRef.current);
-                    hoverTypeTimerRef.current = null;
-                  }
-                }}
-                onMouseLeave={handleTypeLeave}
-              >
-                {typeOptions.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    role="menuitem"
-                    aria-disabled={opt.disabled}
-                    title={opt.title}
-                    className={opt.disabled ? mbtn : btn}
-                    onClick={() => {
-                      if (opt.disabled) return;
-                      onSetNodeType(ctxNode.id, opt.key);
-                      onClose();
-                    }}
-                  >
-                    {opt.icon}
-                    {opt.label}
-                    {opt.disabled && <span className="ml-auto text-xs">N/A</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {/* Set Color — opens standalone picker near node */}
-          <button
-            type="button"
-            role="menuitem"
-            className={btn}
-            onClick={() => {
-              onClose();
-              onOpenColorPicker(ctxNode.id);
-            }}
-          >
-            <Palette className={ICON_CLS} />
-            <span className="flex-1">{isMultiSelect ? "Set Color for Selected" : "Set Color"}</span>
-            {ctxNode.color && (
-              <span
-                className="w-3 h-3 rounded-full border border-border/50 flex-shrink-0"
-                style={{ background: ctxNode.color }}
-              />
-            )}
-          </button>
-
-          {/* Add Relatives — flyout submenu */}
-          {!isMultiSelect && (
-            <div className="relative group">
+            {!isMultiSelect && (
               <button
                 ref={addButtonRef}
                 type="button"
                 role="menuitem"
-                className={btn}
-                onClick={() => {
-                  setExpandAdd((v) => !v);
-                  setExpandType(false);
-                }}
-                onMouseEnter={handleAddEnter}
-                onMouseLeave={handleAddLeave}
+                className={openSubmenu === "add" ? activeItemCls : itemCls}
+                onClick={() => setOpenSubmenu((v) => (v === "add" ? null : "add"))}
+                onMouseEnter={() => scheduleOpenSubmenu("add")}
+                onMouseLeave={scheduleCloseSubmenu}
                 aria-haspopup="menu"
-                aria-expanded={expandAdd}
+                aria-expanded={openSubmenu === "add"}
               >
-                <ArrowDown className={ICON_CLS} />
+                <ArrowDown className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
                 <span className="flex-1">Add Relatives</span>
-                <ChevronRight className="w-3 h-3 text-muted-foreground" />
+                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/70" aria-hidden="true" />
               </button>
-              {expandAdd && addFlyoutPos && (
-                <div
-                  ref={addFlyoutRef}
-                  role="menu"
-                  className="fixed z-50 min-w-[180px] border border-border rounded-md shadow-xl bg-popover"
-                  style={{ left: addFlyoutPos.left, top: addFlyoutPos.top }}
-                  onMouseEnter={() => {
-                    if (hoverAddTimerRef.current !== null) {
-                      clearTimeout(hoverAddTimerRef.current);
-                      hoverAddTimerRef.current = null;
-                    }
-                  }}
-                  onMouseLeave={handleAddLeave}
-                >
-                  {!isEndpoint && !isUnknown ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={btn}
-                      onClick={() => {
-                        onAddContextNode("child");
-                        onClose();
-                      }}
-                    >
-                      <ArrowDown className={ICON_CLS} /> Add Child{" "}
-                      <span className="ml-auto text-muted-foreground text-xs">C</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-disabled
-                      className={mbtn}
-                      title={
-                        isUnknown
-                          ? "Unknown sex nodes cannot parent children"
-                          : `${ctxNode.type}s cannot parent children`
-                      }
-                    >
-                      <ArrowDown className={ICON_CLS} /> Add Child <span className="ml-auto text-xs">N/A</span>
-                    </button>
-                  )}
-                  {!isEndpoint && !isUnknown ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={btn}
-                      onClick={() => {
-                        onAddContextNode("partner");
-                        onClose();
-                      }}
-                    >
-                      <ArrowRight className={ICON_CLS} /> {hasPartner ? "Add Another Partner" : "Add Partner"}
-                      <span className="ml-auto text-muted-foreground text-xs">R</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-disabled
-                      className={mbtn}
-                      title={
-                        isUnknown
-                          ? "Unknown sex nodes don't form couple links"
-                          : `${ctxNode.type}s don't form couple links`
-                      }
-                    >
-                      <ArrowRight className={ICON_CLS} /> Add Partner <span className="ml-auto text-xs">N/A</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={btn}
-                    onClick={() => {
-                      onAddContextNode("sibling");
-                      onClose();
-                    }}
-                  >
-                    <ArrowLeftRight className={ICON_CLS} /> Add Sibling
-                    {!hasParents && <span className="ml-1 text-xs text-muted-foreground">(no parents yet)</span>}
-                    <span className="ml-auto text-muted-foreground text-xs">B</span>
-                  </button>
-                  {!hasParents && !isEndpoint ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={btn}
-                      onClick={() => {
-                        onAddContextNode("parents");
-                        onClose();
-                      }}
-                    >
-                      <ArrowUp className={ICON_CLS} /> Add Parents
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-disabled
-                      className={mbtn}
-                      title={hasParents ? "Already has parents" : `${ctxNode.type}s cannot have parents`}
-                    >
-                      <ArrowUp className={ICON_CLS} /> Add Parents <span className="ml-auto text-xs">N/A</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {sep}
-
-          {/* Status */}
-          {grp("Status")}
-          <button
-            type="button"
-            role="menuitem"
-            className={ctxNode.affected ? abtn : btn}
-            onClick={() => {
-              onToggleNodeProp(ctxNode.id, "affected");
-              onClose();
-            }}
-          >
-            {ctxNode.affected ? (
-              <CheckCircle2 className={`${ICON_CLS} text-primary`} />
-            ) : (
-              <Circle className={ICON_CLS} />
             )}
-            {isMultiSelect
-              ? ctxNode.affected
-                ? "Unmark Selected Affected"
-                : "Mark Selected Affected"
-              : ctxNode.affected
-                ? "Unmark Affected"
-                : "Mark Affected"}
-          </button>
-          {!isSab ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={ctxNode.carrier ? abtn : btn}
-              onClick={() => {
-                onToggleNodeProp(ctxNode.id, "carrier");
-                onClose();
-              }}
-            >
-              {ctxNode.carrier ? <CircleDot className={`${ICON_CLS} text-primary`} /> : <Circle className={ICON_CLS} />}
-              {isMultiSelect
-                ? ctxNode.carrier
-                  ? "Unmark Selected Carrier"
-                  : "Mark Selected Carrier"
-                : ctxNode.carrier
-                  ? "Unmark Carrier"
-                  : "Mark Carrier"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              role="menuitem"
-              aria-disabled
-              className={mbtn}
-              title="SABs are not marked as carriers"
-            >
-              <Circle className={ICON_CLS} />
-              Carrier <span className="ml-auto text-xs">N/A</span>
-            </button>
-          )}
-          {!isEndpoint ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={ctxNode.deceased ? abtn : btn}
-              onClick={() => {
-                onToggleNodeProp(ctxNode.id, "deceased");
-                onClose();
-              }}
-            >
-              {ctxNode.deceased ? <X className={`${ICON_CLS} text-primary`} /> : <Circle className={ICON_CLS} />}
-              {isMultiSelect
-                ? ctxNode.deceased
-                  ? "Unmark Selected Deceased"
-                  : "Mark Selected Deceased"
-                : ctxNode.deceased
-                  ? "Unmark Deceased"
-                  : "Mark Deceased"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              role="menuitem"
-              aria-disabled
-              className={mbtn}
-              title={isPregnancy ? "Deceased pregnancy should be SAB" : "SAB implies deceased"}
-            >
-              <X className={ICON_CLS} />
-              Deceased
-              <span className="ml-auto text-xs">{isPregnancy ? "→ use SAB" : "implicit"}</span>
-            </button>
-          )}
-          {!(isPregnancy || isSab) && (
-            <button
-              type="button"
-              role="menuitem"
-              className={ctxNode.stillbirth ? abtn : btn}
-              onClick={() => {
-                onToggleNodeProp(ctxNode.id, "stillbirth");
-                onClose();
-              }}
-            >
-              {ctxNode.stillbirth ? (
-                <CheckCircle2 className={`${ICON_CLS} text-primary`} />
-              ) : (
-                <Circle className={ICON_CLS} />
-              )}
-              {isMultiSelect
-                ? ctxNode.stillbirth
-                  ? "Unmark Selected Stillbirth"
-                  : "Mark Selected Stillbirth"
-                : ctxNode.stillbirth
-                  ? "Unmark Stillbirth"
-                  : "Mark Stillbirth"}
-            </button>
-          )}
-          {!isSab && !isMultiSelect && (
-            <button
-              type="button"
-              role="menuitem"
-              className={ctxNode.proband ? abtn : btn}
-              onClick={() => {
-                onToggleNodeProp(ctxNode.id, "proband");
-                onClose();
-              }}
-            >
-              {ctxNode.proband ? <Star className={`${ICON_CLS} text-primary`} /> : <Circle className={ICON_CLS} />}
-              {ctxNode.proband ? "Remove Proband" : otherProband ? "Set Proband (replace)" : "Set as Proband"}
-            </button>
-          )}
 
-          {/* Connect */}
-          {!isMultiSelect && (
-            <>
-              {sep}
-              {grp("Connect", isEndpoint ? "limited" : undefined)}
-              {!isEndpoint ? (
+            {!isMultiSelect && (
+              <button
+                ref={connectButtonRef}
+                type="button"
+                role="menuitem"
+                aria-disabled={isEndpoint || undefined}
+                className={isEndpoint ? disabledItemCls : openSubmenu === "connect" ? activeItemCls : itemCls}
+                onClick={() => {
+                  if (isEndpoint) return;
+                  setOpenSubmenu((v) => (v === "connect" ? null : "connect"));
+                }}
+                onMouseEnter={() => {
+                  if (!isEndpoint) scheduleOpenSubmenu("connect");
+                }}
+                onMouseLeave={scheduleCloseSubmenu}
+                aria-haspopup="menu"
+                aria-expanded={openSubmenu === "connect"}
+              >
+                <Link2 className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                <span className="flex-1">Connect</span>
+                {isEndpoint ? (
+                  <span className="text-[10px]">N/A</span>
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/70" aria-hidden="true" />
+                )}
+              </button>
+            )}
+
+            {/* Inline 1-Click Quick Color Strip */}
+            <div className="px-2 py-1.5">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isMultiSelect ? "Fill Selected" : "Fill Color"}
+                </span>
                 <button
                   type="button"
                   role="menuitem"
-                  className={btn}
+                  data-testid="ctx-more-colors"
+                  onClick={() => {
+                    onClose();
+                    onOpenColorPicker(ctxNode.id);
+                  }}
+                  className="text-[10px] font-medium text-primary hover:underline rounded px-1 -mr-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                >
+                  More…
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label="Default ink fill"
+                  title="Default ink"
+                  onClick={() => handleQuickColor(undefined)}
+                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform duration-150 hover:scale-110 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-popover cursor-pointer ${
+                    !ctxNode.color ? "ring-2 ring-primary ring-offset-1 ring-offset-popover" : ""
+                  }`}
+                  style={{
+                    background: "linear-gradient(135deg, hsl(var(--foreground)) 50%, hsl(var(--card)) 50%)",
+                    boxShadow: "inset 0 0 0 1px oklch(0 0 0 / 0.18)",
+                  }}
+                />
+                {VIVID_CLINICAL_SWATCHES.map((swatch) => {
+                  const isSelected = ctxNode.color?.toLowerCase() === swatch.hex.toLowerCase();
+                  const marksAffectedHint = !ctxNode.affected && !ctxNode.shading ? " (marks affected)" : "";
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      role="menuitem"
+                      data-testid={`ctx-swatch-${swatch.hex.slice(1)}`}
+                      aria-label={`${swatch.name} fill${marksAffectedHint}`}
+                      title={`${swatch.name}${marksAffectedHint}`}
+                      onClick={() => handleQuickColor(swatch.hex)}
+                      className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform duration-150 hover:scale-110 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-popover cursor-pointer ${
+                        isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-popover" : ""
+                      }`}
+                      style={{
+                        backgroundColor: swatch.hex,
+                        boxShadow: "inset 0 0 0 1px oklch(0 0 0 / 0.14)",
+                      }}
+                    >
+                      {isSelected && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {sep}
+
+            {/* Compact 2-Column Clinical Status Toggle Grid */}
+            <div className="px-1.5 pt-1 pb-1">
+              <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Clinical Status
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={chipCls(!!ctxNode.affected)}
+                  onClick={() => {
+                    onToggleNodeProp(ctxNode.id, "affected");
+                    onClose();
+                  }}
+                >
+                  <span className={ctxNode.affected ? "text-primary" : "text-muted-foreground"}>
+                    {renderMiniTraitIcon(ctxNode.type, "affected", 13)}
+                  </span>
+                  <span className="truncate flex-1 text-left">Affected</span>
+                  {ctxNode.affected && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={isSab || undefined}
+                  title={isSab ? "SABs are not marked as carriers" : undefined}
+                  className={chipCls(!!ctxNode.carrier, isSab)}
+                  onClick={() => {
+                    if (isSab) return;
+                    onToggleNodeProp(ctxNode.id, "carrier");
+                    onClose();
+                  }}
+                >
+                  <span className={ctxNode.carrier ? "text-primary" : "text-muted-foreground"}>
+                    {renderMiniTraitIcon(ctxNode.type, "carrier", 13)}
+                  </span>
+                  <span className="truncate flex-1 text-left">Carrier</span>
+                  {ctxNode.carrier && !isSab && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={isEndpoint || undefined}
+                  title={isPregnancy ? "Deceased pregnancy should be SAB" : isSab ? "SAB implies deceased" : undefined}
+                  className={chipCls(!!ctxNode.deceased, isEndpoint)}
+                  onClick={() => {
+                    if (isEndpoint) return;
+                    onToggleNodeProp(ctxNode.id, "deceased");
+                    onClose();
+                  }}
+                >
+                  <span className={ctxNode.deceased ? "text-primary" : "text-muted-foreground"}>
+                    {renderMiniTraitIcon(ctxNode.type, "deceased", 13)}
+                  </span>
+                  <span className="truncate flex-1 text-left">Deceased</span>
+                  {ctxNode.deceased && !isEndpoint && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                </button>
+
+                {!isEndpoint && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={chipCls(!!ctxNode.stillbirth)}
+                    onClick={() => {
+                      onToggleNodeProp(ctxNode.id, "stillbirth");
+                      onClose();
+                    }}
+                  >
+                    <span className={ctxNode.stillbirth ? "text-primary" : "text-muted-foreground"}>
+                      {renderMiniTraitIcon(ctxNode.type, "stillbirth", 13)}
+                    </span>
+                    <span className="truncate flex-1 text-left">Stillbirth</span>
+                    {ctxNode.stillbirth && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                  </button>
+                )}
+
+                {!isSab && !isMultiSelect && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${chipCls(!!ctxNode.proband)} ${!isEndpoint ? "col-span-2" : ""}`}
+                    onClick={() => {
+                      onToggleNodeProp(ctxNode.id, "proband");
+                      onClose();
+                    }}
+                  >
+                    <span className={ctxNode.proband ? "text-primary" : "text-muted-foreground"}>
+                      {renderMiniTraitIcon(ctxNode.type, "proband", 13)}
+                    </span>
+                    <span className="truncate flex-1 text-left">
+                      {ctxNode.proband ? "Proband" : otherProband ? "Set Proband (replace)" : "Set as Proband"}
+                    </span>
+                    {ctxNode.proband && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Align Selected Nodes */}
+            {isMultiSelect && onAlignSelected && (
+              <>
+                {sep}
+                <div className="px-1.5 py-0.5 grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={chipCls(false)}
+                    onClick={() => {
+                      onAlignSelected("x");
+                      onClose();
+                    }}
+                  >
+                    <ArrowDown className="w-3 h-3 text-muted-foreground -rotate-90 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Align X</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={chipCls(false)}
+                    onClick={() => {
+                      onAlignSelected("y");
+                      onClose();
+                    }}
+                  >
+                    <ArrowDown className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span className="truncate">Align Y</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* Twins */}
+            {(() => {
+              if (!selectedIds || !onMarkAsTwins || !onUnmarkTwins) return null;
+              const siblingSet = new Set<string>();
+              const ctxParents = new Set(
+                canvasEdges
+                  .filter((e) => e.type === "parent-child" && e.targetId === ctxNode.id)
+                  .map((e) => e.sourceId),
+              );
+              if (ctxParents.size === 0) return null;
+              for (const sid of selectedIds) {
+                if (sid === ctxNode.id) continue;
+                const pids = canvasEdges
+                  .filter((e) => e.type === "parent-child" && e.targetId === sid)
+                  .map((e) => e.sourceId);
+                if (pids.length > 0 && pids.some((p) => ctxParents.has(p))) siblingSet.add(sid);
+              }
+              if (siblingSet.size === 0) return null;
+              const allSibs = [ctxNode.id, ...siblingSet];
+              const existingEdge = canvasEdges.find(
+                (e) => e.type === "parent-child" && e.twinGroup && allSibs.includes(e.targetId),
+              );
+              return (
+                <>
+                  {sep}
+                  {existingEdge ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={itemCls}
+                      onClick={() => {
+                        onUnmarkTwins(allSibs);
+                        onClose();
+                      }}
+                    >
+                      <GitBranch className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                      <span>Remove twin marking</span>
+                    </button>
+                  ) : (
+                    <div className="px-1.5 py-0.5 grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={chipCls(false)}
+                        onClick={() => {
+                          onMarkAsTwins(allSibs, "m");
+                          onClose();
+                        }}
+                      >
+                        <GitBranch className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span className="truncate">MZ Twins</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={chipCls(false)}
+                        onClick={() => {
+                          onMarkAsTwins(allSibs, "d");
+                          onClose();
+                        }}
+                      >
+                        <GitBranch className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span className="truncate">DZ Twins</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+            {sep}
+
+            {/* Danger */}
+            <button
+              type="button"
+              role="menuitem"
+              className={dangerItemCls}
+              onClick={() => {
+                onClose();
+                onDeleteSelected();
+              }}
+            >
+              <Trash2 className={ICON_CLS} aria-hidden="true" />
+              <span className="flex-1">{isMultiSelect ? "Delete Selected" : "Delete"}</span>
+              <kbd className="font-mono text-[10px] opacity-70">Del</kbd>
+            </button>
+          </div>
+        </div>
+
+        {/* Active Flyout Submenu (portaled-style fixed overlay) */}
+        {openSubmenu && flyoutPos && (
+          <div
+            ref={flyoutRef}
+            role="menu"
+            aria-label={
+              openSubmenu === "type"
+                ? "Node type options"
+                : openSubmenu === "add"
+                  ? "Add relative options"
+                  : "Connection link options"
+            }
+            className="fixed z-50 p-1 border border-border/80 rounded-xl shadow-xl bg-popover text-popover-foreground space-y-0.5"
+            style={{
+              left: flyoutPos.left,
+              top: flyoutPos.top,
+              width: openSubmenu === "add" ? 216 : 204,
+            }}
+            onMouseEnter={clearHoverTimer}
+            onMouseLeave={scheduleCloseSubmenu}
+          >
+            {openSubmenu === "type" &&
+              typeOptions.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={opt.invalid || undefined}
+                  title={opt.title}
+                  className={opt.invalid ? disabledItemCls : opt.isCurrent ? activeItemCls : itemCls}
+                  onClick={() => {
+                    if (opt.invalid) return;
+                    if (!opt.isCurrent) onSetNodeType(ctxNode.id, opt.key);
+                    onClose();
+                  }}
+                >
+                  <ClinicalTypeGlyph
+                    type={opt.key}
+                    size={13}
+                    className={opt.isCurrent ? "text-primary" : "text-muted-foreground"}
+                  />
+                  <span className="flex-1 truncate">{opt.label}</span>
+                  {opt.isCurrent ? (
+                    <Check className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  ) : opt.invalid ? (
+                    <span className="text-[10px] text-muted-foreground">N/A</span>
+                  ) : null}
+                </button>
+              ))}
+
+            {openSubmenu === "add" && (
+              <>
+                {!isEndpoint && !isUnknown ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemCls}
+                    onClick={() => {
+                      onAddContextNode("child");
+                      onClose();
+                    }}
+                  >
+                    <ArrowDown className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                    <span className="flex-1">Add Child</span>
+                    <kbd className="font-mono text-[10px] text-muted-foreground bg-muted px-1 rounded">C</kbd>
+                  </button>
+                ) : (
+                  <button type="button" role="menuitem" aria-disabled="true" className={disabledItemCls}>
+                    <ArrowDown className={ICON_CLS} aria-hidden="true" />
+                    <span className="flex-1">Add Child</span>
+                    <span className="text-[10px]">N/A</span>
+                  </button>
+                )}
+
+                {!isEndpoint && !isUnknown ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemCls}
+                    onClick={() => {
+                      onAddContextNode("partner");
+                      onClose();
+                    }}
+                  >
+                    <ArrowRight className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                    <span className="flex-1">{hasPartner ? "Add Another Partner" : "Add Partner"}</span>
+                    <kbd className="font-mono text-[10px] text-muted-foreground bg-muted px-1 rounded">R</kbd>
+                  </button>
+                ) : (
+                  <button type="button" role="menuitem" aria-disabled="true" className={disabledItemCls}>
+                    <ArrowRight className={ICON_CLS} aria-hidden="true" />
+                    <span className="flex-1">Add Partner</span>
+                    <span className="text-[10px]">N/A</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
+                  onClick={() => {
+                    onAddContextNode("sibling");
+                    onClose();
+                  }}
+                >
+                  <ArrowLeftRight className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                  <span className="flex-1">Add Siblings…</span>
+                  <kbd className="font-mono text-[10px] text-muted-foreground bg-muted px-1 rounded">B</kbd>
+                </button>
+
+                {!hasParents && !isEndpoint ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemCls}
+                    onClick={() => {
+                      onAddContextNode("parents");
+                      onClose();
+                    }}
+                  >
+                    <ArrowUp className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                    <span className="flex-1">Add Parents</span>
+                  </button>
+                ) : (
+                  <button type="button" role="menuitem" aria-disabled="true" className={disabledItemCls}>
+                    <ArrowUp className={ICON_CLS} aria-hidden="true" />
+                    <span className="flex-1">Add Parents</span>
+                    <span className="text-[10px]">N/A</span>
+                  </button>
+                )}
+              </>
+            )}
+
+            {openSubmenu === "connect" && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
                   onClick={() => {
                     onSetLinkMode("couple", ctxNode.id);
                     onClose();
                   }}
                 >
-                  <Link2 className={ICON_CLS} /> Couple link…
+                  <Link2 className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                  <span>Couple link…</span>
                 </button>
-              ) : (
-                <button type="button" role="menuitem" aria-disabled className={mbtn}>
-                  <Link2 className={ICON_CLS} /> Couple link <span className="ml-auto text-xs">N/A</span>
-                </button>
-              )}
-              {!isEndpoint ? (
                 <button
                   type="button"
                   role="menuitem"
-                  className={btn}
+                  className={itemCls}
                   onClick={() => {
                     onSetLinkMode("parent-child", ctxNode.id);
                     onClose();
                   }}
                 >
-                  <GitBranch className={ICON_CLS} /> Parent→Child…
+                  <GitBranch className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                  <span>Parent → Child…</span>
                 </button>
-              ) : (
-                <button type="button" role="menuitem" aria-disabled className={mbtn}>
-                  <GitBranch className={ICON_CLS} /> Parent→Child <span className="ml-auto text-xs">N/A</span>
-                </button>
-              )}
-              {!isEndpoint ? (
                 <button
                   type="button"
                   role="menuitem"
-                  className={btn}
+                  className={itemCls}
                   onClick={() => {
                     onSetLinkMode("consanguinity", ctxNode.id);
                     onClose();
                   }}
                 >
-                  <GitMerge className={ICON_CLS} /> Consanguinity…
+                  <GitMerge className={`${ICON_CLS} text-muted-foreground`} aria-hidden="true" />
+                  <span>Consanguinity…</span>
                 </button>
-              ) : (
-                <button type="button" role="menuitem" aria-disabled className={mbtn}>
-                  <GitMerge className={ICON_CLS} /> Consanguinity <span className="ml-auto text-xs">N/A</span>
-                </button>
-              )}
-            </>
-          )}
-
-          {/* Align Selected Nodes */}
-          {isMultiSelect && onAlignSelected && (
-            <>
-              {sep}
-              {grp("Align")}
-              <button
-                type="button"
-                role="menuitem"
-                className={btn}
-                onClick={() => {
-                  onAlignSelected("x");
-                  onClose();
-                }}
-              >
-                <ArrowDown className={ICON_CLS} style={{ transform: "rotate(-90deg)" }} />
-                <span>Align Horizontally (X)</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className={btn}
-                onClick={() => {
-                  onAlignSelected("y");
-                  onClose();
-                }}
-              >
-                <ArrowDown className={ICON_CLS} />
-                <span>Align Vertically (Y)</span>
-              </button>
-            </>
-          )}
-
-          {/* Twins */}
-          {(() => {
-            if (!selectedIds || !onMarkAsTwins || !onUnmarkTwins) return null;
-            const siblingSet = new Set<string>();
-            const ctxParents = new Set(
-              canvasEdges.filter((e) => e.type === "parent-child" && e.targetId === ctxNode.id).map((e) => e.sourceId),
-            );
-            if (ctxParents.size === 0) return null;
-            for (const sid of selectedIds) {
-              if (sid === ctxNode.id) continue;
-              const pids = canvasEdges
-                .filter((e) => e.type === "parent-child" && e.targetId === sid)
-                .map((e) => e.sourceId);
-              if (pids.length > 0 && pids.some((p) => ctxParents.has(p))) siblingSet.add(sid);
-            }
-            if (siblingSet.size === 0) return null;
-            const allSibs = [ctxNode.id, ...siblingSet];
-            const existingEdge = canvasEdges.find(
-              (e) => e.type === "parent-child" && e.twinGroup && allSibs.includes(e.targetId),
-            );
-            return (
-              <>
-                {sep}
-                {grp("Twins")}
-                {existingEdge ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={btn}
-                    onClick={() => {
-                      onUnmarkTwins(allSibs);
-                      onClose();
-                    }}
-                  >
-                    <GitBranch className={ICON_CLS} /> Remove twin marking
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={btn}
-                      onClick={() => {
-                        onMarkAsTwins(allSibs, "m");
-                        onClose();
-                      }}
-                    >
-                      <GitBranch className={ICON_CLS} /> Mark as Identical twins
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={btn}
-                      onClick={() => {
-                        onMarkAsTwins(allSibs, "d");
-                        onClose();
-                      }}
-                    >
-                      <GitBranch className={ICON_CLS} /> Mark as Fraternal twins
-                    </button>
-                  </>
-                )}
               </>
-            );
-          })()}
-
-          {sep}
-
-          {/* Danger */}
-          <button
-            type="button"
-            role="menuitem"
-            className={dbtn}
-            onClick={() => {
-              onClose();
-              onDeleteSelected();
-            }}
-          >
-            <Trash2 className={`${ICON_CLS} text-red-400`} />
-            {isMultiSelect ? "Delete Selected" : "Delete"}
-          </button>
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

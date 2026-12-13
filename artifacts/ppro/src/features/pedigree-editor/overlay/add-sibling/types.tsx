@@ -20,10 +20,25 @@ export function makeSibling(type: PedigreeNode["type"]): SiblingEntry {
     dob: "",
     affected: false,
     carrier: false,
-    deceased: false,
+    deceased: type === "sab",
     proband: false,
     condition: "",
   };
+}
+
+export function getSexShortLabel(type: PedigreeNode["type"]): string {
+  switch (type) {
+    case "male":
+      return "Male";
+    case "female":
+      return "Female";
+    case "unknown":
+      return "Unknown";
+    case "pregnancy":
+      return "Pregnancy";
+    case "sab":
+      return "SAB";
+  }
 }
 
 export function sexSummary(siblings: SiblingEntry[]): string {
@@ -37,88 +52,110 @@ export function sexSummary(siblings: SiblingEntry[]): string {
   if (counts.male) parts.push(`${counts.male}M`);
   if (counts.female) parts.push(`${counts.female}F`);
   if (counts.unknown) parts.push(`${counts.unknown}?`);
+  if (counts.pregnancy) parts.push(`${counts.pregnancy}P`);
+  if (counts.sab) parts.push(`${counts.sab} SAB`);
   return parts.join(" · ") || "—";
 }
 
-export function traitsSummary(siblings: SiblingEntry[]): string {
-  const counts = { affected: 0, carrier: 0, deceased: 0, proband: 0 };
-  for (const s of siblings) {
-    if (s.affected) counts.affected++;
-    if (s.carrier) counts.carrier++;
-    if (s.deceased) counts.deceased++;
-    if (s.proband) counts.proband++;
-  }
-  const parts: string[] = [];
-  if (counts.affected) parts.push(`${counts.affected} Affected`);
-  if (counts.carrier) parts.push(`${counts.carrier} Carrier`);
-  if (counts.deceased) parts.push(`${counts.deceased} Deceased`);
-  if (counts.proband) parts.push(`${counts.proband} Proband`);
-  return parts.join(" · ");
+/** Miniature clinical pedigree shape icon for Male, Female, Unknown, Pregnancy, and SAB. */
+export function ClinicalTypeGlyph({
+  type,
+  size = 14,
+  className = "",
+}: {
+  type: PedigreeNode["type"];
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="-9 -9 18 18"
+      className={`shrink-0 overflow-visible ${className}`}
+    >
+      {type === "male" ? (
+        <rect x={-5.8} y={-5.8} width={11.6} height={11.6} fill="none" stroke="currentColor" strokeWidth={1.6} />
+      ) : type === "female" ? (
+        <circle cx={0} cy={0} r={6} fill="none" stroke="currentColor" strokeWidth={1.6} />
+      ) : type === "sab" ? (
+        <polygon points="0,-6.2 -6.2,5.6 6.2,5.6" fill="none" stroke="currentColor" strokeWidth={1.6} />
+      ) : (
+        <>
+          <polygon points="0,-6.6 6.6,0 0,6.6 -6.6,0" fill="none" stroke="currentColor" strokeWidth={1.6} />
+          {type === "pregnancy" && (
+            <text
+              x={0}
+              y={0.4}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={7.2}
+              fontWeight={700}
+              fill="currentColor"
+            >
+              P
+            </text>
+          )}
+        </>
+      )}
+    </svg>
+  );
 }
 
 export function renderMiniTraitIcon(
   type: PedigreeNode["type"],
-  trait: "affected" | "carrier" | "deceased" | "proband",
+  trait: "affected" | "carrier" | "deceased" | "proband" | "stillbirth",
   size = 12,
 ) {
-  const isMale = type === "male";
-  const isFemale = type === "female";
-
   const stroke = "currentColor";
-  const strokeWidth = 1.2;
+  const strokeWidth = 1.35;
+  const fill = trait === "affected" ? "currentColor" : "none";
 
   let shape: React.ReactNode;
-  if (isMale) {
-    shape = (
-      <rect
-        x="2"
-        y="2"
-        width="8"
-        height="8"
-        fill={trait === "affected" ? "currentColor" : "none"}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-        rx={0.5}
-      />
-    );
-  } else if (isFemale) {
-    shape = (
-      <circle
-        cx="6"
-        cy="6"
-        r="4.5"
-        fill={trait === "affected" ? "currentColor" : "none"}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-      />
-    );
+  if (type === "male") {
+    shape = <rect x="2" y="2" width="8" height="8" fill={fill} stroke={stroke} strokeWidth={strokeWidth} rx={0.4} />;
+  } else if (type === "female") {
+    shape = <circle cx="6" cy="6" r="4.3" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+  } else if (type === "sab") {
+    shape = <polygon points="6,1.6 1.5,10.2 10.5,10.2" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   } else {
-    shape = (
-      <polygon
-        points="6,1.5 10.5,6 6,10.5 1.5,6"
-        fill={trait === "affected" ? "currentColor" : "none"}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-      />
-    );
+    shape = <polygon points="6,1.5 10.5,6 6,10.5 1.5,6" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   }
 
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 12 12"
       className="overflow-visible inline-block select-none flex-shrink-0"
     >
       {shape}
+      {type === "pregnancy" && trait !== "affected" && (
+        <text
+          x="6"
+          y="6.2"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize="5"
+          fontWeight={700}
+          fill="currentColor"
+        >
+          P
+        </text>
+      )}
       {trait === "carrier" && <circle cx="6" cy="6" r="1.5" fill="currentColor" />}
-      {trait === "deceased" && <line x1="0" y1="12" x2="12" y2="0" stroke="currentColor" strokeWidth={1.2} />}
+      {(trait === "deceased" || trait === "stillbirth") && (
+        <line x1="0.8" y1="11.2" x2="11.2" y2="0.8" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" />
+      )}
+      {trait === "stillbirth" && <circle cx="9.6" cy="9.6" r="1.4" fill="currentColor" />}
       {trait === "proband" && (
         <path
-          d="M3.5 8.5 L0.5 11.5 M0.5 11.5 L3 11.5 M0.5 11.5 L0.5 9"
+          d="M3.4 8.6 L0.6 11.4 M0.6 11.4 L3.1 11.4 M0.6 11.4 L0.6 8.9"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.2"
+          strokeWidth={1.3}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

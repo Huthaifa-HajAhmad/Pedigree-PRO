@@ -1061,6 +1061,7 @@ export function PedigreeCanvasBody() {
                 canvasEdges={canvas.edges}
                 canvasNodes={canvas.nodes}
                 position={{ x: contextMenu.x, y: contextMenu.y }}
+                autoLabel={showAutoLabels ? renderedAutoLabels.get(ctxNode.id) : undefined}
                 onClose={handleCloseContextMenu}
                 onSetNodeType={setNodeType}
                 onToggleNodeProp={toggleNodeProp}
@@ -1070,6 +1071,7 @@ export function PedigreeCanvasBody() {
                   dispatch({ type: "SET_STATE", patch: { linkMode: mode, linkSource: sourceId } });
                 }}
                 onOpenColorPicker={(nodeId) => dispatch({ type: "SET_STATE", patch: { colorPickerNode: nodeId } })}
+                onSetNodeColor={setNodeColor}
                 selectedIds={selectedIds}
                 onMarkAsTwins={markAsTwins}
                 onUnmarkTwins={unmarkTwins}
