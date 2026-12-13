@@ -4,6 +4,28 @@ import { NODE_SIZE, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeEditorState, PedigreeEditorAction } from "@/features/pedigree-editor/context/types";
 import { computeSnapRows, snapToNearestRow } from "@/features/pedigree-editor/utils/helpers";
 
+export function resolveNodeClickSelection(
+  currentSelected: ReadonlySet<string>,
+  nodeId: string,
+  modifiers: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean },
+  justMultiSelectedOnMouseDownId: string | null,
+): Set<string> | null {
+  const isMulti = Boolean(modifiers.shiftKey || modifiers.ctrlKey || modifiers.metaKey);
+  if (isMulti && justMultiSelectedOnMouseDownId === nodeId) {
+    return null;
+  }
+  if (isMulti) {
+    const next = new Set(currentSelected);
+    if (next.has(nodeId)) {
+      next.delete(nodeId);
+    } else {
+      next.add(nodeId);
+    }
+    return next;
+  }
+  return new Set([nodeId]);
+}
+
 interface UsePedigreeCanvasParams {
   stateRef: React.MutableRefObject<PedigreeEditorState>;
   dispatch: React.Dispatch<PedigreeEditorAction>;
@@ -61,6 +83,7 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
 
   const handleDragStart = useCallback(
     (e: React.MouseEvent, nodeId: string) => {
+      if (typeof e.button === "number" && e.button !== 0) return;
       const s = stateRef.current;
       if (s.isPreviewMode) return;
       if (s.linkMode) return;
@@ -68,11 +91,12 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
       if (!coords) return;
 
       const ctrlHeld = e.ctrlKey || e.metaKey;
+      const multiHeld = ctrlHeld || e.shiftKey;
       const isSelected = s.selectedIds.has(nodeId);
 
       let movingIds = isSelected ? s.selectedIds : new Set([nodeId]);
       if (!isSelected) {
-        if (ctrlHeld) {
+        if (multiHeld) {
           movingIds = new Set(s.selectedIds);
           movingIds.add(nodeId);
           justCtrlSelectedNodeIdRef.current = nodeId;
@@ -592,6 +616,7 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
     if (draggingRef.current && isDraggingRef.current) {
       const preDrag = preDragCanvasRef.current;
       preDragCanvasRef.current = null;
+      justCtrlSelectedNodeIdRef.current = null;
       lastDragEndTimeRef.current = Date.now();
       if (preDrag) {
         dispatch({ type: "SET_STATE", patch: { history: [...s.history.slice(-49), preDrag], future: [] } });

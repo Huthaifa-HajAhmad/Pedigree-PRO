@@ -306,9 +306,14 @@ export function usePedigreeGraphOperations(
             parentIds = [fid, mid];
           }
 
-          const existingChildren = p.nodes.filter((n) =>
-            p.edges.some((e) => e.type === "parent-child" && parentIds.includes(e.sourceId) && e.targetId === n.id),
-          );
+          const existingChildren =
+            createdParents.length > 0
+              ? [s]
+              : p.nodes.filter((n) =>
+                  parentIds.every((pid) =>
+                    p.edges.some((e) => e.type === "parent-child" && e.sourceId === pid && e.targetId === n.id),
+                  ),
+                );
           existingChildren.sort((a, b) => a.x - b.x);
           const existingChildIds = existingChildren.map((n) => n.id);
 
@@ -322,22 +327,33 @@ export function usePedigreeGraphOperations(
             finalChildIdsOrder.push(...orderedChildIds);
           }
 
-          const filteredEdges = p.edges.filter((e) => !(e.type === "parent-child" && parentIds.includes(e.sourceId)));
+          // Preserve all existing edges (including twinGroup/twinType and half-sibling edges)
+          const existingParentChildPairs = new Set<string>();
+          for (const e of p.edges) {
+            if (e.type === "parent-child") {
+              existingParentChildPairs.add(`${e.sourceId}->${e.targetId}`);
+            }
+          }
 
-          const parentChildEdges: PedigreeEdge[] = [];
+          const newParentChildEdges: PedigreeEdge[] = [];
           let edgeIndex = 0;
           for (const pid of parentIds) {
-            for (const cid of finalChildIdsOrder) {
-              parentChildEdges.push({
-                id: `e_pc_${now}_${pid}_${cid}_${edgeIndex++}`,
-                type: "parent-child",
-                sourceId: pid,
-                targetId: cid,
-              });
+            for (const cid of orderedChildIds) {
+              const pairKey = `${pid}->${cid}`;
+              if (!existingParentChildPairs.has(pairKey)) {
+                existingParentChildPairs.add(pairKey);
+                newParentChildEdges.push({
+                  id: `e_pc_${now}_${pid}_${cid}_${edgeIndex++}`,
+                  type: "parent-child",
+                  sourceId: pid,
+                  targetId: cid,
+                });
+              }
             }
           }
 
           const currentX = new Map<string, number>();
+          currentX.set(s.id, s.x);
           for (const child of existingChildren) {
             currentX.set(child.id, child.x);
           }
@@ -401,15 +417,16 @@ export function usePedigreeGraphOperations(
             currentX.set(sb.id, xVal);
           }
 
-          const allNodes = [...p.nodes, ...createdParents, ...newNodes];
-          const allEdges = [...filteredEdges, ...coupleEdges, ...parentChildEdges];
+          const hasNewProband = newNodes.some((n) => n.proband);
+          const baseNodes = hasNewProband ? p.nodes.map((n) => (n.proband ? { ...n, proband: false } : n)) : p.nodes;
+          const allNodes = [...baseNodes, ...createdParents, ...newNodes];
+          const allEdges = [...p.edges, ...coupleEdges, ...newParentChildEdges];
 
-          const excludeIds = new Set(newNodes.map((n) => n.id));
           const genIndexOf = buildGenerations(allNodes, allEdges);
           let final = resolveAndRecenter(
             allNodes,
             allEdges,
-            excludeIds,
+            undefined,
             genIndexOf,
             undefined,
             undefined,

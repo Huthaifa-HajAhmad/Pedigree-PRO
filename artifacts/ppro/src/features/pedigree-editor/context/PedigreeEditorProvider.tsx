@@ -33,7 +33,7 @@ import { INITIAL_STATE, type PedigreeEditorContextValue, type PedigreeEditorActi
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { usePedigreeCanvas } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
+import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
@@ -799,20 +799,13 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
           return;
         }
       }
-      const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
-      let newSelected: Set<string>;
-      if (isMulti) {
-        newSelected = new Set(s.selectedIds);
-        if (newSelected.has(nid)) {
-          newSelected.delete(nid);
-        } else {
-          newSelected.add(nid);
-          justCtrlSelectedNodeIdRef.current = nid;
-        }
-      } else {
-        newSelected = new Set([nid]);
+      const nextSelected = resolveNodeClickSelection(s.selectedIds, nid, e, justCtrlSelectedNodeIdRef.current);
+      justCtrlSelectedNodeIdRef.current = null;
+      if (nextSelected === null) {
+        dispatch({ type: "SET_STATE", patch: { selectedAnnotationId: null } });
+        return;
       }
-      dispatch({ type: "SET_STATE", patch: { selectedIds: newSelected, selectedAnnotationId: null } });
+      dispatch({ type: "SET_STATE", patch: { selectedIds: nextSelected, selectedAnnotationId: null } });
     },
     [configRef, dispatch, lastDragEndTimeRef],
   );
