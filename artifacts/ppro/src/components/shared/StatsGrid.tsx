@@ -1,7 +1,7 @@
 import type { ElementType } from "react";
 import { Link } from "wouter";
 
-interface StatCardProps {
+export interface StatCardProps {
   label: string;
   value: number | string;
   icon: ElementType;
@@ -9,22 +9,34 @@ interface StatCardProps {
   href?: string;
 }
 
-function StatCard({ label, value, icon: Icon, sub, href }: StatCardProps) {
-  const content = (
-    <div
-      className={`border border-border rounded-xl p-5 bg-card flex flex-col gap-3 transition-colors duration-200 ${href ? "hover:border-primary/50 cursor-pointer" : "hover:border-primary/50"}`}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">{label}</span>
-        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-          <Icon className="w-3.5 h-3.5 text-primary" />
-        </div>
+function StatCell({ label, value, icon: Icon, sub, href }: StatCardProps) {
+  const inner = (
+    <div className="px-4 py-3.5 flex flex-col gap-1.5 min-w-0 group transition-colors duration-150 hover:bg-accent/40">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="text-[11px] font-medium text-muted-foreground truncate">{label}</span>
+        <Icon
+          className="w-3.5 h-3.5 text-muted-foreground/70 group-hover:text-primary shrink-0 transition-colors duration-150"
+          aria-hidden="true"
+        />
       </div>
-      <div className="text-3xl font-bold tracking-tight text-primary">{value}</div>
-      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
+      <div className="flex items-baseline gap-2 min-w-0">
+        <span className="text-xl font-semibold tracking-tight text-foreground tabular-nums leading-none">{value}</span>
+        {sub && <span className="text-[11px] text-muted-foreground truncate">{sub}</span>}
+      </div>
     </div>
   );
-  return href ? <Link href={href}>{content}</Link> : content;
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {inner}
+      </Link>
+    );
+  }
+  return inner;
 }
 
 interface StatsGridProps {
@@ -35,18 +47,21 @@ interface StatsGridProps {
 export function StatsGrid({ stats, isLoading }: StatsGridProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="rounded-xl border border-border/80 bg-card grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 divide-x divide-border/60 overflow-hidden">
         {Array.from({ length: stats.length || 4 }).map((_, i) => (
-          <div key={i} className="border border-border rounded-xl p-5 bg-card h-28 animate-pulse" />
+          <div key={i} className="px-4 py-3.5 space-y-2 animate-pulse">
+            <div className="h-3 w-20 rounded bg-muted" />
+            <div className="h-5 w-14 rounded bg-muted" />
+          </div>
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="rounded-xl border border-border/80 bg-card grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 divide-x divide-border/60 overflow-hidden">
       {stats.map((stat) => (
-        <StatCard key={stat.label} {...stat} />
+        <StatCell key={stat.label} {...stat} />
       ))}
     </div>
   );

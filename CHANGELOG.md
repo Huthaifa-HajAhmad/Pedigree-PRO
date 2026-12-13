@@ -2,6 +2,29 @@
 
 All notable changes to the Pedigree PRO project.
 
+## [Unreleased] — 2026-12-13
+
+### Added & Improved
+
+- **Clinical Dashboard Redesign**: Rebuilt the workspace home around recent pedigrees with miniature clinical pedigree glyphs, linked patient badges, node and version counts, direct pedigree creation and file import dialogs, a compact unified telemetry strip, and a deduplicated human-readable activity timeline.
+- **Interactive Sidebar Profile Dock**: Upgraded the sidebar footer into an upward-anchored popover menu with identity fingerprint, one-click sharing key copy, inline Light/Dark theme switcher, multi-profile switching, and quick navigation to Profile, Settings, and What's New.
+- **Node Appearance & Properties Panel Redesign**: Added live miniature clinical SVG symbol previews, unified vivid and pastel palettes, an interactive 2×2 quadrant selector, dual-split color swapping, and human-readable pedigree names replacing raw internal IDs.
+- **Canvas Tab Bar, Picker & Context Menu Overhaul**: Replaced skeuomorphic tabs with a compact content-hugging tab dock, standalone new/switch buttons, viewport-clamped keyboard-navigable context menus and flyouts, inline quick fill swatches, and a compact 2-column clinical status grid.
+- **Add Siblings Modal & Multi-Select Ergonomics**: Simplified Add Siblings into a single-column modal with an interactive birth-order strip, inline sex/status controls, a calendar clear-date action, full sibling respacing/edge preservation, and fixed Ctrl/Cmd/Shift multi-select across mousedown-to-click sequences.
+- **Cascading Drag & Generation Rail Sync**: Cascaded drag offsets to all descendants when moving couples, aligned newly created parent vertical placement, and kept generation rails synchronized.
+
+### Clinical & Export Hardening
+
+- **Kinship, Mendelian Risk & Validation**: Hardened kinship DP and Mendelian risk calculations, added ancestor-BFS rejection of unsupported incestuous unions with clear import drop summaries, restricted genotype italics strictly to written gene names, improved accessible sex controls, and prevented bulk-couple self-loops.
+- **Export Fidelity**: Restored dropped node detail and geometry in PPTX output, emitted valid unique individual IDs in PED exports, preserved unanchored free-floating annotations on custom templates, and removed empty node prefixes for free annotations.
+
+### Reliability & Security
+
+- **3-Way IPC Parity & Provenance**: Enforced exact command parity across Tauri desktop and browser backends, verified raw-payload `.ppro` Ed25519 signatures prior to schema normalization, and split the `PedigreeEdge` union with exit DbC checks and zero-PHI diagnostics.
+- **Storage, Sharing & Builds**: Prevented write loss on racing saves or malformed imports, kept desktop databases recoverable across restore/rekey/erase, sealed persisted share secrets, reported partial erasure accurately, and enabled Perl/OpenSSL-free encrypted SQLite desktop builds.
+
+---
+
 ## [1.4.0] — 2026-08-16
 
 ### Added
