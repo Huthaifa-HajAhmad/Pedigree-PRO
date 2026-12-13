@@ -1,8 +1,12 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import {
+  VIVID_CLINICAL_SWATCHES,
+  PASTEL_CLINICAL_SWATCHES,
+} from "@/features/pedigree-editor/panels/properties/NodeAppearanceSection";
 
-const PRESET_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#1f2937"];
+const PRESET_COLORS = [...VIVID_CLINICAL_SWATCHES.map((s) => s.hex), ...PASTEL_CLINICAL_SWATCHES.map((s) => s.hex)];
 
 export function NodeColorPicker({
   node,
@@ -79,16 +83,20 @@ export function NodeColorPicker({
           <X className="w-3.5 h-3.5 text-muted-foreground" />
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 mb-2">
+      <div className="grid grid-cols-5 gap-1.5 mb-2">
         {PRESET_COLORS.map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => onSetColor(node.id, c)}
-            className="w-7 h-7 rounded-full border border-border/50 flex-shrink-0 transition-transform hover:scale-110"
+            className="w-6 h-6 rounded-full flex-shrink-0 transition-[transform,box-shadow] duration-150 hover:scale-105 active:scale-[0.94]"
             style={{
               background: c,
-              outline: node.color === c ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+              boxShadow: "inset 0 0 0 1px oklch(0 0 0 / 0.12)",
+              outline:
+                node.color?.toLowerCase() === c.toLowerCase()
+                  ? "2px solid hsl(var(--primary))"
+                  : "2px solid transparent",
               outlineOffset: 1,
             }}
             title={c}

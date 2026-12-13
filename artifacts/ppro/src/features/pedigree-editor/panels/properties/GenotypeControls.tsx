@@ -63,7 +63,7 @@ export function GenotypePresetPicker({
     <div
       role="group"
       aria-label="Genotype presets"
-      className="flex items-stretch gap-1 rounded-lg border border-border/60 bg-muted/50 p-0.5"
+      className="flex items-stretch gap-1 rounded-lg border border-border/60 bg-muted/45 p-1"
     >
       {presets.map((preset, idx) => {
         const isActive = value === preset;
@@ -77,10 +77,10 @@ export function GenotypePresetPicker({
               aria-pressed={isActive}
               title={isActive ? `Clear ${preset}` : `Set ${preset}`}
               onClick={() => onSelect(isActive ? "" : preset)}
-              className={`flex-1 rounded-md border py-1 text-[10px] font-mono leading-none transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+              className={`flex-1 rounded-md border py-1 text-[10px] font-mono leading-none transition-[transform,background-color,border-color,opacity] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                 isActive
-                  ? "bg-card border-border shadow-xs"
-                  : "border-transparent opacity-70 hover:opacity-100 hover:bg-card/50"
+                  ? "bg-card border-border/80 shadow-xs"
+                  : "border-transparent opacity-75 hover:opacity-100 hover:bg-card/55"
               }`}
             >
               <GenotypeAlleleText value={preset} />
@@ -118,12 +118,15 @@ export function GenotypeField({
   mode?: "live" | "commit";
 }) {
   const inputClassName =
-    "w-full bg-background border border-border/80 rounded-lg px-2.5 py-1 text-xs font-mono outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none transition-all duration-200";
+    "w-full h-8 bg-muted/25 border border-border/70 rounded-lg px-2.5 text-xs font-mono tabular-nums outline-none hover:bg-muted/40 focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/15 transition-[background-color,border-color,box-shadow] duration-150";
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 min-h-4">
-        <label htmlFor={inputId} className="text-xs text-muted-foreground uppercase tracking-wider truncate">
+        <label
+          htmlFor={inputId}
+          className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider truncate"
+        >
           {label}
         </label>
         {onAdd && (
@@ -131,7 +134,7 @@ export function GenotypeField({
             type="button"
             onClick={onAdd}
             title="Add genotype row"
-            className="flex items-center gap-0.5 text-[10px] font-medium text-primary/80 hover:text-primary rounded px-1 py-0.5 -my-0.5 hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex items-center gap-0.5 text-[10px] font-medium text-primary/85 hover:text-primary rounded-md px-1.5 py-0.5 -my-0.5 hover:bg-primary/10 transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus className="w-3 h-3" /> Add row
           </button>
@@ -142,7 +145,7 @@ export function GenotypeField({
             onClick={onRemove}
             title={`Remove ${label.toLowerCase()}`}
             aria-label={`Remove ${label}`}
-            className="flex items-center justify-center w-4 h-4 rounded text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex items-center justify-center w-5 h-5 rounded-md text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <X className="w-3 h-3" />
           </button>

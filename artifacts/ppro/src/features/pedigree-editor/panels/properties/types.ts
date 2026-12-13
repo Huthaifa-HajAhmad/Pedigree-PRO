@@ -7,6 +7,32 @@ export const COUPLE_LABELS: Record<string, string> = {
   separated: "Separated",
 };
 
+const NODE_TYPE_NAMES: Record<PedigreeNode["type"], string> = {
+  male: "Male",
+  female: "Female",
+  unknown: "Unknown",
+  pregnancy: "Pregnancy",
+  sab: "SAB",
+};
+
+/**
+ * Returns a human-readable display name for a pedigree node:
+ * 1. Explicit custom label (`node.label`) when non-empty
+ * 2. Computed clinical pedigree identifier (`autoLabel`, e.g. `I:1`, `II:2`)
+ * 3. Capitalized symbol type (e.g. `Male`, `Female`) so raw internal IDs never leak to UI
+ */
+export function formatNodeDisplayName(
+  node: Pick<PedigreeNode, "id" | "label" | "type"> | undefined,
+  autoLabel?: string,
+): string {
+  const custom = node?.label?.trim();
+  if (custom) return custom;
+  const computed = autoLabel?.trim();
+  if (computed) return computed;
+  if (node?.type) return NODE_TYPE_NAMES[node.type] ?? node.type;
+  return "Unknown";
+}
+
 export function calculateAgeFromDob(dob?: string): string {
   if (!dob) return "";
   const birthDate = new Date(dob);
@@ -35,6 +61,7 @@ export interface PropertiesPanelProps {
   canvasNodes: PedigreeNode[];
   canvasEdges: PedigreeEdge[];
   canvasAnnotations: PedigreeAnnotation[];
+  autoLabels?: Map<string, string>;
   selectedAnnotationId: string | null;
   onUpdateSelectedNode: (updates: Partial<PedigreeNode>) => void;
   onBulkUpdate: (updates: Partial<PedigreeNode> | ((node: PedigreeNode) => Partial<PedigreeNode>)) => void;

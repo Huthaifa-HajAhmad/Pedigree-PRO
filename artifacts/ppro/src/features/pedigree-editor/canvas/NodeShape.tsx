@@ -76,22 +76,27 @@ export const NodeShape = memo(function NodeShape({
             : cfg.config.nodeStrokeColor || "hsl(var(--foreground) / 0.75)";
   const fillShadingColor = node.color || "hsl(var(--foreground))";
   const sStyle = node.shading || (node.affected ? "solid" : "none");
+  const isTexturedShading = sStyle === "striped" || sStyle === "cross-hatched" || sStyle === "dots";
+  const safePatternSuffix = node.id.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const customPatternId = node.color && isTexturedShading ? `shading-${sStyle}-${safePatternSuffix}` : null;
 
   const fill = invalid
     ? "rgba(255,64,64,0.07)"
     : sStyle === "solid"
       ? fillShadingColor
-      : sStyle === "striped"
-        ? "url(#shading-striped)"
-        : sStyle === "cross-hatched"
-          ? "url(#shading-cross-hatched)"
-          : sStyle === "dots"
-            ? "url(#shading-dots)"
-            : node.color2 && ["left-half", "right-half", "top-half", "bottom-half", "quadrant"].includes(sStyle)
-              ? node.color2
-              : node.carrier
-                ? "hsl(var(--primary) / 0.08)"
-                : "hsl(var(--card))";
+      : customPatternId
+        ? `url(#${customPatternId})`
+        : sStyle === "striped"
+          ? "url(#shading-striped)"
+          : sStyle === "cross-hatched"
+            ? "url(#shading-cross-hatched)"
+            : sStyle === "dots"
+              ? "url(#shading-dots)"
+              : node.color2 && ["left-half", "right-half", "top-half", "bottom-half", "quadrant"].includes(sStyle)
+                ? node.color2
+                : node.carrier
+                  ? "hsl(var(--primary) / 0.08)"
+                  : "hsl(var(--card))";
   const isStillbirth = !!node.stillbirth;
   const scale = isStillbirth ? 0.65 : 1.0;
   const S = cfg.config.nodeSize * scale;
@@ -282,6 +287,41 @@ export const NodeShape = memo(function NodeShape({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
+      {customPatternId && node.color && (
+        <defs>
+          {sStyle === "striped" && (
+            <pattern
+              id={customPatternId}
+              width="8"
+              height="8"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
+              <rect width="8" height="8" fill="hsl(var(--card))" />
+              <line x1="0" y1="0" x2="0" y2="8" stroke={node.color} strokeWidth="2.4" />
+            </pattern>
+          )}
+          {sStyle === "cross-hatched" && (
+            <pattern
+              id={customPatternId}
+              width="8"
+              height="8"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
+              <rect width="8" height="8" fill="hsl(var(--card))" />
+              <line x1="0" y1="0" x2="0" y2="8" stroke={node.color} strokeWidth="2" />
+              <line x1="0" y1="0" x2="8" y2="0" stroke={node.color} strokeWidth="2" />
+            </pattern>
+          )}
+          {sStyle === "dots" && (
+            <pattern id={customPatternId} width="6" height="6" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="hsl(var(--card))" />
+              <circle cx="3" cy="3" r="1.7" fill={node.color} />
+            </pattern>
+          )}
+        </defs>
+      )}
       {selected && (
         <rect
           x={-S / 2 - 5}

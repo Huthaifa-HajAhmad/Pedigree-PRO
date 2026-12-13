@@ -12,6 +12,7 @@ export function PropertiesPanel({
   canvasNodes,
   canvasEdges,
   canvasAnnotations,
+  autoLabels,
   selectedAnnotationId,
   onUpdateSelectedNode,
   onBulkUpdate,
@@ -42,6 +43,7 @@ export function PropertiesPanel({
           selectedIds={selectedIds}
           canvasNodes={canvasNodes}
           canvasEdges={canvasEdges}
+          autoLabels={autoLabels}
           onUpdateSelectedNode={onUpdateSelectedNode}
           onBulkUpdate={onBulkUpdate}
           onDeleteSelected={onDeleteSelected}
@@ -60,6 +62,7 @@ export function PropertiesPanel({
       ) : singleSelected ? (
         <SingleNodeSection
           singleSelected={singleSelected}
+          autoLabel={autoLabels?.get(singleSelected.id)}
           canvasAnnotations={canvasAnnotations}
           selectedAnnotationId={selectedAnnotationId}
           onUpdateSelectedNode={onUpdateSelectedNode}
