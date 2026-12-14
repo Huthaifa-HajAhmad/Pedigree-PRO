@@ -143,3 +143,45 @@
   - `mergeNodes` deduplicates merged features by `hpoId` when present (otherwise normalized `text`) and promotes `"couple"` -> `"consanguinity"` if duplicate edges collapse.
 - **Open Questions:** None new (HPO question carried from Phase 6).
 - **Known Gaps:** None.
+
+## Phase 9: Tablet Responsive Drawer, Full E2E Suite & Clinic Speed Verification
+
+### Task 9.1: Tablet Drawer Layout, Touch Targets & Axe Accessibility
+
+- **Status:** Done
+- **Commit:** `5636f59`
+- **Tests added:** `artifacts/ppro/src/test/a11y-components.test.tsx` (axe-core accessibility check for `FamilyInterviewPanel`), `artifacts/ppro/src/test/family-panel-shell.test.tsx` (tablet `< 1024 px` slide-over drawer backdrop & toggle pill checks)
+
+### Task 9.2: Playwright E2E Suite, Clinic Speed Check & Atomic Add-Selection Fix
+
+- **Status:** Done
+- **Commit:** `5eed26a`
+- **Tests added:** `artifacts/ppro/test/e2e/family-interview.spec.ts` (5 E2E tests covering desktop docked Listen/Sweep + keypad + feature chips + `PropertiesPanel` gating + persistence; First-cousins consanguinity branch builder + Same person merge + `Ctrl+Z` undo; tablet `768x1024` overlay drawer + `44x44` touch targets; zero-PHI console & `window.getDiagnosticsReport` audit; 20-node 3-generation tap-only speed check under 30s with overlap-free layout)
+- **Bug fixed during E2E:** Replaced split `UPDATE_CANVAS` + synchronous `createdId` check in `PedigreeEditorProvider.tsx` (`interviewAddSibling`, `interviewAddChild`, `interviewAddPartner`, `interviewAddParents`) with atomic `UPDATE_CANVAS_AND_SELECT` in `context/reducer.ts` and `context/types.ts`, because React defers `dispatch` updaters until render and left `createdId` empty.
+
+### Final Full-Repo Verification Gates
+
+- `corepack pnpm run typecheck:libs`: passed (0 errors)
+- `corepack pnpm -r --filter "./artifacts/**" --filter "./scripts" --filter "./services/**" --if-present run typecheck`: passed (`artifacts/ppro`, `scripts`, `services/relay` all 0 errors)
+- `corepack pnpm run lint`: passed (`eslint . --max-warnings=330`, 0 errors, 307 warnings)
+- `corepack pnpm run format:check`: passed (`prettier --check .`, all matched files clean)
+- `corepack pnpm run check:deadcode`: passed (`296` TypeScript modules reachable)
+- `corepack pnpm run check:tauri-commands`: passed (`10` Rust files scanned, `44` Tauri commands verified `snake_case`)
+- `corepack pnpm run check:migrations`: passed (`7` SQLite migrations in sync)
+- `corepack pnpm run test` (`@workspace/ppro`): `55` files passed, `475` tests passed (`0` failed)
+- `VITE_E2E=1` build + `corepack pnpm --filter @workspace/ppro run test:e2e`: `11` passed (`5` new `family-interview.spec.ts` + `6` existing E2E specs; Playwright 20-node tap-only speed check completed end-to-end in `3.6s`)
+- `corepack pnpm run test:native`: passed (`1` Node native-database-build subtest passed; `9` Rust `ppro-database` encryption tests passed)
+- `corepack pnpm run check:rust`: passed (`cargo fmt --check`, `cargo clippy -- -D warnings`, and `9` Rust `pedigree-pro` tests passed)
+
+### Phase 9 Decisions, Open Questions & Plan Discrepancies
+
+- **Decisions:**
+  - Gated `window.getDiagnosticsReport` in `artifacts/ppro/src/main.tsx` strictly behind `import.meta.env.DEV || import.meta.env.VITE_E2E === "1"`, matching `window.apiClient` and keeping production builds clean.
+  - Added `UPDATE_CANVAS_AND_SELECT` reducer action so adding a relative in Listen mode atomically selects the newly created relative and clears `forcePropertiesPanel`.
+- **Open Questions (for Product Owner):**
+  - **HPO Licensing (carried from Phase 6):** Official pinned HPO release `v2026-12-09` uses a custom JAX/HPO license (`https://hpo.jax.org/app/license`) whose Condition 2c prohibits altering content or logical relationships and requests an online statement + logo. Bundling an abridged `hpo-terms.json` subset inside an Apache-2.0 app was deferred pending legal/product sign-off; free-text feature tags and shared `familyFeatureChips` work offline with zero network calls.
+- **Known Gaps:** None in implemented scope; HPO curated autocomplete dropdown remains deferred per the license gate above.
+- **Plan Discrepancies Noticed:**
+  - `AGENTS.md` references `node scripts/native-database-build.mjs`, whereas the actual file in the repository is `scripts/build-native-database.mjs`.
+  - Plan Phase 7 named the unit test `sweep-queue.test.ts`; changed to `sweep-queue.test.tsx` because it mounts React components (`FamilyInterviewPanel` / `SweepCard`).
+  - As noted in the task handoff, `lib/placeholderFilter.ts` (`getEffectivePlaceholderIds`) intentionally keeps placeholders as effective real ancestors only along joining/confirmed paths rather than rejecting every ancestor above a confirmed proband flatly; Phase 4 promotion (`promoteNodeAndPathToProband`) was aligned with this path-based invariant.
