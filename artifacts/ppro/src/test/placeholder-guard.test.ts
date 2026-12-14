@@ -339,4 +339,38 @@ describe("Placeholder safety guard (joining & path placeholders count as real)",
     // All 5 placeholders (ggp, gp, cyc_a, cyc_b, leaf) stay excluded when no join or confirmed ancestor exists.
     expect(screen.getByText(/5 unasked placeholders excluded from non-\.ppro exports/i)).toBeTruthy();
   });
+
+  it("treats kept bridging/joining placeholders as statusUnknown in XLD, AD, and AR risk math", () => {
+    // Confirmed affected proband + confirmed unaffected brother under unasked placeholder parents (kept as joins).
+    const fam = makeBaseFamily(true);
+    const xldRes = computeRisk(fam.nodes, fam.edges, "sibling", "XLD");
+    expect(xldRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(xldRes.confidence).toBe("inferred");
+    expect(xldRes.mathSteps?.join(" ")).not.toMatch(/Mother passes normal X/i);
+
+    const adRes = computeRisk(fam.nodes, fam.edges, "sibling", "AD");
+    expect(adRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(adRes.mathSteps?.join(" ")).not.toMatch(/unaffected parents/i);
+
+    // Bridging placeholder parent of aa (gf) x Aa (gm) grandparents transmits 0.75 (not 0.5) in AR.
+    const gf = makeNode("gf", "male", 50, 0, { affected: true });
+    const gm = makeNode("gm", "female", 150, 0, { carrier: true });
+    const bridgingMother = makeNode("mother", "female", 100, 120, { isPlaceholder: true });
+    const carrierFather = makeNode("father", "male", 250, 120, { carrier: true });
+    const index = makeNode("index", "male", 175, 240, { proband: true });
+    const arNodes = [gf, gm, bridgingMother, carrierFather, index];
+    const arEdges: PedigreeEdge[] = [
+      { id: "c_gp", type: "couple", sourceId: "gf", targetId: "gm" },
+      { id: "pc_gf_m", type: "parent-child", sourceId: "gf", targetId: "mother" },
+      { id: "pc_gm_m", type: "parent-child", sourceId: "gm", targetId: "mother" },
+      { id: "c_p", type: "couple", sourceId: "father", targetId: "mother" },
+      { id: "pc_f_i", type: "parent-child", sourceId: "father", targetId: "index" },
+      { id: "pc_m_i", type: "parent-child", sourceId: "mother", targetId: "index" },
+    ];
+
+    const arRes = computeRisk(arNodes, arEdges, "index", "AR");
+    // Bridging mother: 0.5 Aa + 0.5 aa => transmits a with 0.75; father transmits 0.5 => index affected = 0.375.
+    expect(arRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.375, 6);
+    expect(arRes.mathSteps?.join(" ")).toContain("transmits a) = 0.75");
+  });
 });

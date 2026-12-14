@@ -13,8 +13,9 @@ interface RCalcNode {
   interview?: { statusUnknown?: boolean };
 }
 
-function isStatusUnknown(node: Pick<RCalcNode, "affected" | "interview">): boolean {
-  return Boolean(node.interview?.statusUnknown) && !node.affected;
+function isStatusUnknown(node: Pick<RCalcNode, "affected" | "interview" | "isPlaceholder">): boolean {
+  // Kept placeholders (joining/bridging nodes) were never asked about, so treat them as unknown unless affected.
+  return Boolean(node.interview?.statusUnknown || node.isPlaceholder) && !node.affected;
 }
 
 function arCarrierRisk(priorCarrier: number, affectedRisk: number, statusUnknown: boolean): number {
