@@ -34,17 +34,53 @@ function makeNode(
 }
 
 /**
- * Builds a 4-generation first-cousin consanguinity pedigree where the shared
- * grandparent couple (`gf`, `gm`) can optionally be flagged `isPlaceholder: true`.
+ * Builds the default 3-generation base family: confirmed proband below
+ * placeholder parents (`father`, `mother`) and 4 placeholder grandparents.
  */
-function makeFirstCousinFamily(grandparentsArePlaceholders: boolean): CanvasData {
-  const gpOverrides: Partial<PedigreeNode> = grandparentsArePlaceholders ? { isPlaceholder: true } : {};
+function makeBaseFamily(extraConfirmedSibling = false): CanvasData {
   const nodes: PedigreeNode[] = [
-    makeNode("gf", "male", 200, 0, { label: "I:1", ...gpOverrides }),
-    makeNode("gm", "female", 300, 0, { label: "I:2", ...gpOverrides }),
-    makeNode("u1", "male", 150, 120, { label: "II:1", age: "52" }),
+    makeNode("pgf", "male", 50, 0, { label: "I:1", isPlaceholder: true }),
+    makeNode("pgm", "female", 150, 0, { label: "I:2", isPlaceholder: true }),
+    makeNode("mgf", "male", 250, 0, { label: "I:3", isPlaceholder: true }),
+    makeNode("mgm", "female", 350, 0, { label: "I:4", isPlaceholder: true }),
+    makeNode("father", "male", 100, 120, { label: "II:1", isPlaceholder: true }),
+    makeNode("mother", "female", 300, 120, { label: "II:2", isPlaceholder: true }),
+    makeNode("proband", "female", 200, 240, { label: "III:1", proband: true, affected: true }),
+  ];
+  const edges: PedigreeEdge[] = [
+    { id: "c_pgp", type: "couple", sourceId: "pgf", targetId: "pgm" },
+    { id: "c_mgp", type: "couple", sourceId: "mgf", targetId: "mgm" },
+    { id: "pc_pgf_f", type: "parent-child", sourceId: "pgf", targetId: "father" },
+    { id: "pc_pgm_f", type: "parent-child", sourceId: "pgm", targetId: "father" },
+    { id: "pc_mgf_m", type: "parent-child", sourceId: "mgf", targetId: "mother" },
+    { id: "pc_mgm_m", type: "parent-child", sourceId: "mgm", targetId: "mother" },
+    { id: "c_parents", type: "couple", sourceId: "father", targetId: "mother" },
+    { id: "pc_f_p", type: "parent-child", sourceId: "father", targetId: "proband" },
+    { id: "pc_m_p", type: "parent-child", sourceId: "mother", targetId: "proband" },
+  ];
+  if (extraConfirmedSibling) {
+    nodes.push(makeNode("sibling", "male", 300, 240, { label: "III:2", age: "22" }));
+    edges.push(
+      { id: "pc_f_s", type: "parent-child", sourceId: "father", targetId: "sibling" },
+      { id: "pc_m_s", type: "parent-child", sourceId: "mother", targetId: "sibling" },
+    );
+  }
+  return { nodes, edges, annotations: [] };
+}
+
+/**
+ * Builds a 4-generation first-cousin consanguinity pedigree where the shared
+ * grandparent couple (`gf`, `gm`) and linking parents (`u1`, `u2`) can
+ * optionally be flagged `isPlaceholder: true`.
+ */
+function makeFirstCousinFamily(ancestorsArePlaceholders: boolean): CanvasData {
+  const phOverrides: Partial<PedigreeNode> = ancestorsArePlaceholders ? { isPlaceholder: true } : {};
+  const nodes: PedigreeNode[] = [
+    makeNode("gf", "male", 200, 0, { label: "I:1", ...phOverrides }),
+    makeNode("gm", "female", 300, 0, { label: "I:2", ...phOverrides }),
+    makeNode("u1", "male", 150, 120, { label: "II:1", ...phOverrides }),
     makeNode("u1s", "female", 50, 120, { label: "II:0", age: "50" }),
-    makeNode("u2", "female", 350, 120, { label: "II:2", age: "49" }),
+    makeNode("u2", "female", 350, 120, { label: "II:2", ...phOverrides }),
     makeNode("u2s", "male", 450, 120, { label: "II:3", age: "51" }),
     makeNode("c1", "male", 150, 240, { label: "III:1", age: "28", carrier: true }),
     makeNode("c2", "female", 350, 240, { label: "III:2", age: "26", carrier: true }),
@@ -69,32 +105,106 @@ function makeFirstCousinFamily(grandparentsArePlaceholders: boolean): CanvasData
   return { nodes, edges, annotations: [] };
 }
 
-describe("Placeholder safety guard (placeholders with confirmed descendants count as real)", () => {
-  it("preserves F = 1/16 inbreeding and matching risk when a placeholder grandparent couple links confirmed first cousins", () => {
-    const withPlaceholderGps = makeFirstCousinFamily(true);
+describe("Placeholder safety guard (joining & path placeholders count as real)", () => {
+  it("excludes all 6 base-family placeholders above a single confirmed proband", () => {
+    const base = makeBaseFamily(false);
+    expect(countPlaceholders(base.nodes, base.edges)).toBe(6);
+
+    const stripped = stripPlaceholders(base.nodes, base.edges);
+    expect(stripped.nodes.map((n) => n.id)).toEqual(["proband"]);
+    expect(stripped.edges).toEqual([]);
+
+    const { container } = render(createElement(ReadOnlyCanvas, { canvas: base }));
+    const svgEl = container.querySelector("svg") as SVGSVGElement;
+    expect(svgEl).not.toBeNull();
+
+    for (const phId of ["pgf", "pgm", "mgf", "mgm", "father", "mother"]) {
+      const el = svgEl.querySelector(`#node-shape-${phId}`);
+      expect(el?.getAttribute("data-placeholder")).toBe("true");
+      expect(el?.getAttribute("opacity")).toBe("0.35");
+    }
+    const probandEl = svgEl.querySelector("#node-shape-proband");
+    expect(probandEl?.getAttribute("data-placeholder")).toBeNull();
+
+    const { clone, vb } = prepareSvgForExport(svgEl, base.nodes, { edges: base.edges });
+    expect(clone.querySelector("#node-shape-proband")).not.toBeNull();
+    for (const phId of ["pgf", "pgm", "mgf", "mgm", "father", "mother"]) {
+      expect(clone.querySelector(`#node-shape-${phId}`)).toBeNull();
+    }
+    expect(clone.querySelector('[data-placeholder="true"]')).toBeNull();
+    expect(clone.querySelector('[data-placeholder-edge="true"]')).toBeNull();
+    expect(vb).toEqual(computeExportViewBox([base.nodes.find((n) => n.id === "proband")!], []));
+  });
+
+  it("treats placeholder parents joining confirmed siblings as real while keeping grandparents as placeholders", () => {
+    const fam = makeBaseFamily(true);
+    expect(countPlaceholders(fam.nodes, fam.edges)).toBe(4);
+
+    const stripped = stripPlaceholders(fam.nodes, fam.edges);
+    expect(stripped.nodes.map((n) => n.id)).toEqual(["father", "mother", "proband", "sibling"]);
+    expect(stripped.edges.map((e) => e.id)).toEqual(["c_parents", "pc_f_p", "pc_m_p", "pc_f_s", "pc_m_s"]);
+
+    const { container } = render(createElement(ReadOnlyCanvas, { canvas: fam }));
+    const svgEl = container.querySelector("svg") as SVGSVGElement;
+    for (const realId of ["father", "mother", "proband", "sibling"]) {
+      expect(svgEl.querySelector(`#node-shape-${realId}`)?.getAttribute("data-placeholder")).toBeNull();
+    }
+    for (const phId of ["pgf", "pgm", "mgf", "mgm"]) {
+      expect(svgEl.querySelector(`#node-shape-${phId}`)?.getAttribute("data-placeholder")).toBe("true");
+    }
+  });
+
+  it("preserves F = 1/16 inbreeding and matching risk when placeholder grandparents and placeholder parents link confirmed first cousins", () => {
+    const withPlaceholderAncestors = makeFirstCousinFamily(true);
     const allReal = makeFirstCousinFamily(false);
 
-    const inbreedingWithPh = calculateInbreeding(withPlaceholderGps.nodes, withPlaceholderGps.edges);
+    expect(countPlaceholders(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges)).toBe(0);
+    expect(stripPlaceholders(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges).nodes.length).toBe(
+      allReal.nodes.length,
+    );
+
+    const inbreedingWithPh = calculateInbreeding(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges);
     const inbreedingReal = calculateInbreeding(allReal.nodes, allReal.edges);
 
     expect(inbreedingWithPh).toEqual(inbreedingReal);
     const childF = inbreedingWithPh.find((r) => r.nodeId === "gc");
     expect(childF?.fValue).toBeCloseTo(1 / 16, 10);
-    expect(calculateKinship("c1", "c2", withPlaceholderGps.nodes, withPlaceholderGps.edges)).toBeCloseTo(1 / 16, 10);
+    expect(calculateKinship("c1", "c2", withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges)).toBeCloseTo(
+      1 / 16,
+      10,
+    );
 
-    expect(computeRisk(withPlaceholderGps.nodes, withPlaceholderGps.edges, "gc", "AR")).toEqual(
+    expect(computeRisk(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges, "gc", "AR")).toEqual(
       computeRisk(allReal.nodes, allReal.edges, "gc", "AR"),
     );
-    expect(computeRisk(withPlaceholderGps.nodes, withPlaceholderGps.edges, "gc", "AD")).toEqual(
+    expect(computeRisk(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges, "gc", "AD")).toEqual(
       computeRisk(allReal.nodes, allReal.edges, "gc", "AD"),
     );
-    expect(computeRisk(withPlaceholderGps.nodes, withPlaceholderGps.edges, "gc", "XLR")).toEqual(
+    expect(computeRisk(withPlaceholderAncestors.nodes, withPlaceholderAncestors.edges, "gc", "XLR")).toEqual(
       computeRisk(allReal.nodes, allReal.edges, "gc", "XLR"),
     );
 
     // Raw isPlaceholder flag must not be mutated at read time.
-    expect(withPlaceholderGps.nodes.find((n) => n.id === "gf")?.isPlaceholder).toBe(true);
-    expect(withPlaceholderGps.nodes.find((n) => n.id === "gm")?.isPlaceholder).toBe(true);
+    for (const id of ["gf", "gm", "u1", "u2"]) {
+      expect(withPlaceholderAncestors.nodes.find((n) => n.id === id)?.isPlaceholder).toBe(true);
+    }
+  });
+
+  it("treats placeholder parents on a path between a confirmed grandparent and a confirmed child as real", () => {
+    const gp = makeNode("gp", "male", 100, 0, { label: "I:1" });
+    const parent = makeNode("parent", "female", 100, 120, { label: "II:1", isPlaceholder: true });
+    const child = makeNode("child", "male", 100, 240, { label: "III:1", proband: true });
+    const nodes = [gp, parent, child];
+    const edges: PedigreeEdge[] = [
+      { id: "e1", type: "parent-child", sourceId: "gp", targetId: "parent" },
+      { id: "e2", type: "parent-child", sourceId: "parent", targetId: "child" },
+    ];
+
+    expect(countPlaceholders(nodes, edges)).toBe(0);
+    const stripped = stripPlaceholders(nodes, edges);
+    expect(stripped.nodes.map((n) => n.id)).toEqual(["gp", "parent", "child"]);
+    expect(stripped.edges.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(parent.isPlaceholder).toBe(true);
   });
 
   it("still excludes leaf-side placeholders with no confirmed descendants", () => {
@@ -118,7 +228,7 @@ describe("Placeholder safety guard (placeholders with confirmed descendants coun
     expect(countPlaceholders(nodes, edges)).toBe(4);
   });
 
-  it("treats mixed placeholder grandfather with confirmed child as real in stripPlaceholders, rendering, and prepareSvgForExport", () => {
+  it("keeps a lone placeholder grandfather above a single confirmed line as a placeholder in stripPlaceholders, rendering, and prepareSvgForExport", () => {
     const gf = makeNode("gf", "male", 100, 0, { label: "I:1", isPlaceholder: true });
     const gm = makeNode("gm", "female", 200, 0, { label: "I:2", isPlaceholder: true });
     const child = makeNode("child", "female", 150, 120, { label: "II:1", proband: true });
@@ -129,56 +239,51 @@ describe("Placeholder safety guard (placeholders with confirmed descendants coun
       { id: "c_gp", type: "couple", sourceId: "gf", targetId: "gm" },
       { id: "pc_gf_child", type: "parent-child", sourceId: "gf", targetId: "child" },
       { id: "pc_gf_leaf", type: "parent-child", sourceId: "gf", targetId: "ph_leaf" },
+      // Duplicate edge to the same confirmed child must not promote gf to a join.
+      { id: "pc_gf_child_dup", type: "parent-child", sourceId: "gf", targetId: "child" },
     ];
 
-    // 1. stripPlaceholders keeps gf (confirmed child) and drops gm (no parent-child descendants) and phLeaf (leaf placeholder).
+    // 1. stripPlaceholders drops gf (lone placeholder above single confirmed line), gm, and phLeaf.
     const stripped = stripPlaceholders(nodes, edges);
-    expect(stripped.nodes.map((n) => n.id)).toEqual(["gf", "child"]);
-    expect(stripped.edges.map((e) => e.id)).toEqual(["pc_gf_child"]);
+    expect(stripped.nodes.map((n) => n.id)).toEqual(["child"]);
+    expect(stripped.edges).toEqual([]);
     expect(gf.isPlaceholder).toBe(true);
 
-    // 2. Renderer draws gf without data-placeholder or faint opacity, while keeping phLeaf and gm as placeholders.
+    // 2. Renderer draws gf, gm, and phLeaf as placeholders, while keeping child real.
     const { container } = render(createElement(ReadOnlyCanvas, { canvas: { nodes, edges, annotations: [] } }));
     const svgEl = container.querySelector("svg") as SVGSVGElement;
     expect(svgEl).not.toBeNull();
 
-    const gfEl = svgEl.querySelector("#node-shape-gf");
-    expect(gfEl).not.toBeNull();
-    expect(gfEl?.getAttribute("data-placeholder")).toBeNull();
-    expect(gfEl?.getAttribute("opacity")).toBeNull();
-    expect(gfEl?.querySelector('rect[stroke-dasharray="6 3"]')).toBeNull();
+    for (const phId of ["gf", "gm", "ph_leaf"]) {
+      const el = svgEl.querySelector(`#node-shape-${phId}`);
+      expect(el).not.toBeNull();
+      expect(el?.getAttribute("data-placeholder")).toBe("true");
+      expect(el?.getAttribute("opacity")).toBe("0.35");
+    }
 
-    const gmEl = svgEl.querySelector("#node-shape-gm");
-    expect(gmEl?.getAttribute("data-placeholder")).toBe("true");
-    expect(gmEl?.getAttribute("opacity")).toBe("0.35");
+    const childEl = svgEl.querySelector("#node-shape-child");
+    expect(childEl).not.toBeNull();
+    expect(childEl?.getAttribute("data-placeholder")).toBeNull();
 
-    const phLeafEl = svgEl.querySelector("#node-shape-ph_leaf");
-    expect(phLeafEl?.getAttribute("data-placeholder")).toBe("true");
-    expect(phLeafEl?.getAttribute("opacity")).toBe("0.35");
-
-    // 3. prepareSvgForExport keeps gf and child (and their descent line), and strips gm and phLeaf.
+    // 3. prepareSvgForExport keeps only child and strips gf, gm, and phLeaf.
     const { clone, vb } = prepareSvgForExport(svgEl, nodes, { edges });
-    expect(clone.querySelector("#node-shape-gf")).not.toBeNull();
     expect(clone.querySelector("#node-shape-child")).not.toBeNull();
+    expect(clone.querySelector("#node-shape-gf")).toBeNull();
     expect(clone.querySelector("#node-shape-gm")).toBeNull();
     expect(clone.querySelector("#node-shape-ph_leaf")).toBeNull();
     expect(clone.querySelector('[data-placeholder="true"]')).toBeNull();
     expect(clone.querySelector('[data-placeholder-edge="true"]')).toBeNull();
-    expect(vb).toEqual(
-      computeExportViewBox(
-        [gf, child],
-        [{ id: "pc_gf_child", type: "parent-child", sourceId: "gf", targetId: "child" }],
-      ),
-    );
+    expect(vb).toEqual(computeExportViewBox([child], []));
 
-    // Calling prepareSvgForExport without edges still preserves gf because the SVG DOM has no data-placeholder on it.
+    // Calling prepareSvgForExport without edges still strips gf because the SVG DOM has data-placeholder on it.
     const { clone: cloneNoEdges, vb: vbNoEdges } = prepareSvgForExport(svgEl, nodes);
-    expect(cloneNoEdges.querySelector("#node-shape-gf")).not.toBeNull();
+    expect(cloneNoEdges.querySelector("#node-shape-child")).not.toBeNull();
+    expect(cloneNoEdges.querySelector("#node-shape-gf")).toBeNull();
     expect(cloneNoEdges.querySelector("#node-shape-ph_leaf")).toBeNull();
     expect(vbNoEdges).toEqual(vb);
   });
 
-  it("handles multi-hop ancestor placeholders, placeholder cycles, exports, and ExportModal notice accurately", () => {
+  it("handles lone ancestor chains, placeholder cycles, exports, and ExportModal notice accurately", () => {
     const ggp = makeNode("ggp", "male", 100, -120, { label: "Ggp", isPlaceholder: true });
     const gp = makeNode("gp", "male", 100, 0, { label: "Gp", isPlaceholder: true });
     const confirmed = makeNode("confirmed", "female", 100, 120, { label: "Proband", proband: true });
@@ -196,16 +301,13 @@ describe("Placeholder safety guard (placeholders with confirmed descendants coun
     ];
 
     const stripped = stripPlaceholders(nodes, edges);
-    expect(stripped.nodes.map((n) => n.id)).toEqual(["ggp", "gp", "confirmed"]);
-    expect(stripped.edges.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(stripped.nodes.map((n) => n.id)).toEqual(["confirmed"]);
+    expect(stripped.edges).toEqual([]);
 
     const info = { title: "GuardFamily", patientId: 1, notes: null };
     const realCanvas: CanvasData = {
-      nodes: [{ ...ggp, isPlaceholder: false }, { ...gp, isPlaceholder: false }, confirmed],
-      edges: [
-        { id: "e1", type: "parent-child", sourceId: "ggp", targetId: "gp" },
-        { id: "e2", type: "parent-child", sourceId: "gp", targetId: "confirmed" },
-      ],
+      nodes: [confirmed],
+      edges: [],
       annotations: [],
     };
     expect(exportPED(info, { nodes, edges }).split("\n").slice(2)).toEqual(
@@ -234,7 +336,7 @@ describe("Placeholder safety guard (placeholders with confirmed descendants coun
       }),
     );
 
-    // Only cyc_a, cyc_b, and leaf (3 effective placeholders) are excluded; ggp and gp count as real.
-    expect(screen.getByText(/3 unasked placeholders excluded from non-\.ppro exports/i)).toBeTruthy();
+    // All 5 placeholders (ggp, gp, cyc_a, cyc_b, leaf) stay excluded when no join or confirmed ancestor exists.
+    expect(screen.getByText(/5 unasked placeholders excluded from non-\.ppro exports/i)).toBeTruthy();
   });
 });
