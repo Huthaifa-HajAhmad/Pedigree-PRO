@@ -302,10 +302,51 @@ function getARParentState(
 
 // ─── Mode calculators ─────────────────────────────────────────────────────────
 
-function calcAD(node: RCalcNode, parents: RCalcNode[], affectedSiblings: number): RiskResult {
+function countSharedUnknownParents(
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+): number {
+  const affectedSibParentIds = new Set<string>();
+  for (const sib of siblings) {
+    if (!sib.affected) continue;
+    for (const pid of getParents(sib.id, safeEdges)) {
+      affectedSibParentIds.add(pid);
+    }
+  }
+  return parents.filter((p) => isStatusUnknown(p) && affectedSibParentIds.has(p.id)).length;
+}
+
+function calcADAffectedSibling(
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  affectedSiblings: number,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  const sharedUnknownParents = countSharedUnknownParents(parents, siblings, safeEdges);
+  if (sharedUnknownParents > 0) {
+    basis.push(
+      `${affectedSiblings} affected sibling(s) and ${sharedUnknownParents} parent(s) with unknown status — cannot exclude an affected parent (up to 50% risk).`,
+    );
+    mathSteps.push(
+      "Parent affected status is not known — conservatively assuming potential parental transmission (P = 0.5)",
+    );
+    return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "inferred", mathSteps };
+  }
+  basis.push(`${affectedSiblings} affected sibling(s) — possible parent carrier with reduced penetrance.`);
+  mathSteps.push(
+    "P(individual inherits allele | affected sibling, unaffected parents) = 0.25 (reduced penetrance / germline mosaicism estimate)",
+  );
+  return { entries: [entry("Risk individual is affected", 0.25)], basis, confidence: "inferred", mathSteps };
+}
+
+function calcAD(node: RCalcNode, parents: RCalcNode[], siblings: RCalcNode[], safeEdges: RCalcEdge[]): RiskResult {
   const basis: string[] = [];
   const mathSteps: string[] = [];
   const affectedParents = parents.filter((p) => p.affected).length;
+  const affectedSiblings = siblings.filter((s) => s.affected).length;
 
   if (node.affected) {
     basis.push("Individual is affected — likely heterozygous for dominant variant.");
@@ -335,31 +376,7 @@ function calcAD(node: RCalcNode, parents: RCalcNode[], affectedSiblings: number)
   }
 
   if (affectedSiblings >= 1) {
-    const unknownParents = parents.filter(isStatusUnknown).length;
-    if (unknownParents > 0) {
-      basis.push(
-        `${affectedSiblings} affected sibling(s) and ${unknownParents} parent(s) with unknown status — cannot exclude an affected parent (up to 50% risk).`,
-      );
-      mathSteps.push(
-        "Parent affected status is not known — conservatively assuming potential parental transmission (P = 0.5)",
-      );
-      return {
-        entries: [entry("Risk individual is affected", 0.5)],
-        basis,
-        confidence: "inferred",
-        mathSteps,
-      };
-    }
-    basis.push(`${affectedSiblings} affected sibling(s) — possible parent carrier with reduced penetrance.`);
-    mathSteps.push(
-      "P(individual inherits allele | affected sibling, unaffected parents) = 0.25 (reduced penetrance / germline mosaicism estimate)",
-    );
-    return {
-      entries: [entry("Risk individual is affected", 0.25)],
-      basis,
-      confidence: "inferred",
-      mathSteps,
-    };
+    return calcADAffectedSibling(parents, siblings, safeEdges, affectedSiblings, basis, mathSteps);
   }
 
   basis.push("No affected relatives identified — assuming low de novo or reduced-penetrance risk.");
@@ -1026,13 +1043,12 @@ export function computeRisk(
   const parents = parentIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
   const siblingIds = getSiblings(nodeId, safeEdges);
   const siblings = siblingIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
-  const affectedSiblings = siblings.filter((s) => s.affected).length;
 
   const POP_CARRIER = popCarrier !== undefined ? popCarrier : 1 / 50;
 
   switch (mode) {
     case "AD":
-      return calcAD(node, parents, affectedSiblings);
+      return calcAD(node, parents, siblings, safeEdges);
     case "AR":
       return calcAR(node, parents, siblings, safeNodes, safeEdges, byId, POP_CARRIER);
     case "XLR":

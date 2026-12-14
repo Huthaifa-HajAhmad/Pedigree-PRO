@@ -126,6 +126,45 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
     expect(result.basis.join(" ")).toMatch(/unknown/i);
     expect(result.mathSteps?.join(" ")).not.toMatch(/unaffected parents/i);
   });
+
+  it("keeps 0.25 AD reduced-penetrance estimate when affected half-sibling shares only the known-unaffected parent", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false), // known unaffected, shared with maternal half-sib
+      makeNode("otherFather", "male", false),
+      makeNode("maternalHalfSib", "female", true),
+    ];
+    const edges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("otherFather", "maternalHalfSib"),
+      makeEdge("mother", "maternalHalfSib"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AD");
+    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
+    expect(affectedRisk?.value).toBe(0.25);
+    expect(result.basis.join(" ")).toMatch(/reduced penetrance/i);
+    expect(result.mathSteps?.join(" ")).toMatch(/reduced penetrance \/ germline mosaicism/i);
+
+    // Conversely, a paternal half-sibling sharing the unknown-status father DOES trigger 0.5
+    const patNodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false),
+      makeNode("otherMother", "female", false),
+      makeNode("paternalHalfSib", "female", true),
+    ];
+    const patEdges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "paternalHalfSib"),
+      makeEdge("otherMother", "paternalHalfSib"),
+    ];
+    const patRes = computeRisk(patNodes, patEdges, "index", "AD");
+    expect(patRes.entries.find((e) => e.label.includes("affected"))?.value).toBe(0.5);
+  });
 });
 
 describe("Risk Calculator - Autosomal Recessive (AR)", () => {
