@@ -1,4 +1,12 @@
 import { render, screen } from "@testing-library/react";
+import {
+  create_pedigree,
+  export_pedigree_ppro,
+  import_pedigree_native,
+  initDb,
+  wipe_all_data,
+} from "@workspace/browser-backend";
+import { computeHash, generateEd25519Keypair, signData } from "@workspace/crypto";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { EdgeLine } from "@/features/pedigree-editor/canvas/EdgeLine";
@@ -7,6 +15,7 @@ import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { ExportModal } from "@/features/pedigree-editor/toolbar/groups/export/ExportModal";
 import { exportHaploPainterCSV, exportPED } from "@/lib/export-formats";
+import { exportJSON, exportPED as exportDataPED } from "@/lib/exporters/dataExporters";
 import { computeLegendItems } from "@/lib/exporters/legend";
 import { computeExportViewBox, prepareSvgForExport } from "@/lib/exporters/svgCapture";
 import { generateThumbnail } from "@/lib/generate-thumbnail";
@@ -393,6 +402,342 @@ describe("Placeholder filtering and exclusion", () => {
     const dAttr = exportedPaths[0]?.getAttribute("d") ?? "";
     expect(dAttr).toContain("M 200 ");
     expect(dAttr).toContain("L 150 ");
+  });
+
+  it("keeps confirmed sibship bar and strips placeholder child segment in mixed parents + mixed children", () => {
+    const father: PedigreeNode = {
+      id: "father",
+      type: "male",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Father",
+      age: "",
+      x: 100,
+      y: 0,
+      isPlaceholder: true,
+    };
+    const mother: PedigreeNode = {
+      id: "mother",
+      type: "female",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Mother",
+      age: "45",
+      x: 200,
+      y: 0,
+    };
+    const c1: PedigreeNode = {
+      id: "c1",
+      type: "female",
+      affected: true,
+      carrier: false,
+      deceased: false,
+      proband: true,
+      label: "Proband",
+      age: "12",
+      x: 120,
+      y: 120,
+    };
+    const c2: PedigreeNode = {
+      id: "c2",
+      type: "male",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Brother",
+      age: "10",
+      x: 220,
+      y: 120,
+    };
+    const cPh: PedigreeNode = {
+      id: "cPh",
+      type: "unknown",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Unasked",
+      age: "",
+      x: 320,
+      y: 120,
+      isPlaceholder: true,
+    };
+    const nodes = [father, mother, c1, c2, cPh];
+    const edges: PedigreeEdge[] = [
+      { id: "c", type: "couple", sourceId: "father", targetId: "mother" },
+      { id: "p1", type: "parent-child", sourceId: "father", targetId: "c1" },
+      { id: "p2", type: "parent-child", sourceId: "mother", targetId: "c1" },
+      { id: "p3", type: "parent-child", sourceId: "father", targetId: "c2" },
+      { id: "p4", type: "parent-child", sourceId: "mother", targetId: "c2" },
+      { id: "p5", type: "parent-child", sourceId: "father", targetId: "cPh" },
+      { id: "p6", type: "parent-child", sourceId: "mother", targetId: "cPh" },
+    ];
+
+    const { container } = render(
+      createElement(
+        "svg",
+        null,
+        createElement(
+          "g",
+          { id: "sibship-wrapper" },
+          createElement(SibshipGroup, {
+            parentIds: ["father", "mother"],
+            childIds: ["c1", "c2", "cPh"],
+            nodes,
+            edges,
+            annotations: [],
+            invalid: false,
+            edgeType: "couple",
+          }),
+        ),
+      ),
+    );
+
+    const svgEl = container.querySelector("svg") as SVGSVGElement;
+    const rawPaths = svgEl.querySelectorAll("#sibship-wrapper path");
+    expect(rawPaths).toHaveLength(2);
+    expect(rawPaths[0]?.getAttribute("data-placeholder-edge")).toBeNull();
+    expect(rawPaths[1]?.getAttribute("data-placeholder-edge")).toBe("true");
+    expect(rawPaths[1]?.getAttribute("opacity")).toBe("0.35");
+
+    const { clone } = prepareSvgForExport(svgEl, nodes);
+    const exportedPaths = clone.querySelectorAll("#sibship-wrapper path");
+    expect(exportedPaths).toHaveLength(1);
+    const dAttr = exportedPaths[0]?.getAttribute("d") ?? "";
+    expect(dAttr).toContain("M 200 ");
+    expect(dAttr).toContain("M 120 ");
+    expect(dAttr).toContain("M 220 ");
+    expect(dAttr).not.toContain("320");
+  });
+
+  it("excludes placeholders from exportJSON and dataExporters.exportPED", async () => {
+    const withPh = withPlaceholders();
+    const mixedFather: PedigreeNode = {
+      id: "ph_father",
+      type: "male",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "PH Father",
+      age: "",
+      x: -200,
+      y: 240,
+      isPlaceholder: true,
+    };
+    const nodes = [...withPh.nodes, mixedFather];
+    const edges: PedigreeEdge[] = [
+      ...withPh.edges,
+      { id: "ph_dad_pc", type: "parent-child", sourceId: "ph_father", targetId: "gf" },
+    ];
+    const annotations = [
+      { id: "a_real", nodeId: "proband", text: "Keep", color: "#000", fontSize: 12, position: "below" as const },
+      { id: "a_ph", nodeId: "ph_partner", text: "Drop", color: "#000", fontSize: 12, position: "below" as const },
+    ];
+
+    const capturedBlobs: Blob[] = [];
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlobs.push(blob);
+      return "blob:test-url";
+    });
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      await exportJSON({ title: "PhTest", patientId: 1, notes: null }, { nodes, edges, annotations });
+      const jsonText = await capturedBlobs[0]!.text();
+      const parsed = JSON.parse(jsonText);
+      expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_partner");
+      expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_gp");
+      expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_father");
+      expect(parsed.canvas.nodes).toHaveLength(makeRealFamily().nodes.length);
+      expect(parsed.canvas.edges).toHaveLength(makeRealFamily().edges.length);
+      expect(parsed.canvas.annotations.map((a: { id: string }) => a.id)).toEqual(["a_real"]);
+
+      await exportDataPED({ title: "PhTest", patientId: 1, notes: null }, { nodes, edges });
+      const pedText = await capturedBlobs[1]!.text();
+      const pedLines = pedText.trim().split("\n");
+      expect(pedLines).toHaveLength(makeRealFamily().nodes.length);
+      expect(pedText).not.toContain("ph_partner");
+      expect(pedText).not.toContain("ph_gp");
+      expect(pedText).not.toContain("ph_father");
+      const gfLine = pedLines.find((l) => l.includes("\tgf\t"));
+      expect(gfLine).toBe("PhTest\tgf\t0\t0\t1\t1");
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      clickSpy.mockRestore();
+    }
+  });
+
+  it("excludes placeholders from exportPPTX", async () => {
+    const addedTexts: string[] = [];
+    let shapeCount = 0;
+    vi.doMock("pptxgenjs", () => ({
+      default: class MockPptx {
+        ShapeType = { rect: "rect", ellipse: "ellipse", diamond: "diamond", triangle: "triangle", line: "line" };
+        addSlide() {
+          return {
+            background: {},
+            addShape() {
+              shapeCount++;
+            },
+            addText(txt: string | Array<{ text: string }>) {
+              if (Array.isArray(txt)) addedTexts.push(...txt.map((r) => r.text));
+              else addedTexts.push(txt);
+            },
+          };
+        }
+        async write() {
+          return new Blob(["pptx"]);
+        }
+      },
+    }));
+    vi.doMock("@/lib/exporters/utils", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/lib/exporters/utils")>()),
+      triggerDownload: vi.fn(async () => {}),
+    }));
+
+    try {
+      vi.resetModules();
+      const { exportPPTX } = await import("@/lib/exporters/pptxExporter");
+      const real = makeRealFamily();
+      const withPh = withPlaceholders();
+
+      await exportPPTX({ title: "PPTX Real" }, real);
+      const realShapeCount = shapeCount;
+
+      shapeCount = 0;
+      addedTexts.length = 0;
+      await exportPPTX({ title: "PPTX Ph" }, withPh);
+      expect(shapeCount).toBe(realShapeCount);
+      expect(addedTexts).not.toContain("Placeholder Partner");
+      expect(addedTexts).not.toContain("Placeholder Pregnancy");
+    } finally {
+      vi.doUnmock("pptxgenjs");
+      vi.doUnmock("@/lib/exporters/utils");
+      vi.resetModules();
+    }
+  });
+
+  it("excludes placeholders from exportClinicalReport image capture and roster", async () => {
+    const renderedTexts: string[] = [];
+    const capturedNodeIds: string[][] = [];
+    vi.doMock("jspdf", () => ({
+      jsPDF: class MockJsPDF {
+        setFillColor() {}
+        rect() {}
+        setDrawColor() {}
+        setLineWidth() {}
+        line() {}
+        setTextColor() {}
+        setFontSize() {}
+        setFont() {}
+        text(txt: string | string[]) {
+          if (Array.isArray(txt)) renderedTexts.push(...txt);
+          else renderedTexts.push(txt);
+        }
+        roundedRect() {}
+        circle() {}
+        triangle() {}
+        lines() {}
+        addImage() {}
+        addPage() {}
+        getTextWidth(txt: string) {
+          return txt.length * 1.5;
+        }
+        splitTextToSize(txt: string) {
+          return [txt];
+        }
+        output() {
+          return new Blob(["pdf"], { type: "application/pdf" });
+        }
+      },
+    }));
+    vi.doMock("@/lib/exporters/svgCapture", () => ({
+      capturePedigreeImage: async (nodes: PedigreeNode[]) => {
+        capturedNodeIds.push(nodes.map((n) => n.id));
+        return { dataUrl: "data:image/png;base64,", vb: { x: 0, y: 0, w: 600, h: 400 } };
+      },
+    }));
+    vi.doMock("@/lib/exporters/utils", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/lib/exporters/utils")>()),
+      triggerDownload: vi.fn(async () => {}),
+    }));
+
+    try {
+      vi.resetModules();
+      const { exportClinicalReport } = await import("@/lib/exporters/clinicalReportExporter");
+      const withPh = withPlaceholders();
+      withPh.nodes.push({
+        id: "ph_clinical",
+        type: "male",
+        affected: true,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "Placeholder Excluded",
+        age: "",
+        notes: "Should not appear in report",
+        x: -600,
+        y: 0,
+        isPlaceholder: true,
+        interview: { statusUnknown: true },
+      });
+
+      await exportClinicalReport({ title: "Report Ph", patientId: 1, notes: null }, withPh);
+      expect(capturedNodeIds).toHaveLength(1);
+      expect(capturedNodeIds[0]).not.toContain("ph_partner");
+      expect(capturedNodeIds[0]).not.toContain("ph_gp");
+      expect(capturedNodeIds[0]).not.toContain("ph_clinical");
+      expect(renderedTexts.join(" ")).not.toContain("Placeholder Excluded");
+      expect(renderedTexts.join(" ")).not.toContain("Should not appear in report");
+    } finally {
+      vi.doUnmock("jspdf");
+      vi.doUnmock("@/lib/exporters/svgCapture");
+      vi.doUnmock("@/lib/exporters/utils");
+      vi.resetModules();
+    }
+  });
+
+  it("retains placeholders across signed .ppro export and import round-trip", async () => {
+    await wipe_all_data();
+    await initDb();
+    const keypair = await generateEd25519Keypair();
+    const withPh = withPlaceholders();
+    const canvasJson = JSON.stringify(withPh);
+    const canvasHash = computeHash(canvasJson);
+    const signature = await signData(canvasHash, keypair.privateKey);
+
+    const created = create_pedigree({
+      title: "PPRO Placeholders",
+      canvas_data: canvasJson,
+      creator_key: keypair.publicKey,
+      creator_signature: signature,
+    });
+
+    const pproJson = export_pedigree_ppro({
+      pedigree_id: created.id,
+      exporter_key: keypair.publicKey,
+    });
+    const parsed = JSON.parse(pproJson);
+    expect(parsed.pedigree.canvas_hash).toBe(canvasHash);
+    expect(parsed.pedigree.canvas_data.nodes).toHaveLength(withPh.nodes.length);
+    expect(parsed.pedigree.canvas_data.nodes.filter((n: PedigreeNode) => n.isPlaceholder)).toHaveLength(2);
+    expect(parsed.pedigree.canvas_data.edges).toHaveLength(withPh.edges.length);
+
+    const imported = await import_pedigree_native({ path: pproJson });
+    const restored = JSON.parse(imported.canvas_data!);
+    expect(imported.creator_signature).toBe(signature);
+    expect(restored.nodes.filter((n: PedigreeNode) => n.isPlaceholder)).toHaveLength(2);
+    expect(restored.edges).toHaveLength(withPh.edges.length);
   });
 
   it("shows placeholder exclusion notice and filtered counts in ExportModal", () => {
