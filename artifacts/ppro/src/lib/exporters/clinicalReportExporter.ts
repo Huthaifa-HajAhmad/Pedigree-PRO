@@ -3,6 +3,7 @@ import { drawShadedCircleInPdf } from "./pdfExporter";
 import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload, computeGenerations, toRoman } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { computeRisk } from "@/lib/risk-calculator";
 
 export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
@@ -540,7 +541,16 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
     cy += 10;
   }
 
-  const clinicalNodes = canvas.nodes.filter((n) => n.affected || n.carrier || n.condition || n.notes || n.proband);
+  const clinicalNodes = canvas.nodes.filter(
+    (n) =>
+      n.affected ||
+      n.carrier ||
+      n.condition ||
+      (n.features?.length ?? 0) > 0 ||
+      n.notes ||
+      n.proband ||
+      n.interview?.statusUnknown,
+  );
   if (clinicalNodes.length > 0) {
     if (cy > PH - 35) {
       pageFooter(pageNum);
@@ -584,12 +594,22 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
       const genNum = genMap.get(n.id) ?? 1;
       const genStr = toRoman(genNum);
 
+      const statusUnknown = Boolean(n.interview?.statusUnknown) && !n.affected;
       const statusParts =
-        [n.proband && "Proband", n.affected && "Affected", n.carrier && "Carrier", n.deceased && "Deceased"]
+        [
+          n.proband && "Proband",
+          n.affected && "Affected",
+          statusUnknown && "Unknown",
+          n.carrier && "Carrier",
+          n.deceased && "Deceased",
+        ]
           .filter(Boolean)
           .join(", ") || "Normal";
 
-      const condStr = n.condition || "-";
+      const condStr =
+        getNodeFeatures(n)
+          .map((f) => f.text)
+          .join(", ") || "-";
       const notesStr = n.notes || "-";
 
       const wrappedNotes = doc.splitTextToSize(notesStr, colWs[4] - 4);
@@ -648,7 +668,7 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
 
       doc.setFont("helvetica", "normal");
       doc.setTextColor(15, 23, 42);
-      if (n.condition) {
+      if (condStr !== "-") {
         doc.setFont("helvetica", "bolditalic");
         doc.setTextColor(180, 120, 20);
       }

@@ -42,7 +42,7 @@ export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise
     // Pregnancy/SAB nodes are not individuals; PED has no representation for
     // them, so they degrade to "unknown sex" rather than being dropped.
     const sexCode = node.type === "male" ? "1" : node.type === "female" ? "2" : "0";
-    const phenoCode = node.affected ? "2" : "1";
+    const phenoCode = node.affected ? "2" : node.interview?.statusUnknown ? "0" : "1";
 
     lines.push(`${famId}\t${pedId(node.id)}\t${fatherId}\t${motherId}\t${sexCode}\t${phenoCode}`);
   }

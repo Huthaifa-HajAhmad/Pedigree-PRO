@@ -48,7 +48,7 @@ export function exportPED(info: ExportInfo, canvas: ExportCanvas): string {
   canvas.nodes.forEach((node) => {
     const individualId = idFor.get(node.id) ?? node.id.replace(/\s+/g, "_");
     const sexCode = node.type === "male" ? "1" : node.type === "female" ? "2" : "0";
-    const phenoCode = node.affected ? "2" : "1";
+    const phenoCode = node.affected ? "2" : node.interview?.statusUnknown ? "0" : "1";
     const parents = nodeParentMap.get(node.id);
     const fatherLabel = parents?.fatherId ? (idFor.get(parents.fatherId) ?? parents.fatherId) : "0";
     const motherLabel = parents?.motherId ? (idFor.get(parents.motherId) ?? parents.motherId) : "0";

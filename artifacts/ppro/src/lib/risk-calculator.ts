@@ -8,6 +8,16 @@ interface RCalcNode {
   affected: boolean;
   carrier: boolean;
   label?: string;
+  interview?: { statusUnknown?: boolean };
+}
+
+function isStatusUnknown(node: Pick<RCalcNode, "affected" | "interview">): boolean {
+  return Boolean(node.interview?.statusUnknown) && !node.affected;
+}
+
+function arCarrierRisk(priorCarrier: number, affectedRisk: number, statusUnknown: boolean): number {
+  if (statusUnknown) return priorCarrier;
+  return affectedRisk < 1 ? priorCarrier / (1 - affectedRisk) : 0;
 }
 
 interface RCalcEdge {
@@ -126,6 +136,11 @@ function getARCarrierProbability(
   const siblingIds = getSiblings(p.id, edges);
   const siblings = siblingIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
   if (siblings.some((s) => s.affected)) {
+    if (isStatusUnknown(p)) {
+      basis.push(`${parentRole}'s sibling is affected and ${parentRole}'s status is unknown — 50% carrier risk.`);
+      mathSteps.push(`P(${parentRole} carrier) = 0.5 (affected uncle/aunt; ${parentRole} status unknown)`);
+      return 0.5;
+    }
     basis.push(`${parentRole}'s sibling is affected — ${parentRole} has 2/3 carrier risk.`);
     mathSteps.push(`P(${parentRole} carrier) = 2/3 (inferred from affected uncle/aunt)`);
     return 2 / 3;
@@ -297,11 +312,27 @@ function calcAR(
 
   const F = p0 && p1 ? calculateKinship(p0.id, p1.id, safeNodes, safeEdges) : 0;
 
+  const unknown = isStatusUnknown(node);
+
   if (p0Prob === 1.0 && p1Prob === 1.0) {
     if (!basis.some((b) => b.includes("carrier") || b.includes("obligate"))) {
       basis.push("Both parents are known/obligate carriers.");
     }
     mathSteps.push("P(individual affected) = 1.0 * 1.0 * 0.25 = 0.25");
+    if (unknown) {
+      basis.push("Individual's affected status is unknown — carrier risk is unconditioned (50%).");
+      mathSteps.push("P(individual carrier | status unknown) = 0.5 (no unaffected 2/3 reduction)");
+      return {
+        entries: [
+          entry("Risk individual is affected", 0.25),
+          entry("Risk individual is a carrier", 0.5),
+          entry("Risk each child is affected (partner pop. rate)", 0.5 * 0.25 * boundedPc),
+        ],
+        basis,
+        confidence: "strong",
+        mathSteps,
+      };
+    }
     mathSteps.push("P(individual carrier | unaffected) = 2/3");
     return {
       entries: [
@@ -318,7 +349,7 @@ function calcAR(
   if (p0Prob > 0 && p1Prob > 0) {
     const affectedRisk = p0Prob * p1Prob * 0.25;
     const priorCarrier = 0.5 * (p0Prob + p1Prob - p0Prob * p1Prob);
-    const carrierGivenUnaffected = affectedRisk < 1 ? priorCarrier / (1 - affectedRisk) : 0;
+    const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
     if (!basis.some((b) => b.includes("carrier") || b.includes("obligate"))) {
       basis.push("Both parents have inferred carrier risk.");
     }
@@ -326,13 +357,18 @@ function calcAR(
       `P(individual affected) = P(p1 carrier) * P(p2 carrier) * 0.25 = ${p0Prob.toFixed(3)} * ${p1Prob.toFixed(3)} * 0.25 = ${pct(affectedRisk)}`,
     );
     mathSteps.push(
-      `P(individual carrier | unaffected) = 0.5*(p1 + p2 - p1*p2) / (1 - P(affected)) = ${pct(carrierGivenUnaffected)}`,
+      unknown
+        ? `P(individual carrier | status unknown) = 0.5*(p1 + p2 - p1*p2) = ${pct(carrierRisk)}`
+        : `P(individual carrier | unaffected) = 0.5*(p1 + p2 - p1*p2) / (1 - P(affected)) = ${pct(carrierRisk)}`,
     );
     return {
       entries: [
         entry("Risk individual is affected", affectedRisk),
-        entry("Risk individual is a carrier (given unaffected)", carrierGivenUnaffected),
-        entry("Risk each child is affected (partner pop. rate)", carrierGivenUnaffected * 0.25 * boundedPc),
+        entry(
+          unknown ? "Risk individual is a carrier" : "Risk individual is a carrier (given unaffected)",
+          carrierRisk,
+        ),
+        entry("Risk each child is affected (partner pop. rate)", carrierRisk * 0.25 * boundedPc),
       ],
       basis,
       confidence: p0Prob === 1.0 || p1Prob === 1.0 ? "strong" : "inferred",
@@ -362,7 +398,7 @@ function calcAR(
     const otherProb = F > 0 ? Math.min(1, 2 * F + Math.max(0, 1 - 2 * F) * boundedPc) : boundedPc;
     const affectedRisk = knownProb * otherProb * 0.25;
     const priorCarrier = 0.5 * (knownProb + otherProb - knownProb * otherProb);
-    const carrierRisk = affectedRisk < 1 ? priorCarrier / (1 - affectedRisk) : 0;
+    const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
 
     if (F > 0) {
       basis.push(`Parents are related (F = ${(F * 100).toFixed(2)}%) — child affected risk is elevated.`);
@@ -379,7 +415,9 @@ function calcAR(
       entries: [
         entry("Risk individual is affected", affectedRisk),
         entry(
-          knownProb === 1.0 ? "Risk individual is a carrier (given unaffected)" : "Risk individual is a carrier",
+          knownProb === 1.0 && !unknown
+            ? "Risk individual is a carrier (given unaffected)"
+            : "Risk individual is a carrier",
           carrierRisk,
         ),
         entry("Risk each child is affected (partner pop. rate)", carrierRisk * 0.25 * boundedPc),
@@ -742,7 +780,14 @@ function calcXLD(node: RCalcNode, parents: RCalcNode[]): RiskResult {
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export function computeRisk(
-  nodes: { id: string; type: string; affected: boolean; carrier: boolean; label?: string }[],
+  nodes: {
+    id: string;
+    type: string;
+    affected: boolean;
+    carrier: boolean;
+    label?: string;
+    interview?: { statusUnknown?: boolean };
+  }[],
   edges: { type: string; sourceId: string; targetId: string }[],
   nodeId: string,
   mode: InheritanceMode,

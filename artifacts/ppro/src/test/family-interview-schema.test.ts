@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 
 describe("Family interview schema in parseCanvas", () => {
@@ -153,5 +154,24 @@ describe("Family interview schema in parseCanvas", () => {
     expect("isPlaceholder" in parsed.nodes[0]!).toBe(false);
     expect("interview" in parsed.nodes[0]!).toBe(false);
     expect(JSON.stringify(parsed)).toBe(legacyRaw);
+  });
+});
+
+describe("getNodeFeatures", () => {
+  it("returns node.features when present", () => {
+    const features = [{ id: "f1", text: "Sensorineural hearing loss", hpoId: "HP:0000407", onsetAge: "12" }];
+    expect(getNodeFeatures({ features, condition: "Ignored legacy summary" })).toEqual(features);
+  });
+
+  it("falls back to legacy condition when features is absent and condition is non-empty", () => {
+    expect(getNodeFeatures({ condition: "Marfan syndrome" })).toEqual([
+      { id: "legacy-condition", text: "Marfan syndrome" },
+    ]);
+  });
+
+  it("returns empty array when features is empty even if legacy condition is set, or when both are absent", () => {
+    expect(getNodeFeatures({ features: [], condition: "Marfan syndrome" })).toEqual([]);
+    expect(getNodeFeatures({ condition: "   " })).toEqual([]);
+    expect(getNodeFeatures({})).toEqual([]);
   });
 });
