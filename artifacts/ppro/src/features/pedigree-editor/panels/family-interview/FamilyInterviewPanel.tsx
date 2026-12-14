@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
 import { PanelLeftClose, SlidersHorizontal } from "lucide-react";
 import type React from "react";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { useEffect, useMemo, useRef } from "react";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeEditorState } from "@/features/pedigree-editor/context/types";
+import { deriveFamilyBlocks } from "@/features/pedigree-editor/utils/interview-mutations";
+import { PersonRow } from "./PersonRow";
 
 export interface WantsPropertiesPanelInput extends Pick<
   PedigreeEditorState,
@@ -52,13 +54,42 @@ export interface FamilyInterviewPanelProps {
   onClose: () => void;
   onOpenAdvanced: () => void;
   selectedCount: number;
+  canvas?: CanvasData;
   nodes?: PedigreeNode[];
+  autoLabels?: Map<string, string>;
   selectedIds?: Set<string>;
   onSelectNode?: (nodeId: string) => void;
+  onUpdateNode?: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  onAddSibling?: (sourceId: string, sex: "female" | "male") => void;
+  onAddChild?: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
+  onAddPartner?: (sourceId: string) => void;
+  onAddParents?: (sourceId: string) => void;
+  renderFeaturesSlot?: (node: PedigreeNode) => React.ReactNode;
+  renderMoreSlot?: (node: PedigreeNode) => React.ReactNode;
   answeredCount?: number;
   totalCount?: number;
   onNextQuestion?: () => void;
   children?: React.ReactNode;
+}
+
+const COUPLE_TYPES = new Set(["couple", "consanguinity", "divorced", "separated"]);
+
+function getPartnersForNode(canvas: CanvasData, nodeId: string): PedigreeNode[] {
+  const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
+  const result: PedigreeNode[] = [];
+  for (const edge of canvas.edges) {
+    if (!COUPLE_TYPES.has(edge.type)) continue;
+    const pid = edge.sourceId === nodeId ? edge.targetId : edge.targetId === nodeId ? edge.sourceId : null;
+    if (pid && !result.some((n) => n.id === pid)) {
+      const partner = byId.get(pid);
+      if (partner) result.push(partner);
+    }
+  }
+  return result;
+}
+
+function countParents(canvas: CanvasData, nodeId: string): number {
+  return canvas.edges.filter((e) => e.type === "parent-child" && e.targetId === nodeId).length;
 }
 
 export function FamilyInterviewPanel({
@@ -70,9 +101,18 @@ export function FamilyInterviewPanel({
   onClose,
   onOpenAdvanced,
   selectedCount,
+  canvas,
   nodes = [],
+  autoLabels,
   selectedIds,
   onSelectNode,
+  onUpdateNode,
+  onAddSibling,
+  onAddChild,
+  onAddPartner,
+  onAddParents,
+  renderFeaturesSlot,
+  renderMoreSlot,
   answeredCount = 0,
   totalCount = 0,
   onNextQuestion,
@@ -80,6 +120,14 @@ export function FamilyInterviewPanel({
 }: FamilyInterviewPanelProps) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const selectedId = selectedIds && selectedIds.size === 1 ? [...selectedIds][0] : undefined;
+
+  const blocks = useMemo(() => {
+    if (canvas) return deriveFamilyBlocks(canvas);
+    if (nodes.length === 0) return [];
+    return [
+      { key: "extended" as const, title: "Family", items: nodes.map((n) => ({ node: n, roleLabel: n.label || n.id })) },
+    ];
+  }, [canvas, nodes]);
 
   useEffect(() => {
     if (!open || !selectedId) return;
@@ -167,60 +215,16 @@ export function FamilyInterviewPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-3" style={{ overscrollBehavior: "contain" }}>
-          {children ?? (
-            <div className="space-y-2">
-              {nodes.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {mode === "listen"
-                    ? "Record relatives and clinical features in any order as the patient speaks."
-                    : "Step through unasked relatives in clinical counseling order."}
-                </p>
-              ) : (
-                nodes.map((node) => {
-                  const isSelected = Boolean(selectedIds?.has(node.id));
-                  return (
-                    <div
-                      key={node.id}
-                      ref={(el) => {
-                        if (el) rowRefs.current.set(node.id, el);
-                        else rowRefs.current.delete(node.id);
-                      }}
-                      className={`rounded-md border transition-colors ${
-                        isSelected ? "border-primary bg-primary/5" : "border-border bg-card"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        data-testid={`family-row-${node.id}`}
-                        onClick={() => onSelectNode?.(node.id)}
-                        className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-medium"
-                      >
-                        <span className="truncate">{node.label || node.id}</span>
-                        {node.isPlaceholder && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                            not asked yet
-                          </span>
-                        )}
-                      </button>
-                      {isSelected && (
-                        <div className="px-3 pb-2.5 pt-1 border-t border-border/60">
-                          <button
-                            type="button"
-                            data-testid="button-family-advanced"
-                            onClick={onOpenAdvanced}
-                            className="min-h-[44px] w-full flex items-center justify-center gap-2 px-3 rounded-md border border-border text-xs font-medium hover:bg-accent transition-colors"
-                          >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
-                            Advanced properties
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-              {nodes.length === 0 && selectedCount > 0 && (
+        <div className="flex-1 overflow-y-auto p-3 space-y-4" style={{ overscrollBehavior: "contain" }}>
+          {children}
+          {blocks.length === 0 ? (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">
+                {mode === "listen"
+                  ? "Record relatives and clinical features in any order as the patient speaks."
+                  : "Step through unasked relatives in clinical counseling order."}
+              </p>
+              {selectedCount > 0 && (
                 <button
                   type="button"
                   data-testid="button-family-advanced"
@@ -232,6 +236,40 @@ export function FamilyInterviewPanel({
                 </button>
               )}
             </div>
+          ) : (
+            blocks.map((block) => (
+              <section key={block.key} className="space-y-1.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+                  {block.title}
+                </h3>
+                <div className="space-y-1.5">
+                  {block.items.map(({ node, roleLabel }) => (
+                    <PersonRow
+                      key={node.id}
+                      node={node}
+                      roleLabel={roleLabel}
+                      autoLabel={autoLabels?.get(node.id)}
+                      expanded={Boolean(selectedIds?.has(node.id))}
+                      partners={canvas ? getPartnersForNode(canvas, node.id) : []}
+                      parentCount={canvas ? countParents(canvas, node.id) : 0}
+                      rowRef={(el) => {
+                        if (el) rowRefs.current.set(node.id, el);
+                        else rowRefs.current.delete(node.id);
+                      }}
+                      onSelect={(id) => onSelectNode?.(id)}
+                      onUpdateNode={(id, updater) => onUpdateNode?.(id, updater)}
+                      onAddSibling={(id, sex) => onAddSibling?.(id, sex)}
+                      onAddChild={(id, sex, pid) => onAddChild?.(id, sex, pid)}
+                      onAddPartner={(id) => onAddPartner?.(id)}
+                      onAddParents={(id) => onAddParents?.(id)}
+                      onOpenAdvanced={onOpenAdvanced}
+                      featuresSlot={renderFeaturesSlot?.(node)}
+                      moreSlot={renderMoreSlot?.(node)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
           )}
         </div>
       </div>

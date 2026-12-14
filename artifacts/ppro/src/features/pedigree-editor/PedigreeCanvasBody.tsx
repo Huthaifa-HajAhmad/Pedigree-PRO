@@ -714,7 +714,9 @@ export function PedigreeCanvasBody() {
           })
         }
         selectedCount={selectedIds.size}
+        canvas={canvas}
         nodes={canvas.nodes}
+        autoLabels={renderedAutoLabels}
         selectedIds={selectedIds}
         onSelectNode={(nodeId) => {
           const target = canvas.nodes.find((n) => n.id === nodeId);
@@ -728,6 +730,11 @@ export function PedigreeCanvasBody() {
             },
           });
         }}
+        onUpdateNode={ops.interviewUpdateNode}
+        onAddSibling={ops.interviewAddSibling}
+        onAddChild={ops.interviewAddChild}
+        onAddPartner={ops.interviewAddPartner}
+        onAddParents={ops.interviewAddParents}
       />
       <div
         className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center pt-2 pb-4 transition-[padding] duration-300 ease-in-out"

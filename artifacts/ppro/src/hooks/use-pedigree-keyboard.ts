@@ -138,6 +138,9 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
       }
 
       if (e.code === "Space") {
+        if (activeEl?.closest('[data-family-panel="true"]') || target?.closest('[data-family-panel="true"]')) {
+          return;
+        }
         e.preventDefault();
         k.spaceHeldRef.current = true;
         k.setSpaceHeld(true);
@@ -188,6 +191,10 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
           searchFocusTimeoutRef.current = setTimeout(() => k.searchInputRef.current?.focus(), 30);
           return;
         }
+        return;
+      }
+
+      if (activeEl?.closest('[data-family-panel="true"]') || target?.closest('[data-family-panel="true"]')) {
         return;
       }
 
