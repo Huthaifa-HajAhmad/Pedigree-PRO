@@ -24,6 +24,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** `clinical-genetics-review` (provenance & `.ppro` signature preservation).
 
 ### Task 1.1: Extend `PedigreeNode`, `CanvasData`, `ExportNode`, and `parseCanvas()`
+
 - **Goal:** Add optional structured phenotype, placeholder, and interview-tracking fields without breaking existing pedigrees or `.ppro` signatures.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -44,6 +45,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/family-interview-schema.test.ts` and `pnpm run typecheck`.
 
 ### Task 1.2: Browser Sanitization Schema & Cross-Runtime `.ppro` Signing Round-Trip
+
 - **Goal:** Ensure browser `.ppro` import accepts and preserves all new fields without stripping them or invalidating `creator_signature`, and verify Rust native import preserves raw bytes unchanged.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -71,6 +73,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** **Mandatory `clinical-genetics-review` sign-off** (changes Mendelian risk inference, validation severity, PED phenotype codes, clinical report output, and legend entries).
 
 ### Task 2.1: Allow Avuncular Unions with a Clinical Warning & Preserve on Import
+
 - **Goal:** Downgrade uncle–niece and aunt–nephew unions from `incest_union` errors to `avuncular_union` warnings using biological generation depth, while keeping sibling marriages, direct-lineage unions, and invalid parent types as errors and keeping avuncular couples intact on import.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -90,6 +93,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/validate-pedigree.test.ts src/test/import-pedigree.test.ts src/test/clinical-layout-eval.test.ts`.
 
 ### Task 2.2a: Treat `interview.statusUnknown` as Missing Data in Risk Math, PED, & Clinical Report Data
+
 - **Goal:** Represent unknown affection status distinctly from unaffected across Mendelian risk calculation, PED exports, and clinical report roster data, and introduce `getNodeFeatures` for clinical reporting and canvas rendering.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -115,6 +119,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/risk-calculator.test.ts src/test/ped-export.test.ts src/test/golden-exporters.test.ts src/test/family-interview-schema.test.ts`.
 
 ### Task 2.2b: Render `?` & Multi-Line Features on Canvas, Update Label Bounds, & Add `?` Legends
+
 - **Goal:** Render `?` for `interview.statusUnknown` and up to 3 feature lines on `NodeShape`, keep below-node layout/export bounds accurate, and show `"Unknown affected status"` (`?`) in on-canvas and exported visual legends.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -138,6 +143,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/unknown-status-render.test.tsx src/test/golden-exporters.test.ts`.
 
 ### Task 2.3: Fix Age Display Formatter (`NodeShape.tsx` & `pptxExporter.ts`)
+
 - **Goal:** Append `"y"` only when `node.age` is a bare number (`/^\d+(\.\d+)?$/`), keeping `~45`, `d. 64`, `40s`, and `6m` untouched.
 - **Load skill first:** None — formatting helper only.
 - **Files:**
@@ -150,6 +156,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/age-formatting.test.ts src/test/pptx-genotype.test.ts`.
 
 ### Task 2.4: Placeholder Visual Styling & Exclusion from Math and Non-`.ppro` Exports
+
 - **Goal:** Render `isPlaceholder` nodes faintly on the canvas (`opacity: 0.35`, `strokeDasharray: "6 3"`, `data-placeholder="true"`), while excluding them and their incident edges from inbreeding, risk math, thumbnails, and all non-`.ppro` exports (showing an export-modal count notice).
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -180,6 +187,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** **Mandatory `layout-engine-tuning` C4 latency check & `clinical-genetics-review` sign-off**.
 
 ### Task 3.1: Create Multi-Loop 4+ Generation Consanguineous Fixture & Verify Inbreeding + Same-Row Layout
+
 - **Goal:** Establish a realistic 25–30 node, 4+ generation consanguineous test fixture containing first-cousin, double-first-cousin, uncle–niece, and stacked intermarriage loops, and verify exact inbreeding math, overlap-free same-row layout, and C4 latency bounds.
 - **Load skills first:** `.claude/skills/layout-engine-tuning/SKILL.md` and `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
@@ -205,6 +213,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** None (pure UI/state & placeholder invariant; verify no clinical math or layout hot-path changes).
 
 ### Task 4.1: Ephemeral Panel State, `PropertiesPanel` Gating, & Left-Dock Layout
+
 - **Goal:** Wire `familyPanelOpen`, `familyPanelMode`, and `forcePropertiesPanel` into ephemeral `PedigreeEditorState`, add the toolbar toggle + empty-canvas launch card, and dock the collapsible/resizable panel on the left outside `.canvas-spared`.
 - **Load skill first:** None — UI/state only.
 - **Files:**
@@ -223,6 +232,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/family-panel-shell.test.tsx src/test/reducer.test.ts`.
 
 ### Task 4.2: Base-Family Seeding, Promotion Invariant, & Two-Way Selection Sync
+
 - **Goal:** Seed the 7-node base family (proband + 2 parents + 4 grandparents as `isPlaceholder: true`) when opening the Family panel on an empty canvas, implement path-to-proband promotion, and sync selection/scroll/pan between the panel and SVG canvas.
 - **Load skill first:** None — UI/state only.
 - **Files:**
@@ -250,6 +260,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** None (check layout hot-path calls use `resolveAndRecenter(..., genIndexOf)` per `layout-engine-tuning`).
 
 ### Task 5.1: Non-Modal Instant Relative Helpers (`+Sister`, `+Brother`, `+Child`, `+Partner`, `+Parents`)
+
 - **Goal:** Implement pure graph-mutation helpers for one-tap relative creation that work even when sex is `"unknown"`, never open `AddSiblingDialog`, and keep couples/parents valid.
 - **Load skill first:** `.claude/skills/layout-engine-tuning/SKILL.md`.
 - **Files:**
@@ -268,6 +279,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/interview-mutations.test.ts`.
 
 ### Task 5.2a: Listen Outline Rows (`PersonRow`), Age Keypad Popover, & Keyboard Guard
+
 - **Goal:** Build the tap-first `PersonRow` (sex pills, `Affected`/`†`/`Unknown` toggles, quick-add bar, `"Advanced"` button), `AgeKeypadPopover`, and keyboard shortcut isolation inside the Family panel.
 - **Load skill first:** None — UI only.
 - **Files:**
@@ -289,6 +301,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/family-listen-ui.test.tsx`.
 
 ### Task 5.2b: Family Feature Chips Editor (`FeatureChipsEditor`) & Collapsed `More` Drawer
+
 - **Goal:** Build reusable family feature chips, free-text feature input with optional onset-age popover, `condition` summary syncing, and the collapsed `MoreDetailsSection`.
 - **Load skill first:** None — UI only.
 - **Files:**
@@ -315,6 +328,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** None (verify zero network calls & zero PHI logging).
 
 ### Task 6.1: Bundle Local HPO Subset, Licensing Attribution, & Autocomplete Combobox
+
 - **Goal:** Provide fast offline HPO term suggestions (`text` + `hpoId`) in the Listen `+ Add feature` input with zero network requests, strict bundle-size control, and zero PHI logging.
 - **Load skill first:** None — local data & UI component.
 - **Files:**
@@ -344,6 +358,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** None (UI & derived interview checklist only).
 
 ### Task 7.1: Implement `buildSweepQueue(canvas)` & Sweep Card UI
+
 - **Goal:** Derive an ordered genetic-counseling question queue (1st-degree → 2nd-degree → 3rd-degree) purely from `CanvasData`, drive the `"N of M asked ▸ Next question"` bar, and let clinicians answer or skip in one tap without duplicating questions already answered in Listen.
 - **Load skill first:** None — pure derivation & UI.
 - **Files:**
@@ -371,6 +386,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** `.claude/skills/clinical-genetics-review/SKILL.md` (biological lineage accuracy) & `.claude/skills/layout-engine-tuning/SKILL.md` (hot-path `resolveAndRecenter` / `computeAutoLayout`).
 
 ### Task 8.1: "How are they related?" Couple Branch Builder
+
 - **Goal:** Let clinicians specify a couple's biological relationship (`First cousins`, `Second cousins`, `Double first cousins`, `Uncle–niece / Aunt–nephew`, `Not sure`) with ancestor reuse, conditional 1-tap follow-up only when ambiguous, and automatic consanguinity edge typing.
 - **Load skills first:** `.claude/skills/clinical-genetics-review/SKILL.md` and `.claude/skills/layout-engine-tuning/SKILL.md`.
 - **Files:**
@@ -391,6 +407,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/consanguinity-builder.test.ts src/test/inbreeding.test.ts src/test/validate-pedigree.test.ts`.
 
 ### Task 8.2: "Same person" Atomic Node Merge
+
 - **Goal:** Allow merging two duplicate nodes representing the same person in multi-loop families with lineage/parent-count safety guards and single-step `Ctrl+Z` undo.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md` and `.claude/skills/layout-engine-tuning/SKILL.md`.
 - **Files:**
@@ -413,6 +430,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 **Sign-offs:** None (responsive UI & end-to-end verification).
 
 ### Task 9.1: Responsive Tablet Slide-Over Drawer (`< 1024 px`) & `44 × 44 px` Touch Audit
+
 - **Goal:** Render the Family panel as a left slide-over drawer with a compact toggle pill (`Family · 6/14`), backdrop tap, swipe-left dismiss, natural finger scrolling outside `touchAction: "none"`, and `>= 44 × 44 px` touch targets.
 - **Load skill first:** None — responsive UI & E2E only.
 - **Files:**
@@ -426,6 +444,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/a11y-components.test.tsx`.
 
 ### Task 9.2: Playwright E2E Suite & 5-Minute Clinical Speed Check
+
 - **Goal:** Verify desktop docked interview, tablet drawer touch scrolling, `.ppro` persistence, zero-PHI logging, and tap-speed target (`~20`-node 3-generation pedigree well under 5 minutes without dragging or manual layout fixes).
 - **Load skill first:** None — E2E verification.
 - **Files:**

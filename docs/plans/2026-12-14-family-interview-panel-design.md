@@ -5,6 +5,7 @@
 Pedigree PRO needs to record a clinical pedigree (a standardized family tree diagram showing biological relationships and medical conditions) as an automatic by-product of a live genetics clinic conversation. Today, building a pedigree during a visit requires either manual canvas drawing (placing shapes, wiring lines, and opening side dialogs) or using the toolbar "Pedigree Builder" wizard ([PedigreeWizardDialog.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/toolbar/groups/PedigreeWizardDialog.tsx)).
 
 The current wizard does not fit real clinical interviews:
+
 - It asks for fixed counts up front across 4–5 modal steps (`WizardSteps.tsx`).
 - It supports at most 3 generations and one partner ([wizard/types.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/toolbar/groups/wizard/types.ts)).
 - It models full siblings only, marks affected status mechanically on the first $N$ brothers/sisters ([wizard/generator.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/toolbar/groups/wizard/generator.ts#L49-L60)), and labels people generically (`Brother 1`).
@@ -24,20 +25,23 @@ The Family Interview Panel turns history-taking into one continuous, tap-first w
 ## 3. Goals, non-goals, and anti-goals
 
 ### Goals
-- Let a clinician complete a typical 3-generation pedigree of ~20 people in under 5 minutes by tapping, without dragging symbols or fixing layout manually *(designer's call)*.
+
+- Let a clinician complete a typical 3-generation pedigree of ~20 people in under 5 minutes by tapping, without dragging symbols or fixing layout manually _(designer's call)_.
 - Support two seamless phases on one shared family tree: **Listen** (patient talks in any order) and **Sweep** (structured follow-up for remaining unasked relatives).
 - Treat **Unknown** as a first-class answer, distinct from **No / Unaffected / 0**.
 - Support multi-loop consanguineous families across 4+ generations, including uncle–niece and aunt–nephew partnerships.
 - Keep everything 100% local and offline, preserving Pedigree PRO's zero-server privacy and cryptographic provenance (SHA-256 hashes and Ed25519 digital signatures).
 
 ### Non-goals
+
 - Patient-facing pre-visit portals or assistant workflow/permission screens.
 - Online lookups to external terminology servers.
-- Automatic quadrant symbol fills derived from grouped phenotype categories *(designer's call — possible future option, not in scope now)*.
+- Automatic quadrant symbol fills derived from grouped phenotype categories _(designer's call — possible future option, not in scope now)_.
 - Changing or replacing manual canvas drawing, node dragging, or keyboard shortcuts.
 - Separate generation rows for cross-generation couples (possible later; needs changes to [layout-shared.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/layout-shared.ts#L367-L386) step 5.5 spouse forcing, `recenterParents` in [layout-engine.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/layout-engine.ts#L803-L814), and [SibshipGroup.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas/SibshipGroup.tsx#L551-L553) descent-line anchor).
 
 ### Anti-goals
+
 - Do not change what happens when a user clicks a node on the canvas (no forced floating form cards).
 - Do not write PHI (Protected Health Information: names, ages, dates of birth, diagnoses, HPO terms, notes) to console logs, error boundaries, `localStorage`, or [diagnostics.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/diagnostics.ts).
 - Do not store live clinical edits in a side table disconnected from canvas undo/redo and `.ppro` signatures.
@@ -51,11 +55,11 @@ The Family Interview Panel turns history-taking into one continuous, tap-first w
 
 ## 5. Approaches considered
 
-| Approach | Description | Trade-offs | Decision |
-| --- | --- | --- | --- |
-| **A. Canvas-first person cards** | Tapping a node on the canvas opens a floating card to edit fields and add relatives. | Direct on empty canvas, but overrides node-click selection and disrupts manual drafters. | Rejected |
+| Approach                                  | Description                                                                                               | Trade-offs                                                                                                | Decision   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
+| **A. Canvas-first person cards**          | Tapping a node on the canvas opens a floating card to edit fields and add relatives.                      | Direct on empty canvas, but overrides node-click selection and disrupts manual drafters.                  | Rejected   |
 | **B. Family outline panel beside canvas** | An indented "Family" outline sits beside the unchanged canvas; edits update the live diagram immediately. | Keeps manual drawing untouched, supports tap-first entry in a scannable list, and shows coverage clearly. | **Picked** |
-| **C. Full-screen interview form** | Step-by-step form with a small diagram preview (same shape as the current wizard). | Enforces a fixed script; breaks the open-ended Listen phase when patients jump around the family. | Rejected |
+| **C. Full-screen interview form**         | Step-by-step form with a small diagram preview (same shape as the current wizard).                        | Enforces a fixed script; breaks the open-ended Listen phase when patients jump around the family.         | Rejected   |
 
 ## 6. Product owner decisions
 
@@ -75,12 +79,13 @@ The Family Interview Panel turns history-taking into one continuous, tap-first w
 
 ## 7. Design
 
-### Panel layout *(dock side, width, and structure: designer's call)*
-- **Desktop docking:** The Family panel docks on the **left** side of the canvas (`360 px` default, resizable `300–480 px`, collapsible) as a sibling outside the `canvas-spared` wrapper in [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L657-L665) (matching how [SidePanelDrawer.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas-body/SidePanelDrawer.tsx) sits outside it at [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L1289-L1357)), adjusting `paddingLeft` on that wrapper *(designer's call)*. Docking on the left keeps the right-hand `SidePanelDrawer` free for `RiskCalculatorPanel`, `ValidationPanel`, `VersionHistoryPanel`, `SettingsPanel`, and advanced `PropertiesPanel` controls (genotypes, quadrant fills, free-text annotations).
-- **Properties panel gating *(designer's call)*:** While the Family panel is open, selecting a row or canvas node does **not** auto-open the right-hand `PropertiesPanel` (today `wantsPropertiesPanelOpen` in [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L202-L229) opens it automatically on any selection). An **"Advanced"** button in the expanded row opens `PropertiesPanel` explicitly.
+### Panel layout _(dock side, width, and structure: designer's call)_
+
+- **Desktop docking:** The Family panel docks on the **left** side of the canvas (`360 px` default, resizable `300–480 px`, collapsible) as a sibling outside the `canvas-spared` wrapper in [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L657-L665) (matching how [SidePanelDrawer.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas-body/SidePanelDrawer.tsx) sits outside it at [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L1289-L1357)), adjusting `paddingLeft` on that wrapper _(designer's call)_. Docking on the left keeps the right-hand `SidePanelDrawer` free for `RiskCalculatorPanel`, `ValidationPanel`, `VersionHistoryPanel`, `SettingsPanel`, and advanced `PropertiesPanel` controls (genotypes, quadrant fills, free-text annotations).
+- **Properties panel gating _(designer's call)_:** While the Family panel is open, selecting a row or canvas node does **not** auto-open the right-hand `PropertiesPanel` (today `wantsPropertiesPanelOpen` in [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L202-L229) opens it automatically on any selection). An **"Advanced"** button in the expanded row opens `PropertiesPanel` explicitly.
 - **Top header:**
   - Segmented toggle: **Listen | Sweep**.
-  - Sweep progress bar right below the toggle: `"6 of 14 asked ▸ Next question"` *(designer's call)*. Clicking `Next question` switches to Sweep (if in Listen) and jumps to the next open question.
+  - Sweep progress bar right below the toggle: `"6 of 14 asked ▸ Next question"` _(designer's call)_. Clicking `Next question` switches to Sweep (if in Listen) and jumps to the next open question.
 - **Indented outline list:**
   - Organizes nodes into clear family blocks anchored on the proband: **Proband & Siblings**, **Parents & Parental Sibships**, **Grandparents**, **Partner(s) & Children**, and **Extended / Linked Branches**.
   - Each row shows: sex symbol icon, relationship label or name (e.g., `Sister · II-3`), compact status pills (`Affected`, `† d. 64`, `Unknown`, or faint `not asked yet` badge for placeholders), and a one-line summary of age + features.
@@ -88,15 +93,17 @@ The Family Interview Panel turns history-taking into one continuous, tap-first w
 - **Entry point:** A `"Family Interview"` toggle button in the ribbon toolbar (and an action card on an empty canvas alongside manual shortcuts) opens the panel and, if the canvas is empty, seeds the 7-node base family with the proband row expanded and a one-tap `Male | Female | Unknown` sex bar at the top.
 
 ### Listen phase
+
 - **Open-order capture:** The clinician scrolls or taps any person in the outline (or taps a node on the canvas) as the patient speaks, entering age, features, or status in any order.
 - **Instant relative creation:** Tapping `+Sister`, `+Brother`, `+Child`, `+Partner`, or `+Parents` on any row creates the new node and edges immediately in one `UPDATE_CANVAS` action, runs `resolveAndRecenter`, and selects/expands the new person.
   - Unlike `addContextNode` in [use-pedigree-mutations.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/hooks/use-pedigree-mutations.ts#L113-L127) — which opens `AddSiblingDialog` for `"sibling"` and blocks `"child"`/`"partner"` when `sourceNode.type === "unknown"` — the Family panel uses direct non-modal helpers that accept the chosen sibling sex (`"female"` for `+Sister`, `"male"` for `+Brother`) and allow adding relatives even while sex is `"unknown"`.
-  - **Sex assignment *(designer's call)*:** Parents created by the panel always receive a biological sex (`Mother = "female"`, `Father = "male"`), and partners default to the opposite sex of the person when the person's sex is `"male"` or `"female"`. Thus the existing `invalid_parent_type` validation error for unknown-sex parents ([validate-pedigree.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/validate-pedigree.ts#L376-L390)) stays unchanged.
-  - If `+Sister`/`+Brother` is tapped on a founder who has no parents yet (e.g., an aunt/uncle or partner), the helper creates **real** parent nodes (`Mother = "female"`, `Father = "male"`) with `interview.statusUnknown = true` so the sibship connects cleanly. Only the 7 base-family nodes can ever be placeholders *(designer's call)*.
+  - **Sex assignment _(designer's call)_:** Parents created by the panel always receive a biological sex (`Mother = "female"`, `Father = "male"`), and partners default to the opposite sex of the person when the person's sex is `"male"` or `"female"`. Thus the existing `invalid_parent_type` validation error for unknown-sex parents ([validate-pedigree.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/validate-pedigree.ts#L376-L390)) stays unchanged.
+  - If `+Sister`/`+Brother` is tapped on a founder who has no parents yet (e.g., an aunt/uncle or partner), the helper creates **real** parent nodes (`Mother = "female"`, `Father = "male"`) with `interview.statusUnknown = true` so the sibship connects cleanly. Only the 7 base-family nodes can ever be placeholders _(designer's call)_.
   - **Half-siblings:** Tapping `+Partner` on a person with an existing partner adds a second couple edge; tapping `+Child` when multiple partners exist lets the clinician tap which partner is the other parent (or creates a new partner if none is chosen).
-- **Placeholder promotion *(designer's call)*:** Only the 7 base-family nodes can ever be placeholders. Expanding or viewing a `"not asked yet"` placeholder row does **not** promote it. Only tapping a status/answer on the placeholder or adding a relative below it sets `isPlaceholder = false` on that node and on every placeholder along its path to the proband. This maintains a strict invariant: a placeholder never has a confirmed descendant, so a flat `isPlaceholder` filter before risk, inbreeding, or exports never cuts confirmed relatives apart.
+- **Placeholder promotion _(designer's call)_:** Only the 7 base-family nodes can ever be placeholders. Expanding or viewing a `"not asked yet"` placeholder row does **not** promote it. Only tapping a status/answer on the placeholder or adding a relative below it sets `isPlaceholder = false` on that node and on every placeholder along its path to the proband. This maintains a strict invariant: a placeholder never has a confirmed descendant, so a flat `isPlaceholder` filter before risk, inbreeding, or exports never cuts confirmed relatives apart.
 
 ### Sweep phase
+
 - **Purpose:** Systematically catch any unasked relatives or missing clinical statuses once the patient stops volunteering information.
 - **Derived question queue (`buildSweepQueue`):** Computed purely from current `CanvasData` in standard genetic-counseling order:
   1. **First-degree relatives** (parents, full siblings, children):
@@ -114,15 +121,17 @@ The Family Interview Panel turns history-taking into one continuous, tap-first w
 - **One-tap card:** At the top of the panel in Sweep mode, the active question shows the relative's role (e.g., `Mother's siblings`), large one-tap answer buttons (`None` · `+Sister` · `+Brother` · `Unknown` · `Skip`), and automatically advances to the next open question when answered.
 
 ### Per-person data entry
+
 Inside every expanded person row (in exact vertical order):
+
 1. **Header & quick status toggles:**
    - Sex pills (`Male` · `Female` · `Unknown`), optional text label/name, and three large toggles: **Affected** (solid fill), **† Deceased** (diagonal slash), and **Unknown** (sets `interview.statusUnknown = true`, distinct from Unaffected).
    - Quick-add bar directly below: `+Sister` · `+Brother` · `+Child` · `+Partner` · `+Parents` (`+Parents` disabled if two parents already exist).
-2. **Age — Number pad popover *(designer's call)*:**
+2. **Age — Number pad popover _(designer's call)_:**
    - Tapping the Age pill opens a compact popover keypad (`0–9`, `⌫`, `Clear`) so tablet users do not need the full system keyboard.
    - Special keys on the keypad: **`~`** (prefixes approximate age, e.g. `~45`), **`†`** (sets `deceased = true` and formats age as age at death, e.g. `d. 64`), **decade shortcuts** (`20s`, `30s`, `40s`, `50s`, `60s`, `70s`, `80s`), and **`Unknown`** (sets `interview.ageUnknown = true`, clears `age`).
    - **Age display fix:** Currently [NodeShape.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas/NodeShape.tsx#L602-L607) (and [pptxExporter.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/exporters/pptxExporter.ts#L194-L200)) append `"y"` to any `age` string not ending in `"m"` or `"y"`, which would display `"d. 64"` as `"d. 64y"` and `"40s"` as `"40sy"`. Update the formatter to append `"y"` only when `node.age` is a bare number (e.g., `/^\d+(\.\d+)?$/`), keeping `~`, `d.`, and decade forms as typed.
-3. **Phenotypes / features *(chips + local HPO: designer's call)*:**
+3. **Phenotypes / features _(chips + local HPO: designer's call)_:**
    - **Family feature chips:** Every feature added anywhere in the current pedigree becomes a one-tap chip at the top of the Features section (`CanvasData.familyFeatureChips`). Tapping a chip toggles that feature on the current person in one tap.
    - **Offline HPO autocomplete:** Typing in the `+ Add feature` input filters a bundled local HPO dictionary (stored locally in the app bundle — zero network calls, zero logging). Picking an HPO suggestion stores both the clinician-facing `text` and `hpoId` (e.g. `HP:0000365`). Pressing Enter with free text always works without requiring an HPO match.
    - **Optional onset age:** Adding a feature or tapping an attached feature pill offers an optional `Onset` badge that opens the same number-pad popover (`onsetAge`, e.g. `onset 12y`).
@@ -130,15 +139,16 @@ Inside every expanded person row (in exact vertical order):
    - Carrier toggle, pregnancy / SAB (spontaneous abortion, miscarriage) / stillbirth flags, monozygotic (identical) or dizygotic (fraternal) twin pairing with a sibling, adopted flag, genetic test / genotype rows (`genotype`, `genotype2`, `additionalGenotypes`), clinical notes, consanguinity actions (`How are they related?`, `Same person`), and an **"Advanced"** button to open `PropertiesPanel` explicitly.
 
 ### Consanguinity tools
+
 1. **"How are they related?" (on any couple):**
    - Triggered from a partner row's relationship badge or `More` section. Offers five choices: **First cousins**, **Second cousins**, **Double first cousins**, **Uncle–niece / Aunt–nephew**, and **Not sure**.
-   - **Conditional follow-up *(designer's call)*:** Asks one follow-up tap (`"Through Mother's side or Father's side?"`, and for uncle–niece `"Who is the older generation?"`) **only when** the side or direction cannot be inferred from existing `parent-child` edges; otherwise it completes in one tap. Maternal vs. paternal lineage matters for X-linked risk ([risk-calculator.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/risk-calculator.ts#L431-L740)) and for reusing the right base-family grandparents.
+   - **Conditional follow-up _(designer's call)_:** Asks one follow-up tap (`"Through Mother's side or Father's side?"`, and for uncle–niece `"Who is the older generation?"`) **only when** the side or direction cannot be inferred from existing `parent-child` edges; otherwise it completes in one tap. Maternal vs. paternal lineage matters for X-linked risk ([risk-calculator.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/risk-calculator.ts#L431-L740)) and for reusing the right base-family grandparents.
    - **Not sure:** Sets the couple edge to `type: "consanguinity"` (double bar) without creating speculative ancestors.
    - **Known relationship:** Walks existing parents/grandparents of both partners (`parentsOf` map) and reuses existing ancestors whenever present:
-     - *First cousins:* Ensures both partners have parents; creates/reuses one shared grandparent couple as parents of one parent from each side.
-     - *Double first cousins:* Links both sets of parents to the two shared grandparent couples.
-     - *Second cousins:* Extends one generation further to a shared great-grandparent couple.
-     - *Uncle–niece / Aunt–nephew:* Connects the uncle/aunt node as a sibling of one of the niece/nephew's parents (sharing the niece/nephew's grandparent couple).
+     - _First cousins:_ Ensures both partners have parents; creates/reuses one shared grandparent couple as parents of one parent from each side.
+     - _Double first cousins:_ Links both sets of parents to the two shared grandparent couples.
+     - _Second cousins:_ Extends one generation further to a shared great-grandparent couple.
+     - _Uncle–niece / Aunt–nephew:_ Connects the uncle/aunt node as a sibling of one of the niece/nephew's parents (sharing the niece/nephew's grandparent couple).
    - Runs `computeAutoLayout` (or `resolveAndRecenter` if pinned nodes exist) and lets `autoDetectConsanguinity` in [reducer.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/reducer.ts#L26-L54) keep the couple edge typed as `"consanguinity"`.
 2. **"Same person" (node merge):**
    - Triggered from a row's `More` menu (`Same person as…`), showing a searchable list of existing non-placeholder nodes in the pedigree.
@@ -149,7 +159,8 @@ Inside every expanded person row (in exact vertical order):
      3. Removes the duplicate node and deduplicates identical `parent-child` or `couple` edges.
      4. Re-runs `resolveAndRecenter`.
 
-### Canvas sync *(designer's call)*
+### Canvas sync _(designer's call)_
+
 - **Two-way selection sync:**
   - Clicking a node on the canvas selects it (`selectedIds`), scrolls the matching row in the Family panel into view, and expands it (without auto-opening `PropertiesPanel` while the Family panel is open).
   - Clicking a row in the Family panel sets `selectedIds` to that node, highlights it on the SVG canvas, and pans the viewport smoothly if the node is off-screen.
@@ -159,23 +170,28 @@ Inside every expanded person row (in exact vertical order):
   - Placeholder nodes (`isPlaceholder: true`) render with `opacity: 0.35`, an explicit `data-placeholder="true"` attribute, and a distinct dashed stroke such as `"6 3"` on the canvas. Do **not** use `"4 3"` (or `"3 3"`), because [svgCapture.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/exporters/svgCapture.ts#L124-L127) deletes every `rect[stroke-dasharray="4 3"]` (intended for the selection box at [NodeShape.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas/NodeShape.tsx#L351)) during export. Placeholders are excluded from non-`.ppro` exports anyway, and using `data-placeholder="true"` plus a distinct dash pattern ensures `svgCapture.ts` never accidentally strips real nodes or depends on dash matching.
   - Search (`searchMatches` in [PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L284-L298)) searches `node.features[].text` and `hpoId` alongside `label` and `condition`.
 
-### Tablet behaviour *(designer's call)*
+### Tablet behaviour _(designer's call)_
+
 - **Narrow / tablet viewport (`< 1024 px`):** The Family panel renders as a left slide-over drawer overlaying the canvas rather than shrinking the SVG viewport permanently. A compact pill (`Family · 6/14`) toggles the drawer open and closed with one tap (plus backdrop tap or swipe-left to dismiss).
 - **Touch ergonomics:** Every interactive button, chip, and number-pad key meets a `44 × 44 px` minimum touch target. Because `touchAction: "none"` is set on both the outer `canvas-spared` wrapper div ([PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L660)) and the `<svg>` ([PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L763)), the Family panel/drawer must live outside that wrapper so finger scrolling works naturally.
 
 ### Wizard retirement
+
 - Keep `PedigreeWizardDialog.tsx`, `toolbar/groups/wizard/`, and the `Wizard` button in [NodeGroup.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/toolbar/groups/NodeGroup.tsx#L117-L143) working unchanged while the Family panel is validated in clinic.
 - Once the Family panel has proven itself in clinical use, create a git tag (e.g., `wizard-final`) on the last commit containing the wizard, then in one commit delete `PedigreeWizardDialog.tsx`, `toolbar/groups/wizard/`, `src/test/wizard.test.ts`, and the toolbar button, making the Family panel the default starting flow for new pedigrees.
 
 ## 8. Data model changes
 
 ### How canvases are persisted and signed today
+
 In SQLite ([001_initial.sql](file:///C:/Users/HSA19/Pedigree%20PRO/lib/db/migrations/001_initial.sql#L29-L40), [pedigreeCommands.ts](file:///C:/Users/HSA19/Pedigree%20PRO/lib/browser-backend/src/commands/pedigreeCommands.ts#L68-L93), and `artifacts/ppro/src-tauri/src/commands.rs`), each pedigree stores its entire diagram as a JSON string in `pedigrees.canvas_data`, along with `canvas_hash` (SHA-256 of `JSON.stringify(canvas)`) and an Ed25519 `creator_signature` over `canvas_hash` computed in [PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L148-L194). Saved snapshots in `pedigree_versions` also store `canvas_data` and `canvas_hash`.
 
 Although [002_clinical_annotations.sql](file:///C:/Users/HSA19/Pedigree%20PRO/lib/db/migrations/002_clinical_annotations.sql) defines a `pedigree_node_annotations` table (including `hpo_terms`), today it is **only** read on `.ppro` export ([importExportCommands.ts](file:///C:/Users/HSA19/Pedigree%20PRO/lib/browser-backend/src/commands/importExportCommands.ts#L121), [export.rs](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src-tauri/src/export.rs#L132)), written on `.ppro` import ([import_native.rs](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src-tauri/src/import_native.rs#L271)), and cleared on `delete_pedigree`. The editor UI never queries it, and `IpcContract` has no commands for it.
 
 ### Proposed schema additions (`CanvasData` & `PedigreeNode`)
+
 Add optional fields in [types.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/canvas/types.ts):
+
 ```ts
 export interface PedigreeFeature {
   id: string;
@@ -193,26 +209,29 @@ export interface NodeInterviewMeta {
   parentsUnknown?: boolean;
 }
 ```
+
 - On `PedigreeNode`: add `features?: PedigreeFeature[]`, `isPlaceholder?: boolean`, and `interview?: NodeInterviewMeta`.
 - On `CanvasData`: add `familyFeatureChips?: Array<{ text: string; hpoId?: string }>`.
-- **Keep UI state out of the signed pedigree *(designer's call)*:** Panel open/closed state (`familyPanelOpen: boolean`), active tab (`familyPanelMode: "listen" | "sweep"`), and explicit Advanced-panel trigger state stay in ephemeral `PedigreeEditorState` ([context/types.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/types.ts#L12-L84)), **not** in `CanvasData`. Putting UI state inside `CanvasData` would change `canvas_hash`, trigger auto-save, overwrite an imported `.ppro`'s `creator_signature` ([PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L148-L176)), and add undo steps to `UPDATE_CANVAS` ([reducer.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/reducer.ts#L121-L136)) whenever a clinician toggles the panel or switches modes.
+- **Keep UI state out of the signed pedigree _(designer's call)_:** Panel open/closed state (`familyPanelOpen: boolean`), active tab (`familyPanelMode: "listen" | "sweep"`), and explicit Advanced-panel trigger state stay in ephemeral `PedigreeEditorState` ([context/types.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/types.ts#L12-L84)), **not** in `CanvasData`. Putting UI state inside `CanvasData` would change `canvas_hash`, trigger auto-save, overwrite an imported `.ppro`'s `creator_signature` ([PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L148-L176)), and add undo steps to `UPDATE_CANVAS` ([reducer.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/reducer.ts#L121-L136)) whenever a clinician toggles the panel or switches modes.
 
 ### Comparison: `(a)` fields inside `CanvasData` vs `(b)` `pedigree_node_annotations` via IPC
-| Criterion | (a) New optional fields on `PedigreeNode` / `CanvasData` **(Recommended *(designer's call)*)** | (b) `pedigree_node_annotations` table via IPC |
-| --- | --- | --- |
-| **Undo / redo** | Automatic via `pedigreeEditorReducer` (`history` / `future` snapshots of `CanvasData`), keeping node merges, relative adds, and feature edits atomic. | Requires custom inverse SQLite mutations synchronized with `history` / `future`. |
-| **`.ppro` signing & versions** | Covered automatically by `canvas_hash`, `creator_signature`, `pedigree_versions`, and encrypted sharing (`sharingCommands.ts`). | Excluded from `canvas_hash`, `creator_signature`, and `pedigree_versions`; cannot verify tampering or restore features from history. |
-| **Dual-backend parity cost** | Zero new SQLite migrations or IPC commands; only `sanitizeNode`, `sanitizeCanvasData`, and `CanvasDataSchema` updates in `importExportCommands.ts`. | High: requires SQL migration for `onset_age` / `is_placeholder` / `interview` plus 3-way Rust, browser `sql.js`, and `IpcContract` handlers. |
-| **Migration of `condition`** | Lazy fallback: if `features` is absent and `condition` is non-empty, display `condition` as the first feature and keep `condition` synced to a short summary. | Requires two-way synchronization between `canvas_data.nodes[].condition` and SQL rows. |
+
+| Criterion                      | (a) New optional fields on `PedigreeNode` / `CanvasData` **(Recommended _(designer's call)_)**                                                                | (b) `pedigree_node_annotations` table via IPC                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Undo / redo**                | Automatic via `pedigreeEditorReducer` (`history` / `future` snapshots of `CanvasData`), keeping node merges, relative adds, and feature edits atomic.         | Requires custom inverse SQLite mutations synchronized with `history` / `future`.                                                             |
+| **`.ppro` signing & versions** | Covered automatically by `canvas_hash`, `creator_signature`, `pedigree_versions`, and encrypted sharing (`sharingCommands.ts`).                               | Excluded from `canvas_hash`, `creator_signature`, and `pedigree_versions`; cannot verify tampering or restore features from history.         |
+| **Dual-backend parity cost**   | Zero new SQLite migrations or IPC commands; only `sanitizeNode`, `sanitizeCanvasData`, and `CanvasDataSchema` updates in `importExportCommands.ts`.           | High: requires SQL migration for `onset_age` / `is_placeholder` / `interview` plus 3-way Rust, browser `sql.js`, and `IpcContract` handlers. |
+| **Migration of `condition`**   | Lazy fallback: if `features` is absent and `condition` is non-empty, display `condition` as the first feature and keep `condition` synced to a short summary. | Requires two-way synchronization between `canvas_data.nodes[].condition` and SQL rows.                                                       |
 
 ### Consequence for `.ppro` signing, sanitization, and backward compatibility
+
 - **Required updates when adding `CanvasData` & `PedigreeNode` fields:**
   - `parseCanvas()` in [helpers.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/utils/helpers.ts#L56-L85) copies node fields explicitly (and currently omits `color2`, `colorQ1`–`Q4`, and `stillbirth`). Update `parseCanvas()` to preserve `features`, `isPlaceholder`, `interview`, and `familyFeatureChips`.
   - `CanvasDataSchema` in [importExportCommands.ts](file:///C:/Users/HSA19/Pedigree%20PRO/lib/browser-backend/src/commands/importExportCommands.ts#L45-L55) does **not** use `.passthrough()`, and `sanitizeCanvasData()` ([importExportCommands.ts](file:///C:/Users/HSA19/Pedigree%20PRO/lib/browser-backend/src/commands/importExportCommands.ts#L373-L384), also applied to `version_history` at [importExportCommands.ts](file:///C:/Users/HSA19/Pedigree%20PRO/lib/browser-backend/src/commands/importExportCommands.ts#L457-L462)) strips unknown top-level canvas fields, while `sanitizeNode()` (`~L288–316`) whitelists node fields. Therefore, add `familyFeatureChips` to `CanvasDataSchema` and `sanitizeCanvasData()`, and add `features`, `isPlaceholder`, and `interview` to `sanitizeNode()`; otherwise browser `.ppro` import strips them, makes `canonicalJson(rawCanvas) !== canonicalJson(ped.canvas_data)`, and silently discards `creator_signature` (whereas Rust `import_native.rs` keeps raw bytes via `Box<RawValue>`).
   - Add `features`, `isPlaceholder`, and `interview` to `ExportNode` in [exporters/types.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/exporters/types.ts) and update visual-diff comparisons in [PedigreeCanvasBody.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx#L610-L620).
 - **Backward compatibility:**
-  - *Older `.ppro` files in the new app:* All new fields are optional; `parseCanvas` defaults `isPlaceholder` to `false` and reads `condition` as a legacy feature item. Original `canvas_hash` and `creator_signature` verify untouched.
-  - *New `.ppro` files in older app versions:* Older Rust `import_native.rs` preserves raw JSON, while older browser builds drop unknown top-level fields in `sanitizeCanvasData()` (`L373–384` and `L457–462`, before `CanvasDataSchema` at `L45–55` parses them without `.passthrough()`) and drop unknown node fields in `sanitizeNode()` (clearing `creator_signature` without crashing). Keeping `node.condition` synced to a concise feature summary ensures older versions, `legendEntries` ([PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L317-L340)), and [clinicalReportExporter.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts) continue to display primary phenotype text.
+  - _Older `.ppro` files in the new app:_ All new fields are optional; `parseCanvas` defaults `isPlaceholder` to `false` and reads `condition` as a legacy feature item. Original `canvas_hash` and `creator_signature` verify untouched.
+  - _New `.ppro` files in older app versions:_ Older Rust `import_native.rs` preserves raw JSON, while older browser builds drop unknown top-level fields in `sanitizeCanvasData()` (`L373–384` and `L457–462`, before `CanvasDataSchema` at `L45–55` parses them without `.passthrough()`) and drop unknown node fields in `sanitizeNode()` (clearing `creator_signature` without crashing). Keeping `node.condition` synced to a concise feature summary ensures older versions, `legendEntries` ([PedigreeEditorProvider.tsx](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx#L317-L340)), and [clinicalReportExporter.ts](file:///C:/Users/HSA19/Pedigree%20PRO/artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts) continue to display primary phenotype text.
 
 ## 9. Validation, clinical math, exports, and layout changes
 
