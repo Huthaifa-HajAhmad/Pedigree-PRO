@@ -389,6 +389,10 @@ function PedigreeCanvasInner() {
             }
             pedigreeTitle={pedigree?.title ?? ""}
             onDeletePedigree={() => ops.handleDeletePedigree(pedigree?.id ?? 0, pedigree?.title ?? "")}
+            familyPanelOpen={state.familyPanelOpen}
+            onToggleFamilyPanel={() =>
+              ctx.dispatch({ type: "SET_STATE", patch: { familyPanelOpen: !state.familyPanelOpen } })
+            }
           />
 
           <PedigreeCanvasBody />

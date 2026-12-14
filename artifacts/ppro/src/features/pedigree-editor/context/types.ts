@@ -81,6 +81,9 @@ export interface PedigreeEditorState {
   railX: number;
   showGenerationRail: boolean;
   generationRailMode: "per-family" | "global";
+  familyPanelOpen: boolean;
+  familyPanelMode: "listen" | "sweep";
+  forcePropertiesPanel: boolean;
 }
 
 export const INITIAL_STATE: PedigreeEditorState = {
@@ -148,6 +151,9 @@ export const INITIAL_STATE: PedigreeEditorState = {
   railX: 44,
   showGenerationRail: true,
   generationRailMode: "per-family",
+  familyPanelOpen: false,
+  familyPanelMode: "listen",
+  forcePropertiesPanel: false,
 };
 
 export type PedigreeEditorAction =

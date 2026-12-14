@@ -1,4 +1,4 @@
-import { LayoutTemplate, TrendingUp, AlertTriangle, ShieldCheck, BookOpen } from "lucide-react";
+import { LayoutTemplate, TrendingUp, AlertTriangle, ShieldCheck, BookOpen, ClipboardList } from "lucide-react";
 import { TemplateLibraryDialog } from "./templates/TemplateLibraryDialog";
 import type {
   CanvasData,
@@ -33,6 +33,8 @@ interface ClinicalGroupProps {
   labelHidden?: boolean;
   onClearSelection?: () => void;
   runAutoLayout?: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;
+  familyPanelOpen?: boolean;
+  onToggleFamilyPanel?: () => void;
 }
 
 export function ClinicalGroup({
@@ -53,6 +55,8 @@ export function ClinicalGroup({
   canvasAnnotations,
   labelHidden = false,
   onClearSelection,
+  familyPanelOpen = false,
+  onToggleFamilyPanel,
 }: ClinicalGroupProps) {
   const canvasNodesLength = canvasNodes.length;
 
@@ -71,6 +75,23 @@ export function ClinicalGroup({
   return (
     <div className="flex flex-col justify-between h-full border-r border-border flex-shrink-0 px-2 pt-2 pb-2">
       <div className="flex-1 flex items-center gap-1">
+        <button
+          type="button"
+          data-testid="button-family-interview"
+          onClick={() => onToggleFamilyPanel?.()}
+          title="Family Interview panel"
+          aria-label="Family Interview"
+          aria-pressed={familyPanelOpen}
+          className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] px-1.5 py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
+            familyPanelOpen
+              ? "bg-primary/10 text-primary"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+          }`}
+        >
+          <ClipboardList className="w-5 h-5" />
+          <span>Interview</span>
+        </button>
+
         <button
           type="button"
           data-testid="button-templates"

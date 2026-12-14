@@ -76,8 +76,16 @@ export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: Pedigree
 
 export function pedigreeEditorReducer(state: PedigreeEditorState, action: PedigreeEditorAction): PedigreeEditorState {
   switch (action.type) {
-    case "SET_STATE":
-      return { ...state, ...action.patch };
+    case "SET_STATE": {
+      const selectionChanged =
+        ("selectedIds" in action.patch || "selectedAnnotationId" in action.patch) &&
+        !("forcePropertiesPanel" in action.patch);
+      return {
+        ...state,
+        ...action.patch,
+        ...(selectionChanged ? { forcePropertiesPanel: false } : {}),
+      };
+    }
 
     case "SET_CANVAS": {
       const canvas = { ...action.canvas };

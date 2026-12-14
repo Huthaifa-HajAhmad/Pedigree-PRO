@@ -25,6 +25,10 @@ import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
 import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
+import {
+  FamilyInterviewPanel,
+  computeWantsPropertiesPanelOpen,
+} from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
@@ -77,7 +81,9 @@ export function PedigreeCanvasBody() {
   }, [createPedigree, queryClient, ops, navigate, toast]);
 
   const [sidePanelWidth, setSidePanelWidth] = useState(320);
+  const [familyPanelWidth, setFamilyPanelWidth] = useState(360);
   const isResizingRef = useRef(false);
+  const isResizingFamilyRef = useRef(false);
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -86,18 +92,31 @@ export function PedigreeCanvasBody() {
     document.body.style.userSelect = "none";
   }, []);
 
+  const handleFamilyResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingFamilyRef.current = true;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }, []);
+
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizingRef.current) return;
-      const newWidth = window.innerWidth - e.clientX;
-      if (newWidth >= 240 && newWidth <= 600) {
-        setSidePanelWidth(newWidth);
+      if (isResizingRef.current) {
+        const newWidth = window.innerWidth - e.clientX;
+        if (newWidth >= 240 && newWidth <= 600) {
+          setSidePanelWidth(newWidth);
+        }
+      }
+      if (isResizingFamilyRef.current) {
+        const clamped = Math.max(300, Math.min(480, e.clientX));
+        setFamilyPanelWidth(clamped);
       }
     };
 
     const handleMouseUp = () => {
-      if (isResizingRef.current) {
+      if (isResizingRef.current || isResizingFamilyRef.current) {
         isResizingRef.current = false;
+        isResizingFamilyRef.current = false;
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
       }
@@ -193,21 +212,24 @@ export function PedigreeCanvasBody() {
     unmarkTwins,
   } = ops;
 
-  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected } =
-    memo;
+  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H } = memo;
 
   const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
   const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
   const lastSelectionWasPointerRef = useRef(false);
 
-  const wantsPropertiesPanelOpen =
-    (anySelected || selectedAnnotationId !== null) &&
-    !showRiskPanel &&
-    !showValidation &&
-    !showVersions &&
-    !showSettings &&
-    !editModalNodeId &&
-    !quickSettingsTarget;
+  const wantsPropertiesPanelOpen = computeWantsPropertiesPanelOpen({
+    selectedIds,
+    selectedAnnotationId,
+    showRiskPanel,
+    showValidation,
+    showVersions,
+    showSettings,
+    editModalNodeId,
+    familyPanelOpen: state.familyPanelOpen,
+    forcePropertiesPanel: state.forcePropertiesPanel,
+    hasQuickSettingsTarget: quickSettingsTarget !== null,
+  });
 
   useEffect(() => {
     if (!wantsPropertiesPanelOpen) {
@@ -671,12 +693,33 @@ export function PedigreeCanvasBody() {
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
+      <FamilyInterviewPanel
+        open={state.familyPanelOpen}
+        mode={state.familyPanelMode}
+        width={familyPanelWidth}
+        onResizeMouseDown={handleFamilyResizeMouseDown}
+        onModeChange={(mode) => dispatch({ type: "SET_STATE", patch: { familyPanelMode: mode } })}
+        onClose={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } })}
+        onOpenAdvanced={() =>
+          dispatch({
+            type: "SET_STATE",
+            patch: {
+              forcePropertiesPanel: true,
+              showRiskPanel: false,
+              showValidation: false,
+              showVersions: false,
+              showSettings: false,
+            },
+          })
+        }
+        selectedCount={selectedIds.size}
+      />
       <div
         className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center pt-2 pb-4 transition-[padding] duration-300 ease-in-out"
         style={{
           touchAction: "none",
           overscrollBehavior: "none",
-          paddingLeft: "16px",
+          paddingLeft: state.familyPanelOpen ? `${familyPanelWidth + 6}px` : "16px",
           paddingRight: isSidePanelOpen ? `${sidePanelWidth + 6}px` : "16px",
         }}
       >
@@ -1163,6 +1206,23 @@ export function PedigreeCanvasBody() {
                 </text>
               )}
             </svg>
+            {canvas.nodes.length === 0 && !state.familyPanelOpen && !state.isPreviewMode && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center z-10 px-4">
+                <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm">
+                  <div className="text-xs text-muted-foreground">
+                    Take family history by tapping relatives in conversation order.
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="button-start-family-interview"
+                    onClick={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: true } })}
+                    className="min-h-[44px] px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
+                  >
+                    Start Family Interview
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
