@@ -43,33 +43,41 @@ export interface ValidationResult {
   invalidEdgeIds: Set<string>;
 }
 
-function hasParentMatchingGrandparent(
+type AvuncularKind = "full" | "half";
+
+function maxMatchingGrandparents(
   parentsA: string[],
   parentsB: string[],
   childParentIds: Map<string, string[]>,
-): boolean {
+): number {
   const parentASet = new Set(parentsA);
+  let maxShared = 0;
   for (const parentId of parentsB) {
+    let shared = 0;
     for (const gpId of childParentIds.get(parentId) ?? []) {
-      if (parentASet.has(gpId)) return true;
+      if (parentASet.has(gpId)) shared++;
     }
+    if (shared > maxShared) maxShared = shared;
   }
-  return false;
+  return maxShared;
 }
 
 /**
- * Returns true when one partner's biological parent (depth 1) is the other partner's
- * biological grandparent (depth 2), matching uncle–niece and aunt–nephew pairings
- * without using couple-collapsed layout generations.
+ * Classifies an uncle–niece or aunt–nephew pairing by biological parent-child depth
+ * as "full" (2+ shared grandparents between uncle/aunt and niece/nephew's parent)
+ * or "half" (1 shared grandparent), without using couple-collapsed layout generations.
  */
-function isAvuncularPair(id1: string, id2: string, childParentIds: Map<string, string[]>): boolean {
+function classifyAvuncularPair(id1: string, id2: string, childParentIds: Map<string, string[]>): AvuncularKind | null {
   const parents1 = childParentIds.get(id1) ?? [];
   const parents2 = childParentIds.get(id2) ?? [];
-  if (parents1.length === 0 || parents2.length === 0) return false;
-  return (
-    hasParentMatchingGrandparent(parents1, parents2, childParentIds) ||
-    hasParentMatchingGrandparent(parents2, parents1, childParentIds)
+  if (parents1.length === 0 || parents2.length === 0) return null;
+  const maxShared = Math.max(
+    maxMatchingGrandparents(parents1, parents2, childParentIds),
+    maxMatchingGrandparents(parents2, parents1, childParentIds),
   );
+  if (maxShared >= 2) return "full";
+  if (maxShared === 1) return "half";
+  return null;
 }
 
 function collectAncestors(startId: string, childParentIds: Map<string, string[]>): Set<string> {
@@ -473,17 +481,26 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
               nodeIds: [p1.id, p2.id],
               edgeIds: [edge.id],
             });
-          } else if (!reportedAvuncularUnions.has(coupleKey) && isAvuncularPair(p1.id, p2.id, childParentIds)) {
-            reportedAvuncularUnions.add(coupleKey);
-            issues.push({
-              id: `avuncular-union-${edge.id}`,
-              type: "avuncular_union",
-              severity: "warning",
-              message: "Avuncular union (elevated autosomal-recessive risk)",
-              detail: `"${p1.label || p1.id}" and "${p2.label || p2.id}" have an avuncular relationship (uncle–niece or aunt–nephew). Offspring have an elevated risk of autosomal-recessive conditions.`,
-              nodeIds: [p1.id, p2.id],
-              edgeIds: [edge.id],
-            });
+          } else if (!reportedAvuncularUnions.has(coupleKey)) {
+            const avuncularKind = classifyAvuncularPair(p1.id, p2.id, childParentIds);
+            if (avuncularKind) {
+              reportedAvuncularUnions.add(coupleKey);
+              const n1 = p1.label || p1.id;
+              const n2 = p2.label || p2.id;
+              const detail =
+                avuncularKind === "full"
+                  ? `"${n1}" and "${n2}" have a full avuncular relationship (uncle–niece or aunt–nephew; shares 1/4 of genes, offspring inbreeding coefficient F = 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`
+                  : `"${n1}" and "${n2}" have a half-avuncular relationship (half-uncle–niece or half-aunt–nephew; offspring inbreeding coefficient F = 1/16, same as first cousins). Offspring have an elevated risk of autosomal-recessive conditions.`;
+              issues.push({
+                id: `avuncular-union-${edge.id}`,
+                type: "avuncular_union",
+                severity: "warning",
+                message: "Avuncular union (elevated autosomal-recessive risk)",
+                detail,
+                nodeIds: [p1.id, p2.id],
+                edgeIds: [edge.id],
+              });
+            }
           }
         }
       }
