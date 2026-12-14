@@ -677,11 +677,7 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     expect(res.basis.join(" ")).toContain("only one shared grandparent recorded");
 
     // When both mother and half-uncle DO have two recorded parents and share only one -> true half-sibling (0.5 carrier -> 0.25 transmit)
-    const halfNodes = [
-      ...nodes,
-      makeNode("m_gm1", "female", false),
-      makeNode("m_gm2", "female", false),
-    ];
+    const halfNodes = [...nodes, makeNode("m_gm1", "female", false), makeNode("m_gm2", "female", false)];
     const halfEdges = [...edges, makeEdge("m_gm1", "mother"), makeEdge("m_gm2", "m_uncle")];
     const halfRes = computeRisk(halfNodes, halfEdges, "index", "AR");
     expect(halfRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.125, 6);
@@ -1082,7 +1078,12 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     ];
     const matRes = computeRisk(
       matNodes,
-      [makeEdge("father", "index"), makeEdge("mother", "index"), makeEdge("father", "brother"), makeEdge("mother", "brother")],
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "brother"),
+        makeEdge("mother", "brother"),
+      ],
       "index",
       "XLD",
     );
@@ -1100,7 +1101,12 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     ];
     const patRes = computeRisk(
       patNodes,
-      [makeEdge("father", "index"), makeEdge("mother", "index"), makeEdge("father", "sister"), makeEdge("mother", "sister")],
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "sister"),
+        makeEdge("mother", "sister"),
+      ],
       "index",
       "XLD",
     );
@@ -1131,10 +1137,7 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
   });
 
   it("restores 0.5 XLD risk for daughter when an affected parent has type 'unknown'", () => {
-    const nodes = [
-      makeNode("index", "female", false),
-      makeNode("parent", "unknown", true),
-    ];
+    const nodes = [makeNode("index", "female", false), makeNode("parent", "unknown", true)];
     const res = computeRisk(nodes, [makeEdge("parent", "index")], "index", "XLD");
     expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
     expect(res.confidence).toBe("strong");

@@ -302,11 +302,7 @@ function getARParentState(
 
 // ─── Mode calculators ─────────────────────────────────────────────────────────
 
-function countSharedUnknownParents(
-  parents: RCalcNode[],
-  siblings: RCalcNode[],
-  safeEdges: RCalcEdge[],
-): number {
+function countSharedUnknownParents(parents: RCalcNode[], siblings: RCalcNode[], safeEdges: RCalcEdge[]): number {
   const affectedSibParentIds = new Set<string>();
   for (const sib of siblings) {
     if (!sib.affected) continue;
@@ -881,11 +877,7 @@ function calcXLR(
   return { entries: [entry("Risk affected or carrier (combined)", 0.005)], basis, confidence: "assumed", mathSteps };
 }
 
-function isExplainedByAffectedFather(
-  sib: RCalcNode,
-  sibParentIds: string[],
-  byId: Map<string, RCalcNode>,
-): boolean {
+function isExplainedByAffectedFather(sib: RCalcNode, sibParentIds: string[], byId: Map<string, RCalcNode>): boolean {
   // Affected fathers transmit XD to all daughters, so an affected father explains an affected sister.
   if (sib.type !== "female") return false;
   return sibParentIds.some((pid) => {
@@ -970,10 +962,7 @@ function calcXLDFemaleUnknownParent(
   basis: string[],
   mathSteps: string[],
 ): RiskResult {
-  const orderedParents = [
-    ...parents.filter((p) => p.type === "female"),
-    ...parents.filter((p) => p.type !== "female"),
-  ];
+  const orderedParents = [...parents.filter((p) => p.type === "female"), ...parents.filter((p) => p.type !== "female")];
   const implicated = findUnknownParentExplainingAffectedSib(orderedParents, siblings, safeEdges, byId);
   if (implicated) {
     if (implicated.type === "female") {

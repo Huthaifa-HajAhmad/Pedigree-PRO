@@ -474,10 +474,7 @@ describe("validatePedigree", () => {
     expect(res1.invalidEdgeIds.has("e5")).toBe(false);
 
     // Uncle has 2 recorded parents, but mother has only 1 recorded parent -> still indeterminate
-    const nodesOneMissing = [
-      ...nodesBothMissing,
-      makeNode("gm1", { type: "female" }),
-    ];
+    const nodesOneMissing = [...nodesBothMissing, makeNode("gm1", { type: "female" })];
     const edgesOneMissing = [...edgesBothMissing, makeEdge("e6", "gm1", "uncle", "parent-child")];
     const res2 = validatePedigree({ nodes: nodesOneMissing, edges: edgesOneMissing });
     const issue2 = res2.issues.find((i) => i.type === "avuncular_union");

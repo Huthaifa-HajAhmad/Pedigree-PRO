@@ -61,7 +61,7 @@ function classifyDirectedAvuncular(
     if (shared >= 2) return "full";
     if (shared === 1) {
       // Classify "half" only when both uncle/aunt and niece/nephew's parent have two recorded parents.
-      best = uncleGpSet.size >= 2 && parentGpSet.size >= 2 ? "half" : best ?? "indeterminate";
+      best = uncleGpSet.size >= 2 && parentGpSet.size >= 2 ? "half" : (best ?? "indeterminate");
     }
   }
   return best;
