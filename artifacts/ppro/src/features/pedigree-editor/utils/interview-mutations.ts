@@ -1,6 +1,6 @@
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
-import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
+import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
 import { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type FamilyBlockKey } from "./family-blocks";
 import {
   buildGenerations,
@@ -62,7 +62,7 @@ function finalizeLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: Ca
     const shiftY = GEN_GRID - minY;
     resolved = resolved.map((n) => ({ ...n, y: n.y + shiftY }));
   }
-  return { ...canvas, nodes: resolved, edges };
+  return syncPlaceholderFlags({ ...canvas, nodes: resolved, edges });
 }
 
 function findClearParentX(nodes: readonly PedigreeNode[], desiredX: number, parentY: number): number {
@@ -112,31 +112,29 @@ export function addInterviewSibling(
   const source = canvas.nodes.find((n) => n.id === sourceId);
   if (!source) return { canvas, createdId: "" };
 
-  let working = canvas;
-  const existingParentIds = working.edges
+  // Promote the source person (and any placeholder path to confirmed relatives)
+  // even when adding a sibling to a founder such as a base-family grandparent.
+  const working = promoteNodeAndPathToProband(canvas, sourceId);
+  const parentIds = working.edges
     .filter((e) => e.type === "parent-child" && e.targetId === sourceId)
     .map((e) => e.sourceId);
 
-  let parentIds = existingParentIds;
   let addedNodes: PedigreeNode[] = [];
   let addedEdges: PedigreeEdge[] = [];
+  let siblingParentIds = parentIds;
 
   if (parentIds.length === 0) {
     const pair = createFounderParentPair(working, source);
     addedNodes = pair.nodes;
     addedEdges = pair.edges;
-    parentIds = pair.parentIds;
-  } else {
-    for (const pid of parentIds) {
-      working = promoteNodeAndPathToProband(working, pid);
-    }
+    siblingParentIds = pair.parentIds;
   }
 
   const siblingId = nextId("fi_sib");
   const sibX = source.x + NODE_GAP;
   const shiftedNodes = makeSpaceAtX(working.nodes, sibX, NODE_GAP);
   const newSibling = makePerson(siblingId, sex, sibX, source.y, false);
-  const sibEdges: PedigreeEdge[] = parentIds.map((pid) => ({
+  const sibEdges: PedigreeEdge[] = siblingParentIds.map((pid) => ({
     id: nextId("e_pc"),
     type: "parent-child",
     sourceId: pid,

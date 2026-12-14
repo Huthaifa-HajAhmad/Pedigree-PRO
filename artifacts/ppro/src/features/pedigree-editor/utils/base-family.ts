@@ -1,5 +1,6 @@
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { computeAutoLayout } from "@/lib/auto-layout";
+import { getEffectivePlaceholderIds } from "@/lib/placeholderFilter";
 
 function makeBaseNode(
   id: string,
@@ -61,70 +62,40 @@ export function seedBaseFamily(): { canvas: CanvasData; probandId: string } {
   };
 }
 
-function buildAdjacency(edges: readonly PedigreeEdge[]): {
-  parentsOf: Map<string, string[]>;
-  childrenOf: Map<string, string[]>;
-} {
-  const parentsOf = new Map<string, string[]>();
-  const childrenOf = new Map<string, string[]>();
-  for (const edge of edges) {
-    if (edge.type !== "parent-child") continue;
-    const pList = parentsOf.get(edge.targetId) ?? [];
-    pList.push(edge.sourceId);
-    parentsOf.set(edge.targetId, pList);
-    const cList = childrenOf.get(edge.sourceId) ?? [];
-    cList.push(edge.targetId);
-    childrenOf.set(edge.sourceId, cList);
-  }
-  return { parentsOf, childrenOf };
-}
-
-function collectAncestors(seeds: readonly string[], parentsOf: ReadonlyMap<string, string[]>): Set<string> {
-  const visited = new Set<string>(seeds);
-  const queue = [...seeds];
-  for (let i = 0; i < queue.length; i++) {
-    for (const parentId of parentsOf.get(queue[i]!) ?? []) {
-      if (!visited.has(parentId)) {
-        visited.add(parentId);
-        queue.push(parentId);
-      }
+/**
+ * Aligns stored `isPlaceholder` flags with `getEffectivePlaceholderIds` by promoting
+ * any placeholder that the read-time rule treats as real.
+ */
+export function syncPlaceholderFlags(canvas: CanvasData): CanvasData {
+  const effective = getEffectivePlaceholderIds(canvas.nodes, canvas.edges);
+  let changed = false;
+  const nextNodes = canvas.nodes.map((node) => {
+    if (node.isPlaceholder && !effective.has(node.id)) {
+      changed = true;
+      return { ...node, isPlaceholder: false };
     }
-  }
-  return visited;
+    return node;
+  });
+  return changed ? { ...canvas, nodes: nextNodes } : canvas;
 }
 
 /**
  * Promotes `nodeId` and every placeholder along its directed parent-child path(s)
- * down to the proband (`isPlaceholder = false`), leaving unasked branches untouched.
+ * down to confirmed relatives (`isPlaceholder = false`), leaving unasked branches untouched.
  */
 export function promoteNodeAndPathToProband(canvas: CanvasData, nodeId: string): CanvasData {
   if (!canvas.nodes.some((n) => n.id === nodeId)) return canvas;
 
-  const { parentsOf, childrenOf } = buildAdjacency(canvas.edges);
-  const probandIds = canvas.nodes.filter((n) => n.proband).map((n) => n.id);
-  const ancestorsOfProband = probandIds.length > 0 ? collectAncestors(probandIds, parentsOf) : new Set<string>();
-
-  const toPromote = new Set<string>([nodeId]);
-  const queue = [nodeId];
-  for (let i = 0; i < queue.length; i++) {
-    for (const childId of childrenOf.get(queue[i]!) ?? []) {
-      if (!toPromote.has(childId) && ancestorsOfProband.has(childId)) {
-        toPromote.add(childId);
-        queue.push(childId);
-      }
-    }
-  }
-
   let changed = false;
   const nextNodes = canvas.nodes.map((node) => {
-    if (toPromote.has(node.id) && node.isPlaceholder) {
+    if (node.id === nodeId && node.isPlaceholder) {
       changed = true;
       return { ...node, isPlaceholder: false };
     }
     return node;
   });
 
-  return changed ? { ...canvas, nodes: nextNodes } : canvas;
+  return syncPlaceholderFlags(changed ? { ...canvas, nodes: nextNodes } : canvas);
 }
 
 /**

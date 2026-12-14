@@ -56,6 +56,26 @@ describe("Base family seeding & placeholder promotion (Task 4.2)", () => {
     expect(effectiveAfter).toEqual(flaggedAfter);
   });
 
+  it("promotes ancestor-to-descendant path even when proband flag is missing", () => {
+    const { canvas: base } = seedBaseFamily();
+    const withoutProbandFlag = {
+      ...base,
+      nodes: base.nodes.map((n) => (n.id === "proband" ? { ...n, proband: false } : n)),
+    };
+
+    const promoted = promoteNodeAndPathToProband(withoutProbandFlag, "mgf");
+    const byId = new Map(promoted.nodes.map((n) => [n.id, n]));
+
+    expect(byId.get("mgf")?.isPlaceholder).toBe(false);
+    expect(byId.get("mother")?.isPlaceholder).toBe(false);
+    expect(byId.get("father")?.isPlaceholder).toBe(true);
+    expect(byId.get("mgm")?.isPlaceholder).toBe(true);
+
+    const effective = getEffectivePlaceholderIds(promoted.nodes, promoted.edges);
+    const flagged = new Set(promoted.nodes.filter((n) => n.isPlaceholder).map((n) => n.id));
+    expect(flagged).toEqual(effective);
+  });
+
   it("pans viewBox only when target node falls outside current viewport bounds", () => {
     const inside = panViewBoxToNode({ x: 0, y: 0, zoom: 1 }, { x: 400, y: 300 }, 1400, 900);
     expect(inside).toBeNull();

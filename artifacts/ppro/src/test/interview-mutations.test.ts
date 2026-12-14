@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
+import { applyCoupleRelationship } from "@/features/pedigree-editor/utils/consanguinity-builder";
 import {
   addInterviewSibling,
   addInterviewChild,
@@ -10,6 +11,13 @@ import {
   deriveFamilyBlocks,
 } from "@/features/pedigree-editor/utils/interview-mutations";
 import { buildGenerations } from "@/lib/layout-shared";
+import { getEffectivePlaceholderIds } from "@/lib/placeholderFilter";
+
+function assertStoredPlaceholdersMatchRule(canvas: CanvasData) {
+  const effective = getEffectivePlaceholderIds(canvas.nodes, canvas.edges);
+  const stored = new Set(canvas.nodes.filter((n) => n.isPlaceholder).map((n) => n.id));
+  expect(stored).toEqual(effective);
+}
 
 function assertZeroRowOverlaps(canvas: CanvasData) {
   const genOf = buildGenerations(canvas.nodes, canvas.edges);
@@ -155,5 +163,46 @@ describe("Non-modal interview mutations & outline grouping (Task 5.1)", () => {
     expect(blocks[1]!.items.map((i) => i.node.id)).toEqual(expect.arrayContaining(["mother", "father"]));
     expect(blocks[2]!.items.map((i) => i.node.id)).toEqual(expect.arrayContaining(["mgm", "mgf", "pgm", "pgf"]));
     expect(blocks[3]!.items.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("promotes maternal grandfather and path to proband when +Sister is tapped on mgf, matching getEffectivePlaceholderIds", () => {
+    const { canvas: base } = seedBaseFamily();
+    const res = addInterviewSibling(base, "mgf", "female");
+    const byId = new Map(res.canvas.nodes.map((n) => [n.id, n]));
+
+    expect(byId.get("mgf")?.isPlaceholder).toBe(false);
+    expect(byId.get("mother")?.isPlaceholder).toBe(false);
+    expect(byId.get("mgm")?.isPlaceholder).toBe(true);
+    expect(byId.get("father")?.isPlaceholder).toBe(true);
+    expect(byId.get("pgf")?.isPlaceholder).toBe(true);
+    expect(byId.get("pgm")?.isPlaceholder).toBe(true);
+    assertStoredPlaceholdersMatchRule(res.canvas);
+    assertZeroRowOverlaps(res.canvas);
+  });
+
+  it("keeps stored isPlaceholder flags equal to getEffectivePlaceholderIds across mutations and one-sided first-cousin link", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    assertStoredPlaceholdersMatchRule(base);
+
+    const withPartner = addInterviewPartner(base, probandId);
+    assertStoredPlaceholdersMatchRule(withPartner.canvas);
+
+    const withChild = addInterviewChild(withPartner.canvas, probandId, "female");
+    assertStoredPlaceholdersMatchRule(withChild.canvas);
+
+    const withAunt = addInterviewSibling(withChild.canvas, "mother", "female");
+    assertStoredPlaceholdersMatchRule(withAunt.canvas);
+
+    // One-sided maternal first-cousin link on fresh seeded base family leaves father as placeholder
+    const p2 = addInterviewPartner(base, probandId);
+    const fcMat = applyCoupleRelationship(p2.canvas, probandId, p2.createdId, "first_cousins", { side: "maternal" });
+    const byId = new Map(fcMat.nodes.map((n) => [n.id, n]));
+    expect(byId.get("mother")?.isPlaceholder).toBe(false);
+    expect(byId.get("mgf")?.isPlaceholder).toBe(false);
+    expect(byId.get("mgm")?.isPlaceholder).toBe(false);
+    expect(byId.get("father")?.isPlaceholder).toBe(true);
+    expect(byId.get("pgf")?.isPlaceholder).toBe(true);
+    expect(byId.get("pgm")?.isPlaceholder).toBe(true);
+    assertStoredPlaceholdersMatchRule(fcMat);
   });
 });

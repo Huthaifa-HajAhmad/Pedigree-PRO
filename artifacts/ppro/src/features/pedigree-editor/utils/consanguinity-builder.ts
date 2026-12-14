@@ -1,6 +1,6 @@
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
-import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
+import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
 import { computeAutoLayout } from "@/lib/auto-layout";
 import { buildGenerations, resolveAndRecenter } from "@/lib/layout-engine";
 
@@ -137,12 +137,11 @@ function ensureParents(
   canvas: CanvasData,
   childId: string,
 ): { canvas: CanvasData; motherId: string; fatherId: string } {
-  let working = promoteNodeAndPathToProband(canvas, childId);
+  const working = promoteNodeAndPathToProband(canvas, childId);
   const byId = new Map(working.nodes.map((n) => [n.id, n]));
   const existing = getParentIds(working.edges, childId);
 
   if (existing.length >= 2) {
-    for (const pid of existing) working = promoteNodeAndPathToProband(working, pid);
     const pNodes = existing.map((id) => byId.get(id)!).filter(Boolean);
     const mother = pNodes.find((n) => n.type === "female") ?? pNodes[1]!;
     const father = pNodes.find((n) => n.id !== mother.id) ?? pNodes[0]!;
@@ -152,7 +151,6 @@ function ensureParents(
 
   if (existing.length === 1) {
     const existingId = existing[0]!;
-    working = promoteNodeAndPathToProband(working, existingId);
     const exNode = working.nodes.find((n) => n.id === existingId)!;
     const newSex: PedigreeNode["type"] = exNode.type === "female" ? "male" : "female";
     const newId = nextId("cons_p");
@@ -204,7 +202,7 @@ function markCoupleConsanguineous(canvas: CanvasData, aId: string, bId: string):
 function relayoutCanvas(canvas: CanvasData): CanvasData {
   const hasPinned = canvas.nodes.some((n) => n.pinned);
   if (!hasPinned) {
-    return { ...canvas, nodes: computeAutoLayout(canvas.nodes, canvas.edges, false) };
+    return syncPlaceholderFlags({ ...canvas, nodes: computeAutoLayout(canvas.nodes, canvas.edges, false) });
   }
   const genOf = buildGenerations(canvas.nodes, canvas.edges);
   const pinnedIds = new Set(canvas.nodes.filter((n) => n.pinned).map((n) => n.id));
@@ -218,7 +216,7 @@ function relayoutCanvas(canvas: CanvasData): CanvasData {
     NODE_GAP,
     GEN_GRID,
   );
-  return { ...canvas, nodes: resolved };
+  return syncPlaceholderFlags({ ...canvas, nodes: resolved });
 }
 
 /**
@@ -237,7 +235,7 @@ export function applyCoupleRelationship(
   working = promoteNodeAndPathToProband(working, partnerBId);
   working = markCoupleConsanguineous(working, partnerAId, partnerBId);
 
-  if (kind === "not_sure") return working;
+  if (kind === "not_sure") return syncPlaceholderFlags(working);
 
   const anchoredId = analysis.anchoredPartnerId ?? partnerAId;
   const otherId = anchoredId === partnerAId ? partnerBId : partnerAId;
