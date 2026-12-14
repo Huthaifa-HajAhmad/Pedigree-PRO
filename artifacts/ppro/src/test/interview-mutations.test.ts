@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
+import { NODE_GAP, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
 import { applyCoupleRelationship } from "@/features/pedigree-editor/utils/consanguinity-builder";
 import {
@@ -28,6 +28,10 @@ function assertZeroRowOverlaps(canvas: CanvasData) {
     rows.get(g)!.push(n);
   }
   for (const row of rows.values()) {
+    const rowY = row[0]!.y;
+    for (const member of row) {
+      expect(member.y).toBeCloseTo(rowY, 5);
+    }
     row.sort((a, b) => a.x - b.x);
     for (let i = 1; i < row.length; i++) {
       expect(row[i]!.x - row[i - 1]!.x).toBeGreaterThanOrEqual(NODE_SIZE - 0.5);
@@ -103,7 +107,11 @@ describe("Non-modal interview mutations & outline grouping (Task 5.1)", () => {
 
     const p1Res = addInterviewPartner(base, probandId);
     const p1 = p1Res.canvas.nodes.find((n) => n.id === p1Res.createdId)!;
+    const probandAfterP1 = p1Res.canvas.nodes.find((n) => n.id === probandId)!;
     expect(p1.type).toBe("unknown");
+    expect(Math.abs(p1.x - probandAfterP1.x)).toBeCloseTo(NODE_GAP, 2);
+    expect(p1.y).toBeCloseTo(probandAfterP1.y, 5);
+    assertZeroRowOverlaps(p1Res.canvas);
 
     const p2Res = addInterviewPartner(p1Res.canvas, probandId);
     const p2 = p2Res.canvas.nodes.find((n) => n.id === p2Res.createdId)!;

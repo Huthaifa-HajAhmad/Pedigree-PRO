@@ -2,13 +2,19 @@ import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { describe, it, expect, vi } from "vitest";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { NODE_GAP } from "@/features/pedigree-editor/canvas/types";
 import { pedigreeEditorReducer } from "@/features/pedigree-editor/context/reducer";
 import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
 import { AgeKeypadPopover } from "@/features/pedigree-editor/panels/family-interview/AgeKeypadPopover";
 import { FamilyInterviewPanel } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
-import { addInterviewSibling } from "@/features/pedigree-editor/utils/interview-mutations";
+import {
+  addInterviewParents,
+  addInterviewPartner,
+  addInterviewSibling,
+} from "@/features/pedigree-editor/utils/interview-mutations";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
+import { buildGenerations } from "@/lib/layout-shared";
 
 function KeyboardHarness({
   onAddNode,
@@ -410,5 +416,121 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     expect(screen.getByRole("button", { name: /Carrier/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Adopted/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Stillbirth/i })).toBeTruthy();
+  });
+
+  it("drives FamilyInterviewPanel to add spouse, parent pair, and sibling with rigid NODE_GAP and same-y generation alignment", () => {
+    let latestCanvas: CanvasData = seedBaseFamily().canvas;
+
+    function PanelIntegrationHarness() {
+      const [canvas, setCanvas] = useState<CanvasData>(() => latestCanvas);
+      const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(["proband"]));
+      latestCanvas = canvas;
+
+      return (
+        <FamilyInterviewPanel
+          open
+          mode="listen"
+          width={360}
+          onResizeMouseDown={vi.fn()}
+          onModeChange={vi.fn()}
+          onClose={vi.fn()}
+          onOpenAdvanced={vi.fn()}
+          selectedCount={selectedIds.size}
+          canvas={canvas}
+          nodes={canvas.nodes}
+          selectedIds={selectedIds}
+          onSelectNode={(id) => setSelectedIds(new Set([id]))}
+          onAddPartner={(sourceId) => {
+            const res = addInterviewPartner(canvas, sourceId);
+            setCanvas(res.canvas);
+            if (res.createdId) setSelectedIds(new Set([res.createdId]));
+          }}
+          onAddParents={(sourceId) => {
+            const res = addInterviewParents(canvas, sourceId);
+            setCanvas(res.canvas);
+            if (res.createdIds[0]) setSelectedIds(new Set([res.createdIds[0]]));
+          }}
+          onAddSibling={(sourceId, sex) => {
+            const res = addInterviewSibling(canvas, sourceId, sex);
+            setCanvas(res.canvas);
+            if (res.createdId) setSelectedIds(new Set([res.createdId]));
+          }}
+          onUpdateNode={(nodeId, updater) =>
+            setCanvas((prev) => ({
+              ...prev,
+              nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+            }))
+          }
+        />
+      );
+    }
+
+    render(<PanelIntegrationHarness />);
+
+    // 1. Add spouse via panel +Partner -> couple spaced by exact rigid NODE_GAP
+    fireEvent.click(screen.getByRole("button", { name: "+Partner" }));
+    const probandWithPartner = latestCanvas.nodes.find((n) => n.id === "proband")!;
+    const spouseEdge = latestCanvas.edges.find(
+      (e) => e.type === "couple" && (e.sourceId === "proband" || e.targetId === "proband"),
+    );
+    expect(spouseEdge).toBeDefined();
+    const spouseId = spouseEdge!.sourceId === "proband" ? spouseEdge!.targetId : spouseEdge!.sourceId;
+    const spouse = latestCanvas.nodes.find((n) => n.id === spouseId)!;
+    expect(Math.abs(spouse.x - probandWithPartner.x)).toBeCloseTo(NODE_GAP, 2);
+    expect(spouse.y).toBeCloseTo(probandWithPartner.y, 5);
+
+    // 2. Select Maternal GM and add a parent pair via panel +Parents
+    fireEvent.click(screen.getByTestId("family-row-mgm"));
+    fireEvent.click(screen.getByRole("button", { name: "+Parents" }));
+    const mgmParentEdges = latestCanvas.edges.filter((e) => e.type === "parent-child" && e.targetId === "mgm");
+    expect(mgmParentEdges).toHaveLength(2);
+    const [mgmP1, mgmP2] = mgmParentEdges.map((e) => latestCanvas.nodes.find((n) => n.id === e.sourceId)!);
+    expect(mgmP1).toBeDefined();
+    expect(mgmP2).toBeDefined();
+    expect(Math.abs(mgmP1!.x - mgmP2!.x)).toBeCloseTo(NODE_GAP, 2);
+    expect(
+      latestCanvas.edges.some(
+        (e) =>
+          e.type === "couple" &&
+          ((e.sourceId === mgmP1!.id && e.targetId === mgmP2!.id) ||
+            (e.sourceId === mgmP2!.id && e.targetId === mgmP1!.id)),
+      ),
+    ).toBe(true);
+
+    // 3. Select Proband and add a sibling via panel +Brother
+    fireEvent.click(screen.getByTestId("family-row-proband"));
+    fireEvent.click(screen.getByRole("button", { name: "+Brother" }));
+    const brotherNodes = latestCanvas.nodes.filter(
+      (n) =>
+        n.type === "male" &&
+        n.id !== "father" &&
+        n.id !== "pgf" &&
+        n.id !== "mgf" &&
+        n.id !== mgmP1!.id &&
+        n.id !== mgmP2!.id,
+    );
+    expect(brotherNodes).toHaveLength(1);
+    const brother = brotherNodes[0]!;
+    const brotherParentIds = new Set(
+      latestCanvas.edges.filter((e) => e.type === "parent-child" && e.targetId === brother.id).map((e) => e.sourceId),
+    );
+    expect(brotherParentIds).toEqual(new Set(["mother", "father"]));
+
+    // Assert every generation shares the exact same y
+    const genOf = buildGenerations(latestCanvas.nodes, latestCanvas.edges);
+    const genYs = new Map<number, number[]>();
+    for (const node of latestCanvas.nodes) {
+      const g = genOf.get(node.id);
+      expect(g).toBeDefined();
+      const arr = genYs.get(g!) ?? [];
+      arr.push(node.y);
+      genYs.set(g!, arr);
+    }
+    for (const ys of genYs.values()) {
+      const firstY = ys[0]!;
+      for (const y of ys) {
+        expect(y).toBeCloseTo(firstY, 5);
+      }
+    }
   });
 });
