@@ -446,4 +446,44 @@ describe("validatePedigree", () => {
     expect(dirRes.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
     expect(dirRes.invalidEdgeIds.has("d7")).toBe(true);
   });
+
+  it("classifies avuncular union as indeterminate when only one grandparent is recorded", () => {
+    // Neither uncle nor mother has a second recorded grandparent
+    const nodesBothMissing = [
+      makeNode("gf", { type: "male" }),
+      makeNode("uncle", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("father", { type: "male" }),
+      makeNode("niece", { type: "female" }),
+    ];
+    const edgesBothMissing = [
+      makeEdge("e1", "gf", "uncle", "parent-child"),
+      makeEdge("e2", "gf", "mother", "parent-child"),
+      makeEdge("e3", "mother", "niece", "parent-child"),
+      makeEdge("e4", "father", "niece", "parent-child"),
+      makeEdge("e5", "uncle", "niece", "couple"),
+    ];
+    const res1 = validatePedigree({ nodes: nodesBothMissing, edges: edgesBothMissing });
+    const issue1 = res1.issues.find((i) => i.type === "avuncular_union");
+    expect(issue1).toBeTruthy();
+    expect(issue1?.severity).toBe("warning");
+    expect(issue1?.detail).toContain(
+      "avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8)",
+    );
+    expect(res1.errorCount).toBe(0);
+    expect(res1.invalidEdgeIds.has("e5")).toBe(false);
+
+    // Uncle has 2 recorded parents, but mother has only 1 recorded parent -> still indeterminate
+    const nodesOneMissing = [
+      ...nodesBothMissing,
+      makeNode("gm1", { type: "female" }),
+    ];
+    const edgesOneMissing = [...edgesBothMissing, makeEdge("e6", "gm1", "uncle", "parent-child")];
+    const res2 = validatePedigree({ nodes: nodesOneMissing, edges: edgesOneMissing });
+    const issue2 = res2.issues.find((i) => i.type === "avuncular_union");
+    expect(issue2?.severity).toBe("warning");
+    expect(issue2?.detail).toContain(
+      "avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8)",
+    );
+  });
 });

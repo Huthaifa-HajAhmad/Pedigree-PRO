@@ -43,41 +43,56 @@ export interface ValidationResult {
   invalidEdgeIds: Set<string>;
 }
 
-type AvuncularKind = "full" | "half";
+type AvuncularKind = "full" | "half" | "indeterminate";
 
-function maxMatchingGrandparents(
-  parentsA: string[],
-  parentsB: string[],
+function classifyDirectedAvuncular(
+  uncleParents: string[],
+  nieceParents: string[],
   childParentIds: Map<string, string[]>,
-): number {
-  const parentASet = new Set(parentsA);
-  let maxShared = 0;
-  for (const parentId of parentsB) {
+): AvuncularKind | null {
+  const uncleGpSet = new Set(uncleParents);
+  let best: AvuncularKind | null = null;
+  for (const parentId of nieceParents) {
+    const parentGpSet = new Set(childParentIds.get(parentId) ?? []);
     let shared = 0;
-    for (const gpId of childParentIds.get(parentId) ?? []) {
-      if (parentASet.has(gpId)) shared++;
+    for (const gpId of parentGpSet) {
+      if (uncleGpSet.has(gpId)) shared++;
     }
-    if (shared > maxShared) maxShared = shared;
+    if (shared >= 2) return "full";
+    if (shared === 1) {
+      // Classify "half" only when both uncle/aunt and niece/nephew's parent have two recorded parents.
+      best = uncleGpSet.size >= 2 && parentGpSet.size >= 2 ? "half" : best ?? "indeterminate";
+    }
   }
-  return maxShared;
+  return best;
 }
 
 /**
  * Classifies an uncle–niece or aunt–nephew pairing by biological parent-child depth
- * as "full" (2+ shared grandparents between uncle/aunt and niece/nephew's parent)
- * or "half" (1 shared grandparent), without using couple-collapsed layout generations.
+ * as "full" (2+ shared grandparents), "half" (1 shared grandparent with both parents having 2 recorded parents),
+ * or "indeterminate" (1 shared grandparent when a grandparent is missing), without couple-collapsed generations.
  */
 function classifyAvuncularPair(id1: string, id2: string, childParentIds: Map<string, string[]>): AvuncularKind | null {
   const parents1 = childParentIds.get(id1) ?? [];
   const parents2 = childParentIds.get(id2) ?? [];
   if (parents1.length === 0 || parents2.length === 0) return null;
-  const maxShared = Math.max(
-    maxMatchingGrandparents(parents1, parents2, childParentIds),
-    maxMatchingGrandparents(parents2, parents1, childParentIds),
-  );
-  if (maxShared >= 2) return "full";
-  if (maxShared === 1) return "half";
-  return null;
+  const k1 = classifyDirectedAvuncular(parents1, parents2, childParentIds);
+  const k2 = classifyDirectedAvuncular(parents2, parents1, childParentIds);
+  const rank: Record<AvuncularKind, number> = { full: 3, half: 2, indeterminate: 1 };
+  if (!k1) return k2;
+  if (!k2) return k1;
+  return rank[k1] >= rank[k2] ? k1 : k2;
+}
+
+function formatAvuncularDetail(kind: AvuncularKind, n1: string, n2: string): string {
+  switch (kind) {
+    case "full":
+      return `"${n1}" and "${n2}" have a full avuncular relationship (uncle–niece or aunt–nephew; shares 1/4 of genes, offspring inbreeding coefficient F = 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`;
+    case "half":
+      return `"${n1}" and "${n2}" have a half-avuncular relationship (half-uncle–niece or half-aunt–nephew; offspring inbreeding coefficient F = 1/16, same as first cousins). Offspring have an elevated risk of autosomal-recessive conditions.`;
+    case "indeterminate":
+      return `"${n1}" and "${n2}" have an avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`;
+  }
 }
 
 function collectAncestors(startId: string, childParentIds: Map<string, string[]>): Set<string> {
@@ -487,10 +502,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
               reportedAvuncularUnions.add(coupleKey);
               const n1 = p1.label || p1.id;
               const n2 = p2.label || p2.id;
-              const detail =
-                avuncularKind === "full"
-                  ? `"${n1}" and "${n2}" have a full avuncular relationship (uncle–niece or aunt–nephew; shares 1/4 of genes, offspring inbreeding coefficient F = 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`
-                  : `"${n1}" and "${n2}" have a half-avuncular relationship (half-uncle–niece or half-aunt–nephew; offspring inbreeding coefficient F = 1/16, same as first cousins). Offspring have an elevated risk of autosomal-recessive conditions.`;
+              const detail = formatAvuncularDetail(avuncularKind, n1, n2);
               issues.push({
                 id: `avuncular-union-${edge.id}`,
                 type: "avuncular_union",
