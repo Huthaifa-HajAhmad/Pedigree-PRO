@@ -52,9 +52,13 @@ export function formatRelativeTime(dateStr: string, nowMs: number = Date.now()):
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d ago`;
+
+  const nowDate = new Date(nowMs);
+  const startOfToday = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+  const startOfItemDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const calDays = Math.round((startOfToday - startOfItemDay) / 86_400_000);
+  if (calDays <= 1) return "Yesterday";
+  if (calDays < 7) return `${calDays}d ago`;
 
   return formatShortDate(date, nowMs);
 }

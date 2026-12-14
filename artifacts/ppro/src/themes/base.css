@@ -5,7 +5,7 @@
   --spacing: 0.25rem;
 
   /* Default Light Mode Base */
-  --background: 0 0% 98%;
+  --background: 210 33% 97%;
   --foreground: 222 47% 11%;
   --border: 214 32% 88%;
   --input: 214 32% 88%;
@@ -18,13 +18,13 @@
   --secondary: 210 40% 93%;
   --secondary-foreground: 215 25% 27%;
   --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
+  --muted-foreground: 215 19% 40%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 98%;
-  --sidebar: 0 0% 96%;
+  --sidebar: 210 40% 95%;
   --sidebar-foreground: 222 47% 11%;
   --sidebar-border: 214 25% 86%;
-  --sidebar-accent: 210 40% 92%;
+  --sidebar-accent: 214 32% 91%;
   --sidebar-accent-foreground: 215 25% 27%;
 
   --secondary-border: hsl(214 30% 80%);

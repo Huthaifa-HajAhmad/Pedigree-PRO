@@ -55,16 +55,22 @@ function Router() {
 
   if (!profiles || profiles.length === 0) {
     return (
-      <div className={isTauri ? "border-t border-border/60" : ""}>
+      <>
+        {isTauri && (
+          <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-px bg-border/60" />
+        )}
         <Suspense fallback={<PageLoader />}>
           <Onboarding />
         </Suspense>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className={isTauri ? "border-t border-border/60" : ""}>
+    <>
+      {isTauri && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-px bg-border/60" />
+      )}
       <Suspense fallback={<PageLoader />}>
         <Switch>
           <Route path="/pedigrees/:id" component={PedigreeCanvas} />
@@ -86,7 +92,7 @@ function Router() {
           </Route>
         </Switch>
       </Suspense>
-    </div>
+    </>
   );
 }
 
