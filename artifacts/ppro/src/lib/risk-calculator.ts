@@ -965,9 +965,23 @@ function calcXLDFemaleUnknownParent(
   basis: string[],
   mathSteps: string[],
 ): RiskResult {
-  const orderedParents = [...parents.filter((p) => p.type === "female"), ...parents.filter((p) => p.type !== "female")];
+  // Check father first: an affected father transmits X to 100% of daughters (higher upper bound than mother's 50%).
+  const orderedParents = [
+    ...parents.filter((p) => p.type === "male"),
+    ...parents.filter((p) => p.type === "female"),
+    ...parents.filter((p) => p.type !== "male" && p.type !== "female"),
+  ];
   const implicated = findUnknownParentExplainingAffectedSib(orderedParents, siblings, safeEdges, byId);
   if (implicated) {
+    if (implicated.type === "male") {
+      basis.push(
+        "Affected sibling sharing this father and father's affected status is unknown — cannot exclude paternal X-linked dominant transmission (up to 100% if inherited from the father).",
+      );
+      mathSteps.push(
+        "Father's status is not known; affected sibling sharing this father present — upper-bound P(daughter affected) = 1.0 (up to 100% if inherited from the father).",
+      );
+      return { entries: [entry("Risk individual is affected", 1)], basis, confidence: "inferred", mathSteps };
+    }
     if (implicated.type === "female") {
       basis.push(
         "Affected sibling sharing this mother and mother's affected status is unknown — cannot exclude maternal X-linked dominant transmission (up to 50% if inherited from the mother).",
