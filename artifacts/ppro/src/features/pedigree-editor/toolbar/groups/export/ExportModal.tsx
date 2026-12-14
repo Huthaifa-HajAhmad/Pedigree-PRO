@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PedigreeSummaryPanel } from "@/components/shared/PedigreeSummaryPanel";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { countPlaceholders, stripPlaceholders } from "@/lib/placeholderFilter";
 
 export interface ExportModalProps {
   open: boolean;
@@ -130,6 +131,8 @@ export function ExportModal({
   ];
 
   const isBusy = Boolean(exportingFormat);
+  const filteredSummary = useMemo(() => stripPlaceholders(canvasNodes, canvasEdges), [canvasNodes, canvasEdges]);
+  const placeholderCount = useMemo(() => countPlaceholders(canvasNodes), [canvasNodes]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -137,8 +140,8 @@ export function ExportModal({
         <PedigreeSummaryPanel
           title={pedigreeTitle}
           subtitle={`Exported on ${formattedDate}`}
-          nodes={canvasNodes}
-          edges={canvasEdges}
+          nodes={filteredSummary.nodes}
+          edges={filteredSummary.edges}
           footerText="All exports are generated locally on your device. No clinical data leaves this environment."
         />
 
@@ -148,6 +151,12 @@ export function ExportModal({
             <DialogDescription className="mt-0.5">
               Choose a clinical document, graphic, or data exchange format.
             </DialogDescription>
+            {placeholderCount > 0 && (
+              <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                {placeholderCount} unasked {placeholderCount === 1 ? "placeholder" : "placeholders"} excluded from
+                non-.ppro exports
+              </p>
+            )}
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-6">

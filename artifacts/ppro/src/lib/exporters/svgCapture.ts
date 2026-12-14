@@ -2,7 +2,8 @@ import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 
-export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: number; w: number; h: number } {
+export function computeExportViewBox(rawNodes: ExportNode[]): { x: number; y: number; w: number; h: number } {
+  const nodes = rawNodes.filter((n) => !n.isPlaceholder);
   if (nodes.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
 
   let maxBelowCenter = 0;
@@ -107,10 +108,11 @@ export function inlineComputedStyles(original: SVGSVGElement, clone: SVGSVGEleme
 
 export function prepareSvgForExport(
   svgEl: SVGSVGElement | null,
-  nodes: ExportNode[],
+  rawNodes: ExportNode[],
   options?: { transparentBg?: boolean },
 ): { clone: SVGSVGElement; vb: { x: number; y: number; w: number; h: number } } {
   if (!svgEl) throw new Error("No pedigree canvas SVG found on the page.");
+  const nodes = rawNodes.filter((n) => !n.isPlaceholder);
 
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
 
@@ -136,6 +138,7 @@ export function prepareSvgForExport(
   clone.querySelectorAll('rect[data-canvas-background="true"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[fill="url(#grid-pattern)"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[data-grid-rect="true"]').forEach((el) => el.remove());
+  clone.querySelectorAll('[data-placeholder="true"], [data-placeholder-edge="true"]').forEach((el) => el.remove());
 
   clone.querySelectorAll("line").forEach((el) => {
     const dash = el.getAttribute("stroke-dasharray");

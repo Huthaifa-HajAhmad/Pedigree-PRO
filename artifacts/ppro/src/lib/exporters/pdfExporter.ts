@@ -3,6 +3,7 @@ import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 
 export function drawShadedCircleInPdf(doc: any, lx: number, LYc: number, LS: number, style: string): void {
   const r = LS / 2;
@@ -75,7 +76,9 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
     throw new Error("PDF export requires the jspdf library. Run: pnpm add jspdf");
   }
 
-  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes);
+  const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
+  const exportCanvas: ExportCanvas = { ...canvas, nodes: filtered.nodes, edges: filtered.edges };
+  const { dataUrl, vb } = await capturePedigreeImage(exportCanvas.nodes);
   const usePortrait = vb.h / vb.w > 1.3;
   const doc = new jsPDF({ orientation: usePortrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const PW = usePortrait ? 210 : 297;
@@ -151,7 +154,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   doc.setLineWidth(0.35);
   doc.roundedRect(M, LEGEND_Y, CW, LEGEND_H, 2, 2, "FD");
 
-  const legendItems = computeLegendItems(canvas);
+  const legendItems = computeLegendItems(exportCanvas);
   let lx = M + 4;
   const LYc = LEGEND_Y + LEGEND_H / 2;
   const LS = 4;

@@ -1,4 +1,5 @@
 import { calculateKinship } from "./inbreeding";
+import { stripPlaceholders } from "./placeholderFilter";
 
 // ─── Minimal canvas shape types ───────────────────────────────────────────────
 
@@ -8,6 +9,7 @@ interface RCalcNode {
   affected: boolean;
   carrier: boolean;
   label?: string;
+  isPlaceholder?: boolean;
   interview?: { statusUnknown?: boolean };
 }
 
@@ -786,6 +788,7 @@ export function computeRisk(
     affected: boolean;
     carrier: boolean;
     label?: string;
+    isPlaceholder?: boolean;
     interview?: { statusUnknown?: boolean };
   }[],
   edges: { type: string; sourceId: string; targetId: string }[],
@@ -793,9 +796,12 @@ export function computeRisk(
   mode: InheritanceMode,
   popCarrier?: number,
 ): RiskResult {
+  const filtered = stripPlaceholders(nodes, edges);
   const KNOWN_NODE_TYPES = new Set(["male", "female", "unknown", "pregnancy", "sab"]);
-  const safeNodes = nodes.filter((n): n is RCalcNode => KNOWN_NODE_TYPES.has(n.type)).map((n) => n as RCalcNode);
-  const safeEdges = edges as RCalcEdge[];
+  const safeNodes = filtered.nodes
+    .filter((n): n is RCalcNode => KNOWN_NODE_TYPES.has(n.type))
+    .map((n) => n as RCalcNode);
+  const safeEdges = filtered.edges as RCalcEdge[];
 
   const byId = new Map(safeNodes.map((n) => [n.id, n]));
   const node = byId.get(nodeId);

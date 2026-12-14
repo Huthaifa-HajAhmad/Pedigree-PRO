@@ -117,7 +117,11 @@ export const NodeShape = memo(function NodeShape({
         ? { filter: `drop-shadow(0 0 7px ${highlight})` }
         : {};
 
-  const strokeDash = diffStatus === "deleted" || diffStatus === "added" ? "4 3" : undefined;
+  const strokeDash = node.isPlaceholder
+    ? "6 3"
+    : diffStatus === "deleted" || diffStatus === "added"
+      ? "4 3"
+      : undefined;
 
   const renderShadingOverlay = () => {
     if (
@@ -266,6 +270,8 @@ export const NodeShape = memo(function NodeShape({
   return (
     <g
       id={`node-shape-${node.id}`}
+      data-placeholder={node.isPlaceholder ? "true" : undefined}
+      opacity={node.isPlaceholder ? 0.35 : undefined}
       role="img"
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}

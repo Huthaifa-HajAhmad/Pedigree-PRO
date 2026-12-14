@@ -4,9 +4,21 @@ import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload, computeGenerations, toRoman } from "./utils";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 import { computeRisk } from "@/lib/risk-calculator";
 
-export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
+export async function exportClinicalReport(info: ExportInfo, rawCanvas: ExportCanvas): Promise<void> {
+  const filtered = stripPlaceholders(rawCanvas.nodes, rawCanvas.edges);
+  const keptIds = new Set(filtered.nodes.map((n) => n.id));
+  const canvas: ExportCanvas = {
+    ...rawCanvas,
+    nodes: filtered.nodes,
+    edges: filtered.edges,
+    ...(rawCanvas.annotations
+      ? { annotations: rawCanvas.annotations.filter((a) => !a.nodeId || keptIds.has(a.nodeId)) }
+      : {}),
+  };
+
   let jsPDF: typeof import("jspdf").jsPDF;
   try {
     jsPDF = (await import("jspdf")).jsPDF;

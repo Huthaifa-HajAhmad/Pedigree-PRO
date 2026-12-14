@@ -702,11 +702,15 @@ export function SibshipGroup({
       }
     }
   }
+  const isPlaceholderEdge =
+    parents.some((p) => p.isPlaceholder) || (children.length > 0 && children.every((c) => c.isPlaceholder));
   const combinedPath = paths.join(" ");
   if (!onDoubleClick && !onShowHint) {
     return (
       <path
         d={combinedPath}
+        data-placeholder-edge={isPlaceholderEdge ? "true" : undefined}
+        opacity={isPlaceholderEdge ? 0.35 : undefined}
         fill="none"
         stroke={stroke}
         strokeWidth={sw}
@@ -716,7 +720,7 @@ export function SibshipGroup({
     );
   }
   return (
-    <g>
+    <g data-placeholder-edge={isPlaceholderEdge ? "true" : undefined} opacity={isPlaceholderEdge ? 0.35 : undefined}>
       <path
         d={combinedPath}
         fill="none"

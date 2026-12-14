@@ -1,3 +1,4 @@
+import { stripPlaceholders } from "./placeholderFilter";
 import type { PedigreeNode, PedigreeAnnotation } from "@/pages/pedigree-canvas";
 
 interface Edge {
@@ -79,14 +80,15 @@ function svgLine(x1: number, y1: number, x2: number, y2: number, color: string, 
 // Main thumbnail generator — returns a data-URL string (SVG)
 // ---------------------------------------------------------------------------
 export function generateThumbnail(canvas: Canvas): string {
-  if (canvas.nodes.length === 0) {
+  const { nodes, edges } = stripPlaceholders(canvas.nodes, canvas.edges);
+  if (nodes.length === 0) {
     // Empty pedigree — return a placeholder
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/><text x="${W / 2}" y="${H / 2 + 3}" font-family="monospace" font-size="9" fill="#2A2A2A" text-anchor="middle">empty</text></svg>`;
     return `data:image/svg+xml;base64,${btoa(svg)}`;
   }
 
-  const { map, scale } = makeMapper(canvas.nodes);
-  const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
+  const { map, scale } = makeMapper(nodes);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   const parts: string[] = [];
 
   // Dynamic node half-size, scaled down for larger pedigrees but constrained
@@ -96,7 +98,7 @@ export function generateThumbnail(canvas: Canvas): string {
   parts.push(`<rect width="${W}" height="${H}" fill="${BG}"/>`);
 
   // Edges
-  for (const edge of canvas.edges) {
+  for (const edge of edges) {
     const src = byId.get(edge.sourceId);
     const tgt = byId.get(edge.targetId);
     if (!src || !tgt) continue;
@@ -118,7 +120,7 @@ export function generateThumbnail(canvas: Canvas): string {
   }
 
   // Nodes
-  for (const node of canvas.nodes) {
+  for (const node of nodes) {
     const { x, y } = map(node.x, node.y);
     const fill = node.affected ? NEON : node.type === "sab" ? "#e2e8f0" : NODE_FILL;
     const stroke = node.affected ? NEON : node.deceased ? "#9ca3af" : NODE_STROKE;
