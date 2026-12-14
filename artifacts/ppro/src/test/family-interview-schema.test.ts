@@ -1,0 +1,157 @@
+import { describe, it, expect } from "vitest";
+import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
+
+describe("Family interview schema in parseCanvas", () => {
+  it("preserves features, isPlaceholder, interview metadata, and familyFeatureChips", () => {
+    const raw = JSON.stringify({
+      nodes: [
+        {
+          id: "p1",
+          type: "female",
+          affected: true,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "28",
+          x: 100,
+          y: 120,
+          isPlaceholder: false,
+          features: [
+            { id: "f1", text: "Sensorineural hearing loss", hpoId: "HP:0000407", onsetAge: "12" },
+            { id: "f2", text: "Pigmentary retinopathy" },
+          ],
+          interview: {
+            statusUnknown: false,
+            ageUnknown: false,
+            featuresUnknown: false,
+            sibsAsked: "done",
+            childrenAsked: "none",
+            parentsUnknown: false,
+          },
+        },
+        {
+          id: "mgm",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "",
+          age: "",
+          x: 200,
+          y: 0,
+          isPlaceholder: true,
+          features: [],
+          interview: {
+            statusUnknown: true,
+            ageUnknown: true,
+            featuresUnknown: true,
+            sibsAsked: "unknown",
+            childrenAsked: "unknown",
+            parentsUnknown: true,
+          },
+        },
+        {
+          id: "p2",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Father",
+          age: "",
+          x: 300,
+          y: 0,
+          interview: {},
+        },
+      ],
+      edges: [],
+      annotations: [],
+      familyFeatureChips: [{ text: "Sensorineural hearing loss", hpoId: "HP:0000407" }, { text: "Ataxia" }],
+    });
+
+    const parsed = parseCanvas(raw);
+
+    expect(parsed.familyFeatureChips).toEqual([
+      { text: "Sensorineural hearing loss", hpoId: "HP:0000407" },
+      { text: "Ataxia" },
+    ]);
+
+    expect(parsed.nodes[0]).toMatchObject({
+      id: "p1",
+      isPlaceholder: false,
+      features: [
+        { id: "f1", text: "Sensorineural hearing loss", hpoId: "HP:0000407", onsetAge: "12" },
+        { id: "f2", text: "Pigmentary retinopathy" },
+      ],
+      interview: {
+        statusUnknown: false,
+        ageUnknown: false,
+        featuresUnknown: false,
+        sibsAsked: "done",
+        childrenAsked: "none",
+        parentsUnknown: false,
+      },
+    });
+    expect("hpoId" in (parsed.nodes[0]?.features?.[1] ?? {})).toBe(false);
+    expect("onsetAge" in (parsed.nodes[0]?.features?.[1] ?? {})).toBe(false);
+
+    expect(parsed.nodes[1]?.isPlaceholder).toBe(true);
+    expect(parsed.nodes[1]?.features).toEqual([]);
+    expect(parsed.nodes[1]?.interview).toEqual({
+      statusUnknown: true,
+      ageUnknown: true,
+      featuresUnknown: true,
+      sibsAsked: "unknown",
+      childrenAsked: "unknown",
+      parentsUnknown: true,
+    });
+
+    expect(parsed.nodes[2]?.interview).toEqual({});
+    expect("features" in parsed.nodes[2]!).toBe(false);
+    expect("isPlaceholder" in parsed.nodes[2]!).toBe(false);
+  });
+
+  it("preserves empty familyFeatureChips array when present", () => {
+    const raw = JSON.stringify({
+      nodes: [],
+      edges: [],
+      annotations: [],
+      familyFeatureChips: [],
+    });
+
+    const parsed = parseCanvas(raw);
+    expect(parsed.familyFeatureChips).toEqual([]);
+  });
+
+  it("adds no new keys to legacy canvases when interview fields are absent", () => {
+    const legacyRaw = JSON.stringify({
+      nodes: [
+        {
+          id: "n1",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Legacy Proband",
+          age: "40",
+          x: 100,
+          y: 100,
+          pinned: false,
+        },
+      ],
+      edges: [],
+      annotations: [],
+    });
+
+    const parsed = parseCanvas(legacyRaw);
+
+    expect("familyFeatureChips" in parsed).toBe(false);
+    expect("features" in parsed.nodes[0]!).toBe(false);
+    expect("isPlaceholder" in parsed.nodes[0]!).toBe(false);
+    expect("interview" in parsed.nodes[0]!).toBe(false);
+    expect(JSON.stringify(parsed)).toBe(legacyRaw);
+  });
+});

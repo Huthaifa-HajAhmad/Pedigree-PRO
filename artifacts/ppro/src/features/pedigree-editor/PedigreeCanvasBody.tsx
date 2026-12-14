@@ -614,7 +614,10 @@ export function PedigreeCanvasBody() {
             ln.deceased !== pn.deceased ||
             ln.proband !== pn.proband ||
             ln.label !== pn.label ||
-            ln.age !== pn.age
+            ln.age !== pn.age ||
+            JSON.stringify(ln.features ?? []) !== JSON.stringify(pn.features ?? []) ||
+            Boolean(ln.isPlaceholder) !== Boolean(pn.isPlaceholder) ||
+            Boolean(ln.interview?.statusUnknown) !== Boolean(pn.interview?.statusUnknown)
           ) {
             modified.add(pn.id);
           }

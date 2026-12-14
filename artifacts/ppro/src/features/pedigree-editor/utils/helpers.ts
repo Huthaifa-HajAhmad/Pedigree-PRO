@@ -2,8 +2,10 @@ import type {
   CanvasData,
   CoupleEdge,
   CoupleEdgeType,
+  NodeInterviewMeta,
   ParentChildEdge,
   PedigreeEdge,
+  PedigreeFeature,
   PedigreeNode,
   RawPedigreeEdge,
 } from "../canvas/types";
@@ -47,18 +49,67 @@ export function toDomainEdge(raw: RawPedigreeEdge): PedigreeEdge {
   return edge;
 }
 
+const ASKED_STATES = new Set(["none", "unknown", "done"]);
+
+function parseNodeFeatures(raw: unknown): PedigreeFeature[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: PedigreeFeature[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const feature: PedigreeFeature = {
+      id: String(rec.id ?? ""),
+      text: String(rec.text ?? ""),
+    };
+    if (rec.hpoId !== undefined && rec.hpoId !== null) feature.hpoId = String(rec.hpoId);
+    if (rec.onsetAge !== undefined && rec.onsetAge !== null) feature.onsetAge = String(rec.onsetAge);
+    out.push(feature);
+  }
+  return out;
+}
+
+function parseNodeInterview(raw: unknown): NodeInterviewMeta | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const rec = raw as Record<string, unknown>;
+  const meta: NodeInterviewMeta = {};
+  if (typeof rec.statusUnknown === "boolean") meta.statusUnknown = rec.statusUnknown;
+  if (typeof rec.ageUnknown === "boolean") meta.ageUnknown = rec.ageUnknown;
+  if (typeof rec.featuresUnknown === "boolean") meta.featuresUnknown = rec.featuresUnknown;
+  if (typeof rec.sibsAsked === "string" && ASKED_STATES.has(rec.sibsAsked)) {
+    meta.sibsAsked = rec.sibsAsked as NodeInterviewMeta["sibsAsked"];
+  }
+  if (typeof rec.childrenAsked === "string" && ASKED_STATES.has(rec.childrenAsked)) {
+    meta.childrenAsked = rec.childrenAsked as NodeInterviewMeta["childrenAsked"];
+  }
+  if (typeof rec.parentsUnknown === "boolean") meta.parentsUnknown = rec.parentsUnknown;
+  return meta;
+}
+
+function parseFamilyFeatureChips(raw: unknown): Array<{ text: string; hpoId?: string }> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Array<{ text: string; hpoId?: string }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const chip: { text: string; hpoId?: string } = { text: String(rec.text ?? "") };
+    if (rec.hpoId !== undefined && rec.hpoId !== null) chip.hpoId = String(rec.hpoId);
+    out.push(chip);
+  }
+  return out;
+}
+
 export function parseCanvas(raw: string | null | undefined): CanvasData {
   if (!raw) return DEFAULT_CANVAS;
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.nodes) return DEFAULT_CANVAS;
-    return {
+    const result: CanvasData = {
       nodes: (parsed.nodes ?? []).map((n: any, i: number) => {
         const rawX = Number(n.x ?? 0);
         const rawY = Number(n.y ?? 0);
         const x = isFinite(rawX) ? rawX : (i + 1) * NODE_GAP;
         const y = isFinite(rawY) ? rawY : GEN_GRID;
-        return {
+        const node: PedigreeNode = {
           id: String(n.id ?? ""),
           type: n.type || "unknown",
           affected: Boolean(n.affected ?? false),
@@ -82,6 +133,12 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
           genotype2: n.genotype2 !== undefined ? String(n.genotype2) : undefined,
           additionalGenotypes: Array.isArray(n.additionalGenotypes) ? n.additionalGenotypes.map(String) : undefined,
         };
+        const features = parseNodeFeatures(n.features);
+        if (features !== undefined) node.features = features;
+        if (typeof n.isPlaceholder === "boolean") node.isPlaceholder = n.isPlaceholder;
+        const interview = parseNodeInterview(n.interview);
+        if (interview !== undefined) node.interview = interview;
+        return node;
       }),
       edges: (Array.isArray(parsed.edges) ? parsed.edges : []).map((e: RawPedigreeEdge) => toDomainEdge(e)),
       annotations: (parsed.annotations ?? []).map((a: any) => ({
@@ -149,6 +206,9 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
           }
         : undefined,
     };
+    const familyFeatureChips = parseFamilyFeatureChips(parsed.familyFeatureChips);
+    if (familyFeatureChips !== undefined) result.familyFeatureChips = familyFeatureChips;
+    return result;
   } catch {
     return DEFAULT_CANVAS;
   }

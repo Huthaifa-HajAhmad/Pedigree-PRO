@@ -375,4 +375,44 @@ mod tests {
             "unexpected error: {err2}"
         );
     }
+
+    #[test]
+    fn imports_ppro_with_interview_fields_preserving_raw_bytes_and_signature() {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+        use ed25519_dalek::{Signer, SigningKey};
+
+        let db = setup_in_memory_db();
+        let (pub_b64, priv_b64) = signatures::generate_keypair();
+        let priv_bytes: [u8; 32] = URL_SAFE_NO_PAD
+            .decode(&priv_b64)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let signing_key = SigningKey::from_bytes(&priv_bytes);
+
+        let raw_canvas = r#"{"nodes":[{"id":"p1","type":"female","affected":true,"carrier":false,"deceased":false,"proband":true,"label":"Proband","age":"31","x":100,"y":100,"isPlaceholder":false,"features":[{"id":"f1","text":"Hearing loss","hpoId":"HP:0000407","onsetAge":"14"}],"interview":{"statusUnknown":false,"sibsAsked":"done"}},{"id":"p2","type":"male","affected":false,"carrier":false,"deceased":false,"proband":false,"label":"","age":"","x":240,"y":100,"isPlaceholder":true,"features":[],"interview":{"statusUnknown":true,"sibsAsked":"none"}},{"id":"p3","type":"female","affected":false,"carrier":false,"deceased":false,"proband":false,"label":"Aunt","age":"","x":380,"y":100,"interview":{}}],"edges":[{"id":"e1","type":"couple","sourceId":"p1","targetId":"p2"}],"annotations":[],"familyFeatureChips":[{"text":"Hearing loss","hpoId":"HP:0000407"}]}"#;
+        let canvas_hash = signatures::hash_sha256(raw_canvas.as_bytes());
+        let signature = URL_SAFE_NO_PAD.encode(signing_key.sign(canvas_hash.as_bytes()).to_bytes());
+        let ppro_str = format!(
+            r#"{{"format_version":"1.0","export_type":"pedigree","pedigree":{{"title":"Interview Rust Round-Trip","canvas_data":{raw_canvas},"canvas_hash":"{canvas_hash}","notes":null,"node_annotations":[],"phenotypes":[],"version_history":[]}},"provenance":{{"creator_key":"{pub_b64}","creator_signature":"{signature}","exported_at":"2026-12-14T12:00:00Z","exported_by_key":"{pub_b64}","export_signature":null}}}}"#
+        );
+
+        let id = import_pedigree_ppro(&db, &ppro_str, "importer_pk").unwrap();
+        let conn = db.lock().unwrap();
+        let (stored_canvas, stored_hash, stored_sig): (
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        ) = conn
+            .query_row(
+                "SELECT canvas_data, canvas_hash, creator_signature FROM pedigrees WHERE id = ?1",
+                rusqlite::params![id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+
+        assert_eq!(stored_canvas.as_deref(), Some(raw_canvas));
+        assert_eq!(stored_hash.as_deref(), Some(canvas_hash.as_str()));
+        assert_eq!(stored_sig.as_deref(), Some(signature.as_str()));
+    }
 }

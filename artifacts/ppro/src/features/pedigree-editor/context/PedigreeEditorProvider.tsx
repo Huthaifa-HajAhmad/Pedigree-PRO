@@ -291,7 +291,12 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
           (n.label && n.label.toLowerCase().includes(q)) ||
           autoLabel.toLowerCase().includes(q) ||
           (n.condition && n.condition.toLowerCase().includes(q)) ||
-          (n.notes && n.notes.toLowerCase().includes(q))
+          (n.notes && n.notes.toLowerCase().includes(q)) ||
+          Boolean(
+            n.features?.some(
+              (f) => f.text.toLowerCase().includes(q) || Boolean(f.hpoId && f.hpoId.toLowerCase().includes(q)),
+            ),
+          )
         );
       })
       .map((n) => n.id);

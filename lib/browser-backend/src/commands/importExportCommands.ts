@@ -4,6 +4,27 @@ import { exec, query, queryOne, wipeBrowserDatabase } from "../db";
 import { get_pedigree, create_pedigree } from "./pedigreeCommands";
 import type { LegacyImportSummary, PproVersionEntry, PproExport, Pedigree } from "./types";
 
+export const PedigreeFeatureSchema = z.object({
+  id: z.string().max(200),
+  text: z.string().max(500),
+  hpoId: z.string().max(64).optional(),
+  onsetAge: z.string().max(64).optional(),
+});
+
+export const NodeInterviewMetaSchema = z.object({
+  statusUnknown: z.boolean().optional(),
+  ageUnknown: z.boolean().optional(),
+  featuresUnknown: z.boolean().optional(),
+  sibsAsked: z.enum(["none", "unknown", "done"]).optional(),
+  childrenAsked: z.enum(["none", "unknown", "done"]).optional(),
+  parentsUnknown: z.boolean().optional(),
+});
+
+export const FamilyFeatureChipSchema = z.object({
+  text: z.string().max(500),
+  hpoId: z.string().max(64).optional(),
+});
+
 export const CanvasNodeSchema = z
   .object({
     id: z.string().min(1),
@@ -16,6 +37,9 @@ export const CanvasNodeSchema = z
     carrier: z.boolean(),
     deceased: z.boolean(),
     proband: z.boolean(),
+    features: z.array(PedigreeFeatureSchema).max(200).optional(),
+    isPlaceholder: z.boolean().optional(),
+    interview: NodeInterviewMetaSchema.optional(),
   })
   .passthrough();
 
@@ -52,6 +76,7 @@ export const CanvasDataSchema = z.object({
       config: z.record(z.unknown()).optional(),
     })
     .optional(),
+  familyFeatureChips: z.array(FamilyFeatureChipSchema).max(500).optional(),
 });
 
 export const PproExportEnvelopeSchema = z
@@ -240,7 +265,16 @@ const NODE_TEXT_FIELDS = [
   "shading",
   "genotype2",
 ] as const;
-const NODE_BOOLEAN_FIELDS = ["affected", "carrier", "deceased", "proband", "adopted", "pinned", "stillbirth"] as const;
+const NODE_BOOLEAN_FIELDS = [
+  "affected",
+  "carrier",
+  "deceased",
+  "proband",
+  "adopted",
+  "pinned",
+  "stillbirth",
+  "isPlaceholder",
+] as const;
 const NODE_NUMBER_FIELDS = ["affectedLevel", "x", "y"] as const;
 /**
  * Fields every node must carry for the renderer and layout engine to work.
@@ -278,6 +312,59 @@ function optionalText(value: unknown): string | null {
   return String(value);
 }
 
+const INTERVIEW_BOOL_KEYS = ["statusUnknown", "ageUnknown", "featuresUnknown", "parentsUnknown"] as const;
+const INTERVIEW_ASKED_KEYS = ["sibsAsked", "childrenAsked"] as const;
+const INTERVIEW_ASKED_VALUES = new Set(["none", "unknown", "done"]);
+
+function sanitizeNodeFeatures(raw: unknown): Array<Record<string, unknown>> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Array<Record<string, unknown>> = [];
+  for (const entry of raw.slice(0, 200)) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    const id = asText(item.id);
+    const text = asText(item.text);
+    if (id === undefined || text === undefined) continue;
+    const feature: Record<string, unknown> = { id: id.slice(0, 200), text: text.slice(0, 500) };
+    const hpoId = asText(item.hpoId);
+    if (hpoId !== undefined) feature.hpoId = hpoId.slice(0, 64);
+    const onsetAge = asText(item.onsetAge);
+    if (onsetAge !== undefined) feature.onsetAge = onsetAge.slice(0, 64);
+    out.push(feature);
+  }
+  return out;
+}
+
+function sanitizeNodeInterview(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const rec = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of INTERVIEW_BOOL_KEYS) {
+    if (typeof rec[key] === "boolean") out[key] = rec[key];
+  }
+  for (const key of INTERVIEW_ASKED_KEYS) {
+    const val = rec[key];
+    if (typeof val === "string" && INTERVIEW_ASKED_VALUES.has(val)) out[key] = val;
+  }
+  return out;
+}
+
+function sanitizeFamilyFeatureChips(raw: unknown): Array<Record<string, unknown>> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Array<Record<string, unknown>> = [];
+  for (const entry of raw.slice(0, 500)) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    const text = asText(item.text);
+    if (text === undefined) continue;
+    const chip: Record<string, unknown> = { text: text.slice(0, 500) };
+    const hpoId = asText(item.hpoId);
+    if (hpoId !== undefined) chip.hpoId = hpoId.slice(0, 64);
+    out.push(chip);
+  }
+  return out;
+}
+
 /**
  * Copies a node keeping only recognised fields, preserving key order and the
  * presence of optional fields.
@@ -309,6 +396,10 @@ function sanitizeNode(raw: any): Record<string, unknown> | null {
       .filter((value: string | undefined): value is string => value !== undefined)
       .slice(0, 64);
   }
+  const features = sanitizeNodeFeatures(raw.features);
+  if (features !== undefined) out.features = features;
+  const interview = sanitizeNodeInterview(raw.interview);
+  if (interview !== undefined) out.interview = interview;
   for (const [key, fallback] of Object.entries(NODE_REQUIRED_DEFAULTS)) {
     if (out[key] === undefined) out[key] = fallback;
   }
@@ -380,7 +471,10 @@ export function sanitizeCanvasData(canvas: any): any {
     ? canvas.annotations.map(sanitizeAnnotation).filter(Boolean)
     : [];
 
-  return { nodes, edges, annotations, settings: sanitizeSettings(canvas.settings) };
+  const out: Record<string, unknown> = { nodes, edges, annotations, settings: sanitizeSettings(canvas.settings) };
+  const familyFeatureChips = sanitizeFamilyFeatureChips(canvas.familyFeatureChips);
+  if (familyFeatureChips !== undefined) out.familyFeatureChips = familyFeatureChips;
+  return out;
 }
 
 export function validatePproExport(raw: unknown): PproExport {
