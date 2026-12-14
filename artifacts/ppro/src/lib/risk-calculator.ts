@@ -95,60 +95,130 @@ function getPartner(nodeId: string, edges: RCalcEdge[]): string | null {
   return coupleEdge.sourceId === nodeId ? coupleEdge.targetId : coupleEdge.sourceId;
 }
 
-// Helper to recursively infer parent carrier status in AR
-function getARCarrierProbability(
+interface ARParentState {
+  carrierProb: number;
+  affectedProb: number;
+  transmitProb: number;
+  certain: boolean;
+}
+
+function getSiblingRelationshipCounts(
+  pId: string,
+  grandparentIds: string[],
+  edges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+): { affectedFull: boolean; affectedHalf: boolean } {
+  if (grandparentIds.length === 0) return { affectedFull: false, affectedHalf: false };
+  const gpSet = new Set(grandparentIds);
+  let affectedFull = false;
+  let affectedHalf = false;
+  for (const sibId of getSiblings(pId, edges)) {
+    const sib = byId.get(sibId);
+    if (!sib?.affected) continue;
+    const shared = getParents(sib.id, edges).filter((id) => gpSet.has(id)).length;
+    if (shared >= 2) affectedFull = true;
+    else if (shared === 1) affectedHalf = true;
+  }
+  return { affectedFull, affectedHalf };
+}
+
+function getARTwoCarrierParentPrior(
+  src: string,
+  role: string,
+  unknown: boolean,
+  basis: string[],
+  mathSteps: string[],
+): ARParentState {
+  if (unknown) {
+    basis.push(`${src} and ${role}'s status is unknown — 1/2 carrier, 1/4 affected (transmits allele at 1/2).`);
+    mathSteps.push(`P(${role} Aa) = 0.5, P(${role} aa) = 0.25 => P(${role} transmits a) = 0.5 (status unknown)`);
+    return { carrierProb: 0.5, affectedProb: 0.25, transmitProb: 0.5, certain: false };
+  }
+  basis.push(`${src} — ${role} has 2/3 carrier risk.`);
+  mathSteps.push(`P(${role} carrier) = 2/3 => P(${role} transmits a) = 1/3`);
+  return { carrierProb: 2 / 3, affectedProb: 0, transmitProb: 1 / 3, certain: false };
+}
+
+function getARGrandparentState(
   p: RCalcNode,
   edges: RCalcEdge[],
   byId: Map<string, RCalcNode>,
   basis: string[],
   mathSteps: string[],
-  parentRole: string,
-): number {
-  if (p.affected || p.carrier) {
-    mathSteps.push(`P(${parentRole} carrier) = 1.0 (explicitly marked carrier/affected)`);
-    return 1.0;
+  role: string,
+): ARParentState | null {
+  const gpIds = getParents(p.id, edges);
+  const gps = gpIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
+  const affGp = gps.filter((g) => g.affected).length;
+  const carGp = gps.filter((g) => g.carrier).length;
+  const { affectedFull, affectedHalf } = getSiblingRelationshipCounts(p.id, gpIds, edges, byId);
+  const unknown = isStatusUnknown(p);
+
+  if (affGp >= 2) {
+    basis.push(`${role}'s parents are both affected — ${role} is affected (aa).`);
+    mathSteps.push(`P(${role} affected) = 1.0; P(${role} transmits a) = 1.0`);
+    return { carrierProb: 0, affectedProb: 1, transmitProb: 1.0, certain: true };
+  }
+  if (affGp === 1 && carGp >= 1 && unknown) {
+    basis.push(`${role} has one affected and one carrier parent and ${role}'s status is unknown.`);
+    mathSteps.push(`P(${role} Aa) = 0.5, P(${role} aa) = 0.5 => P(${role} transmits a) = 0.75`);
+    return { carrierProb: 0.5, affectedProb: 0.5, transmitProb: 0.75, certain: false };
+  }
+  if (affGp === 1) {
+    basis.push(`${role}'s parent is affected — ${role} is obligate carrier.`);
+    mathSteps.push(`P(${role} carrier) = 1.0 (obligate carrier from affected grandparent)`);
+    return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
+  }
+  if (carGp >= 2 || affectedFull) {
+    const src = affectedFull ? `${role}'s sibling is affected` : `${role}'s parents are carriers`;
+    return getARTwoCarrierParentPrior(src, role, unknown, basis, mathSteps);
+  }
+  if (carGp === 1 || affectedHalf) {
+    const src = carGp === 1 ? `${role}'s parent is carrier` : `${role}'s half-sibling is affected`;
+    basis.push(`${src} — ${role} has 50% carrier risk.`);
+    mathSteps.push(`P(${role} carrier) = 0.5 => P(${role} transmits a) = 0.25`);
+    return { carrierProb: 0.5, affectedProb: 0, transmitProb: 0.25, certain: false };
+  }
+  return null;
+}
+
+// Helper to infer parent genotype & allele transmission probability in AR
+function getARParentState(
+  p: RCalcNode,
+  edges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+  basis: string[],
+  mathSteps: string[],
+  role: string,
+): ARParentState {
+  if (p.affected) {
+    mathSteps.push(`P(${role} affected) = 1.0 => P(${role} transmits a) = 1.0`);
+    return { carrierProb: 0, affectedProb: 1, transmitProb: 1.0, certain: true };
+  }
+  if (p.carrier) {
+    mathSteps.push(`P(${role} carrier) = 1.0 => P(${role} transmits a) = 0.5`);
+    return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
   }
 
-  // Check if they have an affected child (obligate carrier)
+  const gpState = getARGrandparentState(p, edges, byId, basis, mathSteps, role);
   const children = getChildren(p.id, edges)
     .map((id) => byId.get(id))
     .filter(Boolean) as RCalcNode[];
   if (children.some((c) => c.affected)) {
-    basis.push(`${parentRole} has affected child — inferred as obligate carrier.`);
-    mathSteps.push(`P(${parentRole} carrier) = 1.0 (inferred from affected child)`);
-    return 1.0;
-  }
-
-  // Check grandparents
-  const grandparentIds = getParents(p.id, edges);
-  const grandparents = grandparentIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
-
-  if (grandparents.some((g) => g.affected)) {
-    basis.push(`${parentRole}'s parent is affected — ${parentRole} is obligate carrier.`);
-    mathSteps.push(`P(${parentRole} carrier) = 1.0 (obligate carrier from affected grandparent)`);
-    return 1.0;
-  }
-  if (grandparents.some((g) => g.carrier)) {
-    basis.push(`${parentRole}'s parent is carrier — ${parentRole} has 50% carrier risk.`);
-    mathSteps.push(`P(${parentRole} carrier) = 0.5 (inherited risk from carrier grandparent)`);
-    return 0.5;
-  }
-
-  // Check siblings (uncles/aunts)
-  const siblingIds = getSiblings(p.id, edges);
-  const siblings = siblingIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
-  if (siblings.some((s) => s.affected)) {
-    if (isStatusUnknown(p)) {
-      basis.push(`${parentRole}'s sibling is affected and ${parentRole}'s status is unknown — 50% carrier risk.`);
-      mathSteps.push(`P(${parentRole} carrier) = 0.5 (affected uncle/aunt; ${parentRole} status unknown)`);
-      return 0.5;
+    if (gpState && gpState.affectedProb > 0 && isStatusUnknown(p) && gpState.transmitProb > 0) {
+      const postCarrier = (gpState.carrierProb * 0.5) / gpState.transmitProb;
+      const postAffected = gpState.affectedProb / gpState.transmitProb;
+      const postTransmit = 0.5 * postCarrier + postAffected;
+      basis.push(`${role} has affected child and ${role}'s status is unknown — carries at least one variant allele.`);
+      mathSteps.push(`P(${role} Aa) = ${postCarrier.toFixed(3)}, P(${role} aa) = ${postAffected.toFixed(3)}`);
+      return { carrierProb: postCarrier, affectedProb: postAffected, transmitProb: postTransmit, certain: true };
     }
-    basis.push(`${parentRole}'s sibling is affected — ${parentRole} has 2/3 carrier risk.`);
-    mathSteps.push(`P(${parentRole} carrier) = 2/3 (inferred from affected uncle/aunt)`);
-    return 2 / 3;
+    basis.push(`${role} has affected child — inferred as obligate carrier.`);
+    mathSteps.push(`P(${role} carrier) = 1.0 (inferred from affected child) => P(${role} transmits a) = 0.5`);
+    return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
   }
 
-  return 0;
+  return gpState ?? { carrierProb: 0, affectedProb: 0, transmitProb: 0, certain: false };
 }
 
 // ─── Mode calculators ─────────────────────────────────────────────────────────
@@ -186,6 +256,21 @@ function calcAD(node: RCalcNode, parents: RCalcNode[], affectedSiblings: number)
   }
 
   if (affectedSiblings >= 1) {
+    const unknownParents = parents.filter(isStatusUnknown).length;
+    if (unknownParents > 0) {
+      basis.push(
+        `${affectedSiblings} affected sibling(s) and ${unknownParents} parent(s) with unknown status — cannot exclude an affected parent (up to 50% risk).`,
+      );
+      mathSteps.push(
+        "Parent affected status is not known — conservatively assuming potential parental transmission (P = 0.5)",
+      );
+      return {
+        entries: [entry("Risk individual is affected", 0.5)],
+        basis,
+        confidence: "inferred",
+        mathSteps,
+      };
+    }
     basis.push(`${affectedSiblings} affected sibling(s) — possible parent carrier with reduced penetrance.`);
     mathSteps.push(
       "P(individual inherits allele | affected sibling, unaffected parents) = 0.25 (reduced penetrance / germline mosaicism estimate)",
@@ -206,6 +291,148 @@ function calcAD(node: RCalcNode, parents: RCalcNode[], affectedSiblings: number)
     confidence: "assumed",
     mathSteps,
   };
+}
+
+function calcARBothParents(
+  p0State: ARParentState,
+  p1State: ARParentState,
+  unknown: boolean,
+  boundedPc: number,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  const t0 = p0State.transmitProb;
+  const t1 = p1State.transmitProb;
+  const affectedRisk = t0 * t1;
+  const priorCarrier = t0 + t1 - 2 * affectedRisk;
+  const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
+  const indexTransmit = unknown ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
+  const childAffectedRisk = indexTransmit * 0.5 * boundedPc;
+
+  const hasParentBasis = basis.some(
+    (b) => b.includes("carrier") || b.includes("obligate") || b.includes("transmits") || b.includes("allele"),
+  );
+  if (!hasParentBasis) {
+    basis.push(
+      p0State.certain && p1State.certain
+        ? "Both parents are known/obligate carriers."
+        : "Both parents have inferred allele transmission risk.",
+    );
+  }
+  mathSteps.push(`P(individual affected) = ${t0.toFixed(3)} * ${t1.toFixed(3)} = ${pct(affectedRisk)}`);
+  if (unknown) {
+    basis.push(
+      "Individual's affected status is unknown — carrier risk is unconditioned and offspring risk includes possible aa transmission.",
+    );
+  }
+  mathSteps.push(
+    `P(individual carrier | ${unknown ? "status unknown" : "unaffected"}) = ${pct(carrierRisk)}; P(transmits a) = ${indexTransmit.toFixed(3)}`,
+  );
+
+  return {
+    entries: [
+      entry("Risk individual is affected", affectedRisk),
+      entry(unknown ? "Risk individual is a carrier" : "Risk individual is a carrier (given unaffected)", carrierRisk),
+      entry("Risk each child is affected (partner pop. rate)", childAffectedRisk),
+    ],
+    basis,
+    confidence: p0State.certain || p1State.certain ? "strong" : "inferred",
+    mathSteps,
+  };
+}
+
+function calcARSingleParent(
+  known: ARParentState,
+  F: number,
+  unknown: boolean,
+  boundedPc: number,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  const knownT = known.transmitProb;
+  if (known.certain && F === 0) {
+    const carrierRisk = known.affectedProb === 1 ? 1 : knownT;
+    if (!basis.some((b) => b.includes("carrier") || b.includes("affected"))) {
+      basis.push("One parent identified as carrier/affected.");
+    }
+    mathSteps.push(
+      `P(individual carrier) = ${pct(carrierRisk)}; P(individual affected) = 0 (other parent assumed non-carrier)`,
+    );
+    return {
+      entries: [
+        entry("Risk individual is a carrier", carrierRisk),
+        entry("Risk individual is affected", 0),
+        entry("Risk each child is affected (partner pop. rate)", 0.5 * carrierRisk * 0.5 * boundedPc),
+      ],
+      basis,
+      confidence: "strong",
+      mathSteps,
+    };
+  }
+
+  const otherProb = F > 0 ? Math.min(1, 2 * F + Math.max(0, 1 - 2 * F) * boundedPc) : boundedPc;
+  const otherT = 0.5 * otherProb;
+  const affectedRisk = knownT * otherT;
+  const priorCarrier = knownT + otherT - 2 * affectedRisk;
+  const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
+  const indexTransmit = unknown ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
+  const childAffectedRisk = indexTransmit * 0.5 * boundedPc;
+
+  if (F > 0) {
+    basis.push(`Parents are related (F = ${(F * 100).toFixed(2)}%) — child affected risk is elevated.`);
+    mathSteps.push(`Inbreeding Coefficient of individual: F = ${(F * 100).toFixed(2)}%`);
+    mathSteps.push(`P(other parent carrier | IBD + pop) = 2F + (1 - 2F)*Pc = ${pct(otherProb)}`);
+  } else if (!basis.some((b) => b.includes("carrier") || b.includes("transmits"))) {
+    basis.push("One parent has inferred transmission risk; other uses population carrier frequency.");
+  }
+  mathSteps.push(`P(individual affected) = ${knownT.toFixed(3)} * ${otherT.toFixed(3)} = ${pct(affectedRisk)}`);
+
+  return {
+    entries: [
+      entry("Risk individual is affected", affectedRisk),
+      entry(
+        known.certain && !unknown ? "Risk individual is a carrier (given unaffected)" : "Risk individual is a carrier",
+        carrierRisk,
+      ),
+      entry("Risk each child is affected (partner pop. rate)", childAffectedRisk),
+    ],
+    basis,
+    confidence: known.certain ? "strong" : "inferred",
+    mathSteps,
+  };
+}
+
+function noteAffectedSiblingBasis(
+  siblings: RCalcNode[],
+  p0: RCalcNode | undefined,
+  p1: RCalcNode | undefined,
+  p0State: ARParentState,
+  p1State: ARParentState,
+  safeEdges: RCalcEdge[],
+  basis: string[],
+): void {
+  if (!p0 || !p1) return;
+  for (const sib of siblings) {
+    if (!sib.affected) continue;
+    const sibParents = getParents(sib.id, safeEdges);
+    const shared = sibParents.filter((id) => id === p0.id || id === p1.id);
+    if (shared.length === 2) {
+      const bothStrictCarriers = p0State.affectedProb === 0 && p1State.affectedProb === 0;
+      const msg = bothStrictCarriers
+        ? `Sibling (${sib.label || sib.id}) is affected — both parents inferred as obligate carriers.`
+        : `Sibling (${sib.label || sib.id}) is affected — both parents inferred to carry at least one variant allele.`;
+      if (!basis.some((b) => b.includes("inferred as obligate") || b.includes("at least one variant allele"))) {
+        basis.push(msg);
+      }
+    } else if (shared.length === 1) {
+      const sharedNode = shared[0] === p0.id ? p0 : p1;
+      if (!basis.some((b) => b.includes("half-sibling"))) {
+        basis.push(
+          `Half-sibling (${sib.label || sib.id}) is affected — ${sharedNode.label || "shared parent"} carries at least one variant allele.`,
+        );
+      }
+    }
+  }
 }
 
 function calcAR(
@@ -278,156 +505,23 @@ function calcAR(
     };
   }
 
-  // Traverse grandparents and siblings to infer parent probabilities
   const p0 = parents[0];
   const p1 = parents[1];
-  let p0Prob = 0;
-  let p1Prob = 0;
+  const emptyState: ARParentState = { carrierProb: 0, affectedProb: 0, transmitProb: 0, certain: false };
+  const p0State = p0 ? getARParentState(p0, safeEdges, byId, basis, mathSteps, p0.label || "Parent 1") : emptyState;
+  const p1State = p1 ? getARParentState(p1, safeEdges, byId, basis, mathSteps, p1.label || "Parent 2") : emptyState;
 
-  if (p0) p0Prob = getARCarrierProbability(p0, safeEdges, byId, basis, mathSteps, p0.label || "Parent 1");
-  if (p1) p1Prob = getARCarrierProbability(p1, safeEdges, byId, basis, mathSteps, p1.label || "Parent 2");
-
-  // If siblings are affected, both shared parents are obligate carriers
-  for (const sib of siblings) {
-    if (sib.affected) {
-      const sibParents = getParents(sib.id, safeEdges);
-      const sharedParents = sibParents.filter((id) => p0 && p1 && (id === p0.id || id === p1.id));
-      if (sharedParents.length === 2 && p0 && p1) {
-        p0Prob = 1.0;
-        p1Prob = 1.0;
-        if (!basis.some((b) => b.includes("inferred as obligate"))) {
-          basis.push(`Sibling (${sib.label || sib.id}) is affected — both parents inferred as obligate carriers.`);
-        }
-      } else if (sharedParents.length === 1 && p0 && p1) {
-        const sharedId = sharedParents[0];
-        if (sharedId === p0.id) p0Prob = 1.0;
-        if (sharedId === p1.id) p1Prob = 1.0;
-        const sharedNode = sharedId === p0.id ? p0 : p1;
-        if (!basis.some((b) => b.includes("half-sibling"))) {
-          basis.push(
-            `Half-sibling (${sib.label || sib.id}) is affected — ${sharedNode.label || "shared parent"} inferred as obligate carrier.`,
-          );
-        }
-      }
-    }
-  }
+  noteAffectedSiblingBasis(siblings, p0, p1, p0State, p1State, safeEdges, basis);
 
   const F = p0 && p1 ? calculateKinship(p0.id, p1.id, safeNodes, safeEdges) : 0;
-
   const unknown = isStatusUnknown(node);
 
-  if (p0Prob === 1.0 && p1Prob === 1.0) {
-    if (!basis.some((b) => b.includes("carrier") || b.includes("obligate"))) {
-      basis.push("Both parents are known/obligate carriers.");
-    }
-    mathSteps.push("P(individual affected) = 1.0 * 1.0 * 0.25 = 0.25");
-    if (unknown) {
-      basis.push("Individual's affected status is unknown — carrier risk is unconditioned (50%).");
-      mathSteps.push("P(individual carrier | status unknown) = 0.5 (no unaffected 2/3 reduction)");
-      return {
-        entries: [
-          entry("Risk individual is affected", 0.25),
-          entry("Risk individual is a carrier", 0.5),
-          entry("Risk each child is affected (partner pop. rate)", 0.5 * 0.25 * boundedPc),
-        ],
-        basis,
-        confidence: "strong",
-        mathSteps,
-      };
-    }
-    mathSteps.push("P(individual carrier | unaffected) = 2/3");
-    return {
-      entries: [
-        entry("Risk individual is affected", 0.25),
-        entry("Risk individual is a carrier (given unaffected)", 2 / 3),
-        entry("Risk each child is affected (partner pop. rate)", (2 / 3) * 0.25 * boundedPc),
-      ],
-      basis,
-      confidence: "strong",
-      mathSteps,
-    };
+  if (p0State.transmitProb > 0 && p1State.transmitProb > 0) {
+    return calcARBothParents(p0State, p1State, unknown, boundedPc, basis, mathSteps);
   }
-
-  if (p0Prob > 0 && p1Prob > 0) {
-    const affectedRisk = p0Prob * p1Prob * 0.25;
-    const priorCarrier = 0.5 * (p0Prob + p1Prob - p0Prob * p1Prob);
-    const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
-    if (!basis.some((b) => b.includes("carrier") || b.includes("obligate"))) {
-      basis.push("Both parents have inferred carrier risk.");
-    }
-    mathSteps.push(
-      `P(individual affected) = P(p1 carrier) * P(p2 carrier) * 0.25 = ${p0Prob.toFixed(3)} * ${p1Prob.toFixed(3)} * 0.25 = ${pct(affectedRisk)}`,
-    );
-    mathSteps.push(
-      unknown
-        ? `P(individual carrier | status unknown) = 0.5*(p1 + p2 - p1*p2) = ${pct(carrierRisk)}`
-        : `P(individual carrier | unaffected) = 0.5*(p1 + p2 - p1*p2) / (1 - P(affected)) = ${pct(carrierRisk)}`,
-    );
-    return {
-      entries: [
-        entry("Risk individual is affected", affectedRisk),
-        entry(
-          unknown ? "Risk individual is a carrier" : "Risk individual is a carrier (given unaffected)",
-          carrierRisk,
-        ),
-        entry("Risk each child is affected (partner pop. rate)", carrierRisk * 0.25 * boundedPc),
-      ],
-      basis,
-      confidence: p0Prob === 1.0 || p1Prob === 1.0 ? "strong" : "inferred",
-      mathSteps,
-    };
-  }
-
-  if (p0Prob > 0 || p1Prob > 0) {
-    const knownProb = p0Prob > 0 ? p0Prob : p1Prob;
-    if (knownProb === 1.0 && F === 0) {
-      if (!basis.some((b) => b.includes("carrier"))) {
-        basis.push("One parent identified as carrier.");
-      }
-      mathSteps.push(`P(individual carrier) = 0.5; P(individual affected) = 0 (other parent assumed non-carrier)`);
-      return {
-        entries: [
-          entry("Risk individual is a carrier", 0.5),
-          entry("Risk individual is affected", 0),
-          entry("Risk each child is affected (partner pop. rate)", 0.5 * 0.25 * boundedPc),
-        ],
-        basis,
-        confidence: "strong",
-        mathSteps,
-      };
-    }
-
-    const otherProb = F > 0 ? Math.min(1, 2 * F + Math.max(0, 1 - 2 * F) * boundedPc) : boundedPc;
-    const affectedRisk = knownProb * otherProb * 0.25;
-    const priorCarrier = 0.5 * (knownProb + otherProb - knownProb * otherProb);
-    const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
-
-    if (F > 0) {
-      basis.push(`Parents are related (F = ${(F * 100).toFixed(2)}%) — child affected risk is elevated.`);
-      mathSteps.push(`Inbreeding Coefficient of individual: F = ${(F * 100).toFixed(2)}%`);
-      mathSteps.push(`P(other parent carrier | IBD + pop) = 2F + (1 - 2F)*Pc = ${pct(otherProb)}`);
-    } else if (!basis.some((b) => b.includes("carrier"))) {
-      basis.push("One parent has inferred carrier risk; other uses population carrier frequency.");
-    }
-    mathSteps.push(
-      `P(individual affected) = ${knownProb.toFixed(3)} * ${otherProb.toFixed(3)} * 0.25 = ${pct(affectedRisk)}`,
-    );
-
-    return {
-      entries: [
-        entry("Risk individual is affected", affectedRisk),
-        entry(
-          knownProb === 1.0 && !unknown
-            ? "Risk individual is a carrier (given unaffected)"
-            : "Risk individual is a carrier",
-          carrierRisk,
-        ),
-        entry("Risk each child is affected (partner pop. rate)", carrierRisk * 0.25 * boundedPc),
-      ],
-      basis,
-      confidence: knownProb === 1.0 ? "strong" : "inferred",
-      mathSteps,
-    };
+  if (p0State.transmitProb > 0 || p1State.transmitProb > 0) {
+    const known = p0State.transmitProb > 0 ? p0State : p1State;
+    return calcARSingleParent(known, F, unknown, boundedPc, basis, mathSteps);
   }
 
   if (F > 0) {
@@ -691,7 +785,48 @@ function calcXLR(
   return { entries: [entry("Risk affected or carrier (combined)", 0.005)], basis, confidence: "assumed", mathSteps };
 }
 
-function calcXLD(node: RCalcNode, parents: RCalcNode[]): RiskResult {
+function calcXLDMale(
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  affectedMother: RCalcNode | undefined,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  if (affectedMother) {
+    basis.push("Affected mother — each child has 50% risk (X-linked dominant).");
+    mathSteps.push("Mother passes affected XD to child with 50% probability.");
+    mathSteps.push("P(son affected) = 0.5");
+    return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
+  }
+  const mother = parents.find((p) => p.type === "female");
+  if (!mother || isStatusUnknown(mother)) {
+    const hasAffectedMaternalSib =
+      !!mother && siblings.some((s) => s.affected && getParents(s.id, safeEdges).includes(mother.id));
+    if (hasAffectedMaternalSib) {
+      basis.push(
+        "Affected maternal sibling and mother's affected status is unknown — cannot exclude maternal X-linked dominant transmission (up to 50% risk).",
+      );
+      mathSteps.push(
+        "Mother's status is not known; affected maternal sibling present — conservative P(son affected) = 0.5.",
+      );
+      return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "inferred", mathSteps };
+    }
+    basis.push(
+      "Mother's affected status is unknown — maternal X-linked dominant transmission cannot be excluded (baseline risk assumed).",
+    );
+    mathSteps.push(
+      "Father passes Y chromosome. Mother's affected status is unknown — P(son affected) = 0.01 (assumed baseline).",
+    );
+    return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+  }
+  basis.push("Sons: not at risk (inherit Y from father)");
+  mathSteps.push("Father passes Y chromosome. Mother passes normal X.");
+  mathSteps.push("P(son affected) = 0");
+  return { entries: [entry("Risk individual is affected", 0)], basis, confidence: "strong", mathSteps };
+}
+
+function calcXLD(node: RCalcNode, parents: RCalcNode[], siblings: RCalcNode[], safeEdges: RCalcEdge[]): RiskResult {
   const basis: string[] = [];
   const mathSteps: string[] = [];
   const isMale = node.type === "male";
@@ -738,19 +873,20 @@ function calcXLD(node: RCalcNode, parents: RCalcNode[]): RiskResult {
       mathSteps.push("P(daughter affected) = 0.5");
       return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
     }
+    if (parents.some(isStatusUnknown)) {
+      basis.push(
+        "Parent affected status is unknown — X-linked dominant transmission cannot be excluded (baseline risk assumed).",
+      );
+      mathSteps.push("Parent status is unknown — P(daughter affected) = 0.01 (assumed baseline).");
+      return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+    }
+    basis.push("No affected parents identified — low risk unless de novo.");
+    mathSteps.push("P(daughter affected) = 0.01 (baseline population risk)");
+    return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
   }
 
   if (isMale) {
-    if (affectedMother) {
-      basis.push("Affected mother — each child has 50% risk (X-linked dominant).");
-      mathSteps.push("Mother passes affected XD to child with 50% probability.");
-      mathSteps.push("P(son affected) = 0.5");
-      return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
-    }
-    basis.push("Sons: not at risk (inherit Y from father)");
-    mathSteps.push("Father passes Y chromosome. Mother passes normal X.");
-    mathSteps.push("P(son affected) = 0");
-    return { entries: [entry("Risk individual is affected", 0)], basis, confidence: "strong", mathSteps };
+    return calcXLDMale(parents, siblings, safeEdges, affectedMother, basis, mathSteps);
   }
 
   // Unknown sex / pregnancy / sab
@@ -823,6 +959,6 @@ export function computeRisk(
     case "XLR":
       return calcXLR(node, parents, siblings, safeEdges, byId);
     case "XLD":
-      return calcXLD(node, parents);
+      return calcXLD(node, parents, siblings, safeEdges);
   }
 }

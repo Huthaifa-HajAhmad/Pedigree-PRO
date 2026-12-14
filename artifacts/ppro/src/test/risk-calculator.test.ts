@@ -105,6 +105,27 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
     const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
     expect(affectedRisk?.value).toBe(0.01);
   });
+
+  it("does not under-state AD risk as 0.25 when an affected sibling exists and a parent has statusUnknown", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false),
+      makeNode("sibling", "female", true),
+    ];
+    const edges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sibling"),
+      makeEdge("mother", "sibling"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AD");
+    const affectedRisk = result.entries.find((e) => e.label.includes("affected"));
+    expect(affectedRisk?.value).toBe(0.5);
+    expect(result.basis.join(" ")).toMatch(/unknown/i);
+    expect(result.mathSteps?.join(" ")).not.toMatch(/unaffected parents/i);
+  });
 });
 
 describe("Risk Calculator - Autosomal Recessive (AR)", () => {
@@ -346,14 +367,14 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     expect(result.entries.some((e) => e.label.includes("(given unaffected)"))).toBe(false);
   });
 
-  it("uses unconditioned 0.5 prior in getARCarrierProbability when a parent with an affected sibling has statusUnknown", () => {
+  it("treats parent with affected sibling and statusUnknown as 1/2 transmit (1/4 AA, 1/2 Aa, 1/4 aa)", () => {
     const nodes = [
       makeNode("index", "male", false),
-      makeNode("father", "male", false, true), // confirmed carrier (1.0)
+      makeNode("father", "male", false, true), // confirmed carrier (Aa -> transmits 1/2)
       makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
       makeNode("m_gf", "male", false),
       makeNode("m_gm", "female", false),
-      makeNode("m_uncle", "male", true), // affected sibling of mother -> mother has 0.5 (not 2/3) prior
+      makeNode("m_uncle", "male", true), // affected sibling of mother -> mother prior 1/4 AA, 1/2 Aa, 1/4 aa => transmits 1/2
     ];
     const edges = [
       makeEdge("m_gf", "mother"),
@@ -367,9 +388,32 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     const result = computeRisk(nodes, edges, "index", "AR");
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     const carrierRisk = result.entries.find((e) => e.label.includes("individual is a carrier"));
-    expect(affectedRisk?.value).toBeCloseTo(1.0 * 0.5 * 0.25, 6);
-    // Index is unaffected: priorCarrier = 0.5*(1 + 0.5 - 0.5) = 0.5; conditioned = 0.5 / (1 - 0.125) = 4/7
-    expect(carrierRisk?.value).toBeCloseTo(0.5 / 0.875, 6);
+    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
+    expect(affectedRisk?.value).toBeCloseTo(0.25, 6);
+    // Index is confirmed unaffected: priorAa = 0.5, prioraa = 0.25 => P(Aa | unaffected) = 0.5 / 0.75 = 2/3
+    expect(carrierRisk?.value).toBeCloseTo(2 / 3, 6);
+    expect(childAffectedRisk?.value).toBeCloseTo((2 / 3) * 0.25 * POP_CARRIER, 6);
+    expect(result.basis.some((b) => /mother.*obligate carrier/i.test(b))).toBe(false);
+  });
+
+  it("includes aa transmission (1.0) in offspring risk when obligate-carrier parents have statusUnknown index", () => {
+    const nodes = [
+      makeNode("index", "male", false, false, "Index", { statusUnknown: true }),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false),
+      makeNode("sibling", "female", true),
+    ];
+    const edges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sibling"),
+      makeEdge("mother", "sibling"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AR");
+    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
+    // P(index transmits a) = 1/2 * 1/2 + 1/4 * 1 = 1/2; offspring = 1/2 * (Pc * 1/2) = 0.25 * Pc
+    expect(childAffectedRisk?.value).toBeCloseTo(0.25 * POP_CARRIER, 6);
   });
 
   it("skips unaffected conditioning in p0Prob > 0 && p1Prob > 0 branch when index has statusUnknown", () => {
@@ -393,9 +437,12 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     const result = computeRisk(nodes, edges, "index", "AR");
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     const carrierRisk = result.entries.find((e) => e.label === "Risk individual is a carrier");
+    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
     expect(affectedRisk?.value).toBeCloseTo(1 / 6, 6);
-    // priorCarrier = 0.5 * (1 + 2/3 - 2/3) = 0.5 (not conditioned to 0.6)
+    // priorCarrier = 0.5 + 1/3 - 2*(1/6) = 0.5 (not conditioned to 0.6)
     expect(carrierRisk?.value).toBeCloseTo(0.5, 6);
+    // P(index transmits a) = 0.5 * 0.5 + 1/6 * 1 = 5/12; offspring = (5/12) * 0.5 * Pc = (5/24) * Pc
+    expect(childAffectedRisk?.value).toBeCloseTo((5 / 24) * POP_CARRIER, 6);
     expect(result.entries.some((e) => e.label.includes("(given unaffected)"))).toBe(false);
   });
 
@@ -421,10 +468,66 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     ];
 
     const result = computeRisk(nodes, edges, "index", "AR");
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     const carrierRisk = result.entries.find((e) => e.label === "Risk individual is a carrier");
-    // priorCarrier = 0.5 * (1 + otherProb - 1*otherProb) = 0.5 (not divided by 1 - affectedRisk)
+    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
+    const expectedOtherProb = 2 / 16 + (14 / 16) * POP_CARRIER;
+    const expectedAffected = 0.25 * expectedOtherProb;
+    // priorCarrier = 0.5 (not divided by 1 - affectedRisk)
+    expect(affectedRisk?.value).toBeCloseTo(expectedAffected, 6);
     expect(carrierRisk?.value).toBeCloseTo(0.5, 6);
+    // P(index transmits a) = 0.5 * 0.5 + expectedAffected * 1 = 0.25 * (1 + expectedOtherProb)
+    expect(childAffectedRisk?.value).toBeCloseTo(0.25 * (1 + expectedOtherProb) * 0.5 * POP_CARRIER, 6);
     expect(result.entries.some((e) => e.label.includes("(given unaffected)"))).toBe(false);
+  });
+
+  it("includes aa transmission in single-parent statusUnknown branch (knownProb < 1, F = 0)", () => {
+    const nodes = [
+      makeNode("index", "male", false, false, "Index", { statusUnknown: true }),
+      makeNode("father", "male", false), // unrelated pop baseline
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("m_gf", "male", false),
+      makeNode("m_gm", "female", false),
+      makeNode("m_uncle", "male", true), // mother transmits 1/2 (1/4 AA, 1/2 Aa, 1/4 aa)
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("m_gf", "m_uncle"),
+      makeEdge("m_gm", "m_uncle"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AR");
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    const carrierRisk = result.entries.find((e) => e.label === "Risk individual is a carrier");
+    const childAffectedRisk = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
+    // t0 = 0.5, t1 = 0.5*Pc => P(aa) = 0.25*Pc, P(Aa) = 0.5 + 0.5*Pc - 2*(0.25*Pc) = 0.5
+    expect(affectedRisk?.value).toBeCloseTo(0.25 * POP_CARRIER, 6);
+    expect(carrierRisk?.value).toBeCloseTo(0.5, 6);
+    // P(index transmits a) = 0.5 * 0.5 + 0.25 * Pc = 0.25 + 0.25 * Pc
+    expect(childAffectedRisk?.value).toBeCloseTo((0.25 + 0.25 * POP_CARRIER) * 0.5 * POP_CARRIER, 6);
+  });
+
+  it("lets affected: true override statusUnknown: true for index and parent in AR", () => {
+    const indexNodes = [makeNode("index", "female", true, false, "Index", { statusUnknown: true })];
+    const indexRes = computeRisk(indexNodes, [], "index", "AR");
+    expect(indexRes.entries.find((e) => e.label === "Individual is affected")?.value).toBe(1);
+    expect(indexRes.entries.find((e) => e.label.includes("child") && e.label.includes("affected"))?.value).toBeCloseTo(
+      0.5 * POP_CARRIER,
+      6,
+    );
+
+    const parentNodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", true, false, "Father", { statusUnknown: true }), // affected (aa) -> transmits 1.0
+      makeNode("mother", "female", false, true), // carrier (Aa) -> transmits 0.5
+    ];
+    const parentEdges = [makeEdge("father", "index"), makeEdge("mother", "index")];
+    const parentRes = computeRisk(parentNodes, parentEdges, "index", "AR");
+    expect(parentRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.5, 6);
+    expect(parentRes.entries.find((e) => e.label.includes("individual is a carrier"))?.value).toBeCloseTo(1.0, 6);
   });
 });
 
@@ -602,5 +705,41 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     const result = computeRisk(nodes, edges, "index", "XLD");
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     expect(affectedRisk?.value).toBe(0.75);
+  });
+
+  it("does not treat statusUnknown mother as unaffected (P=0) for male in XLD", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
+
+    const result = computeRisk(nodes, edges, "index", "XLD");
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    expect(affectedRisk?.value).toBeGreaterThan(0);
+    expect(result.confidence).not.toBe("strong");
+    expect(result.basis.join(" ")).toMatch(/unknown/i);
+    expect(result.mathSteps?.join(" ")).not.toMatch(/normal X/i);
+  });
+
+  it("uses conservative 0.5 XLD risk for male with statusUnknown mother and affected maternal sibling", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("sister", "female", true),
+    ];
+    const edges = [
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sister"),
+      makeEdge("mother", "sister"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "XLD");
+    const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
+    expect(affectedRisk?.value).toBe(0.5);
+    expect(result.basis.join(" ")).toMatch(/unknown/i);
   });
 });
