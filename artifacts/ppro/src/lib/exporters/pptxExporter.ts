@@ -3,6 +3,7 @@ import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { formatAgeLabel } from "@/lib/ageFormatting";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
 export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
@@ -195,12 +196,9 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       runs.push({ text: "?", options: { bold: true, breakLine: true } });
     }
     if (n.label) runs.push({ text: n.label, options: { breakLine: true } });
-    if (n.age) {
-      const ageText = n.age.toLowerCase();
-      runs.push({
-        text: ageText.endsWith("m") || ageText.endsWith("y") ? n.age : `${n.age}y`,
-        options: { breakLine: true },
-      });
+    const formattedAge = formatAgeLabel(n.age);
+    if (formattedAge) {
+      runs.push({ text: formattedAge, options: { breakLine: true } });
     }
     const features = getNodeFeatures(n);
     for (const f of features.slice(0, 3)) {

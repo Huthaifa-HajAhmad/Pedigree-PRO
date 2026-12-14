@@ -4,6 +4,7 @@ import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfig
 import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { formatAgeLabel } from "@/lib/ageFormatting";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
 interface NodeShapeProps {
@@ -610,12 +611,7 @@ export const NodeShape = memo(function NodeShape({
         const maxGenotypeChars = genotypesToRender.reduce((max, g) => Math.max(max, g.length), 0);
         const genoHitW = Math.max(56, maxGenotypeChars * genotypeFontSize * 0.68 + 16);
 
-        const formattedAge =
-          node.age && (node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y"))
-            ? node.age
-            : node.age
-              ? `${node.age}y`
-              : "";
+        const formattedAge = formatAgeLabel(node.age);
         const formattedDob = node.dob ? (node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob) : "";
 
         return (
