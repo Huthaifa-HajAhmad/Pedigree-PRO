@@ -104,6 +104,18 @@ function mergeNotes(targetNotes?: string, dupNotes?: string): string | undefined
   return targetNotes || dupNotes;
 }
 
+function mergeBooleanFlags(target: PedigreeNode, dup: PedigreeNode): Partial<PedigreeNode> {
+  return {
+    affected: Boolean(target.affected || dup.affected),
+    deceased: Boolean(target.deceased || dup.deceased),
+    carrier: Boolean(target.carrier || dup.carrier),
+    proband: Boolean(target.proband || dup.proband),
+    adopted: Boolean(target.adopted || dup.adopted),
+    stillbirth: Boolean(target.stillbirth || dup.stillbirth) || undefined,
+    isPlaceholder: false,
+  };
+}
+
 function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode): PedigreeNode {
   const mergedFeatures = unionFeatures(target, dup);
   const mergedCondition =
@@ -114,18 +126,12 @@ function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode): PedigreeNod
   return {
     ...target,
     ...mergeVisualAndGeneticFields(target, dup),
+    ...mergeBooleanFlags(target, dup),
     type: target.type !== "unknown" ? target.type : dup.type,
     label: target.label?.trim() ? target.label : dup.label,
     age: mergedAge,
     dob: mergedDob,
     notes: mergeNotes(target.notes, dup.notes),
-    affected: Boolean(target.affected || dup.affected),
-    deceased: Boolean(target.deceased || dup.deceased),
-    carrier: Boolean(target.carrier || dup.carrier),
-    proband: Boolean(target.proband || dup.proband),
-    adopted: Boolean(target.adopted || dup.adopted),
-    stillbirth: Boolean(target.stillbirth || dup.stillbirth) || undefined,
-    isPlaceholder: false,
     ...(mergedFeatures.length > 0 ? { features: mergedFeatures } : {}),
     ...(mergedCondition ? { condition: mergedCondition } : {}),
     interview: mergeInterviewMeta(

@@ -1,9 +1,3 @@
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
-import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
-import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
-import { computeAutoLayout } from "@/lib/auto-layout";
-import { buildGenerations, resolveAndRecenter } from "@/lib/layout-engine";
-import { validatePedigree, type ValidationIssue } from "@/lib/validate-pedigree";
 import { analyzeCoupleLineage, analyzePartnerSide, type CoupleLineageAnalysis } from "./consanguinity-lineage";
 import {
   ensureParents,
@@ -11,6 +5,12 @@ import {
   markCoupleConsanguineous,
   parentPriority,
 } from "./consanguinity-linking";
+import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
+import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
+import { computeAutoLayout } from "@/lib/auto-layout";
+import { buildGenerations, resolveAndRecenter } from "@/lib/layout-engine";
+import { validatePedigree, type ValidationIssue } from "@/lib/validate-pedigree";
 
 export type CoupleRelationshipKind =
   "first_cousins" | "second_cousins" | "double_first_cousins" | "uncle_niece" | "not_sure";
@@ -153,6 +153,21 @@ function relayoutCanvas(canvas: CanvasData): CanvasData {
   return syncPlaceholderFlags({ ...canvas, nodes: resolved });
 }
 
+function applyUncleNieceWithAnalysis(
+  baseline: CanvasData,
+  working: CanvasData,
+  analysis: CoupleLineageAnalysis,
+  partnerAId: string,
+  partnerBId: string,
+  otherId: string,
+  options: CoupleRelationshipOptions,
+): CoupleRelationshipResult {
+  const olderId = options.olderPartnerId ?? analysis.inferredOlderPartnerId ?? otherId;
+  const youngerId = olderId === partnerAId ? partnerBId : partnerAId;
+  const side = options.side ?? analyzePartnerSide(baseline, youngerId).side ?? "maternal";
+  return applyUncleNiece(working, partnerAId, partnerBId, olderId, side);
+}
+
 function buildRelationshipByKind(
   baseline: CanvasData,
   working: CanvasData,
@@ -166,20 +181,18 @@ function buildRelationshipByKind(
   const otherId = anchoredId === partnerAId ? partnerBId : partnerAId;
   const side = options.side ?? analysis.inferredSide ?? "maternal";
 
-  switch (kind) {
-    case "first_cousins":
-      return applyFirstCousins(working, anchoredId, otherId, side);
-    case "double_first_cousins":
-      return applyDoubleFirstCousins(working, anchoredId, otherId);
-    case "second_cousins":
-      return applySecondCousins(working, anchoredId, otherId, side);
-    case "uncle_niece": {
-      const olderId = options.olderPartnerId ?? analysis.inferredOlderPartnerId ?? otherId;
-      const youngerId = olderId === partnerAId ? partnerBId : partnerAId;
-      const uSide = options.side ?? analyzePartnerSide(baseline, youngerId).side ?? "maternal";
-      return applyUncleNiece(working, partnerAId, partnerBId, olderId, uSide);
-    }
+  if (kind === "uncle_niece") {
+    return applyUncleNieceWithAnalysis(baseline, working, analysis, partnerAId, partnerBId, otherId, options);
   }
+  const builders: Record<
+    Exclude<CoupleRelationshipKind, "not_sure" | "uncle_niece">,
+    () => CoupleRelationshipResult
+  > = {
+    first_cousins: () => applyFirstCousins(working, anchoredId, otherId, side),
+    double_first_cousins: () => applyDoubleFirstCousins(working, anchoredId, otherId),
+    second_cousins: () => applySecondCousins(working, anchoredId, otherId, side),
+  };
+  return builders[kind]();
 }
 
 /**

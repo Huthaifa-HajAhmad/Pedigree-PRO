@@ -1,6 +1,6 @@
+import { buildMergedCanvas } from "./merge-metadata";
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { validatePedigree, type ValidationIssue } from "@/lib/validate-pedigree";
-import { buildMergedCanvas } from "./merge-metadata";
 
 export interface MergeValidationResult {
   valid: boolean;

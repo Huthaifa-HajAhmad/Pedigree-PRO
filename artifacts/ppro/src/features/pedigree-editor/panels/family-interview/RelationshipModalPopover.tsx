@@ -1,7 +1,7 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { PopoverStepBody } from "./RelationshipPromptSteps";
 import { useRelationshipModal } from "./use-relationship-modal";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface RelationshipModalPopoverProps {
   canvas: CanvasData;

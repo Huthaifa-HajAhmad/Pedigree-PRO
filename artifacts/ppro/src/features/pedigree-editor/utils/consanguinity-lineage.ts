@@ -72,6 +72,15 @@ function inferOlderFromSharedAncestors(canvas: CanvasData, partnerAId: string, p
   return bestOlder;
 }
 
+function resolveSingleParentSide(
+  mother: { id: string } | undefined,
+  father: { id: string } | undefined,
+): { side?: "maternal" | "paternal"; unambiguous: boolean } {
+  if (mother) return { side: "maternal", unambiguous: true };
+  if (father) return { side: "paternal", unambiguous: true };
+  return { unambiguous: false };
+}
+
 /**
  * Evaluates whether a single partner has an unambiguous maternal or paternal branch
  * based on existing parents and grandparents.
@@ -84,19 +93,15 @@ export function analyzePartnerSide(
   const pids = getParentIds(canvas.edges, partnerId);
   if (pids.length === 0) return { unambiguous: false };
 
-  const mother = pids.map((id) => byId.get(id)).find((n) => n?.type === "female");
-  const father = pids.map((id) => byId.get(id)).find((n) => n?.type === "male");
-  if (pids.length === 1) {
-    if (mother) return { side: "maternal", unambiguous: true };
-    if (father) return { side: "paternal", unambiguous: true };
-    return { unambiguous: false };
-  }
+  const parents = pids.map((id) => byId.get(id));
+  const mother = parents.find((n) => n?.type === "female");
+  const father = parents.find((n) => n?.type === "male");
+  if (pids.length === 1) return resolveSingleParentSide(mother, father);
 
   const matGp = mother ? getParentIds(canvas.edges, mother.id).length > 0 : false;
   const patGp = father ? getParentIds(canvas.edges, father.id).length > 0 : false;
-  if (matGp && !patGp) return { side: "maternal", unambiguous: true };
-  if (patGp && !matGp) return { side: "paternal", unambiguous: true };
-  return { unambiguous: false };
+  if (matGp === patGp) return { unambiguous: false };
+  return { side: matGp ? "maternal" : "paternal", unambiguous: true };
 }
 
 /**

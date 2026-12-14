@@ -1,10 +1,10 @@
+import { buildMergedCanvas } from "./merge-metadata";
+import { validateNodeMerge } from "./merge-validation";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { computeAutoLayout } from "@/lib/auto-layout";
 import { buildGenerations, resolveAndRecenter, ROW_TOLERANCE } from "@/lib/layout-engine";
-import { buildMergedCanvas } from "./merge-metadata";
-import { validateNodeMerge } from "./merge-validation";
 
 function didGenerationsShift(
   prevCanvas: CanvasData,

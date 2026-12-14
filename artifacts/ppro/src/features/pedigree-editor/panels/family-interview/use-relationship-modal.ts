@@ -27,6 +27,22 @@ type ChoiceResolution =
   | { action: "commit"; kind: CoupleRelationshipKind; opts: CoupleRelationshipOptions }
   | { action: "prompt"; pendingKind: CoupleRelationshipKind; olderPartnerId?: string };
 
+function resolveUncleNieceChoice(
+  analysis: CoupleLineageAnalysis,
+  canvas: CanvasData,
+  nodeId: string,
+  partnerId: string,
+): ChoiceResolution {
+  if (analysis.needsOlderGenFollowUp || !analysis.inferredOlderPartnerId) {
+    return { action: "prompt", pendingKind: "uncle_niece" };
+  }
+  const side = resolveOlderSide(canvas, nodeId, partnerId, analysis.inferredOlderPartnerId);
+  if (side) {
+    return { action: "commit", kind: "uncle_niece", opts: { olderPartnerId: analysis.inferredOlderPartnerId, side } };
+  }
+  return { action: "prompt", pendingKind: "uncle_niece", olderPartnerId: analysis.inferredOlderPartnerId };
+}
+
 function resolveInitialChoice(
   analysis: CoupleLineageAnalysis,
   canvas: CanvasData,
@@ -37,22 +53,10 @@ function resolveInitialChoice(
   if (kind === "not_sure" || kind === "double_first_cousins") {
     return { action: "commit", kind, opts: {} };
   }
-  if (kind !== "uncle_niece") {
-    return analysis.needsSideFollowUp ? { action: "prompt", pendingKind: kind } : { action: "commit", kind, opts: {} };
+  if (kind === "uncle_niece") {
+    return resolveUncleNieceChoice(analysis, canvas, nodeId, partnerId);
   }
-  if (!analysis.needsOlderGenFollowUp && analysis.inferredOlderPartnerId) {
-    const youngerId = analysis.inferredOlderPartnerId === nodeId ? partnerId : nodeId;
-    const sideInfo = analyzePartnerSide(canvas, youngerId);
-    if (sideInfo.unambiguous && sideInfo.side) {
-      return {
-        action: "commit",
-        kind: "uncle_niece",
-        opts: { olderPartnerId: analysis.inferredOlderPartnerId, side: sideInfo.side },
-      };
-    }
-    return { action: "prompt", pendingKind: "uncle_niece", olderPartnerId: analysis.inferredOlderPartnerId };
-  }
-  return { action: "prompt", pendingKind: "uncle_niece" };
+  return analysis.needsSideFollowUp ? { action: "prompt", pendingKind: kind } : { action: "commit", kind, opts: {} };
 }
 
 function resolveOlderSide(

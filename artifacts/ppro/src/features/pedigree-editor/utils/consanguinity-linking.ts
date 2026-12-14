@@ -1,6 +1,6 @@
+import { COUPLE_TYPES, getParentIds } from "./consanguinity-lineage";
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
-import { COUPLE_TYPES, getParentIds } from "./consanguinity-lineage";
 
 export type LinkOutcome = { ok: true; canvas: CanvasData } | { ok: false; reason: string; canvas: CanvasData };
 
