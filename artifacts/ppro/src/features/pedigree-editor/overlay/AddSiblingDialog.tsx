@@ -126,7 +126,7 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
   const count = newSiblings.length;
   const hasAnyDob = siblings.some((s) => Boolean(s.dob));
   const stagedProbandSibling = newSiblings.find((s) => s.proband);
-  const effectiveStripSiblings = stagedProbandSibling
+  const effectiveSiblings = stagedProbandSibling
     ? siblings.map((s) => (s.isSource ? { ...s, proband: false } : s))
     : siblings;
 
@@ -140,7 +140,7 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && count > 0) {
       e.preventDefault();
-      onConfirm(siblings);
+      onConfirm(effectiveSiblings);
     }
   };
 
@@ -153,7 +153,7 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
     >
       <DialogContent
         hideCloseButton
-        className="w-[calc(100vw-2rem)] max-w-[640px] p-0 gap-0 overflow-hidden rounded-2xl border border-border/80 bg-background shadow-2xl flex flex-col max-h-[86vh]"
+        className="w-[calc(100vw-2rem)] max-w-[640px] p-0 gap-0 overflow-hidden rounded-xl border border-border bg-card shadow-md flex flex-col max-h-[calc(100dvh-2rem)]"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           firstAddBtnRef.current?.focus();
@@ -180,24 +180,19 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
           </DialogClose>
         </header>
 
-        <div className="px-5 pb-4 space-y-2.5 overflow-y-auto min-h-0 flex-1">
+        <div ref={listRef} className="px-5 pb-4 space-y-2.5 overflow-y-auto min-h-0 flex-1">
           <SibshipStrip
-            siblings={effectiveStripSiblings}
+            siblings={effectiveSiblings}
             displayName={displayName}
             onMove={moveSibling}
             showSortByDob={hasManuallyReordered && hasAnyDob}
             onSortByDob={handleSortByDob}
           />
 
-          <SiblingRows
-            siblings={siblings}
-            listRef={listRef}
-            updateSibling={updateSibling}
-            deleteSibling={deleteSibling}
-          />
+          <SiblingRows siblings={siblings} updateSibling={updateSibling} deleteSibling={deleteSibling} />
 
           {stagedProbandSibling && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
               {sourceNode.proband
                 ? `Proband designation will move from ${displayName} to this sibling.`
                 : "Marking a sibling as proband replaces any existing proband on this pedigree."}
@@ -234,7 +229,7 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
             size="sm"
             data-testid="confirm-add-siblings"
             title="Ctrl+Enter"
-            onClick={() => onConfirm(siblings)}
+            onClick={() => onConfirm(effectiveSiblings)}
             disabled={count === 0}
           >
             {count === 0 ? "Add siblings" : `Add ${count} ${count === 1 ? "sibling" : "siblings"}`}

@@ -5,7 +5,7 @@ export interface PedigreeWizardDialogProps {
   onClose: () => void;
   updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
   canvasNodes: PedigreeNode[];
-  openConfirm: (title: string, message: string, onConfirm: () => void) => void;
+  openConfirm?: (title: string, message: string, onConfirm: () => void, confirmLabel?: string) => void;
   runAutoLayout: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;
 }
 

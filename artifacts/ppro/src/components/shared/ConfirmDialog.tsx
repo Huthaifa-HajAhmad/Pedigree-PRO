@@ -16,6 +16,7 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "default" | "destructive";
+  isPending?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -27,36 +28,47 @@ export function ConfirmDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   variant = "default",
+  isPending = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   return (
     <Dialog
       open={open}
-      onOpenChange={(v) => {
-        if (!v) onCancel();
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-sm gap-0 p-6 border border-slate-200 dark:border-slate-800 bg-background/95 backdrop-blur-lg shadow-2xl rounded-xl sm:rounded-xl">
-        <DialogHeader className="flex flex-row items-start gap-3 mb-4 space-y-0">
-          <div
-            className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-              variant === "destructive" ? "bg-destructive/10" : "bg-primary/10"
-            }`}
-          >
-            <AlertTriangle className={`w-4 h-4 ${variant === "destructive" ? "text-destructive" : "text-primary"}`} />
-          </div>
-          <div className="space-y-1">
-            <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">{message}</DialogDescription>
-          </div>
+      <DialogContent
+        hideCloseButton
+        className="max-w-md gap-5"
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isPending) e.preventDefault();
+        }}
+      >
+        <DialogHeader className="pr-0">
+          <DialogTitle className="flex items-center gap-2">
+            {variant === "destructive" && (
+              <AlertTriangle className="w-4 h-4 text-destructive shrink-0" aria-hidden="true" />
+            )}
+            <span>{title}</span>
+          </DialogTitle>
+          <DialogDescription>{message}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex gap-2 justify-end sm:justify-end">
-          <Button variant="outline" size="sm" onClick={onCancel}>
+        <DialogFooter>
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
             {cancelLabel}
           </Button>
-          <Button variant={variant === "destructive" ? "destructive" : "default"} size="sm" onClick={onConfirm}>
-            {confirmLabel}
+          <Button
+            variant={variant === "destructive" ? "destructive" : "default"}
+            size="sm"
+            onClick={onConfirm}
+            disabled={isPending}
+          >
+            {isPending ? "Working…" : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

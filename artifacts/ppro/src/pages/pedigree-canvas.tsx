@@ -200,12 +200,13 @@ function PedigreeCanvasInner() {
   );
 
   const he = (fn: (args?: any) => void | Promise<void>, fmt: string) => async (args?: any) => {
-    ctx.dispatch({ type: "SET_STATE", patch: { showExportMenu: false, exportingFormat: fmt } });
+    ctx.dispatch({ type: "SET_STATE", patch: { exportingFormat: fmt } });
     try {
       if (ops.backgroundSaveVersion) {
         await ops.backgroundSaveVersion(`Auto-saved before ${fmt} Export`);
       }
       await fn(args);
+      ctx.dispatch({ type: "SET_STATE", patch: { showExportMenu: false } });
     } catch (err) {
       console.error(`Export to ${fmt} failed:`, err);
       toast({
@@ -326,6 +327,7 @@ function PedigreeCanvasInner() {
             H={900}
             canvasNodes={state.canvas.nodes}
             canvasEdges={state.canvas.edges}
+            canvasAnnotations={state.canvas.annotations}
             showLayoutMenu={state.showLayoutMenu}
             setShowLayoutMenu={toggle.setShowLayoutMenu}
             liveLayout={state.liveLayout}

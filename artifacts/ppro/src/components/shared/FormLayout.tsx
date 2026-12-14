@@ -1,14 +1,24 @@
-import type { ReactNode } from "react";
+import { Fragment, isValidElement, type ReactNode } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 
 interface FormLayoutProps<T extends FieldValues> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  description?: string;
   submitLabel: string;
+  cancelLabel?: string;
   form: UseFormReturn<T>;
   onSubmit: (data: T) => void;
   isSubmitting?: boolean;
@@ -20,26 +30,62 @@ export function FormLayout<T extends FieldValues>({
   open,
   onOpenChange,
   title,
+  description,
   submitLabel,
+  cancelLabel = "Cancel",
   form,
   onSubmit,
   isSubmitting = false,
   trigger,
   children,
 }: FormLayoutProps<T>) {
+  const hasValidTrigger = isValidElement(trigger) && trigger.type !== Fragment;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) return;
+    if (!nextOpen) {
+      form.reset();
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="border border-slate-200 dark:border-slate-800 max-w-md bg-background/95 backdrop-blur-lg shadow-2xl rounded-xl sm:rounded-xl">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {hasValidTrigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent
+        className="max-w-md"
+        onEscapeKeyDown={(e) => {
+          if (isSubmitting) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isSubmitting) e.preventDefault();
+        }}
+      >
         <DialogHeader>
-          <DialogTitle className="text-sm uppercase tracking-wider text-primary">{title}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? (
+            <DialogDescription>{description}</DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">{title}</DialogDescription>
+          )}
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {children}
-            <Button type="submit" disabled={isSubmitting} size="default" className="w-full">
-              {isSubmitting ? "Saving..." : submitLabel}
-            </Button>
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                {cancelLabel}
+              </Button>
+              <Button type="submit" size="sm" disabled={isSubmitting}>
+                {isSubmitting ? "Saving…" : submitLabel}
+              </Button>
+            </DialogFooter>
           </form>
         </Form>
       </DialogContent>

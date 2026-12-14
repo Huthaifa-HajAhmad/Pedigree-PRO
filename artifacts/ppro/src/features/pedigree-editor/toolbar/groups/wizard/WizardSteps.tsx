@@ -1,32 +1,36 @@
 import { ChevronsUpDown } from "lucide-react";
 
 function NumberInput({
+  label,
   value,
   onChange,
   min = 0,
   max = 5,
 }: {
+  label: string;
   value: number;
   onChange: (v: number) => void;
   min?: number;
   max?: number;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 shrink-0">
       <button
         type="button"
+        aria-label={`Decrease ${label}`}
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
-        className="w-7 h-7 rounded border border-border flex items-center justify-center hover:bg-accent disabled:opacity-30 transition-colors font-medium text-xs text-foreground"
+        className="w-7 h-7 rounded-md border border-border bg-card flex items-center justify-center hover:bg-muted disabled:opacity-30 transition-colors font-medium text-xs text-foreground cursor-pointer disabled:cursor-not-allowed"
       >
         -
       </button>
-      <span className="w-5 text-center text-xs font-semibold text-foreground">{value}</span>
+      <span className="w-5 text-center text-xs font-semibold text-foreground tabular-nums">{value}</span>
       <button
         type="button"
+        aria-label={`Increase ${label}`}
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
-        className="w-7 h-7 rounded border border-border flex items-center justify-center hover:bg-accent disabled:opacity-30 transition-colors font-medium text-xs text-foreground"
+        className="w-7 h-7 rounded-md border border-border bg-card flex items-center justify-center hover:bg-muted disabled:opacity-30 transition-colors font-medium text-xs text-foreground cursor-pointer disabled:cursor-not-allowed"
       >
         +
       </button>
@@ -34,13 +38,59 @@ function NumberInput({
   );
 }
 
+function CountWithAffectedSection({
+  title,
+  subtitle,
+  count,
+  onCountChange,
+  affectedTitle,
+  affectedSubtitle,
+  affectedCount,
+  onAffectedCountChange,
+  inline = false,
+}: {
+  title: string;
+  subtitle: string;
+  count: number;
+  onCountChange: (v: number) => void;
+  affectedTitle: string;
+  affectedSubtitle: string;
+  affectedCount: number;
+  onAffectedCountChange: (v: number) => void;
+  inline?: boolean;
+}) {
+  return (
+    <div
+      className={
+        inline ? "border-t border-border pt-3 space-y-3" : "rounded-xl border border-border bg-card p-4 space-y-3"
+      }
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-semibold text-foreground">{title}</div>
+          <div className="text-[11px] text-muted-foreground leading-snug">{subtitle}</div>
+        </div>
+        <NumberInput label={title} value={count} onChange={onCountChange} />
+      </div>
+      {count > 0 && (
+        <div className="flex items-center justify-between gap-3 pl-3 pt-3 border-t border-border">
+          <div>
+            <div className="text-xs font-semibold text-primary">{affectedTitle}</div>
+            <div className="text-[11px] text-muted-foreground leading-snug">{affectedSubtitle}</div>
+          </div>
+          <NumberInput label={affectedTitle} value={affectedCount} onChange={onAffectedCountChange} max={count} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function WizardSteps({
   step,
-  setStep,
   config,
 }: {
   step: number;
-  setStep: (s: number) => void;
+  setStep?: (s: number) => void;
   config: {
     generations: 2 | 3;
     setGenerations: (v: 2 | 3) => void;
@@ -103,51 +153,50 @@ export function WizardSteps({
   };
 }) {
   return (
-    <div className="w-full md:w-[420px] flex-shrink-0 border-b md:border-b-0 md:border-r border-border p-6 overflow-y-auto flex flex-col min-h-0 space-y-6">
+    <div className="flex-1 overflow-y-auto min-h-0 p-5 space-y-5">
       {/* Step 1: Proband Details */}
       {step === 1 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">Step 1: Proband (Index Case)</h3>
+        <div className="space-y-4">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">Step 1: Proband (Index Case)</h3>
             <p className="text-xs text-muted-foreground">
-              We start with the Proband. Define the core traits of the index patient.
+              Define the biological sex and clinical status of the proband.
             </p>
           </div>
 
           <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-            <div className="grid grid-cols-1 gap-5">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-                  Proband Biological Sex
-                </label>
-                <div className="relative">
-                  <select
-                    value={config.probandSex}
-                    onChange={(e) => config.setProbandSex(e.target.value as "male" | "female" | "unknown")}
-                    className="w-full bg-muted border border-border rounded-lg pl-3 pr-10 py-2 text-sm outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
-                  >
-                    <option value="male">Male (Square)</option>
-                    <option value="female">Female (Circle)</option>
-                    <option value="unknown">Unknown (Diamond)</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground/60">
-                    <ChevronsUpDown className="w-4 h-4" />
-                  </div>
+            <div className="space-y-1.5">
+              <label htmlFor="wizard-proband-sex" className="text-xs font-medium text-foreground block">
+                Proband Biological Sex
+              </label>
+              <div className="relative">
+                <select
+                  id="wizard-proband-sex"
+                  value={config.probandSex}
+                  onChange={(e) => config.setProbandSex(e.target.value as "male" | "female" | "unknown")}
+                  className="w-full bg-muted border border-border rounded-lg pl-3 pr-9 py-2 text-xs text-foreground outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
+                >
+                  <option value="male">Male (Square)</option>
+                  <option value="female">Female (Circle)</option>
+                  <option value="unknown">Unknown (Diamond)</option>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground">
+                  <ChevronsUpDown className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
+            </div>
 
-              <div className="flex items-center gap-2.5 pt-1">
-                <input
-                  type="checkbox"
-                  id="prob_aff"
-                  checked={config.probandAffected}
-                  onChange={(e) => config.setProbandAffected(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                />
-                <label htmlFor="prob_aff" className="text-xs font-bold text-foreground select-none cursor-pointer">
-                  Mark Proband as Clinically Affected
-                </label>
-              </div>
+            <div className="flex items-center gap-2.5 pt-1">
+              <input
+                type="checkbox"
+                id="prob_aff"
+                checked={config.probandAffected}
+                onChange={(e) => config.setProbandAffected(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+              />
+              <label htmlFor="prob_aff" className="text-xs font-medium text-foreground select-none cursor-pointer">
+                Mark Proband as Clinically Affected
+              </label>
             </div>
           </div>
         </div>
@@ -155,108 +204,74 @@ export function WizardSteps({
 
       {/* Step 2: Spouse & Offspring */}
       {step === 2 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">Step 2: Partner & Children</h3>
-            <p className="text-xs text-muted-foreground">Configure the Proband's partner/spouse and children.</p>
+        <div className="space-y-4">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">Step 2: Partner &amp; Children</h3>
+            <p className="text-xs text-muted-foreground">
+              Configure the proband&apos;s partner and biological children.
+            </p>
           </div>
 
           <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="has_partner"
-                  checked={config.hasPartner}
-                  onChange={(e) => config.setHasPartner(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                />
-                <label htmlFor="has_partner" className="text-xs font-bold text-foreground select-none cursor-pointer">
-                  Proband is Married or Has a Partner
-                </label>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                id="has_partner"
+                checked={config.hasPartner}
+                onChange={(e) => config.setHasPartner(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+              />
+              <label htmlFor="has_partner" className="text-xs font-semibold text-foreground select-none cursor-pointer">
+                Proband is Married or Has a Partner
+              </label>
             </div>
 
             {config.hasPartner && (
-              <div className="space-y-5 pl-6 pt-4 border-t border-border/40 animate-in fade-in duration-200">
+              <div className="space-y-4 pt-3.5 border-t border-border">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block font-semibold">
-                    Spouse Biological Sex
+                  <label htmlFor="wizard-partner-sex" className="text-xs font-medium text-foreground block">
+                    Partner Biological Sex
                   </label>
                   <div className="relative">
                     <select
+                      id="wizard-partner-sex"
                       value={config.partnerSex}
                       onChange={(e) => config.setPartnerSex(e.target.value as "male" | "female" | "unknown")}
-                      className="w-full bg-muted border border-border rounded-lg pl-3 pr-10 py-2 text-sm outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
+                      className="w-full bg-muted border border-border rounded-lg pl-3 pr-9 py-2 text-xs text-foreground outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
                     >
                       <option value="male">Male (Square)</option>
                       <option value="female">Female (Circle)</option>
                       <option value="unknown">Unknown (Diamond)</option>
                     </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground/60">
-                      <ChevronsUpDown className="w-4 h-4" />
+                    <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground">
+                      <ChevronsUpDown className="w-4 h-4" aria-hidden="true" />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-foreground">Sons</div>
-                        <div className="text-[10px] text-muted-foreground leading-normal">
-                          Number of biological sons
-                        </div>
-                      </div>
-                      <NumberInput value={config.sons} onChange={config.setSons} />
-                    </div>
-                    {config.sons > 0 && (
-                      <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                        <div>
-                          <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                            Clinically Affected Sons
-                          </div>
-                          <div className="text-[10px] text-muted-foreground leading-normal">
-                            How many biological sons are affected?
-                          </div>
-                        </div>
-                        <NumberInput
-                          value={config.affectedSonsCount}
-                          onChange={config.setAffectedSonsCount}
-                          max={config.sons}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-foreground">Daughters</div>
-                        <div className="text-[10px] text-muted-foreground leading-normal">
-                          Number of biological daughters
-                        </div>
-                      </div>
-                      <NumberInput value={config.daughters} onChange={config.setDaughters} />
-                    </div>
-                    {config.daughters > 0 && (
-                      <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                        <div>
-                          <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                            Clinically Affected Daughters
-                          </div>
-                          <div className="text-[10px] text-muted-foreground leading-normal">
-                            How many biological daughters are affected?
-                          </div>
-                        </div>
-                        <NumberInput
-                          value={config.affectedDaughtersCount}
-                          onChange={config.setAffectedDaughtersCount}
-                          max={config.daughters}
-                        />
-                      </div>
-                    )}
-                  </div>
+                <div className="space-y-3">
+                  <CountWithAffectedSection
+                    inline
+                    title="Sons"
+                    subtitle="Number of biological sons"
+                    count={config.sons}
+                    onCountChange={config.setSons}
+                    affectedTitle="Clinically Affected Sons"
+                    affectedSubtitle="How many biological sons are affected?"
+                    affectedCount={config.affectedSonsCount}
+                    onAffectedCountChange={config.setAffectedSonsCount}
+                  />
+                  <CountWithAffectedSection
+                    inline
+                    title="Daughters"
+                    subtitle="Number of biological daughters"
+                    count={config.daughters}
+                    onCountChange={config.setDaughters}
+                    affectedTitle="Clinically Affected Daughters"
+                    affectedSubtitle="How many biological daughters are affected?"
+                    affectedCount={config.affectedDaughtersCount}
+                    onAffectedCountChange={config.setAffectedDaughtersCount}
+                  />
                 </div>
               </div>
             )}
@@ -266,266 +281,187 @@ export function WizardSteps({
 
       {/* Step 3: Siblings */}
       {step === 3 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">Step 3: Proband's Siblings</h3>
-            <p className="text-xs text-muted-foreground">Specify biological brothers and sisters of the Proband.</p>
+        <div className="space-y-4">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">Step 3: Proband&apos;s Siblings</h3>
+            <p className="text-xs text-muted-foreground">Specify biological brothers and sisters of the proband.</p>
           </div>
 
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-foreground">Brothers</div>
-                  <div className="text-[10px] text-muted-foreground leading-normal">Count of biological brothers</div>
-                </div>
-                <NumberInput value={config.brothers} onChange={config.setBrothers} />
-              </div>
-              {config.brothers > 0 && (
-                <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                  <div>
-                    <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                      Clinically Affected Brothers
-                    </div>
-                    <div className="text-[10px] text-muted-foreground leading-normal">
-                      How many brothers are affected?
-                    </div>
-                  </div>
-                  <NumberInput
-                    value={config.affectedBrothersCount}
-                    onChange={config.setAffectedBrothersCount}
-                    max={config.brothers}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-foreground">Sisters</div>
-                  <div className="text-[10px] text-muted-foreground leading-normal">Count of biological sisters</div>
-                </div>
-                <NumberInput value={config.sisters} onChange={config.setSisters} />
-              </div>
-              {config.sisters > 0 && (
-                <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                  <div>
-                    <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                      Clinically Affected Sisters
-                    </div>
-                    <div className="text-[10px] text-muted-foreground leading-normal">
-                      How many sisters are affected?
-                    </div>
-                  </div>
-                  <NumberInput
-                    value={config.affectedSistersCount}
-                    onChange={config.setAffectedSistersCount}
-                    max={config.sisters}
-                  />
-                </div>
-              )}
-            </div>
+          <div className="space-y-3">
+            <CountWithAffectedSection
+              title="Brothers"
+              subtitle="Count of biological brothers"
+              count={config.brothers}
+              onCountChange={config.setBrothers}
+              affectedTitle="Clinically Affected Brothers"
+              affectedSubtitle="How many brothers are affected?"
+              affectedCount={config.affectedBrothersCount}
+              onAffectedCountChange={config.setAffectedBrothersCount}
+            />
+            <CountWithAffectedSection
+              title="Sisters"
+              subtitle="Count of biological sisters"
+              count={config.sisters}
+              onCountChange={config.setSisters}
+              affectedTitle="Clinically Affected Sisters"
+              affectedSubtitle="How many sisters are affected?"
+              affectedCount={config.affectedSistersCount}
+              onAffectedCountChange={config.setAffectedSistersCount}
+            />
           </div>
         </div>
       )}
 
       {/* Step 4: Ancestors & Lineage */}
       {step === 4 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">
-              Step 4: Ancestors & {config.generations === 2 ? "Parents" : "Paternal Lineage"}
+        <div className="space-y-4">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              Step 4: Ancestors &amp; {config.generations === 2 ? "Parents" : "Paternal Lineage"}
             </h3>
             <p className="text-xs text-muted-foreground">
               {config.generations === 2
-                ? "Configure the biological parents of the Proband."
-                : "Configure the paternal lineage (Father's side) of the family."}
+                ? "Configure the biological parents of the proband."
+                : "Configure the paternal lineage (father's side) of the family."}
             </p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground block">Ancestral Generations</label>
-            <div className="flex gap-3">
+            <span className="text-xs font-medium text-foreground block">Ancestral Generations</span>
+            <div className="flex gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  config.setGenerations(2);
-                  if (step > 4) setStep(4);
-                }}
-                className={`flex-1 py-3 px-4 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-all ${
+                onClick={() => config.setGenerations(2)}
+                className={`flex-1 py-2.5 px-3 rounded-lg border text-xs flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${
                   config.generations === 2
-                    ? "border-primary bg-primary/5 text-primary"
-                    : "border-border bg-card hover:bg-accent text-muted-foreground"
+                    ? "border-primary bg-primary/10 text-primary font-semibold"
+                    : "border-border bg-card hover:bg-muted text-muted-foreground font-medium"
                 }`}
               >
-                <span className="text-sm font-bold">Parents Only</span>
-                <span className="text-[10px] opacity-75">2 generations total</span>
+                <span className="font-semibold">Parents Only</span>
+                <span className="text-[11px] opacity-80">2 generations</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => config.setGenerations(3)}
-                className={`flex-1 py-3 px-4 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-all ${
+                className={`flex-1 py-2.5 px-3 rounded-lg border text-xs flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${
                   config.generations === 3
-                    ? "border-primary bg-primary/5 text-primary"
-                    : "border-border bg-card hover:bg-accent text-muted-foreground"
+                    ? "border-primary bg-primary/10 text-primary font-semibold"
+                    : "border-border bg-card hover:bg-muted text-muted-foreground font-medium"
                 }`}
               >
-                <span className="text-sm font-bold">Parents & Grandparents</span>
-                <span className="text-[10px] opacity-75">3 generations total</span>
+                <span className="font-semibold">Parents &amp; Grandparents</span>
+                <span className="text-[11px] opacity-80">3 generations</span>
               </button>
             </div>
           </div>
 
           {config.generations === 2 ? (
-            <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-              <span className="text-xs font-bold text-foreground block">Parents Affected Status</span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/40 bg-muted/10 text-xs font-semibold text-foreground cursor-pointer select-none">
+            <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+              <span className="text-xs font-semibold text-foreground block">Parents Affected Status</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-border bg-muted/40 text-xs font-medium text-foreground cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={config.affectedFather}
                     onChange={(e) => config.setAffectedFather(e.target.checked)}
-                    className="rounded border-border h-4 w-4"
+                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                   />
                   <span>Mark Father as Affected</span>
                 </label>
-                <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/40 bg-muted/10 text-xs font-semibold text-foreground cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-border bg-muted/40 text-xs font-medium text-foreground cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={config.affectedMother}
                     onChange={(e) => config.setAffectedMother(e.target.checked)}
-                    className="rounded border-border h-4 w-4"
+                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                   />
                   <span>Mark Mother as Affected</span>
                 </label>
               </div>
             </div>
           ) : (
-            <div className="space-y-4 pt-3 border-t border-border/60">
-              <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      id="inc_paternal"
-                      checked={config.includePaternal}
-                      onChange={(e) => config.setIncludePaternal(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                    />
-                    <label
-                      htmlFor="inc_paternal"
-                      className="text-xs font-bold text-foreground select-none cursor-pointer"
-                    >
-                      Include Paternal Lineage (Father's side)
-                    </label>
-                  </div>
-                </div>
+            <div className="p-4 rounded-xl border border-border bg-card space-y-4">
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  id="inc_paternal"
+                  checked={config.includePaternal}
+                  onChange={(e) => config.setIncludePaternal(e.target.checked)}
+                  className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+                />
+                <label
+                  htmlFor="inc_paternal"
+                  className="text-xs font-semibold text-foreground select-none cursor-pointer"
+                >
+                  Include Paternal Lineage (Father&apos;s side)
+                </label>
+              </div>
 
-                <div className="space-y-3.5 pl-6 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                  <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={config.affectedFather}
-                      onChange={(e) => config.setAffectedFather(e.target.checked)}
-                      className="rounded border-border h-4 w-4"
-                    />
-                    <span>Mark Father as Clinically Affected</span>
-                  </label>
+              <div className="space-y-3.5 pt-3 border-t border-border">
+                <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-medium">
+                  <input
+                    type="checkbox"
+                    checked={config.affectedFather}
+                    onChange={(e) => config.setAffectedFather(e.target.checked)}
+                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                  />
+                  <span>Mark Father as Clinically Affected</span>
+                </label>
 
-                  {config.includePaternal && (
-                    <div className="space-y-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                      <span className="text-xs font-bold text-foreground block">
-                        Paternal Grandparents Affected Status
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={config.affectedPaternalGF}
-                            onChange={(e) => config.setAffectedPaternalGF(e.target.checked)}
-                            className="rounded border-border h-4 w-4"
-                          />
-                          <span>Pat. Grandfather</span>
-                        </label>
-                        <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={config.affectedPaternalGM}
-                            onChange={(e) => config.setAffectedPaternalGM(e.target.checked)}
-                            className="rounded border-border h-4 w-4"
-                          />
-                          <span>Pat. Grandmother</span>
-                        </label>
-                      </div>
-
-                      <div className="space-y-4 pt-3 border-t border-border/40">
-                        <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-xs font-bold text-foreground font-semibold">
-                                Father's Brothers (Uncles)
-                              </div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">
-                                Number of paternal uncles
-                              </div>
-                            </div>
-                            <NumberInput value={config.paternalUncles} onChange={config.setPaternalUncles} />
-                          </div>
-                          {config.paternalUncles > 0 && (
-                            <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                              <div>
-                                <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                                  Affected Paternal Uncles
-                                </div>
-                                <div className="text-[10px] text-muted-foreground leading-normal">
-                                  How many paternal uncles are affected?
-                                </div>
-                              </div>
-                              <NumberInput
-                                value={config.affectedPaternalUnclesCount}
-                                onChange={config.setAffectedPaternalUnclesCount}
-                                max={config.paternalUncles}
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-xs font-bold text-foreground font-semibold">
-                                Father's Sisters (Aunts)
-                              </div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">
-                                Number of paternal aunts
-                              </div>
-                            </div>
-                            <NumberInput value={config.paternalAunts} onChange={config.setPaternalAunts} />
-                          </div>
-                          {config.paternalAunts > 0 && (
-                            <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                              <div>
-                                <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                                  Affected Paternal Aunts
-                                </div>
-                                <div className="text-[10px] text-muted-foreground leading-normal">
-                                  How many paternal aunts are affected?
-                                </div>
-                              </div>
-                              <NumberInput
-                                value={config.affectedPaternalAuntsCount}
-                                onChange={config.setAffectedPaternalAuntsCount}
-                                max={config.paternalAunts}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                {config.includePaternal && (
+                  <div className="space-y-3.5 pt-3 border-t border-border">
+                    <span className="text-xs font-semibold text-foreground block">
+                      Paternal Grandparents Affected Status
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={config.affectedPaternalGF}
+                          onChange={(e) => config.setAffectedPaternalGF(e.target.checked)}
+                          className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                        />
+                        <span>Pat. Grandfather</span>
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={config.affectedPaternalGM}
+                          onChange={(e) => config.setAffectedPaternalGM(e.target.checked)}
+                          className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                        />
+                        <span>Pat. Grandmother</span>
+                      </label>
                     </div>
-                  )}
-                </div>
+
+                    <div className="space-y-3">
+                      <CountWithAffectedSection
+                        inline
+                        title="Father's Brothers (Uncles)"
+                        subtitle="Number of paternal uncles"
+                        count={config.paternalUncles}
+                        onCountChange={config.setPaternalUncles}
+                        affectedTitle="Affected Paternal Uncles"
+                        affectedSubtitle="How many paternal uncles are affected?"
+                        affectedCount={config.affectedPaternalUnclesCount}
+                        onAffectedCountChange={config.setAffectedPaternalUnclesCount}
+                      />
+                      <CountWithAffectedSection
+                        inline
+                        title="Father's Sisters (Aunts)"
+                        subtitle="Number of paternal aunts"
+                        count={config.paternalAunts}
+                        onCountChange={config.setPaternalAunts}
+                        affectedTitle="Affected Paternal Aunts"
+                        affectedSubtitle="How many paternal aunts are affected?"
+                        affectedCount={config.affectedPaternalAuntsCount}
+                        onAffectedCountChange={config.setAffectedPaternalAuntsCount}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -534,137 +470,94 @@ export function WizardSteps({
 
       {/* Step 5: Maternal Lineage */}
       {step === 5 && config.generations === 3 && (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-150">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-foreground">Step 5: Maternal Lineage</h3>
+        <div className="space-y-4">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-semibold text-foreground">Step 5: Maternal Lineage</h3>
             <p className="text-xs text-muted-foreground">
-              Configure the maternal lineage (Mother's side) of the family.
+              Configure the maternal lineage (mother&apos;s side) of the family.
             </p>
           </div>
 
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-border bg-card space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    id="inc_maternal"
-                    checked={config.includeMaternal}
-                    onChange={(e) => config.setIncludeMaternal(e.target.checked)}
-                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                  />
-                  <label
-                    htmlFor="inc_maternal"
-                    className="text-xs font-bold text-foreground select-none cursor-pointer"
-                  >
-                    Include Maternal Lineage (Mother's side)
-                  </label>
-                </div>
-              </div>
+          <div className="p-4 rounded-xl border border-border bg-card space-y-4">
+            <div className="flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                id="inc_maternal"
+                checked={config.includeMaternal}
+                onChange={(e) => config.setIncludeMaternal(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+              />
+              <label
+                htmlFor="inc_maternal"
+                className="text-xs font-semibold text-foreground select-none cursor-pointer"
+              >
+                Include Maternal Lineage (Mother&apos;s side)
+              </label>
+            </div>
 
-              <div className="space-y-3.5 pl-6 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={config.affectedMother}
-                    onChange={(e) => config.setAffectedMother(e.target.checked)}
-                    className="rounded border-border h-4 w-4"
-                  />
-                  <span>Mark Mother as Clinically Affected</span>
-                </label>
+            <div className="space-y-3.5 pt-3 border-t border-border">
+              <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none font-medium">
+                <input
+                  type="checkbox"
+                  checked={config.affectedMother}
+                  onChange={(e) => config.setAffectedMother(e.target.checked)}
+                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                />
+                <span>Mark Mother as Clinically Affected</span>
+              </label>
 
-                {config.includeMaternal && (
-                  <div className="space-y-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                    <span className="text-xs font-bold text-foreground block">
-                      Maternal Grandparents Affected Status
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={config.affectedMaternalGF}
-                          onChange={(e) => config.setAffectedMaternalGF(e.target.checked)}
-                          className="rounded border-border h-4 w-4"
-                        />
-                        <span>Mat. Grandfather</span>
-                      </label>
-                      <label className="flex items-center gap-2.5 text-xs text-foreground cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={config.affectedMaternalGM}
-                          onChange={(e) => config.setAffectedMaternalGM(e.target.checked)}
-                          className="rounded border-border h-4 w-4"
-                        />
-                        <span>Mat. Grandmother</span>
-                      </label>
-                    </div>
-
-                    <div className="space-y-4 pt-3 border-t border-border/40">
-                      <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="text-xs font-bold text-foreground font-semibold">
-                              Mother's Brothers (Uncles)
-                            </div>
-                            <div className="text-[10px] text-muted-foreground leading-normal">
-                              Number of maternal uncles
-                            </div>
-                          </div>
-                          <NumberInput value={config.maternalUncles} onChange={config.setMaternalUncles} />
-                        </div>
-                        {config.maternalUncles > 0 && (
-                          <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                            <div>
-                              <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                                Affected Maternal Uncles
-                              </div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">
-                                How many maternal uncles are affected?
-                              </div>
-                            </div>
-                            <NumberInput
-                              value={config.affectedMaternalUnclesCount}
-                              onChange={config.setAffectedMaternalUnclesCount}
-                              max={config.maternalUncles}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-4 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/20 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="text-xs font-bold text-foreground font-semibold">
-                              Mother's Sisters (Aunts)
-                            </div>
-                            <div className="text-[10px] text-muted-foreground leading-normal">
-                              Number of maternal aunts
-                            </div>
-                          </div>
-                          <NumberInput value={config.maternalAunts} onChange={config.setMaternalAunts} />
-                        </div>
-                        {config.maternalAunts > 0 && (
-                          <div className="flex items-center justify-between pl-4 pt-3 border-t border-border/40 animate-in fade-in duration-200">
-                            <div>
-                              <div className="text-xs font-bold text-foreground font-semibold text-primary">
-                                Affected Maternal Aunts
-                              </div>
-                              <div className="text-[10px] text-muted-foreground leading-normal">
-                                How many maternal aunts are affected?
-                              </div>
-                            </div>
-                            <NumberInput
-                              value={config.affectedMaternalAuntsCount}
-                              onChange={config.setAffectedMaternalAuntsCount}
-                              max={config.maternalAunts}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
+              {config.includeMaternal && (
+                <div className="space-y-3.5 pt-3 border-t border-border">
+                  <span className="text-xs font-semibold text-foreground block">
+                    Maternal Grandparents Affected Status
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={config.affectedMaternalGF}
+                        onChange={(e) => config.setAffectedMaternalGF(e.target.checked)}
+                        className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                      />
+                      <span>Mat. Grandfather</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={config.affectedMaternalGM}
+                        onChange={(e) => config.setAffectedMaternalGM(e.target.checked)}
+                        className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                      />
+                      <span>Mat. Grandmother</span>
+                    </label>
                   </div>
-                )}
-              </div>
+
+                  <div className="space-y-3">
+                    <CountWithAffectedSection
+                      inline
+                      title="Mother's Brothers (Uncles)"
+                      subtitle="Number of maternal uncles"
+                      count={config.maternalUncles}
+                      onCountChange={config.setMaternalUncles}
+                      affectedTitle="Affected Maternal Uncles"
+                      affectedSubtitle="How many maternal uncles are affected?"
+                      affectedCount={config.affectedMaternalUnclesCount}
+                      onAffectedCountChange={config.setAffectedMaternalUnclesCount}
+                    />
+                    <CountWithAffectedSection
+                      inline
+                      title="Mother's Sisters (Aunts)"
+                      subtitle="Number of maternal aunts"
+                      count={config.maternalAunts}
+                      onCountChange={config.setMaternalAunts}
+                      affectedTitle="Affected Maternal Aunts"
+                      affectedSubtitle="How many maternal aunts are affected?"
+                      affectedCount={config.affectedMaternalAuntsCount}
+                      onAffectedCountChange={config.setAffectedMaternalAuntsCount}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

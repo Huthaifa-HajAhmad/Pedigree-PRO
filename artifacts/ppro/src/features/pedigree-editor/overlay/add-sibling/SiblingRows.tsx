@@ -8,7 +8,6 @@ type TraitKey = "affected" | "carrier" | "deceased" | "proband";
 
 export interface SiblingRowsProps {
   siblings: SiblingEntry[];
-  listRef: React.RefObject<HTMLDivElement | null>;
   updateSibling: (idx: number, patch: Partial<SiblingEntry>) => void;
   deleteSibling: (idx: number) => void;
 }
@@ -42,7 +41,7 @@ function traitRule(type: PedigreeNode["type"], key: TraitKey): { disabled: boole
   return { disabled: false, forcedOn: false };
 }
 
-export function SiblingRows({ siblings, listRef, updateSibling, deleteSibling }: SiblingRowsProps) {
+export function SiblingRows({ siblings, updateSibling, deleteSibling }: SiblingRowsProps) {
   const toggleTrait = (sb: SiblingEntry, idx: number, key: TraitKey) => {
     const next = !sb[key];
     if (key === "affected") {
@@ -55,7 +54,7 @@ export function SiblingRows({ siblings, listRef, updateSibling, deleteSibling }:
   };
 
   return (
-    <div ref={listRef} className="space-y-1.5 max-h-[248px] overflow-y-auto">
+    <div className="space-y-1.5">
       {siblings.map((sb, idx) => {
         if (sb.isSource) return null;
         const sibNum = siblings.filter((s, i) => !s.isSource && i <= idx).length;
@@ -81,7 +80,7 @@ export function SiblingRows({ siblings, listRef, updateSibling, deleteSibling }:
                     onClick={() => updateSibling(idx, { type: opt.value })}
                     className={`w-6 h-6 rounded-md border flex items-center justify-center transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                       active
-                        ? "bg-card text-foreground border-border/80 shadow-xs"
+                        ? "bg-card text-foreground border-border"
                         : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60"
                     }`}
                   >
@@ -110,7 +109,7 @@ export function SiblingRows({ siblings, listRef, updateSibling, deleteSibling }:
                           ? "border-transparent text-muted-foreground/70 cursor-not-allowed"
                           : "border-transparent text-muted-foreground/40 cursor-not-allowed"
                         : active
-                          ? "bg-card text-primary border-primary/30 shadow-xs active:scale-[0.96] cursor-pointer"
+                          ? "bg-card text-primary border-primary/40 active:scale-[0.96] cursor-pointer"
                           : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60 active:scale-[0.96] cursor-pointer"
                     }`}
                   >

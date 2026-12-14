@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { PedigreePreview } from "./wizard/PedigreePreview";
 import { WizardPlacementConfirm } from "./wizard/WizardPlacementConfirm";
@@ -13,13 +13,7 @@ import { computeAutoLayout } from "@/lib/auto-layout";
 export { generateWizardPedigree } from "./wizard/generator";
 export type { PedigreeWizardConfig } from "./wizard/types";
 
-export function PedigreeWizardDialog({
-  open,
-  onClose,
-  updateCanvas,
-  canvasNodes,
-  openConfirm,
-}: PedigreeWizardDialogProps) {
+export function PedigreeWizardDialog({ open, onClose, updateCanvas, canvasNodes }: PedigreeWizardDialogProps) {
   const [step, setStep] = useState<number>(1);
   const [showPlacementConfirm, setShowPlacementConfirm] = useState(false);
 
@@ -39,6 +33,7 @@ export function PedigreeWizardDialog({
 
   const [hasPartner, setHasPartner] = useState(false);
   const [partnerSex, setPartnerSex] = useState<"male" | "female" | "unknown">("female");
+  const [partnerSexTouched, setPartnerSexTouched] = useState(false);
   const [sons, setSons] = useState(0);
   const [daughters, setDaughters] = useState(0);
 
@@ -58,14 +53,21 @@ export function PedigreeWizardDialog({
   const [affectedSonsCount, setAffectedSonsCount] = useState(0);
   const [affectedDaughtersCount, setAffectedDaughtersCount] = useState(0);
 
-  // Auto-align partner sex opposite to proband sex for convenience
-  useEffect(() => {
-    if (probandSex === "male") {
-      setPartnerSex("female");
-    } else if (probandSex === "female") {
-      setPartnerSex("male");
+  const handleProbandSexChange = (nextSex: "male" | "female" | "unknown") => {
+    setProbandSex(nextSex);
+    if (!partnerSexTouched) {
+      if (nextSex === "male") {
+        setPartnerSex("female");
+      } else if (nextSex === "female") {
+        setPartnerSex("male");
+      }
     }
-  }, [probandSex]);
+  };
+
+  const handlePartnerSexChange = (nextSex: "male" | "female" | "unknown") => {
+    setPartnerSex(nextSex);
+    setPartnerSexTouched(true);
+  };
 
   // Reset steps and config on open
   useEffect(() => {
@@ -86,6 +88,7 @@ export function PedigreeWizardDialog({
       setSisters(0);
       setHasPartner(false);
       setPartnerSex("female");
+      setPartnerSexTouched(false);
       setSons(0);
       setDaughters(0);
       setAffectedFather(false);
@@ -172,106 +175,92 @@ export function PedigreeWizardDialog({
 
     if (rawData.nodes.length === 0) return;
 
-    const runLayoutAndCommit = (prev: CanvasData) => {
-      let finalNodes = [...rawData.nodes];
-      let finalEdges = [...rawData.edges];
+    const runLayoutAndCommit = (prev: CanvasData): CanvasData => {
+      const finalNodes = [...rawData.nodes];
+      const finalEdges = [...rawData.edges];
+
+      const layoutResult = computeAutoLayout(finalNodes, finalEdges, false);
+      const laidOutNewNodes = finalNodes.map((n) => {
+        const l = layoutResult.find((r) => r.id === n.id);
+        return l ? { ...n, x: l.x, y: l.y } : n;
+      });
 
       if (mode === "replace") {
-        const layoutResult = computeAutoLayout(finalNodes, finalEdges, false);
-        const mapped = finalNodes.map((n) => {
-          const l = layoutResult.find((r) => r.id === n.id);
-          return l ? { ...n, x: l.x, y: l.y } : n;
-        });
-        return { nodes: mapped, edges: finalEdges, annotations: [] };
-      } else {
-        const maxX = prev.nodes.reduce((max, node) => Math.max(max, node.x), 0);
-        const shiftX = prev.nodes.length > 0 ? maxX + 200 : 0;
-
-        const shiftedNodes = finalNodes.map((n) => ({ ...n, x: n.x + shiftX }));
-        const mergedNodes = [...prev.nodes, ...shiftedNodes];
-        const mergedEdges = [...prev.edges, ...finalEdges];
-
-        const layoutResult = computeAutoLayout(mergedNodes, mergedEdges, false);
-        const mapped = mergedNodes.map((n) => {
-          const l = layoutResult.find((r) => r.id === n.id);
-          return l ? { ...n, x: l.x, y: l.y } : n;
-        });
-
-        return { nodes: mapped, edges: mergedEdges, annotations: prev.annotations || [] };
+        return { nodes: laidOutNewNodes, edges: finalEdges, annotations: [] };
       }
+
+      const maxX = prev.nodes.reduce((max, node) => Math.max(max, node.x), -Infinity);
+      const minNewX = laidOutNewNodes.reduce((min, node) => Math.min(min, node.x), Infinity);
+      const shiftX =
+        prev.nodes.length > 0 && Number.isFinite(maxX) && Number.isFinite(minNewX) ? maxX + 200 - minNewX : 0;
+
+      const shiftedNodes = laidOutNewNodes.map((n) => ({ ...n, x: Math.round(n.x + shiftX) }));
+      return {
+        nodes: [...prev.nodes, ...shiftedNodes],
+        edges: [...prev.edges, ...finalEdges],
+        annotations: prev.annotations || [],
+      };
     };
 
-    if (mode === "replace" && canvasNodes.length > 0) {
-      openConfirm(
-        "Clear Canvas & Build",
-        "Are you sure you want to clear your current canvas and start a new pedigree? This will clear local undo history.",
-        () => {
-          updateCanvas((prev) => runLayoutAndCommit(prev));
-          onClose();
-        },
-      );
-    } else {
-      updateCanvas((prev) => runLayoutAndCommit(prev));
-      onClose();
-    }
+    updateCanvas((prev) => runLayoutAndCommit(prev));
+    onClose();
   };
+
+  const totalSteps = generations === 2 ? 4 : 5;
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl md:max-w-6xl p-0 overflow-hidden bg-background border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-[85vh] md:h-[620px] max-h-[95vh] animate-in fade-in zoom-in-95 duration-200">
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-border bg-slate-50/50 dark:bg-slate-900/40 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Sparkles className="w-4.5 h-4.5 text-primary" />
-            </div>
-            <div>
-              <DialogTitle className="text-md font-bold text-foreground">Pedigree Auto-Builder Wizard</DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Configure family parameters to construct a structured pedigree instantly.
+      <DialogContent className="max-w-5xl p-0 gap-0 overflow-hidden flex flex-col md:flex-row h-[min(38rem,calc(100dvh-2rem))]">
+        {showPlacementConfirm ? (
+          <div className="flex-1 flex flex-col min-h-0 bg-card">
+            <div className="px-6 py-4 pr-12 border-b border-border">
+              <DialogTitle className="text-base font-semibold text-foreground">Pedigree Builder</DialogTitle>
+              <DialogDescription className="mt-0.5">
+                Choose whether to replace the existing pedigree or place this family alongside it.
               </DialogDescription>
             </div>
-          </div>
-        </div>
-
-        {/* Step Progress indicators */}
-        {!showPlacementConfirm && (
-          <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-slate-50/20 dark:bg-slate-950/20">
-            <div className="flex items-center gap-1.5 flex-1 max-w-xs">
-              {Array.from({ length: generations === 2 ? 4 : 5 }, (_, i) => i + 1).map((s) => (
-                <div
-                  key={s}
-                  className={`h-1.5 rounded-full flex-1 transition-all duration-300 ${
-                    s === step ? "bg-primary" : s < step ? "bg-primary/40" : "bg-muted-foreground/20"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-              Step {step} of {generations === 2 ? 4 : 5}
-            </span>
-          </div>
-        )}
-
-        {/* Modal Body */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 bg-background">
-          {showPlacementConfirm ? (
             <WizardPlacementConfirm
-              onReplace={() => {
-                setShowPlacementConfirm(false);
-                handleGenerate("replace");
-              }}
-              onAppend={() => {
-                setShowPlacementConfirm(false);
-                handleGenerate("append");
-              }}
+              onReplace={() => handleGenerate("replace")}
+              onAppend={() => handleGenerate("append")}
             />
-          ) : (
-            <>
-              {/* Left Side: Step Configurations */}
+            <div className="px-6 py-3.5 border-t border-border bg-card flex items-center justify-start">
+              <Button variant="outline" size="sm" onClick={() => setShowPlacementConfirm(false)} className="gap-1.5">
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                Back to Config
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Left Pane: Configuration Steps */}
+            <div className="w-full md:w-[400px] bg-sidebar border-b md:border-b-0 md:border-r border-border flex flex-col min-h-0 shrink-0">
+              <div className="px-5 py-4 pr-12 md:pr-5 border-b border-border space-y-3">
+                <div>
+                  <DialogTitle className="text-base font-semibold text-foreground">Pedigree Builder</DialogTitle>
+                  <DialogDescription className="mt-0.5">
+                    Configure generations, family members, and affected status.
+                  </DialogDescription>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-1.5 flex-1">
+                    {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
+                      <div
+                        key={s}
+                        className={`h-1.5 rounded-full flex-1 transition-colors duration-150 ${
+                          s === step ? "bg-primary" : s < step ? "bg-primary/40" : "bg-muted-foreground/20"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-medium text-muted-foreground tabular-nums shrink-0">
+                    Step {step} of {totalSteps}
+                  </span>
+                </div>
+              </div>
+
               <WizardSteps
                 step={step}
-                setStep={setStep}
                 config={{
                   generations,
                   setGenerations,
@@ -288,7 +277,7 @@ export function PedigreeWizardDialog({
                   maternalAunts,
                   setMaternalAunts,
                   probandSex,
-                  setProbandSex,
+                  setProbandSex: handleProbandSexChange,
                   probandAffected,
                   setProbandAffected,
                   brothers,
@@ -298,7 +287,7 @@ export function PedigreeWizardDialog({
                   hasPartner,
                   setHasPartner,
                   partnerSex,
-                  setPartnerSex,
+                  setPartnerSex: handlePartnerSexChange,
                   sons,
                   setSons,
                   daughters,
@@ -334,70 +323,50 @@ export function PedigreeWizardDialog({
                 }}
               />
 
-              {/* Right Side: Live Canvas Preview */}
-              <div className="flex-1 bg-slate-50/50 dark:bg-slate-900/10 p-6 flex flex-col justify-center items-center relative overflow-hidden border-t md:border-t-0 border-border">
-                <div className="absolute top-4 left-4 z-10">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest bg-background border border-border px-2 py-0.5 rounded-full shadow-sm">
-                    Live Preview
-                  </span>
+              <div className="px-5 py-3.5 border-t border-border bg-card flex items-center justify-between gap-2">
+                <div>
+                  {step > 1 && (
+                    <Button onClick={() => setStep(step - 1)} className="gap-1.5" variant="outline" size="sm">
+                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                      Back
+                    </Button>
+                  )}
                 </div>
-                <div className="w-full h-full flex items-center justify-center">
-                  <PedigreePreview step={step} config={currentConfig} />
+                <div>
+                  {step < totalSteps ? (
+                    <Button onClick={() => setStep(step + 1)} className="gap-1.5" variant="outline" size="sm">
+                      Next
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (canvasNodes.length > 0) {
+                          setShowPlacementConfirm(true);
+                        } else {
+                          handleGenerate("replace");
+                        }
+                      }}
+                    >
+                      Build Pedigree
+                    </Button>
+                  )}
                 </div>
               </div>
-            </>
-          )}
-        </div>
+            </div>
 
-        {/* Modal Footer Actions */}
-        <div className="px-6 py-4 border-t border-border bg-slate-50/50 dark:bg-slate-900/40 flex items-center justify-between">
-          {showPlacementConfirm ? (
-            <>
-              <Button variant="outline" size="sm" onClick={() => setShowPlacementConfirm(false)} className="gap-1.5">
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Back to Config
-              </Button>
-              <Button variant="outline" size="sm" onClick={onClose}>
-                Cancel
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-2">
-                {step > 1 && (
-                  <Button onClick={() => setStep(step - 1)} className="gap-1.5" variant="outline" size="sm">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Back
-                  </Button>
-                )}
-                {step < (generations === 2 ? 4 : 5) ? (
-                  <Button onClick={() => setStep(step + 1)} className="gap-1.5" variant="outline" size="sm">
-                    Next
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      if (canvasNodes.length > 0) {
-                        setShowPlacementConfirm(true);
-                      } else {
-                        handleGenerate("replace");
-                      }
-                    }}
-                    className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground border-primary-border"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Build Pedigree
-                  </Button>
-                )}
+            {/* Right Pane: Structure Preview */}
+            <div className="flex-1 bg-muted/30 flex flex-col min-h-0 overflow-hidden">
+              <div className="px-6 py-3.5 pr-12 border-b border-border bg-card flex items-center justify-between shrink-0">
+                <span className="text-xs font-semibold text-foreground">Structure Preview</span>
               </div>
-              <Button variant="outline" size="sm" onClick={onClose}>
-                Cancel
-              </Button>
-            </>
-          )}
-        </div>
+              <div className="flex-1 flex items-center justify-center p-6 min-h-0 overflow-hidden">
+                <PedigreePreview step={step} config={currentConfig} />
+              </div>
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
