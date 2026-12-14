@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import {
-  analyzeCoupleLineage,
-  analyzePartnerSide,
   tryApplyCoupleRelationship,
   type CoupleRelationshipKind,
   type CoupleRelationshipOptions,
 } from "@/features/pedigree-editor/utils/consanguinity-builder";
+import { analyzeCoupleLineage, analyzePartnerSide } from "@/features/pedigree-editor/utils/consanguinity-lineage";
 
 export interface RelationshipModalPopoverProps {
   canvas: CanvasData;

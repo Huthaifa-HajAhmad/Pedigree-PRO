@@ -3,10 +3,10 @@ import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { autoDetectConsanguinity } from "@/features/pedigree-editor/context/reducer";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
 import {
-  analyzeCoupleLineage,
   applyCoupleRelationship,
   tryApplyCoupleRelationship,
 } from "@/features/pedigree-editor/utils/consanguinity-builder";
+import { analyzeCoupleLineage } from "@/features/pedigree-editor/utils/consanguinity-lineage";
 import {
   addInterviewChild,
   addInterviewParents,
