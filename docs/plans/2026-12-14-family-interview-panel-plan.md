@@ -7,7 +7,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 ## Global Rules & Engineering Constraints
 
 1. **Zero new IPC commands expected:** All clinical interview fields live inside signed `CanvasData` / `PedigreeNode` JSON rather than `pedigree_node_annotations`. If any new IPC command becomes necessary later, apply the **Dual-Build 3-Way Parity Rule** (`IpcContract` in `lib/api-client-react/src/ipc-contract.ts`, `@workspace/browser-backend` in `lib/browser-backend/src/index.ts`, and `tauri::generate_handler![]` in `artifacts/ppro/src-tauri/src/lib.rs`). Frontend code in `artifacts/ppro/src/` must import IPC only from `@workspace/api-client-react`.
-2. **File & function limits:** Keep every new or refactored source file `<= 300` lines, every function `<= 50` lines, and cyclomatic complexity `<= 10`. Split UI sections into focused modules rather than one monolithic panel component, and do not extract single-use helpers preemptively.
+2. **File & function limits:** Keep every new or extracted source module `<= 300` lines, every new function `<= 50` lines, and cyclomatic complexity `<= 10`. Existing large files (`PedigreeCanvasBody.tsx`, `NodeShape.tsx`, `importExportCommands.ts`) must not grow new or modified functions past these limits, but are not rewritten in this project. Split UI sections into focused modules rather than one monolithic panel component, and do not extract single-use helpers preemptively.
 3. **Zero-PHI discipline:** Never emit node labels, names, ages, dates of birth, clinical notes, or HPO (Human Phenotype Ontology) terms into `console.*`, React error boundaries, `localStorage`, or `recordDiagnostic()` in `artifacts/ppro/src/lib/diagnostics.ts`.
 4. **TDD default:** Write the failing test(s) first for every non-trivial behaviour, verify failure, implement the minimal code, and run the phase verification gates before moving on.
 5. **Standard verification gate (`AGENTS.md`):** Every phase ends with:
@@ -28,21 +28,19 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
   - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/types.ts`
-  - Modify `artifacts/ppro/src/features/pedigree-editor/utils/helpers.ts`
+  - Modify `artifacts/ppro/src/features/pedigree-editor/utils/helpers.ts` (`parseCanvas`, lines 61–85)
   - Modify `artifacts/ppro/src/lib/exporters/types.ts`
-  - Create `artifacts/ppro/src/features/pedigree-editor/utils/features.ts`
   - Modify `artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx` (`searchMatches` around lines 284–298)
-  - Modify `artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx` (visual-diff comparison around lines 610–620)
+  - Modify `artifacts/ppro/src/features/pedigree-editor/PedigreeCanvasBody.tsx` (visual-diff comparison around lines 609–621)
 - **Failing test first:** Create `artifacts/ppro/src/test/family-interview-schema.test.ts`. Assert that:
   - `parseCanvas()` preserves `features` (array of `{ id, text, hpoId?, onsetAge? }`), `isPlaceholder`, `interview` (`statusUnknown`, `ageUnknown`, `featuresUnknown`, `sibsAsked`, `childrenAsked`, `parentsUnknown`), and top-level `familyFeatureChips`.
-  - `parseCanvas()` defaults `isPlaceholder` to `undefined`/`false` on legacy JSON without injecting unexpected keys when absent.
-  - `getNodeFeatures(node)` returns `node.features` when present and falls back to `[{ id: "legacy-condition", text: node.condition }]` when `node.features` is absent and `node.condition` is non-empty.
-  - `syncConditionSummary(features)` writes a concise comma-joined summary back to `node.condition` (empty string / `undefined` when empty) for legacy compatibility.
+  - `parseCanvas()` omits `features`, `isPlaceholder`, `interview`, and `familyFeatureChips` entirely on legacy JSON when absent (never attaching `key: undefined`), keeping `Object.keys` and `JSON.stringify` identical to existing behavior.
 - **Implementation notes:**
   - Define `PedigreeFeature` and `NodeInterviewMeta` in `canvas/types.ts`; add `features?: PedigreeFeature[]`, `isPlaceholder?: boolean`, `interview?: NodeInterviewMeta` to `PedigreeNode`, and `familyFeatureChips?: Array<{ text: string; hpoId?: string }>` to `CanvasData`. Mirror the optional node fields on `ExportNode` in `lib/exporters/types.ts`.
-  - In `helpers.ts` (`parseCanvas`), copy `features`, `isPlaceholder`, `interview`, and `familyFeatureChips` only when present so legacy canvases do not gain extra properties.
+  - In `helpers.ts` (`parseCanvas`, lines 61–85), attach `features`, `isPlaceholder`, `interview`, and `familyFeatureChips` only when present (never setting `key: undefined`) so legacy canvases do not gain extra properties.
+  - Note: `features.ts` (`getNodeFeatures`, `syncConditionSummary`) is intentionally deferred out of Phase 1 into the first tasks that call each helper in production code (`getNodeFeatures` in Phase 2 Task 2.2a; `syncConditionSummary` in Phase 5 Task 5.2b), because `pnpm run check:deadcode` (`scripts/check-deadcode.mjs`) flags exports with no production caller.
   - Update `searchMatches` in `PedigreeEditorProvider.tsx` to match `n.features?.some(f => f.text.toLowerCase().includes(q) || f.hpoId?.toLowerCase().includes(q))` alongside `label`, `autoLabel`, `condition`, and `notes`.
-  - Update the visual-diff block in `PedigreeCanvasBody.tsx` (lines 610–620) to also compare `features`, `isPlaceholder`, and `interview?.statusUnknown`.
+  - Update the visual-diff block in `PedigreeCanvasBody.tsx` (lines 609–621) to compare `JSON.stringify(ln.features ?? []) !== JSON.stringify(pn.features ?? [])`, `Boolean(ln.isPlaceholder) !== Boolean(pn.isPlaceholder)`, and `Boolean(ln.interview?.statusUnknown) !== Boolean(pn.interview?.statusUnknown)` (not raw `!==` on `features`, which compares array references).
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/family-interview-schema.test.ts` and `pnpm run typecheck`.
 
 ### Task 1.2: Browser Sanitization Schema & Cross-Runtime `.ppro` Signing Round-Trip
@@ -52,9 +50,13 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
   - Modify `lib/browser-backend/src/commands/importExportCommands.ts` (`CanvasNodeSchema`, `CanvasDataSchema`, `sanitizeNode`, `sanitizeCanvasData`)
   - Modify `artifacts/ppro/src/test/ppro-signature-contract.test.ts`
   - Verify (read-only unless test added) `artifacts/ppro/src-tauri/src/import_native.rs` (`PproPedigreeData` uses `Option<Box<serde_json::value::RawValue>>`)
-- **Failing test first:** Add a test case in `artifacts/ppro/src/test/ppro-signature-contract.test.ts` that signs a canvas containing `familyFeatureChips`, `features` (with `hpoId` and `onsetAge`), `isPlaceholder: true`, and `interview: { statusUnknown: true, sibsAsked: "none" }`, exports via `export_pedigree_ppro`, re-imports via `import_pedigree_native`, and asserts exact preservation of `canvas_hash`, `creator_signature`, and all new fields. Add a matching Rust unit test in `import_native.rs` (`#[cfg(test)] mod tests`) verifying `import_pedigree_ppro` keeps raw bytes and signature intact for a payload with those fields.
+- **Failing test first:** Add test cases in `artifacts/ppro/src/test/ppro-signature-contract.test.ts` that:
+  - Build a signed `.ppro` JSON payload directly without inserting it via `create_pedigree` (or call `delete_pedigree({ id })` after `export_pedigree_ppro`) before calling `import_pedigree_native`, so the duplicate-hash lookup (lines 562–568) cannot return an existing unstripped database row and mask sanitization bugs.
+  - Cover both populated fields (`familyFeatureChips`, `features` with `hpoId` and `onsetAge`, `isPlaceholder: true`, `interview: { statusUnknown: true, sibsAsked: "none" }`) and empty-present containers (`features: []`, `familyFeatureChips: []`, `interview: {}`), asserting directly on `validatePproExport()` as well as exact preservation of `canvas_hash`, `creator_signature`, and all new fields after `import_pedigree_native`.
+  - Add a matching Rust unit test in `import_native.rs` (`#[cfg(test)] mod tests`) verifying `import_pedigree_ppro` keeps raw bytes and signature intact for a payload with those fields.
 - **Implementation notes:**
-  - In `importExportCommands.ts`: add `PedigreeFeatureSchema` and `NodeInterviewMetaSchema`; extend `CanvasDataSchema` (line 45) with `familyFeatureChips: z.array(z.object({ text: z.string(), hpoId: z.string().optional() })).max(500).optional()`; in `sanitizeNode()` (line 288), whitelist `isPlaceholder` (boolean), `features` (bounded array of sanitized `{ id, text, hpoId?, onsetAge? }`), and `interview` (sanitized boolean/enum keys); in `sanitizeCanvasData()` (line 373), preserve `familyFeatureChips` only when present so existing canvases serialize identically.
+  - In `importExportCommands.ts`: add `PedigreeFeatureSchema` and `NodeInterviewMetaSchema`; extend `CanvasDataSchema` (line 45) with `familyFeatureChips: z.array(z.object({ text: z.string(), hpoId: z.string().optional() })).max(500).optional()`; in `sanitizeNode()` (line 288), whitelist `isPlaceholder` (boolean), `features` (bounded array of sanitized `{ id, text, hpoId?, onsetAge? }`), and `interview` (sanitized boolean/enum keys); in `sanitizeCanvasData()` (line 373), preserve `familyFeatureChips` when present.
+  - Preserve empty `features: []`, `familyFeatureChips: []`, and `interview: {}` whenever those keys exist on the input object (and omit them only when absent), so `canonicalJson(rawCanvas) === canonicalJson(ped.canvas_data)` (line 531) holds and `creator_signature` is not silently cleared.
   - Rebuild `@workspace/browser-backend` before running workspace Vitest.
 - **Verify:**
   - `pnpm --filter @workspace/browser-backend run build`
@@ -78,41 +80,62 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
   - Modify `artifacts/ppro/src/test/validate-pedigree.test.ts` (around lines 182–208)
   - Modify `artifacts/ppro/src/test/import-pedigree.test.ts`
 - **Failing test first:**
-  - Update `artifacts/ppro/src/test/validate-pedigree.test.ts` (lines 182–208) so the uncle–niece test expects `type: "avuncular_union"`, `severity: "warning"`, `errorCount === 0`, and the couple edge **excluded** from `invalidEdgeIds` (while `sibling_marriage`, `invalid_parent_type`, and 4-gen direct-lineage `incest_union` remain `severity: "error"`). Also add a test where an uncle–niece couple has children or where `getGenLevels` aligns them on one row, proving biological ancestor depth still classifies it as avuncular.
+  - Update `artifacts/ppro/src/test/validate-pedigree.test.ts` (lines 182–208) so the uncle–niece test expects `type: "avuncular_union"`, `severity: "warning"`, `errorCount === 0`, and **both** the couple edge excluded from `invalidEdgeIds` and both partners excluded from `invalidNodeIds` (while `sibling_marriage`, `invalid_parent_type`, and 4-gen direct-lineage `incest_union` remain `severity: "error"`). Also add a test where an uncle–niece couple has children or where `getGenLevels` aligns them on one row, proving biological ancestor depth still classifies it as avuncular.
   - Add a test in `artifacts/ppro/src/test/import-pedigree.test.ts` importing a PED (and CSV) file containing an uncle–niece marriage and asserting that `canvasData.edges` keeps the couple edge and both partners remain in `canvasData.nodes` with a validation warning surfaced in `warnings`.
 - **Implementation notes:**
   - Do **not** use `getGenLevels()` for avuncular detection because `getGenLevels()` aligns partners onto the same generation. Instead, compute biological parent-child depth from `childParentIds` (e.g., an avuncular pair has one partner at depth 1 from the shared ancestor couple and the other at depth 2, without direct lineage or shared direct parents).
   - Add `"avuncular_union"` to `IssueType` and `ISSUE_TYPE_LABELS` in `validate-pedigree.ts`.
-  - When building `invalidEdgeIds` in `validate-pedigree.ts` (line 569), exclude `i.type === "avuncular_union"` so `PedigreeCanvasBody.tsx` (line 1011) does not paint allowed consanguinity double-bars as red dashed error edges. Keep `duplicate_edge` and `same_sex_couple` in `invalidEdgeIds` so warning highlights on canvas remain intact.
+  - When building `invalidNodeIds` and `invalidEdgeIds` in `validate-pedigree.ts` (lines 568–569), exclude `i.type === "avuncular_union"` from **both** sets so `NodeShape.tsx` (lines 70–111, fed from `PedigreeCanvasBody.tsx` line 1045) does not paint both partners red and `PedigreeCanvasBody.tsx` (line 1011) does not paint allowed consanguinity double-bars as red dashed error edges. Keep `duplicate_edge` and `same_sex_couple` in `invalidEdgeIds` so warning highlights on canvas remain intact.
   - In `import-pedigree.ts` (line 195), derive `errorEdgeIds` exclusively from `validation.issues.filter(i => i.severity === "error").flatMap(i => i.edgeIds || [])` (mirroring `errorNodeIds` at lines 212–214) so warnings never strip edges or orphan nodes during import.
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/validate-pedigree.test.ts src/test/import-pedigree.test.ts src/test/clinical-layout-eval.test.ts`.
 
-### Task 2.2: Treat `interview.statusUnknown` as Missing Data Everywhere & Render `?`
-- **Goal:** Represent unknown affection status distinctly from unaffected across clinical math, PED/Report exports, canvas rendering, and legends.
+### Task 2.2a: Treat `interview.statusUnknown` as Missing Data in Risk Math, PED, & Clinical Report Data
+- **Goal:** Represent unknown affection status distinctly from unaffected across Mendelian risk calculation, PED exports, and clinical report roster data, and introduce `getNodeFeatures` for clinical reporting and canvas rendering.
 - **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
 - **Files:**
-  - Modify `artifacts/ppro/src/lib/risk-calculator.ts`
+  - Create `artifacts/ppro/src/features/pedigree-editor/utils/features.ts` (`getNodeFeatures(node)` only; `syncConditionSummary` is added in Task 5.2b alongside its first production caller)
+  - Modify `artifacts/ppro/src/lib/risk-calculator.ts` (`RCalcNode`, `computeRisk`, `getARCarrierProbability` lines 125–133, `calcAR` lines 300–391)
   - Modify `artifacts/ppro/src/lib/exporters/dataExporters.ts` (line 45)
   - Modify `artifacts/ppro/src/lib/export-formats.ts` (line 51)
-  - Modify `artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts` (lines 214–288, 543–593)
-  - Modify `artifacts/ppro/src/lib/exporters/legend.ts`
-  - Modify `artifacts/ppro/src/lib/exporters/pdfExporter.ts` (legend switch around lines 161–232)
-  - Modify `artifacts/ppro/src/lib/exporters/pptxExporter.ts` (symbol `?` and legend switch around lines 192–234 and 440–602)
+  - Modify `artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts` (clinical roster data, lines 543–593)
+  - Modify `artifacts/ppro/src/test/risk-calculator.test.ts`, `artifacts/ppro/src/test/ped-export.test.ts`, `artifacts/ppro/src/test/golden-exporters.test.ts`, `artifacts/ppro/src/test/family-interview-schema.test.ts`
+- **Failing test first:**
+  - In `family-interview-schema.test.ts`: assert `getNodeFeatures(node)` returns `node.features` when present and falls back to `[{ id: "legacy-condition", text: node.condition }]` when `node.features` is absent and `node.condition` is non-empty.
+  - In `risk-calculator.test.ts`:
+    - Assert that when both parents are obligate/confirmed carriers (affected sibling) and the index node has `interview: { statusUnknown: true }` (`affected: false`), `calcAR` does **not** report `2/3` `(given unaffected)` (instead reflecting missing phenotype: `0.25` affected risk and `0.5` `"Risk individual is a carrier"`).
+    - Assert that in `getARCarrierProbability()` (lines 125–133), a parent with `interview: { statusUnknown: true }` and an affected sibling receives the unconditioned `0.5` prior carrier probability rather than the `2/3` `"unaffected"` value.
+    - Assert that in both the `p0Prob > 0 && p1Prob > 0` branch (lines 318–341) and the single-parent-carrier branch (lines 362–391), an index node with `interview: { statusUnknown: true }` skips the `/(1 - affectedRisk)` conditioning (reporting `priorCarrier`) and omits `"(given unaffected)"` from the label.
+  - In `ped-export.test.ts` & `golden-exporters.test.ts`: assert both `exportPED` functions emit `"0"` (missing) for `statusUnknown: true, affected: false` and `"1"` for confirmed unaffected, and assert `clinicalReportExporter` roster records `"Unknown"` instead of `"Normal"` for `statusUnknown` nodes and lists `features` via `getNodeFeatures`.
+- **Implementation notes:**
+  - In `risk-calculator.ts`: extend `RCalcNode` and `computeRisk` input type with `interview?: { statusUnknown?: boolean }`. Add helper `isStatusUnknown(n)` (`Boolean(n.interview?.statusUnknown) && !n.affected`).
+  - In `getARCarrierProbability()` (lines 125–133), when an uncle/aunt is affected and `isStatusUnknown(p)` is true, return `0.5` instead of `2 / 3` and note that parent status is unknown.
+  - In `calcAR`: when `isStatusUnknown(node)` is true, omit `/(1 - affectedRisk)` unaffected conditioning and omit `"(given unaffected)"` across the obligate-carrier-parents branch (`0.5` instead of `2 / 3`), the `p0Prob > 0 && p1Prob > 0` branch, and the single-parent-carrier branch (lines 362–391).
+  - In `dataExporters.ts` (line 45) and `export-formats.ts` (line 51): `const phenoCode = node.affected ? "2" : node.interview?.statusUnknown ? "0" : "1";`.
+  - In `clinicalReportExporter.ts`: include `n.interview?.statusUnknown` and `n.features?.length` in `clinicalNodes` (line 543); in `statusParts` (lines 587–590), emit `"Unknown"` when `n.interview?.statusUnknown && !n.affected` instead of `"Normal"`; populate the condition column from `getNodeFeatures(n).map(f => f.text).join(", ") || "-"`.
+- **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/risk-calculator.test.ts src/test/ped-export.test.ts src/test/golden-exporters.test.ts src/test/family-interview-schema.test.ts`.
+
+### Task 2.2b: Render `?` & Multi-Line Features on Canvas, Update Label Bounds, & Add `?` Legends
+- **Goal:** Render `?` for `interview.statusUnknown` and up to 3 feature lines on `NodeShape`, keep below-node layout/export bounds accurate, and show `"Unknown affected status"` (`?`) in on-canvas and exported visual legends.
+- **Load skill first:** `.claude/skills/clinical-genetics-review/SKILL.md`.
+- **Files:**
+  - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/NodeShape.tsx` (lines 525–736: `?` marker, multi-line `features` up to 3 lines + `+N more` via `getNodeFeatures(node)`)
+  - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/canvasUtils.ts` (`computeLabelBelowHeight` lines 43–86: account for `?` and multi-line `features` / `+N more` with `condition` fallback)
   - Modify `artifacts/ppro/src/lib/exporters/svgCapture.ts` (`computeExportViewBox` lines 4–27)
+  - Modify `artifacts/ppro/src/lib/exporters/legend.ts` (lines 3–44)
+  - Modify `artifacts/ppro/src/lib/exporters/pdfExporter.ts` (legend switch around lines 161–232)
+  - Modify `artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts` (legend switch around lines 214–288)
+  - Modify `artifacts/ppro/src/lib/exporters/pptxExporter.ts` (symbol `?` and legend switch around lines 192–234 and 440–602)
   - Modify `artifacts/ppro/src/features/pedigree-editor/context/PedigreeEditorProvider.tsx` (`legendEntries` lines 305–343)
   - Modify `artifacts/ppro/src/features/pedigree-editor/overlay/LegendPanel.tsx` (`LegendSymbol` and `categories.status` lines 224–229)
-  - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/NodeShape.tsx` (lines 525–736: `?` marker, multi-line `features` up to 3 lines + `+N more` with `condition` fallback)
-  - Modify `artifacts/ppro/src/test/risk-calculator.test.ts`, `artifacts/ppro/src/test/ped-export.test.ts`, `artifacts/ppro/src/test/golden-exporters.test.ts`
+  - Create `artifacts/ppro/src/test/unknown-status-render.test.tsx`
+  - Modify `artifacts/ppro/src/test/golden-exporters.test.ts`
 - **Failing test first:**
-  - In `risk-calculator.test.ts`: assert that when both parents are obligate/confirmed carriers (affected sibling) and the index node has `interview: { statusUnknown: true }` (`affected: false`), `calcAR` does **not** report the `2/3` `(given unaffected)` carrier reduction (instead reflecting missing phenotype: `0.25` affected risk and `0.5` prior carrier risk), and `statusUnknown` parents/relatives do not suppress risk as confirmed unaffected.
-  - In `ped-export.test.ts` & `golden-exporters.test.ts`: assert both `exportPED` functions emit `"0"` (missing) for `statusUnknown: true, affected: false` and `"1"` for confirmed unaffected, and `computeLegendItems()` includes `"Unknown affected status"` (`shape: "question"`).
-  - Add a unit test (`artifacts/ppro/src/test/unknown-status-render.test.tsx`) asserting `NodeShape` renders `?` when `interview.statusUnknown` is true and renders up to 3 feature lines + `+N more` (falling back to `condition`), and `computeExportViewBox` expands `maxBelowCenter` for `?` and multi-line features.
+  - Create `artifacts/ppro/src/test/unknown-status-render.test.tsx` asserting `NodeShape` renders `?` when `interview.statusUnknown && !affected` is true and renders up to 3 feature lines + `+N more` (falling back to `condition`), `computeLabelBelowHeight()` increases below-symbol height for `?` and multi-line features, and `computeExportViewBox()` expands `maxBelowCenter` for `?` and multi-line features.
+  - In `golden-exporters.test.ts`: assert `computeLegendItems()` includes `"Unknown affected status"` (`shape: "question"`).
 - **Implementation notes:**
-  - In `risk-calculator.ts`: extend `RCalcNode` and `computeRisk` input type with `interview?: { statusUnknown?: boolean }`. Add helper `isStatusUnknown(n)` (`Boolean(n.interview?.statusUnknown) && !n.affected`). In `calcAR`, when `isStatusUnknown(node)`, emit `"Risk individual is affected"` (`0.25`) and `"Risk individual is a carrier"` (`0.5`, not `2/3 (given unaffected)`) for obligate carrier parents, and in the general `p0Prob > 0 && p1Prob > 0` branch omit the `(1 - affectedRisk)` unaffected conditioning when `isStatusUnknown(node)`.
-  - In `dataExporters.ts` (line 45) and `export-formats.ts` (line 51): `const phenoCode = node.affected ? "2" : node.interview?.statusUnknown ? "0" : "1";`.
-  - In `clinicalReportExporter.ts`: include `n.interview?.statusUnknown` and `n.features?.length` in `clinicalNodes` (line 543); in `statusParts` (lines 587–590), emit `"Unknown"` when `n.interview?.statusUnknown && !n.affected` instead of `"Normal"`; populate condition column from `n.features?.map(f => f.text).join(", ") || n.condition || "-"`.
+  - Keep `computeLabelBelowHeight()` in `canvasUtils.ts` (lines 43–86) synchronized with `NodeShape.tsx` (lines 525–736) and `computeExportViewBox()` in `svgCapture.ts` (lines 4–27) so collision spacing, sibship label clearance, and fallback SVG bounds account for `?` and up to 4 rendered feature/overflow lines.
   - Add `{ key: "statusUnknown", label: "Unknown affected status" }` in `PedigreeEditorProvider.tsx` and `{ shape: "question", label: "Unknown affected status" }` in `legend.ts` whenever `nodes.some(n => n.interview?.statusUnknown && !n.affected)`. Render the `?` glyph in `LegendPanel.tsx` (in both `LegendSymbol` and `categories.status`), `pdfExporter.ts`, `clinicalReportExporter.ts`, `pptxExporter.ts`, and `NodeShape.tsx`.
-- **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/risk-calculator.test.ts src/test/ped-export.test.ts src/test/golden-exporters.test.ts src/test/unknown-status-render.test.tsx`.
+- **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/unknown-status-render.test.tsx src/test/golden-exporters.test.ts`.
 
 ### Task 2.3: Fix Age Display Formatter (`NodeShape.tsx` & `pptxExporter.ts`)
 - **Goal:** Append `"y"` only when `node.age` is a bare number (`/^\d+(\.\d+)?$/`), keeping `~45`, `d. 64`, `40s`, and `6m` untouched.
@@ -134,17 +157,18 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
   - Modify `artifacts/ppro/src/lib/inbreeding.ts` (`calculateInbreeding`, `calculateKinship`)
   - Modify `artifacts/ppro/src/lib/risk-calculator.ts` (`computeRisk`)
   - Modify `artifacts/ppro/src/features/pedigree-editor/panels/RiskCalculatorPanel.tsx` (`RiskPanelSidebar` summary & lists)
-  - Modify `artifacts/ppro/src/lib/exporters/dataExporters.ts`, `artifacts/ppro/src/lib/export-formats.ts`, `artifacts/ppro/src/lib/exporters/pptxExporter.ts`, `artifacts/ppro/src/lib/exporters/pdfExporter.ts`, `artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts`, `artifacts/ppro/src/lib/generate-thumbnail.ts`
+  - Modify `artifacts/ppro/src/lib/exporters/dataExporters.ts`, `artifacts/ppro/src/lib/export-formats.ts`, `artifacts/ppro/src/lib/exporters/pptxExporter.ts`, `artifacts/ppro/src/lib/exporters/pdfExporter.ts`, `artifacts/ppro/src/lib/exporters/clinicalReportExporter.ts`, `artifacts/ppro/src/lib/exporters/legend.ts`, `artifacts/ppro/src/lib/generate-thumbnail.ts`
   - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/NodeShape.tsx` (`data-placeholder="true"`, `opacity={0.35}`, `strokeDasharray="6 3"` — never `"4 3"` or `"3 3"`)
   - Modify `artifacts/ppro/src/features/pedigree-editor/canvas/EdgeLine.tsx` & `SibshipGroup.tsx` (`data-placeholder-edge="true"` when any endpoint is a placeholder)
-  - Modify `artifacts/ppro/src/lib/exporters/svgCapture.ts` (`prepareSvgForExport` strips `[data-placeholder="true"]` and `[data-placeholder-edge="true"]`)
-  - Modify `artifacts/ppro/src/features/pedigree-editor/toolbar/groups/export/ExportModal.tsx` (show `"N unasked placeholder(s) excluded from non-.ppro exports"` when `placeholderCount > 0`)
+  - Modify `artifacts/ppro/src/lib/exporters/svgCapture.ts` (`prepareSvgForExport` strips `[data-placeholder="true"]` and `[data-placeholder-edge="true"]` and filters placeholder nodes at lines 146–174; `computeExportViewBox` also excludes `n.isPlaceholder`)
+  - Modify `artifacts/ppro/src/features/pedigree-editor/toolbar/groups/export/ExportModal.tsx` (pass `stripPlaceholders(canvasNodes, canvasEdges)` into `PedigreeSummaryPanel` at lines 137–143, and show `"N unasked placeholder(s) excluded from non-.ppro exports"` when `placeholderCount > 0`)
 - **Failing test first:** Create `artifacts/ppro/src/test/placeholder-exclusion.test.ts` verifying:
-  - A canvas containing real nodes + `isPlaceholder: true` grandparents/parents yields exact same `calculateInbreeding()`, `computeRisk()`, `exportPED()`, `exportHaploPainterCSV()`, and `generateThumbnail()` output as the canvas with placeholders omitted.
-  - `prepareSvgForExport()` removes `<g data-placeholder="true">` and `[data-placeholder-edge="true"]` elements without removing real nodes or `"4 3"` twin-candidate cleanup behavior.
+  - A canvas containing real nodes + `isPlaceholder: true` grandparents/parents yields exact same `calculateInbreeding()`, `computeRisk()`, `exportPED()`, `exportHaploPainterCSV()`, `computeLegendItems()`, `computeExportViewBox()`, and `generateThumbnail()` output as the canvas with placeholders omitted.
+  - `prepareSvgForExport()` removes `<g data-placeholder="true">` and `[data-placeholder-edge="true"]` elements and ignores placeholder `nodes` for `data-generation-rail` `minX` and fallback viewBox bounds (lines 146–174), without removing real nodes or `"4 3"` twin-candidate cleanup behavior.
 - **Implementation notes:**
   - Note: in `NodeShape.tsx`, line 351 (`"4 3"`) is the twin-candidate box and line 337 (`"3 3"`) is the selection box; `svgCapture.ts` (line 126) strips both. Using `strokeDasharray="6 3"` plus `data-placeholder="true"` keeps placeholders safe on canvas and cleanly stripped on export.
   - In `SibshipGroup.tsx`, if any parent in `parentIds` is a placeholder (e.g., before Mother/Father of Proband are promoted), mark the sibship connector group with `data-placeholder-edge="true"` so no dangling parent drop line remains when placeholders are removed from the exported SVG.
+  - Filter placeholders in `computeLegendItems()` (`lib/exporters/legend.ts`, lines 3–44) using `stripPlaceholders` so unasked placeholder symbols or statuses never appear in exported legends, and pass filtered `nodes`/`edges` to `PedigreeSummaryPanel` in `ExportModal.tsx` (lines 137–143) so summary counts match exported data.
 - **Verify:**
   - `pnpm --filter @workspace/ppro exec vitest run src/test/placeholder-exclusion.test.ts src/test/inbreeding.test.ts src/test/risk-calculator.test.ts src/test/golden-exporters.test.ts`
   - Full Phase 2 gates: `pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:deadcode && pnpm run test`.
@@ -243,30 +267,45 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
   - Derive outline blocks (`Proband & Siblings`, `Parents & Parental Sibships`, `Grandparents`, `Partner(s) & Children`, `Extended / Linked Branches`) purely via BFS/parent-map traversal from the proband in `deriveFamilyBlocks(canvas)`.
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/interview-mutations.test.ts`.
 
-### Task 5.2: Listen Outline Rows, Age Keypad Popover, Family Feature Chips, & `More` Drawer
-- **Goal:** Build the Listen phase UI with one-tap sex/status toggles, age keypad popover, reusable family feature chips, onset-age badge, free-text feature input, and collapsed `More` controls while isolating canvas keyboard shortcuts.
+### Task 5.2a: Listen Outline Rows (`PersonRow`), Age Keypad Popover, & Keyboard Guard
+- **Goal:** Build the tap-first `PersonRow` (sex pills, `Affected`/`†`/`Unknown` toggles, quick-add bar, `"Advanced"` button), `AgeKeypadPopover`, and keyboard shortcut isolation inside the Family panel.
 - **Load skill first:** None — UI only.
 - **Files:**
   - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/PersonRow.tsx`
   - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/AgeKeypadPopover.tsx`
-  - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/FeatureChipsEditor.tsx`
-  - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/MoreDetailsSection.tsx`
-  - Modify `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel.tsx`
-  - Modify `artifacts/ppro/src/hooks/use-pedigree-keyboard.ts` (verify/add guard if needed so custom keypad buttons inside `[data-family-panel="true"]` or `[data-radix-popper-content-wrapper]` never leak `0–9`, `M`, `F`, `U`, `C`, `R`, `B` to the canvas)
+  - Modify `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel.tsx` (render grouped `PersonRow` items)
+  - Modify `artifacts/ppro/src/hooks/use-pedigree-keyboard.ts` (bypass `Space` pan at line 140 inside `[data-family-panel="true"]`, and place the `[data-family-panel="true"]` early-return guard **after** the `if (e.metaKey || e.ctrlKey)` block at lines 147–192 rather than inside the overlay guard at lines 74–86)
   - Create `artifacts/ppro/src/test/family-listen-ui.test.tsx`
 - **Failing test first:** In `family-listen-ui.test.tsx`, assert:
   - Clicking `+Sister` three times adds 3 female siblings immediately.
   - Clicking `Unknown` sets `interview.statusUnknown = true` and `affected = false` (distinct from Unaffected).
   - Using `AgeKeypadPopover`: tapping `~`, `4`, `5` stores `"~45"`; tapping `†`, `6`, `4` sets `deceased = true` and `age = "d. 64"`; tapping `40s` stores `"40s"`; tapping `Unknown` sets `interview.ageUnknown = true` and clears `age`.
-  - Adding a feature via free text updates `node.features`, updates `node.condition` summary, and adds the chip to `CanvasData.familyFeatureChips`; tapping that chip on another person toggles it on/off in one tap; onset-age popover sets `feature.onsetAge`.
-  - Pressing `m` or `1` inside `AgeKeypadPopover` or `PersonRow` inputs does not fire `use-pedigree-keyboard` canvas node creation.
+  - Pressing `m`, `1`, or `Space` while focused inside `[data-family-panel="true"]` or `AgeKeypadPopover` does not fire `use-pedigree-keyboard` canvas node creation or pan, whereas pressing `Ctrl+Z` / `Ctrl+Y` (`Cmd+Z`) inside `[data-family-panel="true"]` still triggers `undo()` / `redo()`.
   - Clicking `"Advanced"` sets `forcePropertiesPanel = true` so `PropertiesPanel` opens.
 - **Implementation notes:**
-  - Use `@radix-ui/react-popover` (`Popover`, `PopoverContent`) for `AgeKeypadPopover` and onset-age popovers so `use-pedigree-keyboard.ts` (line 76: `[data-radix-popper-content-wrapper]`) suppresses canvas shortcuts automatically, and call `e.stopPropagation()` on keydown inside any inline numeric keypad button.
-  - Ensure every interactive row button, chip, and keypad button meets `min-h-[44px] min-w-[44px]` (or `min-h-[44px]` for wide buttons).
-  - Keep every component file `<= 300` lines and every function `<= 50` lines.
+  - Use `@radix-ui/react-popover` (`Popover`, `PopoverContent`) for `AgeKeypadPopover` so `[data-radix-popper-content-wrapper]` suppresses canvas shortcuts while the popover is open, and call `e.stopPropagation()` on keydown inside any inline numeric keypad button.
+  - In `use-pedigree-keyboard.ts`, do **not** add `[data-family-panel="true"]` to the overlay early-return at lines 74–86, because that runs before the `Ctrl/Cmd+Z` undo/redo handler (lines 147–168). Instead, skip the `Space` pan capture (line 140) when `activeEl?.closest('[data-family-panel="true"]')` and return on `activeEl?.closest('[data-family-panel="true"]')` immediately **after** the `if (e.metaKey || e.ctrlKey)` block (line 192), keeping `Ctrl+Z` / `Ctrl+Y` working while blocking single-key canvas shortcuts (`0–9`, `M`, `F`, `U`, `P`, `C`, `R`, `B`, etc.).
+  - Ensure every interactive row button and keypad button meets `min-h-[44px] min-w-[44px]` (or `min-h-[44px]` for wide buttons), and keep each new module `<= 300` lines and every function `<= 50` lines.
+- **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/family-listen-ui.test.tsx`.
+
+### Task 5.2b: Family Feature Chips Editor (`FeatureChipsEditor`) & Collapsed `More` Drawer
+- **Goal:** Build reusable family feature chips, free-text feature input with optional onset-age popover, `condition` summary syncing, and the collapsed `MoreDetailsSection`.
+- **Load skill first:** None — UI only.
+- **Files:**
+  - Modify `artifacts/ppro/src/features/pedigree-editor/utils/features.ts` (add `syncConditionSummary(features)` alongside `getNodeFeatures`)
+  - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/FeatureChipsEditor.tsx`
+  - Create `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/MoreDetailsSection.tsx`
+  - Modify `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/PersonRow.tsx` (mount `FeatureChipsEditor` and collapsed `MoreDetailsSection`)
+  - Modify `artifacts/ppro/src/test/family-interview-schema.test.ts`
+  - Modify `artifacts/ppro/src/test/family-listen-ui.test.tsx`
+- **Failing test first:**
+  - In `family-interview-schema.test.ts`: assert `syncConditionSummary(features)` writes a concise comma-joined summary string (or `undefined` when empty) for `node.condition`.
+  - In `family-listen-ui.test.tsx`: assert adding a feature via free text updates `node.features`, updates `node.condition` via `syncConditionSummary`, and adds the chip to `CanvasData.familyFeatureChips`; tapping that chip on another person toggles it on/off in one tap; the onset-age popover sets `feature.onsetAge`; and expanding `More` exposes carrier, pregnancy/SAB/stillbirth, twin, adopted, genotype, and clinical notes controls.
+- **Implementation notes:**
+  - Reuse `AgeKeypadPopover` for the optional onset-age popover, and keep `MoreDetailsSection` collapsed by default.
+  - Keep every new module `<= 300` lines and every new function `<= 50` lines (cyclomatic complexity `<= 10`).
 - **Verify:**
-  - `pnpm --filter @workspace/ppro exec vitest run src/test/family-listen-ui.test.tsx`
+  - `pnpm --filter @workspace/ppro exec vitest run src/test/family-listen-ui.test.tsx src/test/family-interview-schema.test.ts`
   - Full Phase 5 gates: `pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:deadcode && pnpm run test`.
 
 ---
@@ -381,7 +420,7 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
   - Modify `artifacts/ppro/src/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel.tsx` (swipe-left touch handler, `44 × 44 px` target audit across all buttons/chips/keypad keys)
   - Modify `artifacts/ppro/src/test/a11y-components.test.tsx` (add axe accessibility check for `FamilyInterviewPanel` in Listen and Sweep modes)
 - **Failing test first:**
-  - In `a11y-components.test.tsx`: render `FamilyInterviewPanel` in Listen and Sweep modes and assert zero `axe` violations (`toHaveNoViolations()`).
+  - In `a11y-components.test.tsx`: render `FamilyInterviewPanel` in Listen and Sweep modes using the existing `checkA11y(container)` helper (lines 10–13, `expect(results.violations).toEqual([])` — `toHaveNoViolations` is not registered).
   - Note: actual `touchAction`, CSS viewport media queries, and swipe scrolling are low-value in JSDOM because JSDOM lacks layout/computed scroll boxes; verify them in Task 9.2 Playwright E2E.
 - **Implementation notes:** Keep the tablet drawer outside `.canvas-spared` (`touchAction: "none"`) with `overflow-y: auto` and `overscrollBehavior: "contain"` so vertical finger scrolling in the outline does not pan the canvas behind it.
 - **Verify:** `pnpm --filter @workspace/ppro exec vitest run src/test/a11y-components.test.tsx`.
@@ -390,12 +429,13 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 - **Goal:** Verify desktop docked interview, tablet drawer touch scrolling, `.ppro` persistence, zero-PHI logging, and tap-speed target (`~20`-node 3-generation pedigree well under 5 minutes without dragging or manual layout fixes).
 - **Load skill first:** None — E2E verification.
 - **Files:**
+  - Modify `artifacts/ppro/src/main.tsx` (expose `getDiagnosticsReport` on `window` strictly behind `import.meta.env.DEV || import.meta.env.VITE_E2E === "1"`, matching `window.apiClient` at lines 11–13)
   - Create `artifacts/ppro/test/e2e/family-interview.spec.ts`
 - **Tests to write & run:**
   1. **Desktop docked flow:** Open empty pedigree → launch Family Interview → verify 7-node base family seeded (`6` `[data-placeholder="true"]` nodes) → set Proband sex, add 2 sisters via `+Sister`, enter age `~45` via keypad, add HPO feature + free-text feature, switch to Sweep, answer remaining 1st-degree questions, reload page, and confirm `.ppro`/IndexedDB persistence and `PropertiesPanel` stayed closed until `"Advanced"` was clicked.
   2. **Consanguinity & merge E2E:** Run `"How are they related?"` (`First cousins`) and `"Same person"` merge with `Ctrl+Z` single-step undo verification.
   3. **Tablet (`768 × 1024`) drawer & touch ergonomics:** Verify drawer overlays canvas without shrinking SVG permanently, compact pill `"Family · N/M"` toggles drawer, list scrolls independently of `.canvas-spared`, and interactive controls report bounding boxes `>= 44 × 44 px`.
-  4. **Zero-PHI logging check:** Attach `page.on("console", ...)` and inspect `getDiagnosticsReport()` after entering synthetic patient label/age/HPO text; assert zero occurrences of entered PHI strings in console output or diagnostics metrics.
+  4. **Zero-PHI logging check:** Attach `page.on("console", ...)` and inspect `window.getDiagnosticsReport()` (exposed in `main.tsx` strictly behind `import.meta.env.DEV || import.meta.env.VITE_E2E === "1"`) after entering synthetic patient label/age/HPO text; assert zero occurrences of entered PHI strings in console output or diagnostics metrics.
   5. **Speed check (20-node 3-generation timed run):** Automate the tap-only creation and annotation of a 20-person 3-generation family in `family-interview.spec.ts` without any pointer drag or manual layout action, verifying overlap-free SVG layout and total scripted tap-flow time well below the 5-minute clinical target (e.g., `< 30 s` automated, confirming low tap/dialog overhead).
 - **Verify:**
   - `VITE_E2E=1 pnpm --filter @workspace/ppro run build`
@@ -407,22 +447,22 @@ This plan breaks the approved [Family Interview Panel Design](2026-12-14-family-
 ## Phase Dependency Summary
 
 ```
-Phase 1 (Data Model & .ppro Round-Trip)
-  ├──▶ Phase 2 (Clinical Rules, Unknown Status, Age Fix, Placeholder Exclusion)
-  │       ├──▶ Phase 3 (Multi-Loop 4-Gen Fixture & Layout/Inbreeding Checks)
-  │       └──▶ Phase 4 (Panel Shell, Selection Sync, & Base-Family Seeding)
-  │               └──▶ Phase 5 (Listen Phase: Outline Rows, Tap Helpers, Keypad, Chips)
-  │                       ├──▶ Phase 6 (Offline HPO Autocomplete)
-  │                       ├──▶ Phase 7 (Sweep Phase: Queue & Card)
-  │                       └──▶ Phase 8 (Consanguinity Tools & Same-Person Merge)
-  └──────────────────────────────────┴──▶ Phase 9 (Tablet Drawer, Touch Audit, & E2E)
+Phase 1 (Data Model & .ppro Round-Trip: Tasks 1.1–1.2)
+  ├──▶ Phase 2 (Clinical Rules, Unknown Status, Age Fix, Placeholder Exclusion: Tasks 2.1, 2.2a, 2.2b, 2.3, 2.4)
+  │       ├──▶ Phase 3 (Multi-Loop 4-Gen Fixture & Layout/Inbreeding Checks: Task 3.1)
+  │       └──▶ Phase 4 (Panel Shell, Selection Sync, & Base-Family Seeding: Tasks 4.1–4.2)
+  │               └──▶ Phase 5 (Listen Phase: Helpers, Outline Rows, Keypad, Chips, & More: Tasks 5.1, 5.2a, 5.2b)
+  │                       ├──▶ Phase 6 (Offline HPO Autocomplete: Task 6.1)
+  │                       ├──▶ Phase 7 (Sweep Phase: Queue & Card: Task 7.1)
+  │                       └──▶ Phase 8 (Consanguinity Tools & Same-Person Merge: Tasks 8.1–8.2)
+  └──────────────────────────────────┴──▶ Phase 9 (Tablet Drawer, Touch Audit, & E2E: Tasks 9.1–9.2)
 ```
 
-- **Phase 2 depends on Phase 1:** `risk-calculator.ts`, exporters, and `NodeShape.tsx` read `features`, `isPlaceholder`, and `interview.statusUnknown`.
-- **Phase 3 depends on Phase 2:** The 4-generation multi-loop fixture contains an uncle–niece marriage and relies on `avuncular_union` warning validation and same-row layout.
+- **Phase 2 depends on Phase 1:** `risk-calculator.ts`, exporters (Task 2.2a), and `NodeShape.tsx` / `canvasUtils.ts` (Task 2.2b) read `features`, `isPlaceholder`, and `interview.statusUnknown`; Task 2.2b also uses `getNodeFeatures` introduced in Task 2.2a.
+- **Phase 3 depends on Phase 2:** The 4-generation multi-loop fixture contains an uncle–niece marriage and relies on `avuncular_union` warning validation (Task 2.1) and same-row layout.
 - **Phase 4 depends on Phase 1 & Task 2.4:** Seeding uses `isPlaceholder` and relies on placeholder canvas styling (`opacity: 0.35`, `data-placeholder="true"`, `"6 3"` dash).
-- **Phase 5 depends on Phase 4:** Listen UI mounts inside `FamilyInterviewPanel` and uses placeholder promotion rules.
-- **Phases 6, 7, and 8 depend on Phase 5** (and can be merged in sequence or parallel after Phase 5, though sequential execution keeps `FamilyInterviewPanel.tsx` and `MoreDetailsSection.tsx` merge-conflict-free).
+- **Phase 5 depends on Phase 4:** Listen UI (Tasks 5.2a & 5.2b) mounts inside `FamilyInterviewPanel`, uses Task 5.1 non-modal relative helpers and placeholder promotion rules, and Task 5.2b adds `syncConditionSummary` to `features.ts` for `FeatureChipsEditor`.
+- **Phases 6, 7, and 8 depend on Phase 5** (Task 6.1 extends `FeatureChipsEditor.tsx` from Task 5.2b; Tasks 8.1 and 8.2 hook into `PersonRow.tsx` from Task 5.2a and `MoreDetailsSection.tsx` from Task 5.2b; sequential execution keeps `FamilyInterviewPanel.tsx`, `PersonRow.tsx`, and `MoreDetailsSection.tsx` merge-conflict-free).
 - **Phase 9 depends on Phases 4–8** to verify the complete desktop + tablet flow end-to-end.
 
 ---
