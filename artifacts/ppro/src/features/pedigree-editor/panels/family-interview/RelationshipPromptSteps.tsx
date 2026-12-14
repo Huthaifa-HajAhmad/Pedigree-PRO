@@ -59,10 +59,13 @@ function OlderGenPrompt({
   );
 }
 
-function SidePrompt({ onPick }: { onPick: (side: "maternal" | "paternal") => void }) {
+function SidePrompt({ ownerLabel, onPick }: { ownerLabel?: string; onPick: (side: "maternal" | "paternal") => void }) {
+  const displayOwner = ownerLabel?.trim() || "the partner";
   return (
     <div className="space-y-2">
-      <div className="text-xs font-semibold text-foreground">Through which side?</div>
+      <div className="text-xs font-semibold text-foreground">
+        Through {displayOwner}&apos;s mother&apos;s or father&apos;s side?
+      </div>
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
@@ -86,6 +89,7 @@ function SidePrompt({ onPick }: { onPick: (side: "maternal" | "paternal") => voi
 export interface PopoverStepBodyProps {
   pendingKind: CoupleRelationshipKind | null;
   olderPartnerId: string | undefined;
+  sideTargetLabel?: string;
   node: PedigreeNode;
   partner: PedigreeNode;
   onPickChoice: (kind: CoupleRelationshipKind) => void;
@@ -97,6 +101,7 @@ export interface PopoverStepBodyProps {
 export function PopoverStepBody({
   pendingKind,
   olderPartnerId,
+  sideTargetLabel,
   node,
   partner,
   onPickChoice,
@@ -107,5 +112,5 @@ export function PopoverStepBody({
   if (pendingKind === "uncle_niece" && !olderPartnerId) {
     return <OlderGenPrompt node={node} partner={partner} onPick={onPickOlder} />;
   }
-  return <SidePrompt onPick={onPickSide} />;
+  return <SidePrompt ownerLabel={sideTargetLabel} onPick={onPickSide} />;
 }

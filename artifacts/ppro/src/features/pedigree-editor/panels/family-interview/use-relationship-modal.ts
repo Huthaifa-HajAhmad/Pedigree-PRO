@@ -109,5 +109,12 @@ export function useRelationshipModal(
     if (!next) setFlow(INITIAL_FLOW);
   };
 
-  return { ...flow, open, handleOpenChange, handleChoice, handleOlderSelected, commit };
+  const sideTargetId =
+    flow.pendingKind === "uncle_niece"
+      ? flow.olderPartnerId === nodeId
+        ? partnerId
+        : nodeId
+      : (analysis.anchoredPartnerId ?? nodeId);
+
+  return { ...flow, sideTargetId, open, handleOpenChange, handleChoice, handleOlderSelected, commit };
 }

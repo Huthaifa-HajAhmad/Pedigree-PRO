@@ -15,12 +15,14 @@ export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas
     open,
     pendingKind,
     olderPartnerId,
+    sideTargetId,
     errorReason,
     handleOpenChange,
     handleChoice,
     handleOlderSelected,
     commit,
   } = useRelationshipModal(canvas, node.id, partner.id, onUpdateCanvas);
+  const sideTargetLabel = (sideTargetId === partner.id ? partner : node).label;
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -45,6 +47,7 @@ export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas
         <PopoverStepBody
           pendingKind={pendingKind}
           olderPartnerId={olderPartnerId}
+          sideTargetLabel={sideTargetLabel}
           node={node}
           partner={partner}
           onPickChoice={handleChoice}
