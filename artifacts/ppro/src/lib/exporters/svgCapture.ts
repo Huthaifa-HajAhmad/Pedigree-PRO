@@ -1,5 +1,6 @@
 import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 
 export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: number; w: number; h: number } {
   if (nodes.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
@@ -9,12 +10,15 @@ export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: numbe
   for (const n of nodes) {
     const hasLabel = !!n.label;
     const hasAge = !!(n.age || n.dob);
-    const hasCondition = !!n.condition;
+    const hasUnknownStatus = Boolean(n.interview?.statusUnknown) && !n.affected;
+    const features = getNodeFeatures(n);
+    const featureRows = Math.min(features.length, 3) + (features.length > 3 ? 1 : 0);
 
-    let rows = 1;
-    if (hasLabel) rows = 1;
-    if (hasAge) rows = Math.max(rows, 2);
-    if (hasCondition) rows = Math.max(rows, hasAge ? 3 : 2);
+    const labelRows = hasLabel ? 1 : 0;
+    const unknownRows = hasUnknownStatus ? 1 : 0;
+    const ageRows = hasAge ? 1 : 0;
+    const needsLeadingPad = labelRows === 0 && unknownRows === 0 && (ageRows > 0 || featureRows > 0) ? 1 : 0;
+    const rows = Math.max(1, labelRows + unknownRows + ageRows + featureRows + needsLeadingPad);
 
     const textBelow = 22 + 13 + (rows - 1) * 11;
     maxBelowCenter = Math.max(maxBelowCenter, textBelow);

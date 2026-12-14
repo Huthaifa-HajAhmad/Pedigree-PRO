@@ -1,6 +1,7 @@
 import { computeLegendItems } from "./legend";
 import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
@@ -189,7 +190,10 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       });
     }
 
-    const runs: Array<{ text: string; options?: { italic?: boolean; breakLine?: boolean } }> = [];
+    const runs: Array<{ text: string; options?: { italic?: boolean; bold?: boolean; breakLine?: boolean } }> = [];
+    if (n.interview?.statusUnknown && !n.affected) {
+      runs.push({ text: "?", options: { bold: true, breakLine: true } });
+    }
     if (n.label) runs.push({ text: n.label, options: { breakLine: true } });
     if (n.age) {
       const ageText = n.age.toLowerCase();
@@ -198,7 +202,13 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
         options: { breakLine: true },
       });
     }
-    if (n.condition) runs.push({ text: n.condition, options: { breakLine: true } });
+    const features = getNodeFeatures(n);
+    for (const f of features.slice(0, 3)) {
+      runs.push({ text: f.text, options: { breakLine: true } });
+    }
+    if (features.length > 3) {
+      runs.push({ text: `+${features.length - 3} more`, options: { breakLine: true } });
+    }
     const genotypes = [n.genotype, n.genotype2, ...(n.additionalGenotypes ?? [])].filter(
       (g): g is string => typeof g === "string" && g.trim() !== "",
     );
@@ -393,6 +403,27 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       shapeOpts.line = { color: "64748B", width: 1 };
     } else if (item.shape === "filled") {
       shapeOpts.fill = { color: "0F172A" };
+    } else if (item.shape === "question") {
+      slide.addShape(pptx.ShapeType.ellipse, {
+        x: lx + lSize * 0.15,
+        y: ly - lSize * 0.45,
+        w: lSize * 0.7,
+        h: lSize * 0.7,
+        fill: { color: "FFFFFF" },
+        line: { color: "0F172A", width: 1 },
+      });
+      slide.addText("?", {
+        x: lx,
+        y: ly + lSize * 0.1,
+        w: lSize,
+        h: lSize * 0.5,
+        fontSize: 7,
+        bold: true,
+        color: "0F172A",
+        fontFace: "Arial",
+        align: "center",
+        valign: "middle",
+      });
     } else if (item.shape === "carrier") {
       slide.addShape(pptx.ShapeType.ellipse, {
         x: lx,
@@ -568,7 +599,13 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       });
     }
 
-    if (item.shape !== "carrier" && item.shape !== "slash" && item.shape !== "arrow" && item.shape !== "dbl-line") {
+    if (
+      item.shape !== "carrier" &&
+      item.shape !== "slash" &&
+      item.shape !== "arrow" &&
+      item.shape !== "dbl-line" &&
+      item.shape !== "question"
+    ) {
       slide.addShape(shapeType, shapeOpts);
     }
 

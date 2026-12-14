@@ -252,6 +252,14 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
     } else if (item.shape === "filled") {
       doc.setFillColor(225, 29, 72);
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
+    } else if (item.shape === "question") {
+      doc.circle(lx + LS / 2, LYc - 0.6, LS / 3, "FD");
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(5.5);
+      doc.setFont("helvetica", "bold");
+      doc.text("?", lx + LS / 2, LYc + 2.0, { align: "center" });
+      doc.setFontSize(6.5);
+      doc.setFont("helvetica", "normal");
     } else if (item.shape === "carrier") {
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
       doc.setFillColor(13, 148, 136);

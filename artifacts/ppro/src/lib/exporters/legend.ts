@@ -15,6 +15,9 @@ export function computeLegendItems(canvas: ExportCanvas): LegendItem[] {
   if (canvas.nodes.some((n) => n.affected && (!n.shading || n.shading === "solid") && !n.condition)) {
     items.push({ shape: "filled", label: "Affected" });
   }
+  if (canvas.nodes.some((n) => n.interview?.statusUnknown && !n.affected)) {
+    items.push({ shape: "question", label: "Unknown affected status" });
+  }
   if (canvas.nodes.some((n) => n.carrier && !n.affected)) items.push({ shape: "carrier", label: "Carrier" });
   if (canvas.nodes.some((n) => n.deceased)) items.push({ shape: "slash", label: "Deceased" });
   if (canvas.nodes.some((n) => n.proband)) items.push({ shape: "arrow", label: "Proband" });

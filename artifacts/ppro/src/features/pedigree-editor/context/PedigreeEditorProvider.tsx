@@ -322,6 +322,9 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     if (state.canvas.nodes.some((n) => n.affected && (!n.shading || n.shading === "solid") && !n.condition)) {
       list.push({ key: "affected", label: "Affected" });
     }
+    if (state.canvas.nodes.some((n) => n.interview?.statusUnknown && !n.affected)) {
+      list.push({ key: "statusUnknown", label: "Unknown affected status" });
+    }
     if (state.canvas.nodes.some((n) => n.carrier && !n.affected)) list.push({ key: "carrier", label: "Carrier" });
     if (state.canvas.nodes.some((n) => n.deceased)) list.push({ key: "deceased", label: "Deceased" });
     if (state.canvas.nodes.some((n) => n.proband)) list.push({ key: "proband", label: "Proband" });

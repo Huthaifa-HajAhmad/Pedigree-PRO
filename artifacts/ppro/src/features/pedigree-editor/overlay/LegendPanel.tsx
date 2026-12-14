@@ -68,6 +68,23 @@ function LegendSymbol({ k, isPublication }: { k: string; isPublication?: boolean
         <circle r={5} fill={G} opacity={0.5} stroke={G} strokeWidth={1.5} />
       </svg>
     );
+  if (k === "statusUnknown")
+    return (
+      <svg width={14} height={14} viewBox="-7 -7 14 14">
+        <circle cy={-1.5} r={3.5} fill="none" stroke={W} strokeWidth={1.3} />
+        <text
+          x={0}
+          y={5.5}
+          textAnchor="middle"
+          fontSize={6.5}
+          fontWeight="bold"
+          fill={fillCol}
+          style={{ fontFamily: "JetBrains Mono, monospace" }}
+        >
+          ?
+        </text>
+      </svg>
+    );
   if (k === "carrier")
     return (
       <svg width={14} height={14} viewBox="-7 -7 14 14">
@@ -223,7 +240,7 @@ export function LegendPanel({
 
   const categories = {
     shapes: entries.filter((e) => ["male", "female", "unknown", "pregnancy", "sab", "stillbirth"].includes(e.key)),
-    status: entries.filter((e) => ["affected", "carrier", "deceased", "proband"].includes(e.key)),
+    status: entries.filter((e) => ["affected", "statusUnknown", "carrier", "deceased", "proband"].includes(e.key)),
     shading: entries.filter((e) => e.key.startsWith("shading-")),
     relations: entries.filter((e) => ["couple", "consanguinity"].includes(e.key)),
   };

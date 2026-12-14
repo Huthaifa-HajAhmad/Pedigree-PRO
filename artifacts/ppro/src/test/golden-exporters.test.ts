@@ -211,6 +211,30 @@ describe("Golden Exporter Outputs", () => {
     expect(gens.get("twin")).toBe(3);
   });
 
+  it("includes Unknown affected status (?) legend item when statusUnknown node is present", () => {
+    const withUnknown: CanvasData = {
+      ...GOLDEN_CANVAS,
+      nodes: [
+        ...GOLDEN_CANVAS.nodes,
+        {
+          id: "u1",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "III:3",
+          age: "",
+          x: 300,
+          y: 360,
+          interview: { statusUnknown: true },
+        },
+      ],
+    };
+    const legend = computeLegendItems(withUnknown);
+    expect(legend).toContainEqual({ shape: "question", label: "Unknown affected status" });
+  });
+
   it("emits canonical .ppro envelope matching SHA-256 content hash", () => {
     const canvasJson = JSON.stringify(GOLDEN_CANVAS);
     const created = create_pedigree({
