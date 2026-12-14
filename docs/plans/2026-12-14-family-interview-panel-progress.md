@@ -185,3 +185,17 @@
   - `AGENTS.md` references `node scripts/native-database-build.mjs`, whereas the actual file in the repository is `scripts/build-native-database.mjs`.
   - Plan Phase 7 named the unit test `sweep-queue.test.ts`; changed to `sweep-queue.test.tsx` because it mounts React components (`FamilyInterviewPanel` / `SweepCard`).
   - As noted in the task handoff, `lib/placeholderFilter.ts` (`getEffectivePlaceholderIds`) intentionally keeps placeholders as effective real ancestors only along joining/confirmed paths rather than rejecting every ancestor above a confirmed proband flatly; Phase 4 promotion (`promoteNodeAndPathToProband`) was aligned with this path-based invariant.
+
+## Post-Phase 9 Review Fixes
+
+Two read-only clinical reviews of Phases 3–9 found problems that were fixed test-first:
+
+- **Consanguinity builder:** reuses existing confirmed parents and grandparents, tries each cousin pairing and skips any that fail validation, asks "Who is the older generation?" before "Through which side?", names whose side is meant, and refuses links that would create invalid families (with a plain-English reason). Re-layout respects pinned people.
+- **Same-person merge:** keeps genotypes, colours, twin links and affected level; does not turn an unknown status into unaffected; refuses merges between partners, conflicting sexes, pregnancies/miscarriages/stillbirths and born people, or that would break validation; keeps the most specific couple line.
+- **Placeholders:** stored `isPlaceholder` flags follow the read-time rule in `placeholderFilter.ts`.
+- **Sweep:** age is saved only on Done and counts as answered only with a digit or "unknown"; new `interview.sexUnknown` and `interview.statusAsked` fields (both in the `.ppro` schema) so the status question stays open until someone explicitly answers it; "† Deceased" does not answer the status question; no duplicate questions; "children?" stays open until Done/None/Unknown; "None (0)" hidden when relatives already exist.
+- **Panel:** swipe-to-close only in the tablet drawer; Ctrl+C/V/X inside the panel no longer copy canvas people.
+- **Layout engine:** `swapCouplePartners` no longer moves pinned people, while excluded unpinned couples (couple order toggle) still swap.
+- **Code size:** all new files are at most 300 lines; long functions split.
+
+Final gates on `docs/family-interview-panel` (24c1aae): typecheck passed; lint 0 errors / 290 warnings; check:deadcode, check:tauri-commands (44), check:migrations (7) passed; Vitest 520/520; VITE_E2E build + Playwright 11/11 (run on 1d0be77, later commits change only test typing); test:native passed; check:rust passed (9 tests). `format:check` passes for all tracked files; it flags only the local, git-excluded `artifacts/ppro/.impeccable/hook.cache.json`.
