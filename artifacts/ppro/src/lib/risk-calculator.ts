@@ -881,10 +881,45 @@ function calcXLR(
   return { entries: [entry("Risk affected or carrier (combined)", 0.005)], basis, confidence: "assumed", mathSteps };
 }
 
+function isExplainedByAffectedFather(
+  sib: RCalcNode,
+  sibParentIds: string[],
+  byId: Map<string, RCalcNode>,
+): boolean {
+  // Affected fathers transmit XD to all daughters, so an affected father explains an affected sister.
+  if (sib.type !== "female") return false;
+  return sibParentIds.some((pid) => {
+    const p = byId.get(pid);
+    return p?.type === "male" && p.affected;
+  });
+}
+
+function findUnknownParentExplainingAffectedSib(
+  candidateParents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+): RCalcNode | undefined {
+  for (const parent of candidateParents) {
+    if (!isStatusUnknown(parent)) continue;
+    const hasUnexplainedSib = siblings.some((sib) => {
+      if (!sib.affected) return false;
+      const sibParents = getParents(sib.id, safeEdges);
+      if (!sibParents.includes(parent.id)) return false;
+      if (isExplainedByAffectedFather(sib, sibParents, byId)) return false;
+      if (parent.type === "male" && sib.type === "male") return false;
+      return true;
+    });
+    if (hasUnexplainedSib) return parent;
+  }
+  return undefined;
+}
+
 function calcXLDMale(
   parents: RCalcNode[],
   siblings: RCalcNode[],
   safeEdges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
   affectedMother: RCalcNode | undefined,
   basis: string[],
   mathSteps: string[],
@@ -896,21 +931,26 @@ function calcXLDMale(
     return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
   }
   const mother = parents.find((p) => p.type === "female");
-  if (!mother || isStatusUnknown(mother)) {
-    const hasAffectedMaternalSib =
-      !!mother && siblings.some((s) => s.affected && getParents(s.id, safeEdges).includes(mother.id));
-    if (hasAffectedMaternalSib) {
+  if (!mother) {
+    basis.push(
+      "Mother is not recorded — maternal X-linked dominant transmission cannot be excluded (assumed 1% baseline; a father's X is not passed to sons).",
+    );
+    mathSteps.push(
+      "Mother is not recorded (father passes Y chromosome to sons) — P(son affected) = 0.01 (assumed baseline).",
+    );
+    return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+  }
+  if (isStatusUnknown(mother)) {
+    if (findUnknownParentExplainingAffectedSib([mother], siblings, safeEdges, byId)) {
       basis.push(
-        "Affected maternal sibling and mother's affected status is unknown — cannot exclude maternal X-linked dominant transmission (up to 50% risk).",
+        "Affected sibling sharing this mother and mother's affected status is unknown — cannot exclude maternal X-linked dominant transmission (up to 50% if inherited from the mother).",
       );
       mathSteps.push(
-        "Mother's status is not known; affected maternal sibling present — conservative P(son affected) = 0.5.",
+        "Mother's status is not known; affected sibling sharing this mother present — upper-bound P(son affected) = 0.5 (up to 50% if inherited from the mother).",
       );
       return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "inferred", mathSteps };
     }
-    basis.push(
-      "Mother's affected status is unknown — maternal X-linked dominant transmission cannot be excluded (baseline risk assumed).",
-    );
+    basis.push("Cannot be reliably estimated: mother's status unknown (assumed 1% baseline).");
     mathSteps.push(
       "Father passes Y chromosome. Mother's affected status is unknown — P(son affected) = 0.01 (assumed baseline).",
     );
@@ -922,7 +962,85 @@ function calcXLDMale(
   return { entries: [entry("Risk individual is affected", 0)], basis, confidence: "strong", mathSteps };
 }
 
-function calcXLD(node: RCalcNode, parents: RCalcNode[], siblings: RCalcNode[], safeEdges: RCalcEdge[]): RiskResult {
+function calcXLDFemaleUnknownParent(
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  const orderedParents = [
+    ...parents.filter((p) => p.type === "female"),
+    ...parents.filter((p) => p.type !== "female"),
+  ];
+  const implicated = findUnknownParentExplainingAffectedSib(orderedParents, siblings, safeEdges, byId);
+  if (implicated) {
+    if (implicated.type === "female") {
+      basis.push(
+        "Affected sibling sharing this mother and mother's affected status is unknown — cannot exclude maternal X-linked dominant transmission (up to 50% if inherited from the mother).",
+      );
+      mathSteps.push(
+        "Mother's status is not known; affected sibling sharing this mother present — upper-bound P(daughter affected) = 0.5 (up to 50% if inherited from the mother).",
+      );
+    } else {
+      basis.push(
+        "Affected sibling sharing an unknown-status parent — cannot exclude parental X-linked dominant transmission (up to 50% risk).",
+      );
+      mathSteps.push(
+        "Parent affected status is unknown; affected sibling present — upper-bound P(daughter affected) = 0.5.",
+      );
+    }
+    return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "inferred", mathSteps };
+  }
+  basis.push("Cannot be reliably estimated: parent's status unknown (assumed 1% baseline).");
+  mathSteps.push("Parent status is unknown — P(daughter affected) = 0.01 (assumed baseline).");
+  return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+}
+
+function calcXLDFemale(
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+  affectedFather: RCalcNode | undefined,
+  affectedMother: RCalcNode | undefined,
+  affectedParents: number,
+  basis: string[],
+  mathSteps: string[],
+): RiskResult {
+  if (affectedFather) {
+    basis.push("Affected father — daughter has 100% risk (X-linked dominant).");
+    mathSteps.push("Father passes affected XD to all daughters.");
+    mathSteps.push("P(daughter affected) = 1.0");
+    return { entries: [entry("Risk individual is affected", 1)], basis, confidence: "strong", mathSteps };
+  }
+  if (affectedMother) {
+    basis.push("Affected mother — each child has 50% risk (X-linked dominant).");
+    mathSteps.push("Mother passes affected XD to child with 50% probability.");
+    mathSteps.push("P(daughter affected) = 0.5");
+    return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
+  }
+  if (affectedParents > 0) {
+    basis.push(`${affectedParents} affected parent(s) identified.`);
+    mathSteps.push("P(daughter affected) = 0.5");
+    return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
+  }
+  if (parents.some(isStatusUnknown)) {
+    return calcXLDFemaleUnknownParent(parents, siblings, safeEdges, byId, basis, mathSteps);
+  }
+  basis.push("No affected parents identified — low risk unless de novo.");
+  mathSteps.push("P(daughter affected) = 0.01 (baseline population risk)");
+  return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+}
+
+function calcXLD(
+  node: RCalcNode,
+  parents: RCalcNode[],
+  siblings: RCalcNode[],
+  safeEdges: RCalcEdge[],
+  byId: Map<string, RCalcNode>,
+): RiskResult {
   const basis: string[] = [];
   const mathSteps: string[] = [];
   const isMale = node.type === "male";
@@ -957,32 +1075,21 @@ function calcXLD(node: RCalcNode, parents: RCalcNode[], siblings: RCalcNode[], s
   const affectedMother = parents.find((p) => p.type === "female" && p.affected);
 
   if (isFemale) {
-    if (affectedFather) {
-      basis.push("Affected father — daughter has 100% risk (X-linked dominant).");
-      mathSteps.push("Father passes affected XD to all daughters.");
-      mathSteps.push("P(daughter affected) = 1.0");
-      return { entries: [entry("Risk individual is affected", 1)], basis, confidence: "strong", mathSteps };
-    }
-    if (affectedMother) {
-      basis.push("Affected mother — each child has 50% risk (X-linked dominant).");
-      mathSteps.push("Mother passes affected XD to child with 50% probability.");
-      mathSteps.push("P(daughter affected) = 0.5");
-      return { entries: [entry("Risk individual is affected", 0.5)], basis, confidence: "strong", mathSteps };
-    }
-    if (parents.some(isStatusUnknown)) {
-      basis.push(
-        "Parent affected status is unknown — X-linked dominant transmission cannot be excluded (baseline risk assumed).",
-      );
-      mathSteps.push("Parent status is unknown — P(daughter affected) = 0.01 (assumed baseline).");
-      return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
-    }
-    basis.push("No affected parents identified — low risk unless de novo.");
-    mathSteps.push("P(daughter affected) = 0.01 (baseline population risk)");
-    return { entries: [entry("Risk individual is affected", 0.01)], basis, confidence: "assumed", mathSteps };
+    return calcXLDFemale(
+      parents,
+      siblings,
+      safeEdges,
+      byId,
+      affectedFather,
+      affectedMother,
+      affectedParents,
+      basis,
+      mathSteps,
+    );
   }
 
   if (isMale) {
-    return calcXLDMale(parents, siblings, safeEdges, affectedMother, basis, mathSteps);
+    return calcXLDMale(parents, siblings, safeEdges, byId, affectedMother, basis, mathSteps);
   }
 
   // Unknown sex / pregnancy / sab
@@ -1054,6 +1161,6 @@ export function computeRisk(
     case "XLR":
       return calcXLR(node, parents, siblings, safeEdges, byId);
     case "XLD":
-      return calcXLD(node, parents, siblings, safeEdges);
+      return calcXLD(node, parents, siblings, safeEdges, byId);
   }
 }

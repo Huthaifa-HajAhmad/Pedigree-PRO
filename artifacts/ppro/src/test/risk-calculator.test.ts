@@ -956,7 +956,7 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     expect(result.mathSteps?.join(" ")).not.toMatch(/normal X/i);
   });
 
-  it("uses conservative 0.5 XLD risk for male with statusUnknown mother and affected maternal sibling", () => {
+  it("uses conservative 0.5 XLD risk for male with statusUnknown mother and affected sibling sharing this mother", () => {
     const nodes = [
       makeNode("index", "male", false),
       makeNode("father", "male", false),
@@ -973,6 +973,170 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     const result = computeRisk(nodes, edges, "index", "XLD");
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");
     expect(affectedRisk?.value).toBe(0.5);
+    expect(result.confidence).toBe("inferred");
     expect(result.basis.join(" ")).toMatch(/unknown/i);
+    expect(result.basis.join(" ").toLowerCase()).toContain("affected sibling sharing this mother");
+    expect(result.basis.join(" ").toLowerCase()).not.toContain("maternal sibling");
+    expect(result.basis.join(" ")).toContain("up to 50% if inherited from the mother");
+  });
+
+  it("distinguishes no mother recorded vs mother statusUnknown in XLD male baseline wording", () => {
+    const noMotherNodes = [makeNode("index", "male", false), makeNode("father", "male", true)];
+    const noMotherRes = computeRisk(noMotherNodes, [makeEdge("father", "index")], "index", "XLD");
+    expect(noMotherRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(noMotherRes.confidence).toBe("assumed");
+    expect(noMotherRes.basis.join(" ")).toContain(
+      "Mother is not recorded — maternal X-linked dominant transmission cannot be excluded (assumed 1% baseline; a father's X is not passed to sons)",
+    );
+
+    const unknownMotherNodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+    ];
+    const unknownMotherRes = computeRisk(
+      unknownMotherNodes,
+      [makeEdge("father", "index"), makeEdge("mother", "index")],
+      "index",
+      "XLD",
+    );
+    expect(unknownMotherRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(unknownMotherRes.confidence).toBe("assumed");
+    expect(unknownMotherRes.basis.join(" ")).toContain(
+      "Cannot be reliably estimated: mother's status unknown (assumed 1% baseline)",
+    );
+  });
+
+  it("excludes affected sisters explained by an affected father in XLD sibling check, but keeps affected brothers", () => {
+    const sisterByAffectedFather = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", true), // explains affected sister
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("sister", "female", true),
+    ];
+    const sisterRes = computeRisk(
+      sisterByAffectedFather,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "sister"),
+        makeEdge("mother", "sister"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(sisterRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(sisterRes.confidence).toBe("assumed");
+
+    // Affected half-sister whose own father is affected is also explained by her father
+    const halfSisterByOtherAffectedFather = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("otherFather", "male", true),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("halfSister", "female", true),
+    ];
+    const halfSisRes = computeRisk(
+      halfSisterByOtherAffectedFather,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("otherFather", "halfSister"),
+        makeEdge("mother", "halfSister"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(halfSisRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(halfSisRes.confidence).toBe("assumed");
+
+    // Affected brother is NOT explained by affected father -> still implicates unknown-status mother (0.5)
+    const brotherWithAffectedFather = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", true),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("brother", "male", true),
+    ];
+    const broRes = computeRisk(
+      brotherWithAffectedFather,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "brother"),
+        makeEdge("mother", "brother"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(broRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(broRes.confidence).toBe("inferred");
+  });
+
+  it("mirrors XLD unknown-parent + affected-sibling check for unaffected daughters and excludes father-explained sisters", () => {
+    // Daughter with unknown-status mother and affected sibling sharing mother -> 0.5 upper bound
+    const matNodes = [
+      makeNode("index", "female", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("brother", "male", true),
+    ];
+    const matRes = computeRisk(
+      matNodes,
+      [makeEdge("father", "index"), makeEdge("mother", "index"), makeEdge("father", "brother"), makeEdge("mother", "brother")],
+      "index",
+      "XLD",
+    );
+    expect(matRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(matRes.confidence).toBe("inferred");
+    expect(matRes.basis.join(" ").toLowerCase()).toContain("affected sibling sharing this mother");
+    expect(matRes.basis.join(" ")).toContain("up to 50% if inherited from the mother");
+
+    // Daughter with unknown-status father and affected sister sharing father -> 0.5
+    const patNodes = [
+      makeNode("index", "female", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false),
+      makeNode("sister", "female", true),
+    ];
+    const patRes = computeRisk(
+      patNodes,
+      [makeEdge("father", "index"), makeEdge("mother", "index"), makeEdge("father", "sister"), makeEdge("mother", "sister")],
+      "index",
+      "XLD",
+    );
+    expect(patRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(patRes.confidence).toBe("inferred");
+
+    // Daughter with unknown-status mother, unaffected father, and half-sister explained by otherFather -> 0.01
+    const explainedHalfSisNodes = [
+      makeNode("index", "female", false),
+      makeNode("father", "male", false),
+      makeNode("otherFather", "male", true),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("halfSister", "female", true),
+    ];
+    const explainedRes = computeRisk(
+      explainedHalfSisNodes,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("otherFather", "halfSister"),
+        makeEdge("mother", "halfSister"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(explainedRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(explainedRes.confidence).toBe("assumed");
+  });
+
+  it("restores 0.5 XLD risk for daughter when an affected parent has type 'unknown'", () => {
+    const nodes = [
+      makeNode("index", "female", false),
+      makeNode("parent", "unknown", true),
+    ];
+    const res = computeRisk(nodes, [makeEdge("parent", "index")], "index", "XLD");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(res.confidence).toBe("strong");
   });
 });
