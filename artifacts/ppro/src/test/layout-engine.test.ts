@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { describe, it, expect } from "vitest";
+import multiloopFixture from "./fixtures/consanguineous-multiloop-4gen.json";
+import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { computeAutoLayout } from "../lib/auto-layout";
 import { minimizeCrossings } from "../lib/crossing-minimization";
 import {
@@ -1865,6 +1867,39 @@ describe("layout-engine", () => {
       const res = recenterParents(nodes, edges, ["p1", "p2"], ["c"]);
       expect(res.find((n) => n.id === "p1")!.x).toBeCloseTo(300, 1);
       expect(res.find((n) => n.id === "p2")!.x).toBeCloseTo(440, 1);
+    });
+  });
+
+  describe("multi-loop 4+ gen consanguineous fixture", () => {
+    it("lays out same-row uncle-niece couple without row overlaps or oscillation blow-up", () => {
+      const fixtureNodes = multiloopFixture.nodes as PedigreeNode[];
+      const fixtureEdges = (
+        multiloopFixture.edges as Array<{ id: string; type: string; sourceId: string; targetId: string }>
+      ).map((e) => toDomainEdge(e as Parameters<typeof toDomainEdge>[0]));
+
+      const laidOut = computeAutoLayout(fixtureNodes, fixtureEdges, false);
+      const genOf = buildGenerations(laidOut, fixtureEdges);
+      const resolved = resolveAndRecenter(laidOut, fixtureEdges, undefined, genOf);
+      const byId = new Map(resolved.map((n) => [n.id, n]));
+
+      expect(resolved).toHaveLength(fixtureNodes.length);
+
+      // Uncle-niece couple (G1_U + G2_N) shares the same horizontal row and rigid couple gap
+      const uncle = byId.get("G1_U")!;
+      const niece = byId.get("G2_N")!;
+      expect(uncle.y).toBe(niece.y);
+      expect(Math.abs(uncle.x - niece.x)).toBeGreaterThanOrEqual(NODE_GAP - 0.5);
+
+      // Zero row collisions across all generation rows
+      const rows = new Map<number, PedigreeNode[]>();
+      for (const n of resolved) {
+        const g = genOf.get(n.id) ?? 0;
+        if (!rows.has(g)) rows.set(g, []);
+        rows.get(g)!.push(n);
+      }
+      for (const rowNodes of rows.values()) {
+        expect(detectRowCollisions(rowNodes, rowNodes[0]!.y, NODE_GAP)).toHaveLength(0);
+      }
     });
   });
 });

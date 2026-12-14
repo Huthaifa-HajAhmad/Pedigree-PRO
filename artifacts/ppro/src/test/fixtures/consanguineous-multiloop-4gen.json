@@ -1,0 +1,417 @@
+{
+  "nodes": [
+    {
+      "id": "G0_M1",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": true,
+      "proband": false,
+      "label": "I-1",
+      "age": ""
+    },
+    {
+      "id": "G0_F1",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": true,
+      "proband": false,
+      "label": "I-2",
+      "age": ""
+    },
+    {
+      "id": "G0_M2",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": true,
+      "proband": false,
+      "label": "I-3",
+      "age": ""
+    },
+    {
+      "id": "G0_F2",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": true,
+      "proband": false,
+      "label": "I-4",
+      "age": ""
+    },
+
+    {
+      "id": "G1_A1",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-1",
+      "age": ""
+    },
+    {
+      "id": "G1_B1",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-2",
+      "age": ""
+    },
+    {
+      "id": "G1_A2",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-3",
+      "age": ""
+    },
+    {
+      "id": "G1_B2",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-4",
+      "age": ""
+    },
+    {
+      "id": "G1_A3",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-5",
+      "age": ""
+    },
+    {
+      "id": "G1_S3",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-6",
+      "age": ""
+    },
+    {
+      "id": "G1_U",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "II-7 (Uncle)",
+      "age": ""
+    },
+
+    {
+      "id": "G2_DFC1",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "III-1",
+      "age": ""
+    },
+    {
+      "id": "G2_DFC2",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "III-2",
+      "age": ""
+    },
+    {
+      "id": "G2_FC1",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "III-3",
+      "age": ""
+    },
+    {
+      "id": "G2_FC2",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "III-4",
+      "age": ""
+    },
+    {
+      "id": "G2_N",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "III-5 (Niece)",
+      "age": ""
+    },
+
+    {
+      "id": "G3_DFC_CHILD",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "IV-1",
+      "age": ""
+    },
+    {
+      "id": "G3_FC_CHILD",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "IV-2",
+      "age": ""
+    },
+    {
+      "id": "G3_UN_CHILD",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "IV-3",
+      "age": ""
+    },
+    {
+      "id": "G3_S_UN",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "IV-4",
+      "age": ""
+    },
+
+    {
+      "id": "G4_STACKED",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": true,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "V-1",
+      "age": "28"
+    },
+    {
+      "id": "G4_U1",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "V-2",
+      "age": ""
+    },
+    {
+      "id": "G4_S1",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "V-3",
+      "age": ""
+    },
+    {
+      "id": "G4_U2",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "V-4",
+      "age": ""
+    },
+    {
+      "id": "G4_S2",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "V-5",
+      "age": ""
+    },
+
+    {
+      "id": "G5_C1",
+      "type": "male",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "VI-1",
+      "age": ""
+    },
+    {
+      "id": "G5_C2",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": false,
+      "carrier": false,
+      "deceased": false,
+      "proband": false,
+      "label": "VI-2",
+      "age": ""
+    },
+
+    {
+      "id": "G6_PROBAND",
+      "type": "female",
+      "x": 0,
+      "y": 0,
+      "affected": true,
+      "carrier": false,
+      "deceased": false,
+      "proband": true,
+      "label": "VII-1 (Proband)",
+      "age": "6"
+    }
+  ],
+  "edges": [
+    { "id": "ec_g0_1", "type": "couple", "sourceId": "G0_M1", "targetId": "G0_F1" },
+    { "id": "ec_g0_2", "type": "couple", "sourceId": "G0_M2", "targetId": "G0_F2" },
+
+    { "id": "ep_g0m1_g1a1", "type": "parent-child", "sourceId": "G0_M1", "targetId": "G1_A1" },
+    { "id": "ep_g0f1_g1a1", "type": "parent-child", "sourceId": "G0_F1", "targetId": "G1_A1" },
+    { "id": "ep_g0m2_g1b1", "type": "parent-child", "sourceId": "G0_M2", "targetId": "G1_B1" },
+    { "id": "ep_g0f2_g1b1", "type": "parent-child", "sourceId": "G0_F2", "targetId": "G1_B1" },
+
+    { "id": "ep_g0m1_g1a2", "type": "parent-child", "sourceId": "G0_M1", "targetId": "G1_A2" },
+    { "id": "ep_g0f1_g1a2", "type": "parent-child", "sourceId": "G0_F1", "targetId": "G1_A2" },
+    { "id": "ep_g0m2_g1b2", "type": "parent-child", "sourceId": "G0_M2", "targetId": "G1_B2" },
+    { "id": "ep_g0f2_g1b2", "type": "parent-child", "sourceId": "G0_F2", "targetId": "G1_B2" },
+
+    { "id": "ep_g0m1_g1a3", "type": "parent-child", "sourceId": "G0_M1", "targetId": "G1_A3" },
+    { "id": "ep_g0f1_g1a3", "type": "parent-child", "sourceId": "G0_F1", "targetId": "G1_A3" },
+    { "id": "ep_g0m1_g1u", "type": "parent-child", "sourceId": "G0_M1", "targetId": "G1_U" },
+    { "id": "ep_g0f1_g1u", "type": "parent-child", "sourceId": "G0_F1", "targetId": "G1_U" },
+
+    { "id": "ec_g1_1", "type": "couple", "sourceId": "G1_A1", "targetId": "G1_B1" },
+    { "id": "ec_g1_2", "type": "couple", "sourceId": "G1_B2", "targetId": "G1_A2" },
+    { "id": "ec_g1_3", "type": "couple", "sourceId": "G1_A3", "targetId": "G1_S3" },
+
+    { "id": "ep_g1a1_dfc1", "type": "parent-child", "sourceId": "G1_A1", "targetId": "G2_DFC1" },
+    { "id": "ep_g1b1_dfc1", "type": "parent-child", "sourceId": "G1_B1", "targetId": "G2_DFC1" },
+    { "id": "ep_g1b2_dfc2", "type": "parent-child", "sourceId": "G1_B2", "targetId": "G2_DFC2" },
+    { "id": "ep_g1a2_dfc2", "type": "parent-child", "sourceId": "G1_A2", "targetId": "G2_DFC2" },
+
+    { "id": "ep_g1a1_fc1", "type": "parent-child", "sourceId": "G1_A1", "targetId": "G2_FC1" },
+    { "id": "ep_g1b1_fc1", "type": "parent-child", "sourceId": "G1_B1", "targetId": "G2_FC1" },
+    { "id": "ep_g1a3_fc2", "type": "parent-child", "sourceId": "G1_A3", "targetId": "G2_FC2" },
+    { "id": "ep_g1s3_fc2", "type": "parent-child", "sourceId": "G1_S3", "targetId": "G2_FC2" },
+
+    { "id": "ep_g1a3_n", "type": "parent-child", "sourceId": "G1_A3", "targetId": "G2_N" },
+    { "id": "ep_g1s3_n", "type": "parent-child", "sourceId": "G1_S3", "targetId": "G2_N" },
+
+    { "id": "ec_g2_dfc", "type": "consanguinity", "sourceId": "G2_DFC1", "targetId": "G2_DFC2" },
+    { "id": "ec_g2_fc", "type": "consanguinity", "sourceId": "G2_FC2", "targetId": "G2_FC1" },
+    { "id": "ec_g2_un", "type": "consanguinity", "sourceId": "G1_U", "targetId": "G2_N" },
+
+    { "id": "ep_dfc1_ch", "type": "parent-child", "sourceId": "G2_DFC1", "targetId": "G3_DFC_CHILD" },
+    { "id": "ep_dfc2_ch", "type": "parent-child", "sourceId": "G2_DFC2", "targetId": "G3_DFC_CHILD" },
+    { "id": "ep_fc2_ch", "type": "parent-child", "sourceId": "G2_FC2", "targetId": "G3_FC_CHILD" },
+    { "id": "ep_fc1_ch", "type": "parent-child", "sourceId": "G2_FC1", "targetId": "G3_FC_CHILD" },
+    { "id": "ep_u_unch", "type": "parent-child", "sourceId": "G1_U", "targetId": "G3_UN_CHILD" },
+    { "id": "ep_n_unch", "type": "parent-child", "sourceId": "G2_N", "targetId": "G3_UN_CHILD" },
+
+    { "id": "ec_g3_stack", "type": "consanguinity", "sourceId": "G3_DFC_CHILD", "targetId": "G3_FC_CHILD" },
+    { "id": "ec_g3_un", "type": "couple", "sourceId": "G3_S_UN", "targetId": "G3_UN_CHILD" },
+
+    { "id": "ep_dfcch_stack", "type": "parent-child", "sourceId": "G3_DFC_CHILD", "targetId": "G4_STACKED" },
+    { "id": "ep_fcch_stack", "type": "parent-child", "sourceId": "G3_FC_CHILD", "targetId": "G4_STACKED" },
+
+    { "id": "ep_sun_u1", "type": "parent-child", "sourceId": "G3_S_UN", "targetId": "G4_U1" },
+    { "id": "ep_unch_u1", "type": "parent-child", "sourceId": "G3_UN_CHILD", "targetId": "G4_U1" },
+    { "id": "ep_sun_u2", "type": "parent-child", "sourceId": "G3_S_UN", "targetId": "G4_U2" },
+    { "id": "ep_unch_u2", "type": "parent-child", "sourceId": "G3_UN_CHILD", "targetId": "G4_U2" },
+
+    { "id": "ec_g4_1", "type": "couple", "sourceId": "G4_U1", "targetId": "G4_S1" },
+    { "id": "ec_g4_2", "type": "couple", "sourceId": "G4_S2", "targetId": "G4_U2" },
+
+    { "id": "ep_u1_c1", "type": "parent-child", "sourceId": "G4_U1", "targetId": "G5_C1" },
+    { "id": "ep_s1_c1", "type": "parent-child", "sourceId": "G4_S1", "targetId": "G5_C1" },
+    { "id": "ep_s2_c2", "type": "parent-child", "sourceId": "G4_S2", "targetId": "G5_C2" },
+    { "id": "ep_u2_c2", "type": "parent-child", "sourceId": "G4_U2", "targetId": "G5_C2" },
+
+    { "id": "ec_g5_c", "type": "consanguinity", "sourceId": "G5_C1", "targetId": "G5_C2" },
+
+    { "id": "ep_c1_p", "type": "parent-child", "sourceId": "G5_C1", "targetId": "G6_PROBAND" },
+    { "id": "ep_c2_p", "type": "parent-child", "sourceId": "G5_C2", "targetId": "G6_PROBAND" }
+  ]
+}
