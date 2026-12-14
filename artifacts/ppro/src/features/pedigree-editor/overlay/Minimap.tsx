@@ -1,19 +1,74 @@
-import { useRef, useState, useCallback, useMemo } from "react";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
-import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
+import { Maximize2 } from "lucide-react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
+import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
-const S = NODE_SIZE;
-const HALF = S / 2;
 const SHAPE_R = 8;
+const WORLD_PADDING = 80;
+const MIN_CONTENT_W = 200;
+const MIN_CONTENT_H = 140;
+const DRAG_THRESHOLD_PX = 2;
 
-function MinimapNode({ node }: { node: PedigreeNode }) {
+export interface MinimapProjection {
+  mapMinX: number;
+  mapMinY: number;
+  mapW: number;
+  mapH: number;
+  scale: number;
+}
+
+export function computeMinimapProjection(nodes: PedigreeNode[], mmW: number, mmH: number): MinimapProjection {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const n of nodes) {
+    if (!Number.isFinite(n.x) || !Number.isFinite(n.y)) continue;
+    if (n.x < minX) minX = n.x;
+    if (n.x > maxX) maxX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.y > maxY) maxY = n.y;
+  }
+
+  if (!Number.isFinite(minX)) {
+    minX = 0;
+    maxX = 1400;
+    minY = 0;
+    maxY = 900;
+  } else {
+    minX -= WORLD_PADDING;
+    maxX += WORLD_PADDING;
+    minY -= WORLD_PADDING;
+    maxY += WORLD_PADDING;
+  }
+
+  const contentW = Math.max(maxX - minX, MIN_CONTENT_W);
+  const contentH = Math.max(maxY - minY, MIN_CONTENT_H);
+  const safeMmW = Math.max(mmW, 1);
+  const safeMmH = Math.max(mmH, 1);
+  const scale = Math.max(contentW / safeMmW, contentH / safeMmH);
+  const mapW = safeMmW * scale;
+  const mapH = safeMmH * scale;
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+
+  return {
+    mapMinX: centerX - mapW / 2,
+    mapMinY: centerY - mapH / 2,
+    mapW,
+    mapH,
+    scale,
+  };
+}
+
+const MinimapNode = memo(function MinimapNode({ node }: { node: PedigreeNode }) {
   const fill = node.affected
     ? "hsl(var(--foreground))"
     : node.carrier
-      ? "hsl(var(--primary) / 0.15)"
+      ? "hsl(var(--primary) / 0.16)"
       : "hsl(var(--card))";
-  const stroke = node.affected ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.5)";
-  const sw = 1.5;
+  const stroke = node.affected ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.55)";
+  const sw = 1.25;
 
   let shape: React.ReactNode;
   switch (node.type) {
@@ -27,12 +82,23 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
           fill={fill}
           stroke={stroke}
           strokeWidth={sw}
-          rx={1}
+          vectorEffect="non-scaling-stroke"
+          rx={1.5}
         />
       );
       break;
     case "female":
-      shape = <circle cx={node.x} cy={node.y} r={SHAPE_R} fill={fill} stroke={stroke} strokeWidth={sw} />;
+      shape = (
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={SHAPE_R}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
+        />
+      );
       break;
     case "sab":
       shape = (
@@ -41,6 +107,7 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
           fill={fill}
           stroke={stroke}
           strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
         />
       );
       break;
@@ -52,6 +119,7 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
           fill={fill}
           stroke={stroke}
           strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
         />
       );
       break;
@@ -60,7 +128,7 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
   return (
     <g>
       {shape}
-      {node.carrier && !node.affected && <circle cx={node.x} cy={node.y} r={2.5} fill="hsl(var(--primary))" />}
+      {node.carrier && !node.affected && <circle cx={node.x} cy={node.y} r={3} fill="hsl(var(--primary))" />}
       {node.deceased && (
         <line
           x1={node.x - SHAPE_R}
@@ -69,163 +137,160 @@ function MinimapNode({ node }: { node: PedigreeNode }) {
           y2={node.y + SHAPE_R}
           stroke={stroke}
           strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
         />
       )}
       {node.proband && (
         <polygon
-          points={`${node.x + SHAPE_R + 3},${node.y} ${node.x + SHAPE_R + 7},${node.y - 3} ${node.x + SHAPE_R + 7},${node.y + 3}`}
+          points={`${node.x + SHAPE_R + 3},${node.y} ${node.x + SHAPE_R + 9},${node.y - 4} ${node.x + SHAPE_R + 9},${node.y + 4}`}
           fill="hsl(var(--primary))"
         />
       )}
     </g>
   );
+});
+
+function canonicalPairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-function computeMinimapEdges(
-  nodes: PedigreeNode[],
-  edges: PedigreeEdge[],
-  nodeById: Map<string, PedigreeNode>,
-): React.ReactNode[] {
-  const nodeMap = nodeById;
+function computeMinimapEdges(edges: PedigreeEdge[], nodeById: Map<string, PedigreeNode>): React.ReactNode[] {
   const result: React.ReactNode[] = [];
-  const stroke = "hsl(var(--foreground) / 0.25)";
-  const sw = 1.5;
+  const stroke = "hsl(var(--foreground) / 0.3)";
+  const sw = 1;
 
-  const parentChildEdges = edges.filter((e) => e.type === "parent-child");
-  const parentToChildren = new Map<string, string[]>();
-  for (const e of parentChildEdges) {
-    if (!parentToChildren.has(e.sourceId)) parentToChildren.set(e.sourceId, []);
-    parentToChildren.get(e.sourceId)!.push(e.targetId);
-  }
-
-  const couplePairs = new Map<string, string>();
+  const childToParents = new Map<string, Set<string>>();
   const couplePairKeys = new Set<string>();
+
   for (const e of edges) {
+    if (e.type === "parent-child") {
+      if (!nodeById.has(e.sourceId) || !nodeById.has(e.targetId)) continue;
+      let parentSet = childToParents.get(e.targetId);
+      if (!parentSet) {
+        parentSet = new Set<string>();
+        childToParents.set(e.targetId, parentSet);
+      }
+      parentSet.add(e.sourceId);
+      continue;
+    }
+
     if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-      const left = nodeMap.get(e.sourceId)!;
-      const right = nodeMap.get(e.targetId)!;
-      if (left && right) {
-        const pairKey = left.id < right.id ? `${left.id}:${right.id}` : `${right.id}:${left.id}`;
-        if (!couplePairKeys.has(pairKey)) {
-          if (e.type === "couple" || e.type === "divorced" || e.type === "separated") {
-            result.push(
-              <line
-                key={e.id}
-                x1={left.x + SHAPE_R}
-                y1={left.y}
-                x2={right.x - SHAPE_R}
-                y2={right.y}
-                stroke={stroke}
-                strokeWidth={sw}
-              />,
-            );
-          } else {
-            const dx = right.x - SHAPE_R - (left.x + SHAPE_R);
-            const dy = right.y - left.y;
-            const len = Math.sqrt(dx * dx + dy * dy) || 1;
-            const ox = (-dy / len) * 3;
-            const oy = (dx / len) * 3;
-            result.push(
-              <g key={e.id} stroke={stroke} strokeWidth={sw} fill="none">
-                <line x1={left.x + SHAPE_R + ox} y1={left.y + oy} x2={right.x - SHAPE_R + ox} y2={right.y + oy} />
-                <line x1={left.x + SHAPE_R - ox} y1={left.y - oy} x2={right.x - SHAPE_R - ox} y2={right.y - oy} />
-              </g>,
-            );
-          }
-          const pairKey = [left.id, right.id].sort().join("|");
-          couplePairs.set(left.id, right.id);
-          couplePairs.set(right.id, left.id);
-          couplePairKeys.add(pairKey);
-        }
+      const a = nodeById.get(e.sourceId);
+      const b = nodeById.get(e.targetId);
+      if (!a || !b) continue;
+
+      const pairKey = canonicalPairKey(a.id, b.id);
+      if (couplePairKeys.has(pairKey)) continue;
+      couplePairKeys.add(pairKey);
+
+      const left = a.x <= b.x ? a : b;
+      const right = a.x <= b.x ? b : a;
+      const x1 = right.x - left.x > SHAPE_R * 2 ? left.x + SHAPE_R : left.x;
+      const x2 = right.x - left.x > SHAPE_R * 2 ? right.x - SHAPE_R : right.x;
+
+      if (e.type === "consanguinity") {
+        const dx = x2 - x1;
+        const dy = right.y - left.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ox = (-dy / len) * 3;
+        const oy = (dx / len) * 3;
+        result.push(
+          <g key={e.id} stroke={stroke} strokeWidth={sw} fill="none">
+            <line x1={x1 + ox} y1={left.y + oy} x2={x2 + ox} y2={right.y + oy} vectorEffect="non-scaling-stroke" />
+            <line x1={x1 - ox} y1={left.y - oy} x2={x2 - ox} y2={right.y - oy} vectorEffect="non-scaling-stroke" />
+          </g>,
+        );
+      } else {
+        result.push(
+          <line
+            key={e.id}
+            x1={x1}
+            y1={left.y}
+            x2={x2}
+            y2={right.y}
+            stroke={stroke}
+            strokeWidth={sw}
+            vectorEffect="non-scaling-stroke"
+          />,
+        );
       }
     }
   }
 
-  // Group families: if a parent has a partner, the family key is the sorted pair.
-  // Otherwise the family key is the single parent id.
+  // Group children by their exact sorted parent set so remarried parents produce separate family drops
   const familyMap = new Map<string, { parentIds: string[]; childIds: string[] }>();
-  const childToFamily = new Map<string, string>();
-
-  for (const [parentId, childIds] of parentToChildren) {
-    const partnerId = couplePairs.get(parentId);
-    const familyKey = partnerId && parentId < partnerId ? `${parentId}|${partnerId}` : parentId;
-
-    if (!familyMap.has(familyKey)) {
-      familyMap.set(familyKey, { parentIds: partnerId ? [parentId, partnerId] : [parentId], childIds: [] });
+  for (const [childId, parentSet] of childToParents) {
+    const sortedParents = Array.from(parentSet).sort();
+    const familyKey = sortedParents.join("|");
+    let family = familyMap.get(familyKey);
+    if (!family) {
+      family = { parentIds: sortedParents, childIds: [] };
+      familyMap.set(familyKey, family);
     }
-
-    const family = familyMap.get(familyKey)!;
-    for (const childId of childIds) {
-      if (!childToFamily.has(childId)) {
-        childToFamily.set(childId, familyKey);
-        family.childIds.push(childId);
-      }
-    }
+    family.childIds.push(childId);
   }
 
-  for (const [, family] of familyMap) {
+  for (const [familyKey, family] of familyMap) {
     const children = family.childIds.map((id) => nodeById.get(id)).filter((n): n is PedigreeNode => !!n);
     if (children.length === 0) continue;
 
-    const childTops = children.map((c) => c.y - SHAPE_R);
-    const minChildTop = Math.min(...childTops);
-    const barY = minChildTop - 30; // fixed gap like main canvas MIN_BAR_CHILD_GAP
+    let minChildTop = Infinity;
+    let barLeft = Infinity;
+    let barRight = -Infinity;
+    for (const c of children) {
+      const top = c.y - SHAPE_R;
+      if (top < minChildTop) minChildTop = top;
+      if (c.x < barLeft) barLeft = c.x;
+      if (c.x > barRight) barRight = c.x;
+    }
+    const barY = minChildTop - 30;
 
-    const childXs = children.map((c) => c.x);
-    const barLeft = Math.min(...childXs);
-    const barRight = Math.max(...childXs);
-
-    let dropX: number;
     if (family.parentIds.length === 1) {
-      const pid = family.parentIds[0]!;
-      const p = nodeById.get(pid);
+      const p = nodeById.get(family.parentIds[0]!);
       if (!p) continue;
-      dropX = p.x;
       result.push(
         <path
-          key={`pc-drop-${pid}`}
-          d={`M ${dropX} ${p.y + SHAPE_R} L ${dropX} ${barY}`}
+          key={`pc-drop-${familyKey}`}
+          d={`M ${p.x} ${p.y + SHAPE_R} L ${p.x} ${barY}`}
           fill="none"
           stroke={stroke}
           strokeWidth={sw}
-          strokeLinecap="square"
+          vectorEffect="non-scaling-stroke"
         />,
       );
     } else {
-      const pid1 = family.parentIds[0]!;
-      const pid2 = family.parentIds[1]!;
-      const p1 = nodeById.get(pid1);
-      const p2 = nodeById.get(pid2);
+      const p1 = nodeById.get(family.parentIds[0]!);
+      const p2 = nodeById.get(family.parentIds[1]!);
       if (!p1 || !p2) continue;
-      const left = p1.x <= p2.x ? p1 : p2;
-      const right = p1.x <= p2.x ? p2 : p1;
-      dropX = (left.x + SHAPE_R + right.x - SHAPE_R) / 2;
+      const dropX = (p1.x + p2.x) / 2;
+      const dropY = (p1.y + p2.y) / 2;
       result.push(
         <path
-          key={`pc-drop-${pid1}-${pid2}`}
-          d={`M ${dropX} ${left.y} L ${dropX} ${barY}`}
+          key={`pc-drop-${familyKey}`}
+          d={`M ${dropX} ${dropY} L ${dropX} ${barY}`}
           fill="none"
           stroke={stroke}
           strokeWidth={sw}
-          strokeLinecap="square"
+          vectorEffect="non-scaling-stroke"
         />,
       );
     }
 
-    // Horizontal sibship bar
-    result.push(
-      <line
-        key={`pc-bar-${family.parentIds.join("-")}`}
-        x1={barLeft}
-        y1={barY}
-        x2={barRight}
-        y2={barY}
-        stroke={stroke}
-        strokeWidth={sw}
-      />,
-    );
+    if (barRight > barLeft) {
+      result.push(
+        <line
+          key={`pc-bar-${familyKey}`}
+          x1={barLeft}
+          y1={barY}
+          x2={barRight}
+          y2={barY}
+          stroke={stroke}
+          strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
+        />,
+      );
+    }
 
-    // Vertical drops to each child
     for (const child of children) {
       result.push(
         <path
@@ -234,7 +299,7 @@ function computeMinimapEdges(
           fill="none"
           stroke={stroke}
           strokeWidth={sw}
-          strokeLinecap="square"
+          vectorEffect="non-scaling-stroke"
         />,
       );
     }
@@ -243,18 +308,23 @@ function computeMinimapEdges(
   return result;
 }
 
-export function Minimap({
-  nodes,
-  edges,
-  viewBox,
-  vbW,
-  vbH,
-  mmW,
-  mmH,
-  onPan,
-  shifted = false,
-  containerClassName = "",
-}: {
+const MinimapGraph = memo(function MinimapGraph({ nodes, edges }: { nodes: PedigreeNode[]; edges: PedigreeEdge[] }) {
+  const edgeElements = useMemo(() => {
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+    return computeMinimapEdges(edges, nodeById);
+  }, [nodes, edges]);
+
+  return (
+    <g>
+      {edgeElements}
+      {nodes.map((n) => (
+        <MinimapNode key={n.id} node={n} />
+      ))}
+    </g>
+  );
+});
+
+export interface MinimapProps {
   nodes: PedigreeNode[];
   edges: PedigreeEdge[];
   viewBox: { x: number; y: number };
@@ -262,49 +332,46 @@ export function Minimap({
   vbH: number;
   mmW: number;
   mmH: number;
+  zoom?: number;
   onPan: (cx: number, cy: number) => void;
-  shifted?: boolean;
-  containerClassName?: string;
-}) {
-  const xs = nodes.length > 0 ? nodes.map((n) => n.x) : [0, 1400];
-  const ys = nodes.length > 0 ? nodes.map((n) => n.y) : [0, 900];
-  const nodeMinX = Math.min(...xs) - 60;
-  const nodeMaxX = Math.max(...xs) + 60;
-  const nodeMinY = Math.min(...ys) - 60;
-  const nodeMaxY = Math.max(...ys) + 60;
+  onFitToScreen?: () => void;
+}
 
-  const minX = nodeMinX;
-  const maxX = nodeMaxX;
-  const minY = nodeMinY;
-  const maxY = nodeMaxY;
+export const Minimap = memo(function Minimap({
+  nodes,
+  edges,
+  viewBox,
+  vbW,
+  vbH,
+  mmW,
+  mmH,
+  zoom,
+  onPan,
+  onFitToScreen,
+}: MinimapProps) {
+  const projection = useMemo(() => computeMinimapProjection(nodes, mmW, mmH), [nodes, mmW, mmH]);
+  const { mapMinX, mapMinY, mapW, mapH, scale } = projection;
 
-  const W = Math.max(maxX - minX, 100);
-  const H = Math.max(maxY - minY, 100);
+  const inset = scale * 2;
+  const minRectSize = scale * 12;
+  const clampedLeft = Math.max(mapMinX + inset, Math.min(viewBox.x, mapMinX + mapW - inset - minRectSize));
+  const clampedTop = Math.max(mapMinY + inset, Math.min(viewBox.y, mapMinY + mapH - inset - minRectSize));
+  const clampedRight = Math.min(mapMinX + mapW - inset, Math.max(viewBox.x + vbW, clampedLeft + minRectSize));
+  const clampedBottom = Math.min(mapMinY + mapH - inset, Math.max(viewBox.y + vbH, clampedTop + minRectSize));
+  const rectW = Math.max(minRectSize, clampedRight - clampedLeft);
+  const rectH = Math.max(minRectSize, clampedBottom - clampedTop);
 
-  const nodeById = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-
-  const visible = nodes.filter(
-    (n) =>
-      n.x + HALF >= viewBox.x &&
-      n.x - HALF <= viewBox.x + vbW &&
-      n.y + HALF >= viewBox.y &&
-      n.y - HALF <= viewBox.y + vbH,
-  );
-
-  const hasVisible = visible.length > 0;
-  const vX = hasVisible ? Math.min(...visible.map((n) => n.x)) - HALF : viewBox.x;
-  const vY = hasVisible ? Math.min(...visible.map((n) => n.y)) - HALF : viewBox.y;
-  const vW = hasVisible ? Math.max(...visible.map((n) => n.x)) - vX + NODE_SIZE : vbW;
-  const vH = hasVisible ? Math.max(...visible.map((n) => n.y)) - vY + NODE_SIZE : vbH;
-
-  const dragRef = useRef<{ startX: number; startY: number; vbX: number; vbY: number } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const dragRef = useRef<{ startX: number; startY: number; vbX: number; vbY: number; moved: boolean } | null>(null);
+  const suppressNextClickRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleViewportPointerDown = useCallback(
     (e: React.PointerEvent<SVGRectElement>) => {
       e.stopPropagation();
-      (e.target as SVGRectElement).setPointerCapture(e.pointerId);
-      dragRef.current = { startX: e.clientX, startY: e.clientY, vbX: viewBox.x, vbY: viewBox.y };
+      suppressNextClickRef.current = false;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      dragRef.current = { startX: e.clientX, startY: e.clientY, vbX: viewBox.x, vbY: viewBox.y, moved: false };
       setIsDragging(true);
     },
     [viewBox.x, viewBox.y],
@@ -316,56 +383,110 @@ export function Minimap({
       if (!d) return;
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
-      const scale = W / mmW;
+      if (!d.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+        d.moved = true;
+      }
+      if (!d.moved) return;
       const newVbX = d.vbX + dx * scale;
       const newVbY = d.vbY + dy * scale;
       onPan(newVbX + vbW / 2, newVbY + vbH / 2);
     },
-    [W, mmW, vbW, vbH, onPan],
+    [scale, vbW, vbH, onPan],
   );
 
   const handleViewportPointerUp = useCallback((e: React.PointerEvent<SVGRectElement>) => {
-    (e.target as SVGRectElement).releasePointerCapture(e.pointerId);
+    const d = dragRef.current;
+    if (!d) return;
+    if (d.moved) {
+      suppressNextClickRef.current = true;
+      setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 0);
+    }
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
     dragRef.current = null;
     setIsDragging(false);
   }, []);
 
-  const edgeElements = useMemo(() => computeMinimapEdges(nodes, edges, nodeById), [nodes, edges, nodeById]);
+  const handleViewportPointerCancel = useCallback((e: React.PointerEvent<SVGRectElement>) => {
+    if (!dragRef.current) return;
+    suppressNextClickRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    dragRef.current = null;
+    setIsDragging(false);
+  }, []);
+
+  const handleSvgClick = useCallback(
+    (e: React.MouseEvent<SVGSVGElement>) => {
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        return;
+      }
+      const rect = svgRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+      const rx = (e.clientX - rect.left) / rect.width;
+      const ry = (e.clientY - rect.top) / rect.height;
+      onPan(mapMinX + rx * mapW, mapMinY + ry * mapH);
+    },
+    [mapMinX, mapMinY, mapW, mapH, onPan],
+  );
+
+  const zoomPercent = zoom && zoom > 0 ? Math.round((1 / zoom) * 100) : Math.round((1400 / Math.max(vbW, 1)) * 100);
 
   return (
     <div
-      className={`absolute bottom-4 rounded-lg border border-border/50 overflow-hidden select-none bg-popover/95 backdrop-blur-sm shadow-lg ${shifted ? "right-[336px] z-40" : "right-4 z-20"} ${containerClassName}`}
-      style={{ width: mmW, height: mmH }}
-      title="Click to pan, drag viewport to scroll"
-      onClick={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const cx = minX + ((e.clientX - rect.left) / mmW) * W;
-        const cy = minY + ((e.clientY - rect.top) / mmH) * H;
-        onPan(cx, cy);
-      }}
+      role="region"
+      aria-label="Pedigree minimap"
+      className="rounded-xl border border-border bg-card p-1 shadow-md select-none"
+      style={{ width: mmW + 8 }}
     >
-      <svg width={mmW} height={mmH} viewBox={`${minX} ${minY} ${W} ${H}`} className="overflow-hidden w-full h-full">
-        {edgeElements}
-        {nodes.map((n) => (
-          <MinimapNode key={n.id} node={n} />
-        ))}
-        <g>
+      <div className="rounded-lg overflow-hidden bg-muted/35" style={{ width: mmW, height: mmH }}>
+        <svg
+          ref={svgRef}
+          width={mmW}
+          height={mmH}
+          viewBox={`${mapMinX} ${mapMinY} ${mapW} ${mapH}`}
+          className="block w-full h-full cursor-crosshair"
+          style={{ touchAction: "none" }}
+          onClick={handleSvgClick}
+        >
+          <MinimapGraph nodes={nodes} edges={edges} />
           <rect
-            x={vX}
-            y={vY}
-            width={vW}
-            height={vH}
-            fill="hsl(var(--primary) / 0.14)"
+            data-testid="minimap-viewport"
+            x={clampedLeft}
+            y={clampedTop}
+            width={rectW}
+            height={rectH}
+            fill="hsl(var(--primary) / 0.12)"
             stroke="hsl(var(--primary))"
             strokeWidth={1.5}
-            rx={4}
-            style={{ cursor: isDragging ? "grabbing" : "grab" }}
+            vectorEffect="non-scaling-stroke"
+            rx={scale * 6}
+            style={{ cursor: isDragging ? "grabbing" : "grab", touchAction: "none" }}
             onPointerDown={handleViewportPointerDown}
             onPointerMove={handleViewportPointerMove}
             onPointerUp={handleViewportPointerUp}
+            onPointerCancel={handleViewportPointerCancel}
           />
-        </g>
-      </svg>
+        </svg>
+      </div>
+      <div className="flex items-center justify-between h-6 px-1.5 pt-1">
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground" data-testid="minimap-zoom">
+          {zoomPercent}%
+        </span>
+        {onFitToScreen && (
+          <button
+            type="button"
+            onClick={onFitToScreen}
+            title="Fit pedigree to screen"
+            aria-label="Fit pedigree to screen"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Maximize2 className="w-2.5 h-2.5" aria-hidden="true" />
+            <span>Fit</span>
+          </button>
+        )}
+      </div>
     </div>
   );
-}
+});

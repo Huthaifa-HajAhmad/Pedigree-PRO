@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
 
 export function SibshipLayer({
@@ -11,6 +12,9 @@ export function SibshipLayer({
   showAutoLabels,
   autoLabels,
   familyOffsets,
+  onSibshipDoubleClick,
+  onShowHint,
+  onHideHint,
 }: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
@@ -20,6 +24,9 @@ export function SibshipLayer({
   autoLabels?: Map<string, string>;
   familyOffsets?: Map<string, number>;
   childOffsets?: Map<string, number>;
+  onSibshipDoubleClick?: (e: React.MouseEvent) => void;
+  onShowHint?: (req: CanvasHoverHintRequest) => void;
+  onHideHint?: () => void;
 }) {
   const groups = useMemo(() => {
     const pcEdges = edges.filter((e) => e.type === "parent-child");
@@ -65,6 +72,9 @@ export function SibshipLayer({
           autoLabels={autoLabels}
           parentOffsets={familyOffsets}
           childOffsets={familyOffsets}
+          onDoubleClick={onSibshipDoubleClick}
+          onShowHint={onShowHint}
+          onHideHint={onHideHint}
         />
       ))}
     </g>

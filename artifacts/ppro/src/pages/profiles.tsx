@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 
 function truncate(str: string, len: number) {
   return str.length > len ? str.slice(0, len) + "…" : str;
@@ -189,7 +190,7 @@ export default function Profiles() {
 
             {/* Public Key / Sharing Key */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5 flex items-center gap-1">
+              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
                 <KeyRound className="w-3 h-3" />
                 Sharing Key
               </label>
@@ -260,23 +261,31 @@ export default function Profiles() {
       {profile && (
         <ConfirmDialog
           open={deleteConfirmOpen}
-          title="Delete Profile"
+          title="Delete profile"
           message="Warning: Deleting your profile will permanently remove your digital signature keys and profile data. You will no longer be able to open pedigrees secured by this profile. This action is irreversible, and you will need to create a new profile to continue using the application. Are you sure you want to proceed?"
-          confirmLabel="Yes, Delete Profile"
+          confirmLabel="Yes, delete profile"
           cancelLabel="Cancel"
           variant="destructive"
+          isPending={deleteProfile.isPending}
           onConfirm={() => {
             deleteProfile.mutate(profile.id, {
               onSuccess: () => {
                 setDeleteConfirmOpen(false);
                 window.location.reload();
               },
-              onError: () => {
+              onError: (err) => {
                 setDeleteConfirmOpen(false);
+                toast({
+                  title: "Failed to delete profile",
+                  description: err instanceof Error ? err.message : "Could not delete profile.",
+                  variant: "destructive",
+                });
               },
             });
           }}
-          onCancel={() => setDeleteConfirmOpen(false)}
+          onCancel={() => {
+            if (!deleteProfile.isPending) setDeleteConfirmOpen(false);
+          }}
         />
       )}
     </section>

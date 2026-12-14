@@ -33,17 +33,17 @@ import { INITIAL_STATE, type PedigreeEditorContextValue, type PedigreeEditorActi
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { usePedigreeCanvas } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
+import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
-import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
+import { usePedigreeTabs, resolveNextLocationAfterCloseTab } from "@/hooks/use-pedigree-tabs";
 import { toast } from "@/hooks/use-toast";
 import { computeAutoLayout } from "@/lib/auto-layout";
 import { recordDiagnostic } from "@/lib/diagnostics";
 import { generateThumbnail } from "@/lib/generate-thumbnail";
 import { resolveAndRecenter, buildGenerations, makeSpaceAtX, resolveAllCollisions } from "@/lib/layout-engine";
-import { computeAutoLabels } from "@/lib/pedigree-labels";
+import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
 import { validatePedigree } from "@/lib/validate-pedigree";
 
 const W = 1400;
@@ -234,7 +234,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   );
 
   useEffect(() => {
-    if (pedigree?.canvas_data !== undefined && !initialSyncDoneRef.current) {
+    if (pedigree?.id === id && pedigree.canvas_data !== undefined && !initialSyncDoneRef.current) {
       const parsed = parseCanvas(pedigree.canvas_data);
       recordDiagnostic("canvas_loaded", {
         nodeCount: parsed.nodes.length,
@@ -263,9 +263,16 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
             viewBox: { x: cx - (W * zoom) / 2, y: cy - (H * zoom) / 2, zoom },
           },
         });
+      } else {
+        dispatch({
+          type: "SET_STATE",
+          patch: {
+            viewBox: { x: 0, y: 0, zoom: 1 },
+          },
+        });
       }
     }
-  }, [pedigree?.canvas_data, dispatch]);
+  }, [id, pedigree?.id, pedigree?.canvas_data, dispatch]);
 
   const autoLabels = useMemo(
     () => computeAutoLabels(state.canvas.nodes, state.canvas.edges),
@@ -290,72 +297,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       .map((n) => n.id);
   }, [state.canvas.nodes, state.searchQuery, autoLabels]);
 
-  const generationRailEntries = useMemo(() => {
-    const nodes = state.canvas.nodes;
-    if (nodes.length === 0) return [];
-
-    const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-
-    const adj = new Map<string, string[]>();
-    for (const n of nodes) adj.set(n.id, []);
-    for (const e of state.canvas.edges) {
-      if (adj.has(e.sourceId) && adj.has(e.targetId)) {
-        adj.get(e.sourceId)!.push(e.targetId);
-        adj.get(e.targetId)!.push(e.sourceId);
-      }
-    }
-
-    const visited = new Set<string>();
-    const components: PedigreeNode[][] = [];
-    for (const n of nodes) {
-      if (!visited.has(n.id)) {
-        const comp: PedigreeNode[] = [];
-        const queue = [n.id];
-        visited.add(n.id);
-        let head = 0;
-        while (head < queue.length) {
-          const currId = queue[head]!;
-          head++;
-          const currNode = nodes.find((node) => node.id === currId);
-          if (currNode) comp.push(currNode);
-          for (const neighbor of adj.get(currId) || []) {
-            if (!visited.has(neighbor)) {
-              visited.add(neighbor);
-              queue.push(neighbor);
-            }
-          }
-        }
-        components.push(comp);
-      }
-    }
-
-    const genMap = buildGenerations(nodes, state.canvas.edges);
-
-    return components.map((compNodes, famIdx) => {
-      const rowMap = new Map<number, number[]>();
-      for (const n of compNodes) {
-        const genIdx = genMap.get(n.id) ?? Math.round(n.y / GEN_GRID);
-        if (!rowMap.has(genIdx)) rowMap.set(genIdx, []);
-        rowMap.get(genIdx)!.push(n.y);
-      }
-
-      const famMinX = Math.min(...compNodes.map((n) => n.x));
-      const sortedGenIndices = Array.from(rowMap.keys()).sort((a, b) => a - b);
-
-      const entries = sortedGenIndices.map((genIdx, relIdx) => {
-        const ys = rowMap.get(genIdx)!;
-        const avgY = ys.reduce((sum, val) => sum + val, 0) / ys.length;
-        const roman = ROMAN[relIdx] ?? `G${relIdx + 1}`;
-        return { roman, y: avgY, genIdx: relIdx + 1 };
-      });
-
-      return {
-        id: `fam_${famIdx}`,
-        minX: famMinX,
-        entries,
-      };
-    });
-  }, [state.canvas.nodes, state.canvas.edges]);
+  const generationRailEntries = useMemo(
+    () => computeGenerationRailEntries(state.canvas.nodes, state.canvas.edges),
+    [state.canvas.nodes, state.canvas.edges],
+  );
 
   const legendEntries = useMemo(() => {
     const nt = new Set(state.canvas.nodes.map((n) => n.type));
@@ -398,7 +343,15 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   }, [state.canvas.nodes, state.canvas.edges]);
 
   const setLocation = useLocation()[1];
-  const { tabs, openTab, closeTab, reorderTabs, renameTab: renameTabLocal, syncWithPedigrees } = usePedigreeTabs();
+  const {
+    tabs,
+    openTab,
+    closeTab,
+    closeOtherTabs,
+    reorderTabs,
+    renameTab: renameTabLocal,
+    syncWithPedigrees,
+  } = usePedigreeTabs();
 
   useEffect(() => {
     if (allPedigrees && allPedigrees.length > 0) {
@@ -407,10 +360,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   }, [allPedigrees, syncWithPedigrees]);
 
   useEffect(() => {
-    if (pedigree?.id && pedigree?.title) {
+    if (pedigree?.id === id && pedigree?.title) {
       openTab(pedigree.id, pedigree.title);
     }
-  }, [pedigree?.id, pedigree?.title, openTab]);
+  }, [id, pedigree?.id, pedigree?.title, openTab]);
 
   const tabItems = useMemo(() => tabs.map((t) => ({ id: t.id, title: t.title })), [tabs]);
 
@@ -604,12 +557,23 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
   const handleCloseTab = useCallback(
     async (tid: number) => {
+      const nextLocation = resolveNextLocationAfterCloseTab(tabs, tid, id);
       closeTab(tid);
-      if (tabs.length <= 1) {
-        setLocation("/pedigrees");
+      if (nextLocation) {
+        setLocation(nextLocation);
       }
     },
-    [closeTab, tabs.length, setLocation],
+    [closeTab, tabs, id, setLocation],
+  );
+
+  const handleCloseOtherTabs = useCallback(
+    (keepId: number) => {
+      closeOtherTabs(keepId);
+      if (keepId !== id) {
+        setLocation(`/pedigrees/${keepId}`);
+      }
+    },
+    [closeOtherTabs, id, setLocation],
   );
 
   const renameTab = useCallback(
@@ -861,20 +825,13 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
           return;
         }
       }
-      const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
-      let newSelected: Set<string>;
-      if (isMulti) {
-        newSelected = new Set(s.selectedIds);
-        if (newSelected.has(nid)) {
-          newSelected.delete(nid);
-        } else {
-          newSelected.add(nid);
-          justCtrlSelectedNodeIdRef.current = nid;
-        }
-      } else {
-        newSelected = new Set([nid]);
+      const nextSelected = resolveNodeClickSelection(s.selectedIds, nid, e, justCtrlSelectedNodeIdRef.current);
+      justCtrlSelectedNodeIdRef.current = null;
+      if (nextSelected === null) {
+        dispatch({ type: "SET_STATE", patch: { selectedAnnotationId: null } });
+        return;
       }
-      dispatch({ type: "SET_STATE", patch: { selectedIds: newSelected, selectedAnnotationId: null } });
+      dispatch({ type: "SET_STATE", patch: { selectedIds: nextSelected, selectedAnnotationId: null } });
     },
     [configRef, dispatch, lastDragEndTimeRef],
   );
@@ -1159,8 +1116,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
   const vbW = W * state.viewBox.zoom;
   const vbH = H * state.viewBox.zoom;
-  const MM_W = 140;
-  const MM_H = 90;
+  const MM_W = 168;
+  const MM_H = 104;
 
   const value = useMemo<PedigreeEditorContextValue>(
     () => ({
@@ -1193,6 +1150,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         openConfirm,
         navigateArrow,
         handleCloseTab,
+        handleCloseOtherTabs,
         openTab,
         reorderTabs,
         renameTab,
@@ -1291,6 +1249,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       openConfirm,
       navigateArrow,
       handleCloseTab,
+      handleCloseOtherTabs,
       openTab,
       reorderTabs,
       renameTab,

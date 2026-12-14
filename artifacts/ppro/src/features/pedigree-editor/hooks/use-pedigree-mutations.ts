@@ -15,6 +15,8 @@ import {
   resolveAndRecenter,
   makeSpaceAtX,
   buildGenerations,
+  resolveTargetGenerationY,
+  computeNewChildX,
 } from "@/lib/layout-engine";
 import { safeRemoveItem } from "@/lib/safe-local-storage";
 
@@ -146,7 +148,7 @@ export function usePedigreeMutations(
           let nx: number, ny: number, nt: PedigreeNode["type"];
           const ne: PedigreeEdge[] = [];
           if (rel === "child") {
-            ny = s.y + SY;
+            ny = resolveTargetGenerationY(p.nodes, p.edges, s, 1, SY);
             nt = "unknown";
             const ce = p.edges.find(
               (e) => (e.type === "couple" || e.type === "consanguinity") && (e.sourceId === sid || e.targetId === sid),
@@ -175,7 +177,7 @@ export function usePedigreeMutations(
               );
               const rS = resolved.find((n) => n.id === sid)!;
               const rP = resolved.find((n) => n.id === pid)!;
-              const trueChildX = (rS.x + rP.x) / 2;
+              const trueChildX = computeNewChildX(resolved, p.edges, rS, rP, ny, cfgNodeGap, cfgGenGrid);
 
               const newChildObj = { id: nid, type: nt, ...nd, x: trueChildX, y: ny };
               resolved = [...resolved, newChildObj];
@@ -335,7 +337,7 @@ export function usePedigreeMutations(
           } else if (rel === "parents") {
             const fid = `n${now}`,
               mid2 = `n${now + 1}`;
-            ny = s.y - SY;
+            ny = resolveTargetGenerationY(p.nodes, p.edges, s, -1, SY);
             const fatherStartX = Math.max(cfgGenGrid, s.x - cfgNodeGap / 2);
 
             let collision = true;
@@ -589,7 +591,15 @@ export function usePedigreeMutations(
         type: "UPDATE_CANVAS",
         updater: (p) => ({
           ...p,
-          nodes: p.nodes.map((n) => (targets.has(n.id) ? { ...n, color } : n)),
+          nodes: p.nodes.map((n) =>
+            targets.has(n.id)
+              ? {
+                  ...n,
+                  color,
+                  ...(color && !n.affected && !n.shading ? { affected: true, carrier: false } : {}),
+                }
+              : n,
+          ),
         }),
       });
     },
@@ -615,12 +625,12 @@ export function usePedigreeMutations(
   );
 
   const handleNodeDoubleClick = useCallback(
-    (nid: string, e: React.MouseEvent) => {
+    (_nid: string, e: React.MouseEvent): boolean => {
       e.stopPropagation();
-      if (Date.now() - lastDragEndTimeRef.current < 400) return;
-      dispatch({ type: "SET_STATE", patch: { selectedIds: new Set([nid]), showSettings: false } });
+      if (Date.now() - lastDragEndTimeRef.current < 400) return false;
+      return true;
     },
-    [lastDragEndTimeRef, dispatch],
+    [lastDragEndTimeRef],
   );
 
   const deleteSelected = useCallback(() => {

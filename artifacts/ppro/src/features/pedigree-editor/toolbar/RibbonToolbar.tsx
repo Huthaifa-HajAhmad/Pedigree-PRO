@@ -51,6 +51,7 @@ export interface RibbonToolbarProps {
   H: number;
   canvasNodes: CanvasData["nodes"];
   canvasEdges: CanvasData["edges"];
+  canvasAnnotations?: CanvasData["annotations"];
   showLayoutMenu: boolean;
   setShowLayoutMenu: React.Dispatch<React.SetStateAction<boolean>>;
   liveLayout: boolean;
@@ -265,6 +266,7 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
           updateCanvas={props.updateCanvas}
           canvasNodes={props.canvasNodes}
           canvasEdges={props.canvasEdges}
+          canvasAnnotations={props.canvasAnnotations}
           openConfirm={openConfirm}
           labelHidden={hideLabels || compactSecondaries}
           onClearSelection={props.clearSelection}

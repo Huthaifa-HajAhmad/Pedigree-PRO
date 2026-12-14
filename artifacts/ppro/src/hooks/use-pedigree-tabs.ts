@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { safeGetItem, safeSetItem, safeRemoveItem } from "@/lib/safe-local-storage";
 
 export interface PedigreeTab {
@@ -6,10 +6,54 @@ export interface PedigreeTab {
   title: string;
 }
 
+/**
+ * Compute the next route after closing a tab, or `null` if the active route should stay unchanged.
+ */
+export function resolveNextLocationAfterCloseTab(
+  tabs: ReadonlyArray<PedigreeTab>,
+  closedId: number,
+  currentId: number,
+): string | null {
+  if (closedId !== currentId) {
+    return null;
+  }
+  const closedIdx = tabs.findIndex((t) => t.id === closedId);
+  const remaining = tabs.filter((t) => t.id !== closedId);
+  if (remaining.length === 0) {
+    return "/pedigrees";
+  }
+  const nextIdx = closedIdx === -1 ? 0 : Math.min(closedIdx, remaining.length - 1);
+  const nextTab = remaining[nextIdx];
+  return nextTab ? `/pedigrees/${nextTab.id}` : "/pedigrees";
+}
+
 const TABS_KEY = "ppro_open_tabs";
+const CLOSED_TABS_KEY = "ppro_closed_tabs";
 const LEGACY_TABS_KEY = "pedigree-pro_open_tabs";
 const MAX_TABS = 8;
 const TABS_CHANGE_EVENT = "ppro-tabs-change";
+
+function readClosedTabIds(): Set<number> {
+  try {
+    const raw = safeGetItem(CLOSED_TABS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return new Set(parsed.filter((id): id is number => typeof id === "number"));
+    }
+    return new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeClosedTabIds(ids: Set<number>): void {
+  if (ids.size === 0) {
+    safeRemoveItem(CLOSED_TABS_KEY);
+    return;
+  }
+  safeSetItem(CLOSED_TABS_KEY, JSON.stringify(Array.from(ids)));
+}
 
 function migrateTabsKey(): void {
   const legacy = safeGetItem(LEGACY_TABS_KEY);
@@ -46,14 +90,23 @@ export function usePedigreeTabs() {
     migrateTabsKey();
     return readTabs();
   });
+  const tabsRef = useRef<PedigreeTab[]>(tabs);
+  tabsRef.current = tabs;
 
   useEffect(() => {
     const storageHandler = (e: StorageEvent) => {
-      if (e.key === TABS_KEY) setTabs(readTabs());
+      if (e.key === TABS_KEY) {
+        const next = readTabs();
+        tabsRef.current = next;
+        setTabs(next);
+      }
     };
     const customHandler = (e: Event) => {
       const detail = (e as CustomEvent<PedigreeTab[]>).detail;
-      if (detail) setTabs(detail);
+      if (detail) {
+        tabsRef.current = detail;
+        setTabs(detail);
+      }
     };
     window.addEventListener("storage", storageHandler);
     window.addEventListener(TABS_CHANGE_EVENT, customHandler);
@@ -63,65 +116,101 @@ export function usePedigreeTabs() {
     };
   }, []);
 
-  const openTab = useCallback((id: number, title: string) => {
-    setTabs((prev) => {
+  const commitTabs = useCallback((updated: PedigreeTab[]) => {
+    tabsRef.current = updated;
+    setTabs(updated);
+    writeTabs(updated);
+  }, []);
+
+  const openTab = useCallback(
+    (id: number, title: string) => {
+      const closed = readClosedTabIds();
+      if (closed.delete(id)) {
+        writeClosedTabIds(closed);
+      }
+      const prev = tabsRef.current;
       const exists = prev.find((t) => t.id === id);
       if (exists) {
-        if (exists.title === title) return prev;
-        const updated = prev.map((t) => (t.id === id ? { ...t, title } : t));
-        writeTabs(updated);
-        return updated;
+        if (exists.title === title) return;
+        commitTabs(prev.map((t) => (t.id === id ? { ...t, title } : t)));
+        return;
       }
-      const newTabs = [...prev, { id, title }].slice(-MAX_TABS);
-      writeTabs(newTabs);
-      return newTabs;
-    });
-  }, []);
+      commitTabs([...prev, { id, title }].slice(-MAX_TABS));
+    },
+    [commitTabs],
+  );
 
-  const closeTab = useCallback((id: number) => {
-    setTabs((prev) => {
-      const updated = prev.filter((t) => t.id !== id);
-      writeTabs(updated);
-      return updated;
-    });
-  }, []);
+  const closeTab = useCallback(
+    (id: number) => {
+      const closed = readClosedTabIds();
+      closed.add(id);
+      writeClosedTabIds(closed);
+      commitTabs(tabsRef.current.filter((t) => t.id !== id));
+    },
+    [commitTabs],
+  );
 
-  const reorderTabs = useCallback((fromIndex: number, toIndex: number) => {
-    setTabs((prev) => {
+  const closeOtherTabs = useCallback(
+    (keepId: number) => {
+      const prev = tabsRef.current;
+      if (!prev.some((t) => t.id === keepId)) return;
+      const closed = readClosedTabIds();
+      for (const t of prev) {
+        if (t.id !== keepId) closed.add(t.id);
+      }
+      closed.delete(keepId);
+      writeClosedTabIds(closed);
+      commitTabs(prev.filter((t) => t.id === keepId));
+    },
+    [commitTabs],
+  );
+
+  const reorderTabs = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      const prev = tabsRef.current;
       const moved = prev[fromIndex];
-      if (!moved) return prev;
+      if (!moved) return;
       const without = prev.filter((_, i) => i !== fromIndex);
       const insertAt = Math.min(toIndex, without.length);
-      const reordered = [...without.slice(0, insertAt), moved, ...without.slice(insertAt)];
-      writeTabs(reordered);
-      return reordered;
-    });
-  }, []);
+      commitTabs([...without.slice(0, insertAt), moved, ...without.slice(insertAt)]);
+    },
+    [commitTabs],
+  );
 
-  const pruneStaleTabs = useCallback((validIds: Set<number>) => {
-    setTabs((prev) => {
+  const pruneStaleTabs = useCallback(
+    (validIds: Set<number>) => {
+      const prev = tabsRef.current;
       const pruned = prev.filter((t) => validIds.has(t.id));
       if (pruned.length !== prev.length) {
-        writeTabs(pruned);
-        return pruned;
+        commitTabs(pruned);
       }
-      return prev;
-    });
-  }, []);
+    },
+    [commitTabs],
+  );
 
-  const renameTab = useCallback((id: number, title: string) => {
-    setTabs((prev) => {
-      const updated = prev.map((t) => (t.id === id ? { ...t, title } : t));
-      writeTabs(updated);
-      return updated;
-    });
-  }, []);
+  const renameTab = useCallback(
+    (id: number, title: string) => {
+      commitTabs(tabsRef.current.map((t) => (t.id === id ? { ...t, title } : t)));
+    },
+    [commitTabs],
+  );
 
-  const syncWithPedigrees = useCallback((pedigrees: Array<{ id: number; title: string }>) => {
-    if (!pedigrees || pedigrees.length === 0) return;
-    setTabs((prev) => {
+  const syncWithPedigrees = useCallback(
+    (pedigrees: Array<{ id: number; title: string }>) => {
+      if (!pedigrees || pedigrees.length === 0) return;
       const validMap = new Map(pedigrees.map((p) => [p.id, p.title]));
-      let updated: PedigreeTab[] = prev
+      const closedIds = readClosedTabIds();
+      let closedPruned = false;
+      for (const cid of closedIds) {
+        if (!validMap.has(cid)) {
+          closedIds.delete(cid);
+          closedPruned = true;
+        }
+      }
+      if (closedPruned) writeClosedTabIds(closedIds);
+
+      const prev = tabsRef.current;
+      const updated: PedigreeTab[] = prev
         .filter((t) => validMap.has(t.id))
         .map((t) => {
           const freshTitle = validMap.get(t.id);
@@ -131,7 +220,7 @@ export function usePedigreeTabs() {
       const existingIds = new Set(updated.map((t) => t.id));
       for (const p of pedigrees) {
         if (updated.length >= MAX_TABS) break;
-        if (!existingIds.has(p.id)) {
+        if (!existingIds.has(p.id) && !closedIds.has(p.id)) {
           updated.push({ id: p.id, title: p.title });
           existingIds.add(p.id);
         }
@@ -139,13 +228,12 @@ export function usePedigreeTabs() {
 
       const isSame =
         updated.length === prev.length && updated.every((t, i) => prev[i]?.id === t.id && prev[i]?.title === t.title);
+      if (isSame) return;
 
-      if (isSame) return prev;
+      commitTabs(updated);
+    },
+    [commitTabs],
+  );
 
-      writeTabs(updated);
-      return updated;
-    });
-  }, []);
-
-  return { tabs, openTab, closeTab, reorderTabs, pruneStaleTabs, renameTab, syncWithPedigrees };
+  return { tabs, openTab, closeTab, closeOtherTabs, reorderTabs, pruneStaleTabs, renameTab, syncWithPedigrees };
 }

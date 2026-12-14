@@ -1,11 +1,10 @@
-import { Users, Square, Circle, Diamond, Info, Trash2 } from "lucide-react";
-import React, { useState, useCallback, useRef, useEffect } from "react";
-import { SiblingCardList } from "./add-sibling/SiblingCardList";
-import { SiblingPreviewSVG } from "./add-sibling/SiblingPreviewSVG";
-import { SiblingTableView } from "./add-sibling/SiblingTableView";
-import { SiblingEntry, makeSibling, sexSummary, traitsSummary } from "./add-sibling/types";
+import { X } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { SiblingRows } from "./add-sibling/SiblingRows";
+import { SibshipStrip } from "./add-sibling/SibshipStrip";
+import { ClinicalTypeGlyph, SiblingEntry, makeSibling, sexSummary } from "./add-sibling/types";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface AddSiblingDialogProps {
@@ -15,48 +14,59 @@ export interface AddSiblingDialogProps {
   autoLabel?: string;
 }
 
+const ADD_OPTIONS: ReadonlyArray<{ type: PedigreeNode["type"]; label: string; testId: string }> = [
+  { type: "male", label: "Brother", testId: "quick-add-brother" },
+  { type: "female", label: "Sister", testId: "quick-add-sister" },
+  { type: "unknown", label: "Unknown", testId: "quick-add-unknown" },
+];
+
+function parseDobTime(dob?: string): number {
+  if (!dob) return Infinity;
+  const t = new Date(dob).getTime();
+  return Number.isNaN(t) ? Infinity : t;
+}
+
+function sortByDob(list: SiblingEntry[]): SiblingEntry[] {
+  return [...list].sort((a, b) => {
+    const ta = parseDobTime(a.dob);
+    const tb = parseDobTime(b.dob);
+    if (ta === tb) return 0;
+    return ta < tb ? -1 : 1;
+  });
+}
+
 export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }: AddSiblingDialogProps) {
-  const sameAsSource = sourceNode.type === "sab" || sourceNode.type === "pregnancy" ? "unknown" : sourceNode.type;
+  const defaultNewType: PedigreeNode["type"] =
+    sourceNode.type === "sab" || sourceNode.type === "pregnancy" ? "unknown" : sourceNode.type;
   const displayName = sourceNode.label || autoLabel || sourceNode.notes?.slice(0, 20) || sourceNode.type;
 
-  const parseDobTime = (dob?: string): number => {
-    if (!dob) return Infinity;
-    const t = new Date(dob).getTime();
-    return isNaN(t) ? Infinity : t;
-  };
-
-  const [siblings, setSiblings] = useState<SiblingEntry[]>(() => {
-    const sourceEntry: SiblingEntry = {
-      id: sourceNode.id,
-      type: sourceNode.type === "sab" || sourceNode.type === "pregnancy" ? "unknown" : sourceNode.type,
-      dob: sourceNode.dob || "",
-      affected: !!sourceNode.affected,
-      carrier: !!sourceNode.carrier,
-      deceased: !!sourceNode.deceased,
-      proband: !!sourceNode.proband,
-      condition: sourceNode.condition || "",
-      isSource: true,
-    };
-    const firstNew = makeSibling(sameAsSource);
-    const initial = [sourceEntry, firstNew];
-    return [...initial].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
-  });
-
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const [isDraggable, setIsDraggable] = useState(false);
-  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [siblings, setSiblings] = useState<SiblingEntry[]>(() =>
+    sortByDob([
+      {
+        id: sourceNode.id,
+        type: sourceNode.type,
+        dob: sourceNode.dob || "",
+        affected: !!sourceNode.affected,
+        carrier: !!sourceNode.carrier,
+        deceased: !!sourceNode.deceased,
+        proband: !!sourceNode.proband,
+        condition: sourceNode.condition || "",
+        isSource: true,
+      },
+      makeSibling(defaultNewType),
+    ]),
+  );
   const [hasManuallyReordered, setHasManuallyReordered] = useState(false);
 
-  const handleAddSibling = useCallback(
-    (types: Array<PedigreeNode["type"]>) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  const firstAddBtnRef = useRef<HTMLButtonElement>(null);
+  const prevLenRef = useRef(siblings.length);
+
+  const addSibling = useCallback(
+    (type: PedigreeNode["type"]) => {
       setSiblings((prev) => {
-        const newSibs = types.map(makeSibling);
-        const next = [...prev, ...newSibs];
-        if (!hasManuallyReordered) {
-          return [...next].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
-        }
-        return next;
+        const next = [...prev, makeSibling(type)];
+        return hasManuallyReordered ? next : sortByDob(next);
       });
     },
     [hasManuallyReordered],
@@ -65,64 +75,74 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
   const updateSibling = useCallback(
     (idx: number, patch: Partial<SiblingEntry>) => {
       setSiblings((prev) => {
-        const updated = prev.map((s, i) => (i === idx ? { ...s, ...patch } : s));
-        if (!hasManuallyReordered && patch.dob !== undefined) {
-          return [...updated].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
-        }
-        return updated;
+        const updated = prev.map((s, i) => {
+          if (i !== idx) {
+            // Only one staged sibling may be the proband
+            return patch.proband === true && !s.isSource && s.proband ? { ...s, proband: false } : s;
+          }
+          const merged = { ...s, ...patch };
+          if (patch.type === "sab") {
+            merged.carrier = false;
+            merged.proband = false;
+            merged.deceased = true;
+          } else if (patch.type === "pregnancy") {
+            merged.deceased = false;
+          } else if (patch.type && s.type === "sab") {
+            merged.deceased = false;
+          }
+          return merged;
+        });
+        return !hasManuallyReordered && patch.dob !== undefined ? sortByDob(updated) : updated;
       });
     },
     [hasManuallyReordered],
   );
 
+  // The source anchor (`isSource`) is never removable.
   const deleteSibling = useCallback((idx: number) => {
-    setSiblings((prev) => prev.filter((s, i) => i !== idx && !s.isSource));
+    setSiblings((prev) => prev.filter((s, i) => i !== idx || Boolean(s.isSource)));
   }, []);
 
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedIdx(index);
-    e.dataTransfer.effectAllowed = "move";
-  };
-
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (draggedIdx === null || draggedIdx === index) return;
-    const items = [...siblings];
-    const draggedItem = items[draggedIdx]!;
-    items.splice(draggedIdx, 1);
-    items.splice(index, 0, draggedItem);
-    setSiblings(items);
-    setDraggedIdx(null);
+  const moveSibling = useCallback((fromIdx: number, toIdx: number) => {
+    setSiblings((prev) => {
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= prev.length || toIdx >= prev.length) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      if (!moved) return prev;
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
     setHasManuallyReordered(true);
-  };
+  }, []);
 
-  const handleDragEnd = () => {
-    setDraggedIdx(null);
-    setIsDraggable(false);
-  };
+  const handleSortByDob = useCallback(() => {
+    setSiblings((prev) => sortByDob(prev));
+    setHasManuallyReordered(false);
+  }, []);
 
   const newSiblings = siblings.filter((s) => !s.isSource);
   const count = newSiblings.length;
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      const target = e.target as HTMLElement;
-      if (target.tagName !== "INPUT") {
-        e.preventDefault();
-        onConfirm(siblings);
-      }
-    }
-  };
+  const hasAnyDob = siblings.some((s) => Boolean(s.dob));
+  const stagedProbandSibling = newSiblings.find((s) => s.proband);
+  const effectiveSiblings = stagedProbandSibling
+    ? siblings.map((s) => (s.isSource ? { ...s, proband: false } : s))
+    : siblings;
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (siblings.length > prevLenRef.current && listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
     }
+    prevLenRef.current = siblings.length;
   }, [siblings.length]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && count > 0) {
+      e.preventDefault();
+      onConfirm(effectiveSiblings);
+    }
+  };
 
   return (
     <Dialog
@@ -132,214 +152,89 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
       }}
     >
       <DialogContent
-        className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col lg:flex-row h-[90vh] lg:h-[550px] max-h-[90vh]"
+        hideCloseButton
+        className="w-[calc(100vw-2rem)] max-w-[640px] p-0 gap-0 overflow-hidden rounded-xl border border-border bg-card shadow-md flex flex-col max-h-[calc(100dvh-2rem)]"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          firstAddBtnRef.current?.focus();
+        }}
         onKeyDown={handleKeyDown}
       >
-        {/* Left Column: Sidebar & SVG Preview */}
-        <div className="w-full lg:w-[320px] bg-slate-50/50 dark:bg-slate-950/40 p-5 flex flex-col justify-between border-b lg:border-b-0 border-slate-200 dark:border-slate-800/60 shrink-0 overflow-y-auto">
-          <div className="space-y-5">
-            <div>
-              <h3 className="text-[9px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Users className="w-3 h-3" /> Pedigree Structure
-              </h3>
-              <DialogTitle className="text-base font-bold text-slate-900 dark:text-white mt-1">
-                Add Siblings
-              </DialogTitle>
-              <DialogDescription className="text-[11px] text-muted-foreground mt-1.5 leading-normal">
-                Adding to <span className="font-semibold text-foreground">{displayName}</span>. Siblings will share
-                parents.
-              </DialogDescription>
-            </div>
-
-            {/* Sibling Live SVG Preview Card */}
-            <SiblingPreviewSVG siblings={siblings} displayName={displayName} />
-
-            {/* Dynamic Sibling Details List */}
-            {newSiblings.length > 0 && (
-              <div className="space-y-1.5 max-h-[220px] overflow-y-auto pl-4 pr-6 py-3.5 bg-muted/10 border border-border/40 p-2.5 rounded-lg shadow-inner">
-                <span className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-widest block mb-1">
-                  Staged Siblings
-                </span>
-                <div className="space-y-1">
-                  {newSiblings.map((sb, idx) => {
-                    const sexLabel = sb.type === "male" ? "Male" : sb.type === "female" ? "Female" : "Unknown";
-                    const traits = [
-                      sb.affected && "Affected",
-                      sb.carrier && "Carrier",
-                      sb.deceased && "Deceased",
-                      sb.proband && "Proband",
-                    ].filter(Boolean);
-                    return (
-                      <div
-                        key={sb.id}
-                        className="flex items-center justify-between text-[11px] py-1 border-b border-border/20 last:border-0 leading-tight"
-                      >
-                        <div className="flex items-center gap-1.5 text-foreground font-semibold">
-                          <span className="w-3.5 h-3.5 rounded bg-muted flex items-center justify-center text-[9px] font-mono font-bold text-muted-foreground">
-                            #{idx + 1}
-                          </span>
-                          <span>{sexLabel}</span>
-                        </div>
-                        <div className="text-right">
-                          {traits.length > 0 ? (
-                            <span className="text-[9px] font-bold text-primary bg-primary/10 border border-primary/20 px-1 rounded">
-                              {traits.join(", ")}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground/50 italic text-[9px]">Normal</span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+        <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+          <div className="min-w-0">
+            <DialogTitle className="text-sm font-semibold tracking-tight text-foreground truncate">
+              Add siblings to {displayName}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground mt-1">
+              Siblings share {displayName}&apos;s parents. Drag a symbol, or focus it and press ← →, to set birth order.
+            </DialogDescription>
           </div>
+          <DialogClose asChild>
+            <button
+              type="button"
+              aria-label="Close"
+              className="-mr-1.5 -mt-0.5 w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-[background-color,color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </DialogClose>
+        </header>
 
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60 mt-4 shrink-0">
-            <Info className="w-3.5 h-3.5" />
-            <span>Updates apply to live canvas</span>
-          </div>
-        </div>
+        <div ref={listRef} className="px-5 pb-4 space-y-2.5 overflow-y-auto min-h-0 flex-1">
+          <SibshipStrip
+            siblings={effectiveSiblings}
+            displayName={displayName}
+            onMove={moveSibling}
+            showSortByDob={hasManuallyReordered && hasAnyDob}
+            onSortByDob={handleSortByDob}
+          />
 
-        {/* Right Column: Sibling-first controls */}
-        <div className="flex-1 flex flex-col justify-between min-w-0">
-          {/* Preset Actions Header */}
-          <div className="px-5 py-4 border-b border-border/60 bg-muted/10 lg:border-l lg:border-border/60">
-            <h4 className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">
-              Quick Add Sibling
-            </h4>
-            <div className="inline-flex items-center rounded-lg border border-border bg-background overflow-hidden shadow-xs">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleAddSibling(["male"])}
-                className="flex items-center gap-1.5 text-xs font-semibold h-9 px-4 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400 transition-all duration-200 active:scale-95 rounded-none border-0"
-              >
-                <Square className="w-3.5 h-3.5 text-sky-500" />
-                <span>Brother</span>
-              </Button>
-              <div className="w-px h-4 bg-border/80 shrink-0" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleAddSibling(["female"])}
-                className="flex items-center gap-1.5 text-xs font-semibold h-9 px-4 hover:bg-pink-500/10 hover:text-pink-600 dark:hover:text-pink-400 transition-all duration-200 active:scale-95 rounded-none border-0"
-              >
-                <Circle className="w-3.5 h-3.5 text-pink-500" />
-                <span>Sister</span>
-              </Button>
-              <div className="w-px h-4 bg-border/80 shrink-0" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleAddSibling(["unknown"])}
-                className="flex items-center gap-1.5 text-xs font-semibold h-9 px-4 hover:bg-slate-500/10 hover:text-slate-600 dark:hover:text-slate-400 transition-all duration-200 active:scale-95 rounded-none border-0"
-              >
-                <Diamond className="w-3.5 h-3.5 text-slate-500" />
-                <span>Unknown</span>
-              </Button>
-              <div className="w-px h-4 bg-border/80 shrink-0" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleAddSibling(["male", "female"])}
-                className="flex items-center gap-1.5 text-xs font-semibold h-9 px-4 hover:bg-primary/10 hover:text-primary transition-all duration-200 active:scale-95 rounded-none border-0"
-              >
-                <Users className="w-3.5 h-3.5 text-primary" />
-                <span>Mixed Siblings</span>
-              </Button>
-            </div>
-          </div>
+          <SiblingRows siblings={siblings} updateSibling={updateSibling} deleteSibling={deleteSibling} />
 
-          {/* Sibling Card List (for 1-3 Siblings) or Table View (4+) */}
-          {count === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3 lg:border-l lg:border-border/60">
-              <div className="p-3 bg-primary/10 rounded-full text-primary">
-                <Users className="w-6 h-6" />
-              </div>
-              <div>
-                <h5 className="text-sm font-semibold">No Siblings Staged</h5>
-                <p className="text-xs text-muted-foreground mt-1 max-w-[280px]">
-                  Click one of the Quick Add actions above to stage siblings for insertion into the pedigree.
-                </p>
-              </div>
-            </div>
-          ) : siblings.length <= 3 ? (
-            <SiblingCardList
-              siblings={siblings}
-              scrollRef={scrollRef}
-              isDraggable={isDraggable}
-              setIsDraggable={setIsDraggable}
-              draggedIdx={draggedIdx}
-              handleDragStart={handleDragStart}
-              handleDragOver={handleDragOver}
-              handleDrop={handleDrop}
-              handleDragEnd={handleDragEnd}
-              deleteSibling={deleteSibling}
-              updateSibling={updateSibling}
-            />
-          ) : (
-            <SiblingTableView
-              siblings={siblings}
-              scrollRef={scrollRef}
-              isDraggable={isDraggable}
-              setIsDraggable={setIsDraggable}
-              draggedIdx={draggedIdx}
-              handleDragStart={handleDragStart}
-              handleDragOver={handleDragOver}
-              handleDrop={handleDrop}
-              handleDragEnd={handleDragEnd}
-              deleteSibling={deleteSibling}
-              updateSibling={updateSibling}
-            />
+          {stagedProbandSibling && (
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+              {sourceNode.proband
+                ? `Proband designation will move from ${displayName} to this sibling.`
+                : "Marking a sibling as proband replaces any existing proband on this pedigree."}
+            </p>
           )}
 
-          {/* Sibling Summary & Actions Footer */}
-          <div className="lg:border-l lg:border-border/60">
-            {count > 0 && (
-              <div className="px-5 py-2 border-t border-border bg-muted/20 flex items-center justify-between text-[10px] text-muted-foreground uppercase tracking-widest font-semibold shrink-0">
-                <div className="flex items-center gap-2">
-                  <Info className="w-3.5 h-3.5 text-muted-foreground/60" />
-                  <span className="tabular-nums font-bold text-foreground">{count}</span> staged sibling
-                  {count > 1 ? "s" : ""}
-                  <span className="text-border mx-1.5">|</span>
-                  <span className="font-bold text-foreground">{sexSummary(newSiblings)}</span>
-                  {traitsSummary(newSiblings) && (
-                    <>
-                      <span className="text-border mx-1.5">|</span>
-                      <span className="font-bold text-foreground">{traitsSummary(newSiblings)}</span>
-                    </>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSiblings(siblings.filter((s) => s.isSource))}
-                  className="h-7 px-2.5 text-[10px] font-bold text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md flex items-center gap-1.5 transition-all normal-case tracking-normal"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear All</span>
-                </Button>
-              </div>
-            )}
-
-            <DialogFooter className="px-5 py-4 border-t border-border/60 flex items-center justify-end gap-2 bg-muted/10 shrink-0">
-              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-                Cancel
-              </Button>
-              <Button type="button" size="sm" onClick={() => onConfirm(siblings)} disabled={count === 0}>
-                Add {count} Sibling{count > 1 ? "s" : ""}
-              </Button>
-            </DialogFooter>
+          <div role="group" aria-label="Add a sibling" className="flex items-center flex-wrap gap-1.5 pt-0.5">
+            {count === 0 && <span className="text-xs text-muted-foreground mr-1">Add at least one sibling:</span>}
+            {ADD_OPTIONS.map((opt, idx) => (
+              <button
+                key={opt.type}
+                ref={idx === 0 ? firstAddBtnRef : undefined}
+                type="button"
+                data-testid={opt.testId}
+                onClick={() => addSibling(opt.type)}
+                className="h-7 pl-2 pr-2.5 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-solid hover:border-border hover:bg-card inline-flex items-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <ClinicalTypeGlyph type={opt.type} size={12} />
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
+
+        <footer className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border/70 bg-muted/30">
+          <span className="sr-only" aria-live="polite">
+            {count} {count === 1 ? "sibling" : "siblings"} staged: {sexSummary(newSiblings)}
+          </span>
+          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            data-testid="confirm-add-siblings"
+            title="Ctrl+Enter"
+            onClick={() => onConfirm(effectiveSiblings)}
+            disabled={count === 0}
+          >
+            {count === 0 ? "Add siblings" : `Add ${count} ${count === 1 ? "sibling" : "siblings"}`}
+          </Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );

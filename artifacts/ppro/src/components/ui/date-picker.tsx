@@ -154,6 +154,20 @@ function DatePicker({
             MonthCaption: CustomMonthCaption,
           }}
         />
+        {value && (
+          <div className="border-t border-border px-3 py-1.5 flex justify-end bg-muted/20">
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+              className="text-[11px] font-medium text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+            >
+              Clear date
+            </button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

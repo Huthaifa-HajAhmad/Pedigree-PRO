@@ -1,6 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach } from "vitest";
-import { usePedigreeTabs } from "../hooks/use-pedigree-tabs";
+import { usePedigreeTabs, resolveNextLocationAfterCloseTab } from "../hooks/use-pedigree-tabs";
 
 describe("usePedigreeTabs hook", () => {
   beforeEach(() => {
@@ -153,5 +153,82 @@ describe("usePedigreeTabs hook", () => {
       result.current.syncWithPedigrees(dbPedigrees);
     });
     expect(result.current.tabs).toBe(tabsSnapshot);
+  });
+
+  it("does not resurrect explicitly closed tabs on syncWithPedigrees until reopened", () => {
+    const { result } = renderHook(() => usePedigreeTabs());
+    const dbPedigrees = [
+      { id: 1, title: "TEST" },
+      { id: 2, title: "New Pedigree" },
+      { id: 3, title: "Third" },
+    ];
+    act(() => {
+      result.current.syncWithPedigrees(dbPedigrees);
+    });
+    expect(result.current.tabs.map((t) => t.id)).toEqual([1, 2, 3]);
+
+    act(() => {
+      result.current.closeTab(3);
+    });
+    expect(result.current.tabs.map((t) => t.id)).toEqual([1, 2]);
+
+    act(() => {
+      result.current.syncWithPedigrees(dbPedigrees);
+    });
+    expect(result.current.tabs.map((t) => t.id)).toEqual([1, 2]);
+
+    act(() => {
+      result.current.openTab(3, "Third");
+    });
+    expect(result.current.tabs.map((t) => t.id)).toEqual([1, 2, 3]);
+  });
+
+  it("closeOtherTabs atomically keeps only the selected tab and prevents resurrection", () => {
+    const { result } = renderHook(() => usePedigreeTabs());
+    const dbPedigrees = [
+      { id: 1, title: "TEST" },
+      { id: 2, title: "Second" },
+      { id: 3, title: "Third" },
+    ];
+    act(() => {
+      result.current.syncWithPedigrees(dbPedigrees);
+    });
+
+    act(() => {
+      result.current.closeOtherTabs(2);
+    });
+    expect(result.current.tabs).toEqual([{ id: 2, title: "Second" }]);
+
+    act(() => {
+      result.current.syncWithPedigrees(dbPedigrees);
+    });
+    expect(result.current.tabs).toEqual([{ id: 2, title: "Second" }]);
+  });
+});
+
+describe("resolveNextLocationAfterCloseTab", () => {
+  const sampleTabs = [
+    { id: 1, title: "TEST" },
+    { id: 2, title: "Second" },
+    { id: 3, title: "Third" },
+  ];
+
+  it("navigates to the adjacent right tab when closing the first or middle active tab", () => {
+    expect(resolveNextLocationAfterCloseTab(sampleTabs, 1, 1)).toBe("/pedigrees/2");
+    expect(resolveNextLocationAfterCloseTab(sampleTabs, 2, 2)).toBe("/pedigrees/3");
+  });
+
+  it("navigates to the previous tab when closing the rightmost active tab", () => {
+    expect(resolveNextLocationAfterCloseTab(sampleTabs, 3, 3)).toBe("/pedigrees/2");
+  });
+
+  it("keeps the current route when closing an inactive tab even if it was the only tab entry", () => {
+    expect(resolveNextLocationAfterCloseTab(sampleTabs, 1, 2)).toBeNull();
+    expect(resolveNextLocationAfterCloseTab(sampleTabs, 3, 1)).toBeNull();
+    expect(resolveNextLocationAfterCloseTab([{ id: 1, title: "Stale" }], 1, 2)).toBeNull();
+  });
+
+  it("navigates to /pedigrees when closing the last remaining tab", () => {
+    expect(resolveNextLocationAfterCloseTab([{ id: 1, title: "Only" }], 1, 1)).toBe("/pedigrees");
   });
 });

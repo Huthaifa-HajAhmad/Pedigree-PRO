@@ -5,7 +5,13 @@ import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canv
 import { NODE_SIZE, NODE_GAP, GEN_GRID, isCoupleEdge } from "@/features/pedigree-editor/canvas/types";
 import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { toast } from "@/hooks/use-toast";
-import { resolveAndRecenter, buildGenerations, ROW_TOLERANCE } from "@/lib/layout-engine";
+import {
+  resolveAndRecenter,
+  buildGenerations,
+  resolveTargetGenerationY,
+  computeNewChildX,
+  ROW_TOLERANCE,
+} from "@/lib/layout-engine";
 
 function calculateAgeFromDob(dob?: string): string {
   if (!dob) return "";
@@ -102,7 +108,7 @@ export function usePedigreeGraphOperations(
 
           const firstNode = p.nodes.find((n) => n.id === nodeIds[0]);
           if (!firstNode) return p;
-          const ny = firstNode.y - SY;
+          const ny = resolveTargetGenerationY(p.nodes, p.edges, firstNode, -1, SY);
 
           const selectedNodes = p.nodes.filter((n) => nodeIds.includes(n.id));
           const avgX = selectedNodes.reduce((sum, n) => sum + n.x, 0) / selectedNodes.length;
@@ -204,8 +210,12 @@ export function usePedigreeGraphOperations(
           );
           const now = Date.now();
           const nid = `n${now}-${Math.random().toString(36).slice(2, 6)}`;
-          const childY = Math.max(male.y, female.y) + cfgGenGrid;
-          const childX = (male.x + female.x) / 2;
+          const edgesToAdd: PedigreeEdge[] = [];
+          if (!hasCoupleEdge) edgesToAdd.push({ id: `e${now}`, type: "couple", sourceId: maleId, targetId: femaleId });
+          const edgesWithCouple = hasCoupleEdge ? p.edges : [...p.edges, ...edgesToAdd];
+          const childAnchor = male.y >= female.y ? male : female;
+          const childY = resolveTargetGenerationY(p.nodes, edgesWithCouple, childAnchor, 1, cfgGenGrid);
+          const childX = computeNewChildX(p.nodes, edgesWithCouple, male, female, childY, cfgNodeGap, cfgGenGrid);
           const newChild: PedigreeNode = {
             id: nid,
             type: "unknown",
@@ -218,8 +228,6 @@ export function usePedigreeGraphOperations(
             x: childX,
             y: childY,
           };
-          const edgesToAdd: PedigreeEdge[] = [];
-          if (!hasCoupleEdge) edgesToAdd.push({ id: `e${now}`, type: "couple", sourceId: maleId, targetId: femaleId });
           edgesToAdd.push({ id: `e${now + 1}`, type: "parent-child", sourceId: maleId, targetId: nid });
           edgesToAdd.push({ id: `e${now + 2}`, type: "parent-child", sourceId: femaleId, targetId: nid });
           const allNodes = [...p.nodes, newChild];
@@ -293,7 +301,7 @@ export function usePedigreeGraphOperations(
           if (parentIds.length === 0) {
             const fid = `n${now}_father`;
             const mid = `n${now}_mother`;
-            const parentY = s.y - SY;
+            const parentY = resolveTargetGenerationY(p.nodes, p.edges, s, -1, SY);
             const fatherX = Math.max(cfgGenGrid, s.x - cfgNodeGap / 2 + 0.01);
             const motherX = Math.max(fatherX + cfgNodeGap, s.x + cfgNodeGap / 2 - 0.01);
 
@@ -305,9 +313,14 @@ export function usePedigreeGraphOperations(
             parentIds = [fid, mid];
           }
 
-          const existingChildren = p.nodes.filter((n) =>
-            p.edges.some((e) => e.type === "parent-child" && parentIds.includes(e.sourceId) && e.targetId === n.id),
-          );
+          const existingChildren =
+            createdParents.length > 0
+              ? [s]
+              : p.nodes.filter((n) =>
+                  parentIds.every((pid) =>
+                    p.edges.some((e) => e.type === "parent-child" && e.sourceId === pid && e.targetId === n.id),
+                  ),
+                );
           existingChildren.sort((a, b) => a.x - b.x);
           const existingChildIds = existingChildren.map((n) => n.id);
 
@@ -321,22 +334,33 @@ export function usePedigreeGraphOperations(
             finalChildIdsOrder.push(...orderedChildIds);
           }
 
-          const filteredEdges = p.edges.filter((e) => !(e.type === "parent-child" && parentIds.includes(e.sourceId)));
+          // Preserve all existing edges (including twinGroup/twinType and half-sibling edges)
+          const existingParentChildPairs = new Set<string>();
+          for (const e of p.edges) {
+            if (e.type === "parent-child") {
+              existingParentChildPairs.add(`${e.sourceId}->${e.targetId}`);
+            }
+          }
 
-          const parentChildEdges: PedigreeEdge[] = [];
+          const newParentChildEdges: PedigreeEdge[] = [];
           let edgeIndex = 0;
           for (const pid of parentIds) {
-            for (const cid of finalChildIdsOrder) {
-              parentChildEdges.push({
-                id: `e_pc_${now}_${pid}_${cid}_${edgeIndex++}`,
-                type: "parent-child",
-                sourceId: pid,
-                targetId: cid,
-              });
+            for (const cid of orderedChildIds) {
+              const pairKey = `${pid}->${cid}`;
+              if (!existingParentChildPairs.has(pairKey)) {
+                existingParentChildPairs.add(pairKey);
+                newParentChildEdges.push({
+                  id: `e_pc_${now}_${pid}_${cid}_${edgeIndex++}`,
+                  type: "parent-child",
+                  sourceId: pid,
+                  targetId: cid,
+                });
+              }
             }
           }
 
           const currentX = new Map<string, number>();
+          currentX.set(s.id, s.x);
           for (const child of existingChildren) {
             currentX.set(child.id, child.x);
           }
@@ -400,15 +424,16 @@ export function usePedigreeGraphOperations(
             currentX.set(sb.id, xVal);
           }
 
-          const allNodes = [...p.nodes, ...createdParents, ...newNodes];
-          const allEdges = [...filteredEdges, ...coupleEdges, ...parentChildEdges];
+          const hasNewProband = newNodes.some((n) => n.proband);
+          const baseNodes = hasNewProband ? p.nodes.map((n) => (n.proband ? { ...n, proband: false } : n)) : p.nodes;
+          const allNodes = [...baseNodes, ...createdParents, ...newNodes];
+          const allEdges = [...p.edges, ...coupleEdges, ...newParentChildEdges];
 
-          const excludeIds = new Set(newNodes.map((n) => n.id));
           const genIndexOf = buildGenerations(allNodes, allEdges);
           let final = resolveAndRecenter(
             allNodes,
             allEdges,
-            excludeIds,
+            undefined,
             genIndexOf,
             undefined,
             undefined,

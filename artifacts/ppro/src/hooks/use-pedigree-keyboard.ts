@@ -55,8 +55,11 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const target = e.target as Element;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
+      if (e.defaultPrevented) return;
+      const target = e.target as Element | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
       if (
         document.activeElement instanceof HTMLInputElement ||
         document.activeElement instanceof HTMLTextAreaElement ||
@@ -64,6 +67,23 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         (document.activeElement as HTMLElement)?.isContentEditable
       )
         return;
+      // Do not steal keystrokes when focus is inside an open dialog, menu, popover, or tablist
+      // (ignore overlays already playing a Radix exit transition with data-state="closed").
+      // IMPORTANT: Inspect the overlay container itself, never activeEl, because idle Radix
+      // triggers (Select, Popover, Tooltip) inside an open dialog carry data-state="closed".
+      const activeEl = document.activeElement instanceof Element ? document.activeElement : target;
+      const overlayContainer = activeEl?.closest(
+        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="tablist"], [data-radix-popper-content-wrapper]',
+      );
+      if (overlayContainer) {
+        const isClosingOverlay =
+          overlayContainer.getAttribute("data-state") === "closed" ||
+          (overlayContainer.hasAttribute("data-radix-popper-content-wrapper") &&
+            overlayContainer.firstElementChild?.getAttribute("data-state") === "closed");
+        if (!isClosingOverlay) {
+          return;
+        }
+      }
       const k = kbRef.current;
 
       if (k.isPreviewMode) {

@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 
 const EMPTY_SET: Set<string> = new Set();
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { AnnotationLayer } from "./canvas-body/AnnotationLayer";
 import { DevModeOverlay } from "./canvas-body/DevModeOverlay";
 import { SibshipLayer } from "./canvas-body/SibshipLayer";
@@ -9,7 +9,7 @@ import { SidePanelDrawer } from "./canvas-body/SidePanelDrawer";
 import { ShareModal } from "@/components/ShareModal";
 import { EdgeLine } from "@/features/pedigree-editor/canvas/EdgeLine";
 import { NodeShape } from "@/features/pedigree-editor/canvas/NodeShape";
-import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
+import { computeFamilyRenderOffsets } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import { computeLabelBelowHeight } from "@/features/pedigree-editor/canvas/canvasUtils";
 import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -17,20 +17,25 @@ import { usePedigreeEditor } from "@/features/pedigree-editor/context/usePedigre
 import { useCanvasTouch } from "@/features/pedigree-editor/hooks/use-canvas-touch";
 import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingDialog";
 import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
+import { CanvasHoverHintPill, useCanvasHoverHint } from "@/features/pedigree-editor/overlay/CanvasHoverHintPill";
 import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
+import { CanvasQuickSettingsPopover } from "@/features/pedigree-editor/overlay/CanvasQuickSettingsPopover";
 import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
 import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
+import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { computeHash } from "@workspace/crypto";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
+import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
 
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
   const [, navigate] = useLocation();
+  const routeParams = useParams<{ id: string }>();
+  const routePedigreeId = Number(routeParams.id) || 0;
   const { state, ops, memo, refs, dispatch, pedigree, versions, profiles } = ctx;
   const { config, updateConfig } = useCanvasConfig();
 
@@ -187,28 +192,129 @@ export function PedigreeCanvasBody() {
     unmarkTwins,
   } = ops;
 
-  const {
-    autoLabels,
-    validation,
-    searchMatches,
-    generationRailEntries,
-    legendEntries,
-    visibleGenRows,
-    vbW,
-    vbH,
-    MM_W,
-    MM_H,
-    anySelected,
-  } = memo;
+  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected } =
+    memo;
 
-  const isPropertiesPanelOpen =
+  const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
+  const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
+  const lastSelectionWasPointerRef = useRef(false);
+
+  const wantsPropertiesPanelOpen =
     (anySelected || selectedAnnotationId !== null) &&
     !showRiskPanel &&
     !showValidation &&
     !showVersions &&
     !showSettings &&
-    !editModalNodeId;
+    !editModalNodeId &&
+    !quickSettingsTarget;
+
+  useEffect(() => {
+    if (!wantsPropertiesPanelOpen) {
+      setPropertiesPanelReady(false);
+      lastSelectionWasPointerRef.current = false;
+      return;
+    }
+    if (propertiesPanelReady) return;
+    if (!lastSelectionWasPointerRef.current) {
+      setPropertiesPanelReady(true);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPropertiesPanelReady(true);
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [wantsPropertiesPanelOpen, propertiesPanelReady]);
+
+  const isPropertiesPanelOpen = wantsPropertiesPanelOpen && propertiesPanelReady;
   const isSidePanelOpen = isPropertiesPanelOpen || showSettings || showRiskPanel || showValidation || showVersions;
+
+  const { activeHint, showHint, hideHint, markQuickSettingsUsed } = useCanvasHoverHint(
+    state.isPreviewMode ||
+      quickSettingsTarget !== null ||
+      contextMenu !== null ||
+      editAnnotationId !== null ||
+      colorPickerNode !== null ||
+      editModalNodeId !== null ||
+      showShareModal ||
+      showAddSiblingDialog ||
+      isSidePanelOpen ||
+      Boolean(panning),
+  );
+
+  const openQuickSettings = useCallback(
+    (target: QuickSettingsTarget) => {
+      if (state.isPreviewMode) return;
+      hideHint();
+      markQuickSettingsUsed();
+      dispatch({
+        type: "SET_STATE",
+        patch: {
+          contextMenu: null,
+          editAnnotationId: null,
+          colorPickerNode: null,
+          showSettings: false,
+          ...(!propertiesPanelReady ? { selectedIds: new Set<string>(), selectedAnnotationId: null } : {}),
+        },
+      });
+      setQuickSettingsTarget(target);
+    },
+    [state.isPreviewMode, hideHint, markQuickSettingsUsed, dispatch, propertiesPanelReady],
+  );
+
+  const handleCloseQuickSettings = useCallback(() => {
+    setQuickSettingsTarget(null);
+  }, []);
+
+  const handleEdgeDoubleClick = useCallback(
+    (edgeId: string, e: React.MouseEvent) => {
+      openQuickSettings({ kind: "edge", edgeId, clientX: e.clientX, clientY: e.clientY });
+    },
+    [openQuickSettings],
+  );
+
+  const handleSibshipDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      openQuickSettings({ kind: "sibship", clientX: e.clientX, clientY: e.clientY });
+    },
+    [openQuickSettings],
+  );
+
+  const handleSubElementDoubleClick = useCallback(
+    (kind: "genotype" | "label" | "age", nodeId: string, e: React.MouseEvent) => {
+      if (!handleNodeDoubleClick(nodeId, e)) return;
+      openQuickSettings({
+        kind,
+        nodeId,
+        anchorElementId:
+          kind === "genotype"
+            ? `node-genotype-${nodeId}`
+            : kind === "label"
+              ? `node-label-${nodeId}`
+              : `node-age-${nodeId}`,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
+    },
+    [handleNodeDoubleClick, openQuickSettings],
+  );
+
+  const handleSetShowAutoLabels = useCallback(
+    (show: boolean) => dispatch({ type: "SET_STATE", patch: { showAutoLabels: show } }),
+    [dispatch],
+  );
+  const handleSetShowGenerationRail = useCallback(
+    (show: boolean) => dispatch({ type: "SET_STATE", patch: { showGenerationRail: show } }),
+    [dispatch],
+  );
+  const handleSetGenerationRailMode = useCallback(
+    (mode: "global" | "per-family") => dispatch({ type: "SET_STATE", patch: { generationRailMode: mode } }),
+    [dispatch],
+  );
+  const handleQuickAutoLayout = useCallback(() => ops.runAutoLayout(false, false, false, true), [ops]);
+
+  useEffect(() => {
+    hideHint();
+  }, [viewBox.x, viewBox.y, viewBox.zoom, hideHint]);
 
   const { svgRef, preDragCanvasRef, lassoRectRef, searchInputRef, pendingAnnDragRef } = refs;
 
@@ -244,6 +350,8 @@ export function PedigreeCanvasBody() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"], input, textarea, [contenteditable="true"]')) return;
       const isControlModifier = e.metaKey || e.ctrlKey;
       if (isControlModifier && e.altKey && e.key.toLowerCase() === "d") {
         e.preventDefault();
@@ -437,80 +545,40 @@ export function PedigreeCanvasBody() {
     return ids;
   }, [canvas.edges]);
 
-  const familyOffsets = useMemo(() => {
-    const offsets = new Map<string, number>();
-    const pcEdges = canvas.edges.filter((e) => e.type === "parent-child");
-    const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
-    }
-    const familyList = groupFamiliesByParents(childParents);
-    const nodeMap = new Map(canvas.nodes.map((n) => [n.id, n]));
-    const sortedFamilies = familyList.sort((a, b) => {
-      const aParent = a.parentIds[0] ? nodeMap.get(a.parentIds[0]) : null;
-      const bParent = b.parentIds[0] ? nodeMap.get(b.parentIds[0]) : null;
-      return (aParent?.y ?? 0) - (bParent?.y ?? 0);
-    });
+  const familyOffsets = useMemo(
+    () =>
+      computeFamilyRenderOffsets(
+        canvas.nodes,
+        canvas.edges,
+        canvas.annotations,
+        config.nodeSize,
+        showAutoLabels,
+        autoLabels,
+        config,
+      ),
+    [
+      canvas.nodes,
+      canvas.edges,
+      canvas.annotations,
+      showAutoLabels,
+      autoLabels,
+      config.genotypeFontSize,
+      config.genotypeOffset,
+      config.showGenotypes,
+      config.nodeSize,
+      config.sibshipDropHeight,
+    ],
+  );
 
-    const familiesByRow = new Map<number, { parentIds: string[]; childIds: string[] }[]>();
-    for (const fam of sortedFamilies) {
-      const parentNode = fam.parentIds[0] ? nodeMap.get(fam.parentIds[0]) : null;
-      const py = parentNode?.y ?? 0;
-      if (!familiesByRow.has(py)) familiesByRow.set(py, []);
-      familiesByRow.get(py)!.push(fam);
-    }
+  const renderedAutoLabels = useMemo(
+    () => computeAutoLabels(canvas.nodes, canvas.edges, familyOffsets),
+    [canvas.nodes, canvas.edges, familyOffsets],
+  );
 
-    const sortedRowYs = [...familiesByRow.keys()].sort((a, b) => a - b);
-    for (const py of sortedRowYs) {
-      const rowFamilies = familiesByRow.get(py)!;
-      for (const fam of rowFamilies) {
-        const familyMap = computeFamilyChildYOffset(
-          fam.parentIds,
-          fam.childIds,
-          canvas.nodes,
-          canvas.annotations,
-          config.nodeSize,
-          showAutoLabels,
-          autoLabels,
-          offsets,
-          canvas.edges,
-          config,
-        );
-        for (const [nid, delta] of familyMap) offsets.set(nid, delta);
-      }
-
-      const coupleEdges = canvas.edges.filter(
-        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
-      );
-      for (let pass = 0; pass < 2; pass++) {
-        for (const e of coupleEdges) {
-          const uNode = nodeMap.get(e.sourceId);
-          const vNode = nodeMap.get(e.targetId);
-          if (uNode && vNode && Math.abs(uNode.y - vNode.y) < 30) {
-            const uOff = offsets.get(e.sourceId) ?? 0;
-            const vOff = offsets.get(e.targetId) ?? 0;
-            if (uOff !== vOff) {
-              const maxOff = Math.max(uOff, vOff);
-              offsets.set(e.sourceId, maxOff);
-              offsets.set(e.targetId, maxOff);
-            }
-          }
-        }
-      }
-    }
-    return offsets;
-  }, [
-    canvas.nodes,
-    canvas.edges,
-    canvas.annotations,
-    showAutoLabels,
-    autoLabels,
-    config.genotypeFontSize,
-    config.genotypeOffset,
-    config.showGenotypes,
-    config.nodeSize,
-  ]);
+  const generationRailEntries = useMemo(
+    () => computeGenerationRailEntries(canvas.nodes, canvas.edges, familyOffsets),
+    [canvas.nodes, canvas.edges, familyOffsets],
+  );
 
   const diffs = useMemo(() => {
     if (!state.isPreviewMode || !state.showVisualDiff || !state.liveCanvasCache) {
@@ -561,6 +629,17 @@ export function PedigreeCanvasBody() {
     if (!state.previewVersionId || !versions) return null;
     return versions.find((v) => v.id === state.previewVersionId) || null;
   }, [state.previewVersionId, versions]);
+
+  const minimapViewportRef = useRef({ viewBox, vbW, vbH });
+  minimapViewportRef.current = { viewBox, vbW, vbH };
+  const handleMinimapPan = useCallback(
+    (cx: number, cy: number) => {
+      const { viewBox: vb, vbW: curW, vbH: curH } = minimapViewportRef.current;
+      dispatch({ type: "SET_STATE", patch: { viewBox: { ...vb, x: cx - curW / 2, y: cy - curH / 2 } } });
+    },
+    [dispatch],
+  );
+  const minimapViewBox = useMemo(() => ({ x: viewBox.x, y: viewBox.y }), [viewBox.x, viewBox.y]);
 
   const handleSVGDoubleClick = useCallback(
     (e: React.MouseEvent) => {
@@ -649,11 +728,12 @@ export function PedigreeCanvasBody() {
         >
           <TabBar
             tabs={memo.tabItems}
-            currentId={pedigree?.id ?? 0}
+            currentId={routePedigreeId || pedigree?.id || 0}
             showTabPicker={state.showTabPicker}
             onToggleTabPicker={() => dispatch({ type: "SET_STATE", patch: { showTabPicker: !state.showTabPicker } })}
             onCloseTabPicker={() => dispatch({ type: "SET_STATE", patch: { showTabPicker: false } })}
             onCloseTab={ops.handleCloseTab}
+            onCloseOtherTabs={ops.handleCloseOtherTabs}
             onRenameTab={ops.renameTab}
             onNavigate={navigate}
             onOpenTab={(tid, title) => {
@@ -715,6 +795,7 @@ export function PedigreeCanvasBody() {
                   patternTransform="rotate(45 0 0)"
                   patternUnits="userSpaceOnUse"
                 >
+                  <rect width="8" height="8" fill="hsl(var(--card))" />
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="2.2" />
                 </pattern>
                 <pattern
@@ -724,10 +805,12 @@ export function PedigreeCanvasBody() {
                   patternTransform="rotate(45 0 0)"
                   patternUnits="userSpaceOnUse"
                 >
+                  <rect width="8" height="8" fill="hsl(var(--card))" />
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="1.8" />
                   <line x1="0" y1="0" x2="8" y2="0" stroke="currentColor" strokeWidth="1.8" />
                 </pattern>
                 <pattern id="shading-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="hsl(var(--card))" />
                   <circle cx="3" cy="3" r="1.6" fill="currentColor" />
                 </pattern>
               </defs>
@@ -779,9 +862,26 @@ export function PedigreeCanvasBody() {
                         height={Math.max(40, maxY - minY)}
                         fill="transparent"
                         style={{ cursor: "ew-resize" }}
-                        onPointerDown={handleRailPointerDown}
+                        onPointerDown={(e) => {
+                          hideHint();
+                          handleRailPointerDown(e);
+                        }}
                         onPointerMove={handleRailPointerMove}
                         onPointerUp={handleRailPointerUp}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          openQuickSettings({ kind: "rail", clientX: e.clientX, clientY: e.clientY });
+                        }}
+                        onMouseEnter={(e) => {
+                          showHint({
+                            text: "Double-click to adjust rail · Drag to reposition",
+                            isQuickSettingsOnly: false,
+                            fallbackText: "Drag to reposition generation rail",
+                            clientX: e.clientX,
+                            clientY: e.clientY,
+                          });
+                        }}
+                        onMouseLeave={hideHint}
                       />
                       <line
                         x1={x}
@@ -887,7 +987,7 @@ export function PedigreeCanvasBody() {
                         <circle
                           key={`search-${n.id}`}
                           cx={n.x}
-                          cy={n.y}
+                          cy={n.y + (familyOffsets.get(n.id) ?? 0)}
                           r={NODE_SIZE / 2 + 11}
                           fill="none"
                           stroke={"hsl(var(--primary))"}
@@ -913,7 +1013,10 @@ export function PedigreeCanvasBody() {
                       annotations={canvas.annotations}
                       edges={canvas.edges}
                       showAutoLabels={showAutoLabels}
-                      autoLabels={autoLabels}
+                      autoLabels={renderedAutoLabels}
+                      onDoubleClick={state.isPreviewMode ? undefined : handleEdgeDoubleClick}
+                      onShowHint={state.isPreviewMode ? undefined : showHint}
+                      onHideHint={state.isPreviewMode ? undefined : hideHint}
                     />
                   ))}
               </g>
@@ -924,8 +1027,11 @@ export function PedigreeCanvasBody() {
                 invalidEdgeIds={showValidation ? validation.invalidEdgeIds : EMPTY_SET}
                 annotations={canvas.annotations}
                 showAutoLabels={showAutoLabels}
-                autoLabels={autoLabels}
+                autoLabels={renderedAutoLabels}
                 familyOffsets={familyOffsets}
+                onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
+                onShowHint={state.isPreviewMode ? undefined : showHint}
+                onHideHint={state.isPreviewMode ? undefined : hideHint}
               />
 
               <g>
@@ -937,13 +1043,31 @@ export function PedigreeCanvasBody() {
                     isLinkSource={linkSource === node.id}
                     isTwinCandidate={twinCandidateIds.has(node.id)}
                     invalid={showValidation && validation.invalidNodeIds.has(node.id)}
-                    autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
+                    autoLabel={showAutoLabels ? renderedAutoLabels.get(node.id) : undefined}
                     hasEdges={nodeIdsWithEdges.has(node.id)}
                     renderOffsetY={familyOffsets.get(node.id) ?? 0}
-                    onClick={(e) => handleNodeClick(node.id, e)}
-                    onDragStart={(e) => handleDragStart(e, node.id)}
+                    onClick={(e) => {
+                      lastSelectionWasPointerRef.current = true;
+                      handleNodeClick(node.id, e);
+                    }}
+                    onDragStart={(e) => {
+                      lastSelectionWasPointerRef.current = true;
+                      handleDragStart(e, node.id);
+                    }}
                     onContextMenu={(e) => handleNodeContextMenu(node.id, e)}
-                    onDoubleClick={(e) => handleNodeDoubleClick(node.id, e)}
+                    onDoubleClick={(e) => {
+                      if (!handleNodeDoubleClick(node.id, e)) return;
+                      openQuickSettings({
+                        kind: "node",
+                        nodeId: node.id,
+                        anchorElementId: `node-shape-${node.id}`,
+                        clientX: e.clientX,
+                        clientY: e.clientY,
+                      });
+                    }}
+                    onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
+                    onShowHint={state.isPreviewMode ? undefined : showHint}
+                    onHideHint={state.isPreviewMode ? undefined : hideHint}
                     diffStatus={
                       state.isPreviewMode && state.showVisualDiff
                         ? diffs.deleted.has(node.id)
@@ -990,7 +1114,7 @@ export function PedigreeCanvasBody() {
                 onAnnotationClick={handleAnnotationClick}
                 onAnnotationDragStart={handleAnnotationDragStart}
                 onAnnotationDoubleClick={(annId) => dispatch({ type: "SET_STATE", patch: { editAnnotationId: annId } })}
-                autoLabels={autoLabels}
+                autoLabels={renderedAutoLabels}
                 showAutoLabels={showAutoLabels}
                 familyYOffsetMap={familyOffsets}
               />
@@ -1067,20 +1191,39 @@ export function PedigreeCanvasBody() {
           showMinimap={showMinimap}
           minimapNodes={canvas.nodes}
           minimapEdges={canvas.edges}
-          viewBox={{ x: viewBox.x, y: viewBox.y }}
+          viewBox={minimapViewBox}
           vbW={vbW}
           vbH={vbH}
           mmW={MM_W}
           mmH={MM_H}
+          zoom={viewBox.zoom}
           nodeCount={canvas.nodes.length}
-          onMinimapPan={(cx, cy) =>
-            dispatch({ type: "SET_STATE", patch: { viewBox: { ...viewBox, x: cx - vbW / 2, y: cy - vbH / 2 } } })
-          }
+          onMinimapPan={handleMinimapPan}
+          onFitToScreen={ops.fitToScreen}
           showLegend={showLegend}
           legendEntries={legendEntries}
           panelOpen={isSidePanelOpen}
           sidePanelWidth={sidePanelWidth}
         />
+
+        {quickSettingsTarget && (
+          <CanvasQuickSettingsPopover
+            target={quickSettingsTarget}
+            edges={canvas.edges}
+            showAutoLabels={showAutoLabels}
+            showGenerationRail={showGenerationRail}
+            generationRailMode={generationRailMode}
+            liveLayout={state.liveLayout}
+            onSetShowAutoLabels={handleSetShowAutoLabels}
+            onSetShowGenerationRail={handleSetShowGenerationRail}
+            onSetGenerationRailMode={handleSetGenerationRailMode}
+            onUpdateEdgeType={updateEdgeType}
+            onRunAutoLayout={handleQuickAutoLayout}
+            onClose={handleCloseQuickSettings}
+          />
+        )}
+
+        <CanvasHoverHintPill hint={activeHint} />
 
         {editAnnotationId &&
           (() => {
@@ -1109,6 +1252,7 @@ export function PedigreeCanvasBody() {
                 canvasEdges={canvas.edges}
                 canvasNodes={canvas.nodes}
                 position={{ x: contextMenu.x, y: contextMenu.y }}
+                autoLabel={showAutoLabels ? renderedAutoLabels.get(ctxNode.id) : undefined}
                 onClose={handleCloseContextMenu}
                 onSetNodeType={setNodeType}
                 onToggleNodeProp={toggleNodeProp}
@@ -1118,6 +1262,7 @@ export function PedigreeCanvasBody() {
                   dispatch({ type: "SET_STATE", patch: { linkMode: mode, linkSource: sourceId } });
                 }}
                 onOpenColorPicker={(nodeId) => dispatch({ type: "SET_STATE", patch: { colorPickerNode: nodeId } })}
+                onSetNodeColor={setNodeColor}
                 selectedIds={selectedIds}
                 onMarkAsTwins={markAsTwins}
                 onUnmarkTwins={unmarkTwins}
@@ -1154,6 +1299,7 @@ export function PedigreeCanvasBody() {
           canvasNodes={canvas.nodes}
           canvasEdges={canvas.edges}
           canvasAnnotations={canvas.annotations}
+          autoLabels={renderedAutoLabels}
           selectedAnnotationId={selectedAnnotationId}
           onUpdateSelectedNode={updateSelectedNode}
           onBulkUpdate={bulkUpdate}
@@ -1229,7 +1375,7 @@ export function PedigreeCanvasBody() {
           return (
             <AddSiblingDialog
               sourceNode={srcNode}
-              autoLabel={showAutoLabels ? autoLabels.get(siblingSourceId) : undefined}
+              autoLabel={showAutoLabels ? renderedAutoLabels.get(siblingSourceId) : undefined}
               onConfirm={(siblings) => addSiblings(siblingSourceId, siblings)}
               onCancel={() =>
                 dispatch({ type: "SET_STATE", patch: { showAddSiblingDialog: false, siblingSourceId: null } })

@@ -22,7 +22,7 @@ export const THEMES: Theme[] = [
     desc: "Clean professional light",
     isDark: false,
     accent: "#2563EB",
-    bg: "#FAFAFA",
+    bg: "#F5F7FA",
     fg: "#0F172A",
   },
   {

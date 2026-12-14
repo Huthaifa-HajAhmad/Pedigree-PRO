@@ -11,6 +11,8 @@ import {
 } from "./canvasUtils";
 import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
+import { buildGenerations, groupFamiliesByParents } from "@/lib/layout-shared";
 
 const MIN_BAR_CHILD_GAP = 30;
 
@@ -84,9 +86,9 @@ export function computeFamilyChildYOffset(
   );
 
   let maxNodeBottom = -Infinity;
-  for (const n of [...parentIds.map((id) => nodeMap.get(id)), ...intermediateNodeIds].filter(
-    Boolean,
-  ) as PedigreeNode[]) {
+  for (const n of [...parentIds, ...intermediateNodeIds]
+    .map((id) => nodeMap.get(id))
+    .filter((node): node is PedigreeNode => !!node)) {
     const nOff = parentOffsets?.get(n.id) ?? 0;
     const autoLabel = showAutoLabels ? autoLabels?.get(n.id) : undefined;
     const labelH = computeLabelBelowHeight(n, autoLabel, config);
@@ -116,6 +118,101 @@ export function computeFamilyChildYOffset(
   return result;
 }
 
+/**
+ * Computes visual render Y offsets for all descendant families using topological
+ * generation order and bounded fixed-point relaxation across parent-child and
+ * couple edges. Guarantees that dragging any ancestor downward dynamically shifts
+ * every descendant generation (children, spouses, grandchildren, etc.) together.
+ */
+export function computeFamilyRenderOffsets(
+  nodes: PedigreeNode[],
+  edges: PedigreeEdge[],
+  annotations: PedigreeAnnotation[],
+  nodeSize: number,
+  showAutoLabels: boolean,
+  autoLabels?: Map<string, string>,
+  config?: unknown,
+): Map<string, number> {
+  const offsets = new Map<string, number>();
+  const pcEdges = edges.filter((e) => e.type === "parent-child");
+  const childParents = new Map<string, string[]>();
+  for (const e of pcEdges) {
+    if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
+    childParents.get(e.targetId)!.push(e.sourceId);
+  }
+  const familyList = groupFamiliesByParents(childParents);
+  if (familyList.length === 0) return offsets;
+
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const coupleEdges = edges.filter(
+    (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
+  );
+  const genOf = buildGenerations(nodes, edges);
+
+  const sortedFamilies = [...familyList].sort((a, b) => {
+    const aGen = a.parentIds[0] !== undefined ? (genOf.get(a.parentIds[0]) ?? 0) : 0;
+    const bGen = b.parentIds[0] !== undefined ? (genOf.get(b.parentIds[0]) ?? 0) : 0;
+    if (aGen !== bGen) return aGen - bGen;
+    const aParent = a.parentIds[0] ? nodeMap.get(a.parentIds[0]) : null;
+    const bParent = b.parentIds[0] ? nodeMap.get(b.parentIds[0]) : null;
+    return (aParent?.y ?? 0) - (bParent?.y ?? 0);
+  });
+
+  const maxPasses = Math.min(20, sortedFamilies.length + 4);
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let changed = false;
+
+    for (const fam of sortedFamilies) {
+      const familyMap = computeFamilyChildYOffset(
+        fam.parentIds,
+        fam.childIds,
+        nodes,
+        annotations,
+        nodeSize,
+        showAutoLabels,
+        autoLabels,
+        offsets,
+        edges,
+        config,
+      );
+      for (const [nid, delta] of familyMap) {
+        const prev = offsets.get(nid) ?? 0;
+        if (delta > prev + 0.01) {
+          offsets.set(nid, delta);
+          changed = true;
+        }
+      }
+    }
+
+    // Keep same-row spouses horizontally aligned as offsets cascade across branches.
+    let coupleChanged = true;
+    let couplePass = 0;
+    while (coupleChanged && couplePass < 4) {
+      coupleChanged = false;
+      couplePass++;
+      for (const e of coupleEdges) {
+        const uNode = nodeMap.get(e.sourceId);
+        const vNode = nodeMap.get(e.targetId);
+        if (uNode && vNode && Math.abs(uNode.y - vNode.y) < 30) {
+          const uOff = offsets.get(e.sourceId) ?? 0;
+          const vOff = offsets.get(e.targetId) ?? 0;
+          if (Math.abs(uOff - vOff) > 0.01) {
+            const maxOff = Math.max(uOff, vOff);
+            offsets.set(e.sourceId, maxOff);
+            offsets.set(e.targetId, maxOff);
+            coupleChanged = true;
+            changed = true;
+          }
+        }
+      }
+    }
+
+    if (!changed) break;
+  }
+
+  return offsets;
+}
+
 export function SibshipGroup({
   parentIds,
   childIds,
@@ -128,6 +225,9 @@ export function SibshipGroup({
   autoLabels,
   parentOffsets,
   childOffsets,
+  onDoubleClick,
+  onShowHint,
+  onHideHint,
 }: {
   parentIds: string[];
   childIds: string[];
@@ -140,6 +240,9 @@ export function SibshipGroup({
   autoLabels?: Map<string, string>;
   parentOffsets?: Map<string, number>;
   childOffsets?: Map<string, number>;
+  onDoubleClick?: (e: React.MouseEvent) => void;
+  onShowHint?: (req: CanvasHoverHintRequest) => void;
+  onHideHint?: () => void;
 }) {
   const cfg = useCanvasConfig();
   const S = cfg.config.nodeSize;
@@ -599,14 +702,52 @@ export function SibshipGroup({
       }
     }
   }
+  const combinedPath = paths.join(" ");
+  if (!onDoubleClick && !onShowHint) {
+    return (
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={dash}
+        strokeLinecap="square"
+      />
+    );
+  }
   return (
-    <path
-      d={paths.join(" ")}
-      fill="none"
-      stroke={stroke}
-      strokeWidth={sw}
-      strokeDasharray={dash}
-      strokeLinecap="square"
-    />
+    <g>
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={dash}
+        strokeLinecap="square"
+      />
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={12}
+        pointerEvents="stroke"
+        style={{ cursor: onDoubleClick ? "pointer" : undefined }}
+        onDoubleClick={(e) => {
+          if (!onDoubleClick) return;
+          e.stopPropagation();
+          onHideHint?.();
+          onDoubleClick(e);
+        }}
+        onMouseEnter={(e) => {
+          onShowHint?.({
+            text: "Double-click to adjust sibship lines",
+            isQuickSettingsOnly: true,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        }}
+        onMouseLeave={() => onHideHint?.()}
+      />
+    </g>
   );
 }

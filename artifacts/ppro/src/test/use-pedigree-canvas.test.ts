@@ -1,3 +1,4 @@
+import type React from "react";
 import { describe, it, expect, vi } from "vitest";
 
 let refIndex = 0;
@@ -16,7 +17,8 @@ vi.mock("react", () => {
 });
 
 import { NODE_GAP } from "../features/pedigree-editor/canvas/types";
-import { usePedigreeCanvas } from "../features/pedigree-editor/hooks/use-pedigree-canvas";
+import type { PedigreeEditorAction, PedigreeEditorState } from "../features/pedigree-editor/context/types";
+import { usePedigreeCanvas, resolveNodeClickSelection } from "../features/pedigree-editor/hooks/use-pedigree-canvas";
 
 describe("usePedigreeCanvas spacing snap", () => {
   it("snaps a dragged node to even spacing relative to a non-moving node on the same row", () => {
@@ -399,5 +401,197 @@ describe("usePedigreeCanvas spacing snap", () => {
     } finally {
       global.requestAnimationFrame = originalRAF;
     }
+  });
+});
+
+describe("usePedigreeCanvas multi-select", () => {
+  function createCanvasTestHarness(initialSelected: string[]) {
+    const nodes = [
+      {
+        id: "n1",
+        type: "male" as const,
+        x: 100,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n1",
+        age: "",
+      },
+      {
+        id: "n2",
+        type: "female" as const,
+        x: 200,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n2",
+        age: "",
+      },
+      {
+        id: "n3",
+        type: "male" as const,
+        x: 300,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n3",
+        age: "",
+      },
+    ];
+
+    const state = {
+      isPreviewMode: false,
+      linkMode: null,
+      selectedIds: new Set(initialSelected),
+      snapEnabled: true,
+      snapRows: [150],
+      canvas: { nodes, edges: [], annotations: [] },
+      history: [],
+      future: [],
+    } as unknown as PedigreeEditorState;
+
+    const stateRef = { current: state };
+    const dispatches: PedigreeEditorAction[] = [];
+    const dispatch = vi.fn((action: PedigreeEditorAction) => {
+      dispatches.push(action);
+      if (action.type === "SET_STATE" && action.patch) {
+        Object.assign(state, action.patch);
+      }
+    });
+
+    const svgRef = {
+      current: {
+        createSVGPoint: () => ({
+          x: 0,
+          y: 0,
+          matrixTransform: () => ({ x: 200, y: 150 }),
+        }),
+        getScreenCTM: () => ({
+          inverse: () => ({}),
+        }),
+      },
+    } as unknown as React.RefObject<SVGSVGElement | null>;
+
+    const justCtrlSelectedNodeIdRef: { current: string | null } = { current: null };
+
+    refIndex = 0;
+    refs.length = 0;
+
+    return {
+      state,
+      dispatches,
+      justCtrlSelectedNodeIdRef,
+      params: {
+        stateRef,
+        dispatch,
+        svgRef,
+        lassoRef: { current: null },
+        isLassoingRef: { current: false },
+        lassoRectRef: { current: null },
+        spaceHeldRef: { current: false },
+        preDragCanvasRef: { current: null },
+        rafRef: { current: null },
+        pendingAnnDragRef: { current: null },
+        justCtrlSelectedNodeIdRef,
+      },
+    };
+  }
+
+  function makeMouseEvent(
+    init: Partial<Pick<React.MouseEvent, "button" | "clientX" | "clientY" | "ctrlKey" | "metaKey" | "shiftKey">>,
+  ): React.MouseEvent {
+    return init as unknown as React.MouseEvent;
+  }
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Cmd", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+  ])("adds an unselected node on %s+mousedown and records it in justCtrlSelectedNodeIdRef", (_label, modifier) => {
+    const harness = createCanvasTestHarness(["n1"]);
+    const hook = usePedigreeCanvas(harness.params);
+
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 200, clientY: 150, ...modifier }), "n2");
+
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n1", "n2"]);
+    expect(harness.justCtrlSelectedNodeIdRef.current).toBe("n2");
+  });
+
+  it("clears justCtrlSelectedNodeIdRef when Ctrl+mousedown hits an already-selected node so click can toggle it off", () => {
+    const harness = createCanvasTestHarness(["n1", "n2"]);
+    harness.justCtrlSelectedNodeIdRef.current = "n2";
+    const hook = usePedigreeCanvas(harness.params);
+
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 200, clientY: 150, ctrlKey: true }), "n2");
+
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n1", "n2"]);
+    expect(harness.justCtrlSelectedNodeIdRef.current).toBeNull();
+  });
+
+  it("ignores right-click mousedown so existing multi-selection is preserved for context menus", () => {
+    const harness = createCanvasTestHarness(["n1", "n2"]);
+    const hook = usePedigreeCanvas(harness.params);
+
+    hook.handleDragStart(makeMouseEvent({ button: 2, clientX: 300, clientY: 150 }), "n3");
+
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n1", "n2"]);
+    expect(harness.dispatches).toHaveLength(0);
+  });
+
+  it("replaces selection on plain left-mousedown of an unselected node", () => {
+    const harness = createCanvasTestHarness(["n1", "n2"]);
+    harness.justCtrlSelectedNodeIdRef.current = "n2";
+    const hook = usePedigreeCanvas(harness.params);
+
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 300, clientY: 150 }), "n3");
+
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n3"]);
+    expect(harness.justCtrlSelectedNodeIdRef.current).toBeNull();
+  });
+
+  it("keeps newly Ctrl/Shift-clicked nodes selected across the mousedown -> click sequence and toggles off already-selected nodes", () => {
+    const harness = createCanvasTestHarness(["n1"]);
+    const hook = usePedigreeCanvas(harness.params);
+
+    // 1. Ctrl+Click unselected n2: mousedown selects {n1, n2}, subsequent click must NOT toggle n2 back off
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 200, clientY: 150, ctrlKey: true }), "n2");
+    const afterCtrlClickN2 = resolveNodeClickSelection(
+      harness.state.selectedIds,
+      "n2",
+      { ctrlKey: true },
+      harness.justCtrlSelectedNodeIdRef.current,
+    );
+    harness.justCtrlSelectedNodeIdRef.current = null;
+    expect(afterCtrlClickN2).toBeNull();
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n1", "n2"]);
+
+    // 2. Shift+Click unselected n3: mousedown selects {n1, n2, n3}, subsequent click preserves all three
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 300, clientY: 150, shiftKey: true }), "n3");
+    const afterShiftClickN3 = resolveNodeClickSelection(
+      harness.state.selectedIds,
+      "n3",
+      { shiftKey: true },
+      harness.justCtrlSelectedNodeIdRef.current,
+    );
+    harness.justCtrlSelectedNodeIdRef.current = null;
+    expect(afterShiftClickN3).toBeNull();
+    expect(Array.from(harness.state.selectedIds)).toEqual(["n1", "n2", "n3"]);
+
+    // 3. Ctrl+Click already-selected n2: mousedown leaves ref null, subsequent click toggles n2 off
+    hook.handleDragStart(makeMouseEvent({ button: 0, clientX: 200, clientY: 150, ctrlKey: true }), "n2");
+    const afterCtrlToggleOffN2 = resolveNodeClickSelection(
+      harness.state.selectedIds,
+      "n2",
+      { ctrlKey: true },
+      harness.justCtrlSelectedNodeIdRef.current,
+    );
+    expect(afterCtrlToggleOffN2).not.toBeNull();
+    expect(Array.from(afterCtrlToggleOffN2!)).toEqual(["n1", "n3"]);
   });
 });

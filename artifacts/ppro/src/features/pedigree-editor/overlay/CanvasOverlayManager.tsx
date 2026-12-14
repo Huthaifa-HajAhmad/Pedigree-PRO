@@ -12,8 +12,10 @@ export function CanvasOverlayManager({
   vbH,
   mmW,
   mmH,
+  zoom,
   nodeCount,
   onMinimapPan,
+  onFitToScreen,
   showLegend,
   legendEntries,
   panelOpen,
@@ -27,8 +29,10 @@ export function CanvasOverlayManager({
   vbH: number;
   mmW: number;
   mmH: number;
+  zoom?: number;
   nodeCount: number;
   onMinimapPan: (cx: number, cy: number) => void;
+  onFitToScreen?: () => void;
   showLegend: boolean;
   legendEntries: Array<{ key: string; label: string }>;
   panelOpen: boolean;
@@ -42,13 +46,11 @@ export function CanvasOverlayManager({
       {/* Stacked overlay container: legend above minimap on the right side */}
       {(minimapVisible || showLegend) && (
         <div
-          className="absolute bottom-4 flex flex-col-reverse gap-2 pointer-events-auto transition-all duration-300"
-          style={{ right: panelOpen ? `${sidePanelWidth + 6}px` : "16px" }}
+          className="absolute bottom-4 z-20 flex flex-col-reverse items-end gap-2 pointer-events-auto transition-[right] duration-150"
+          style={{ right: panelOpen ? `${sidePanelWidth + 16}px` : "16px" }}
         >
           {minimapVisible && (
             <Minimap
-              shifted={panelOpen}
-              containerClassName="!relative !bottom-0 !right-0"
               nodes={minimapNodes}
               edges={minimapEdges}
               viewBox={viewBox}
@@ -56,7 +58,9 @@ export function CanvasOverlayManager({
               vbH={vbH}
               mmW={mmW}
               mmH={mmH}
+              zoom={zoom}
               onPan={onMinimapPan}
+              onFitToScreen={onFitToScreen}
             />
           )}
           {showLegend && (

@@ -121,8 +121,8 @@ export default function PatientDetail() {
                 <FormLayout
                   open={open}
                   onOpenChange={setOpen}
-                  title="New Pedigree"
-                  submitLabel="Create Pedigree"
+                  title="New pedigree"
+                  submitLabel="Create pedigree"
                   form={form}
                   onSubmit={onSubmit}
                   isSubmitting={createPedigree.isPending}
@@ -137,12 +137,12 @@ export default function PatientDetail() {
                     name="title"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Title</FormLabel>
+                        <FormLabel className="text-xs font-medium text-foreground">Title</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
                             data-testid="input-pedigree-title"
-                            className="bg-muted border-border text-sm"
+                            className="bg-background border-border text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -154,12 +154,12 @@ export default function PatientDetail() {
                     name="notes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Notes</FormLabel>
+                        <FormLabel className="text-xs font-medium text-foreground">Notes</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
                             data-testid="input-pedigree-notes"
-                            className="bg-muted border-border text-sm"
+                            className="bg-background border-border text-sm"
                           />
                         </FormControl>
                       </FormItem>

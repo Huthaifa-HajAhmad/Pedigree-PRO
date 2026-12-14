@@ -1,7 +1,14 @@
-import { Copy, AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, Check, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 
 interface ErrorDialogProps {
@@ -16,17 +23,31 @@ interface ErrorDialogProps {
 export function ErrorDialog({
   open,
   onOpenChange,
-  title = "Error Occurred",
+  title = "Something went wrong",
   message,
   error,
   details,
 }: ErrorDialogProps) {
   const [copied, setCopied] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setCopied(false);
+      setShowDetails(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const shortMessage = error?.message
     ? error.message.length > 200
-      ? error.message.substring(0, 200) + "…"
+      ? `${error.message.substring(0, 200)}…`
       : error.message
     : null;
 
@@ -47,14 +68,18 @@ export function ErrorDialog({
       await navigator.clipboard.writeText(errorLog);
       setCopied(true);
       toast({
-        title: "Copied to clipboard",
-        description: "Error log copied for debugging.",
+        title: "Error log copied",
+        description: "Diagnostic details copied to your clipboard.",
       });
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2000);
     } catch {
       toast({
         title: "Failed to copy",
-        description: "Could not copy to clipboard.",
+        description: "Could not access the clipboard.",
         variant: "destructive",
       });
     }
@@ -62,53 +87,59 @@ export function ErrorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border border-slate-200 dark:border-slate-800 max-w-lg bg-background/95 backdrop-blur-lg shadow-2xl rounded-xl sm:rounded-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-sm uppercase tracking-wider text-destructive">
-            <AlertTriangle className="w-4 h-4" />
-            {title}
+      <DialogContent hideCloseButton className="max-w-lg">
+        <DialogHeader className="pr-0">
+          <DialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-destructive shrink-0" aria-hidden="true" />
+            <span>{title}</span>
           </DialogTitle>
-          {message && <DialogDescription className="text-sm text-foreground">{message}</DialogDescription>}
+          <DialogDescription>
+            {message || "An unexpected error prevented this action from completing."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {error && (
-            <div className="bg-muted/50 border border-border rounded p-3">
-              <p className="text-xs font-mono text-destructive break-all">
-                {showDetails ? error.message : shortMessage}
-              </p>
-              {error.message && error.message.length > 200 && (
-                <button
-                  type="button"
-                  onClick={() => setShowDetails(!showDetails)}
-                  className="text-xs text-primary underline mt-1"
-                >
-                  {showDetails ? "Show less" : "Show full message"}
-                </button>
-              )}
-            </div>
-          )}
+        {(error || details) && (
+          <div className="space-y-3">
+            {error && (
+              <div className="rounded-lg border border-border bg-muted/60 p-3">
+                <p className="text-xs font-mono text-destructive break-words">
+                  {showDetails ? error.message : shortMessage}
+                </p>
+                {error.message && error.message.length > 200 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails((v) => !v)}
+                    className="mt-1.5 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer"
+                  >
+                    {showDetails ? "Show less" : "Show full message"}
+                  </button>
+                )}
+              </div>
+            )}
 
-          {details && (
-            <div className="bg-muted/50 border border-border rounded p-3">
-              <pre className="text-xs font-mono text-muted-foreground whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
-                {details}
-              </pre>
-            </div>
-          )}
-
-          <div className="flex gap-2">
-            <Button onClick={handleCopy} variant="outline" className="flex-1" disabled={copied}>
-              <Copy className="w-4 h-4 mr-2" />
-              {copied ? "Copied!" : "Copy Error Log"}
-            </Button>
-            <Button onClick={() => onOpenChange(false)} className="flex-1">
-              Close
-            </Button>
+            {details && (
+              <div className="rounded-lg border border-border bg-muted/60 p-3">
+                <pre className="text-xs font-mono text-muted-foreground whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
+                  {details}
+                </pre>
+              </div>
+            )}
           </div>
+        )}
 
-          <p className="text-xs text-muted-foreground italic">Use the error log to debug the issue or report a bug.</p>
-        </div>
+        <DialogFooter>
+          <Button type="button" onClick={handleCopy} variant="outline" size="sm" disabled={copied}>
+            {copied ? (
+              <Check className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+            )}
+            {copied ? "Copied" : "Copy error log"}
+          </Button>
+          <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

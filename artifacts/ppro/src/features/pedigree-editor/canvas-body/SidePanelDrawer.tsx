@@ -25,6 +25,7 @@ export function SidePanelDrawer({
   canvasNodes,
   canvasEdges,
   canvasAnnotations,
+  autoLabels,
   selectedAnnotationId,
   onUpdateSelectedNode,
   onBulkUpdate,
@@ -68,6 +69,7 @@ export function SidePanelDrawer({
   canvasNodes: PedigreeNode[];
   canvasEdges: PedigreeEdge[];
   canvasAnnotations: PedigreeAnnotation[];
+  autoLabels?: Map<string, string>;
   selectedAnnotationId: string | null;
   onUpdateSelectedNode: (updates: Partial<PedigreeNode>) => void;
   onBulkUpdate: (updates: Partial<PedigreeNode> | ((node: PedigreeNode) => Partial<PedigreeNode>)) => void;
@@ -121,6 +123,7 @@ export function SidePanelDrawer({
             canvasNodes={canvasNodes}
             canvasEdges={canvasEdges}
             canvasAnnotations={canvasAnnotations}
+            autoLabels={autoLabels}
             selectedAnnotationId={selectedAnnotationId}
             onUpdateSelectedNode={onUpdateSelectedNode}
             onBulkUpdate={onBulkUpdate}

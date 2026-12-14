@@ -6,7 +6,7 @@ export interface TemplateOption {
   key: string;
   name: string;
   desc: string;
-  category: "basic" | "consanguinity" | "inheritance" | "special";
+  category: "basic" | "consanguinity" | "inheritance" | "special" | "custom";
 }
 
 const PEDIGREE_TEMPLATES: readonly TemplateOption[] = [
@@ -109,7 +109,21 @@ export interface CustomTemplate {
 }
 
 let cachedCustomTemplates: CustomTemplate[] = [];
-let templatesInitialized = false;
+let initPromise: Promise<void> | null = null;
+const customTemplateListeners = new Set<() => void>();
+
+function notifyCustomTemplateListeners(): void {
+  for (const listener of customTemplateListeners) {
+    listener();
+  }
+}
+
+export function subscribeCustomTemplates(listener: () => void): () => void {
+  customTemplateListeners.add(listener);
+  return () => {
+    customTemplateListeners.delete(listener);
+  };
+}
 
 async function persistCustomTemplatesEncrypted(): Promise<void> {
   if (typeof window === "undefined") return;
@@ -122,26 +136,34 @@ async function persistCustomTemplatesEncrypted(): Promise<void> {
 }
 
 export async function initCustomTemplates(): Promise<void> {
-  if (typeof window === "undefined" || templatesInitialized) return;
-  templatesInitialized = true;
-  try {
-    const stored = safeGetItem("pedigree-pro-custom-templates");
-    if (!stored) return;
+  if (typeof window === "undefined") return;
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
     try {
-      const decrypted = await decryptDraft(stored);
-      cachedCustomTemplates = JSON.parse(decrypted);
-    } catch {
-      // Check for legacy plaintext migration
-      const maybePlain = JSON.parse(stored);
-      if (Array.isArray(maybePlain)) {
-        cachedCustomTemplates = maybePlain;
-        // Re-encrypt immediately
-        await persistCustomTemplatesEncrypted();
+      const stored = safeGetItem("pedigree-pro-custom-templates");
+      if (!stored) return;
+      try {
+        const decrypted = await decryptDraft(stored);
+        const parsed = JSON.parse(decrypted);
+        if (Array.isArray(parsed)) {
+          cachedCustomTemplates = parsed;
+        }
+      } catch {
+        // Check for legacy plaintext migration
+        const maybePlain = JSON.parse(stored);
+        if (Array.isArray(maybePlain)) {
+          cachedCustomTemplates = maybePlain;
+          // Re-encrypt immediately
+          await persistCustomTemplatesEncrypted();
+        }
       }
+    } catch {
+      cachedCustomTemplates = [];
+    } finally {
+      notifyCustomTemplateListeners();
     }
-  } catch {
-    cachedCustomTemplates = [];
-  }
+  })();
+  return initPromise;
 }
 
 // Auto-trigger init in browser environment
@@ -192,21 +214,23 @@ export function saveCustomTemplate(name: string, desc: string, canvasData: Canva
     },
   };
   cachedCustomTemplates = [...cachedCustomTemplates, newTpl];
+  notifyCustomTemplateListeners();
   persistCustomTemplatesEncrypted().catch(() => {});
 }
 
 export function deleteCustomTemplate(key: string): void {
   if (typeof window === "undefined") return;
   cachedCustomTemplates = cachedCustomTemplates.filter((t) => t.key !== key);
+  notifyCustomTemplateListeners();
   persistCustomTemplatesEncrypted().catch(() => {});
 }
 
 export function getTemplateOptions(): readonly TemplateOption[] {
-  const customs = getCustomTemplates().map((t) => ({
+  const customs: TemplateOption[] = getCustomTemplates().map((t) => ({
     key: t.key,
     name: t.name,
     desc: t.desc,
-    category: t.category as any,
+    category: t.category,
   }));
   return [...PEDIGREE_TEMPLATES, ...customs];
 }

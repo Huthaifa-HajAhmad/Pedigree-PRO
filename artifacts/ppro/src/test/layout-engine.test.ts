@@ -18,6 +18,8 @@ import {
   swapCouplePartners,
   buildGenerations,
   collectSubtree,
+  resolveAndRecenter,
+  computeNewChildX,
 } from "../lib/layout-engine";
 import { evaluateLayoutQuality, evaluateCostAwareInversion } from "../lib/layout-shared";
 import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
@@ -1672,6 +1674,197 @@ describe("layout-engine", () => {
       expect(genMap.get("n1")).toBeDefined();
       expect(genMap.get("n2")).toBeDefined();
       expect(genMap.get("n3")).toBeDefined();
+    });
+
+    it("does not detach married-in founders or collapse couples when recentering a multi-generation pedigree", () => {
+      // Exact 6-generation topology from adding child VI:1 + partner V:2 to V:1:
+      // I:1+I:2 -> II:1, I:3+I:4 -> II:2, II:1+II:2 -> III:2,
+      // III:1+III:2 -> IV:1, IV:1+IV:2 -> V:1, V:1+V:2 -> VI:1.
+      const nodes: PedigreeNode[] = [
+        { id: "I1", x: 361.2, y: 120, type: "male", ...baseNode },
+        { id: "I2", x: 458, y: 120, type: "female", ...baseNode },
+        { id: "I3", x: 554.8, y: 120, type: "male", ...baseNode },
+        { id: "I4", x: 651.6, y: 120, type: "female", ...baseNode },
+        { id: "II1", x: 506.4, y: 240, type: "male", ...baseNode },
+        { id: "II2", x: 603.2, y: 240, type: "female", ...baseNode },
+        { id: "III1", x: 458, y: 360, type: "male", ...baseNode },
+        { id: "III2", x: 554.8, y: 360, type: "female", ...baseNode },
+        { id: "IV1", x: 458, y: 480, type: "male", ...baseNode },
+        { id: "IV2", x: 554.8, y: 480, type: "female", ...baseNode },
+        { id: "V1", x: 458, y: 600, type: "male", ...baseNode },
+        { id: "V2", x: 554.8, y: 600, type: "female", ...baseNode },
+        { id: "VI1", x: 506.4, y: 720, type: "unknown", ...baseNode },
+      ];
+      const edges: PedigreeEdge[] = [
+        { id: "c1", sourceId: "I1", targetId: "I2", type: "couple" },
+        { id: "c2", sourceId: "I3", targetId: "I4", type: "couple" },
+        { id: "p1", sourceId: "I1", targetId: "II1", type: "parent-child" },
+        { id: "p2", sourceId: "I2", targetId: "II1", type: "parent-child" },
+        { id: "p3", sourceId: "I3", targetId: "II2", type: "parent-child" },
+        { id: "p4", sourceId: "I4", targetId: "II2", type: "parent-child" },
+        { id: "c3", sourceId: "II1", targetId: "II2", type: "couple" },
+        { id: "p5", sourceId: "II1", targetId: "III2", type: "parent-child" },
+        { id: "p6", sourceId: "II2", targetId: "III2", type: "parent-child" },
+        { id: "c4", sourceId: "III1", targetId: "III2", type: "couple" },
+        { id: "p7", sourceId: "III1", targetId: "IV1", type: "parent-child" },
+        { id: "p8", sourceId: "III2", targetId: "IV1", type: "parent-child" },
+        { id: "c5", sourceId: "IV1", targetId: "IV2", type: "couple" },
+        { id: "p9", sourceId: "IV1", targetId: "V1", type: "parent-child" },
+        { id: "p10", sourceId: "IV2", targetId: "V1", type: "parent-child" },
+        { id: "c6", sourceId: "V1", targetId: "V2", type: "couple" },
+        { id: "p11", sourceId: "V1", targetId: "VI1", type: "parent-child" },
+        { id: "p12", sourceId: "V2", targetId: "VI1", type: "parent-child" },
+      ];
+
+      const result = resolveAndRecenter(nodes, edges);
+      const byId = new Map(result.map((n) => [n.id, n]));
+
+      // Married-in founders must remain rigidly spaced from their spouses without collapsing or stretching
+      expect(Math.abs(byId.get("III2")!.x - byId.get("III1")!.x)).toBeCloseTo(NODE_GAP, 1);
+      expect(Math.abs(byId.get("IV2")!.x - byId.get("IV1")!.x)).toBeCloseTo(NODE_GAP, 1);
+      expect(Math.abs(byId.get("V2")!.x - byId.get("V1")!.x)).toBeCloseTo(NODE_GAP, 1);
+      expect(byId.get("V1")!.x).toBeLessThan(byId.get("V2")!.x);
+    });
+
+    it("separates two couple partners starting at the exact same x coordinate in resolveAllCollisions", () => {
+      const nodes: PedigreeNode[] = [
+        { id: "p1", x: 300, y: 240, type: "male", ...baseNode },
+        { id: "p2", x: 300, y: 240, type: "female", ...baseNode },
+        { id: "c1", x: 300, y: 360, type: "unknown", ...baseNode },
+      ];
+      const edges: PedigreeEdge[] = [
+        { id: "e_c", sourceId: "p1", targetId: "p2", type: "couple" },
+        { id: "e_pc1", sourceId: "p1", targetId: "c1", type: "parent-child" },
+        { id: "e_pc2", sourceId: "p2", targetId: "c1", type: "parent-child" },
+      ];
+
+      const result = resolveAllCollisions(nodes, edges);
+      const p1 = result.find((n) => n.id === "p1")!;
+      const p2 = result.find((n) => n.id === "p2")!;
+
+      expect(Math.abs(p2.x - p1.x)).toBeGreaterThanOrEqual(NODE_GAP - 0.5);
+    });
+
+    it("keeps existing remarriage family aligned and shifts outer partner when adding a child to the other marriage", () => {
+      // Exact 7-generation remarriage topology:
+      // I:1+I:2 -> II:2, II:4; II:1+II:2 -> III:1; II:3+II:4 -> III:2;
+      // III:1 == III:2 -> IV:2 (remarried to IV:1 on left and IV:3 on right);
+      // IV:1+IV:2 -> V:1; V:1+V:2 -> VI:1; VI:1+VI:2 -> VII:1.
+      // Adding child V:3 to (IV:2, IV:3) should place V:3 right of V:2 and move IV:3 right
+      // so both drop lines (IV:1-IV:2 -> V:1 and IV:2-IV:3 -> V:3) stay straight.
+      const baseNodes: PedigreeNode[] = [
+        { id: "I1", x: 500, y: 0, type: "male", ...baseNode },
+        { id: "I2", x: 800, y: 0, type: "female", ...baseNode },
+        { id: "II1", x: 380, y: 120, type: "male", ...baseNode },
+        { id: "II2", x: 476.8, y: 120, type: "female", ...baseNode },
+        { id: "II3", x: 750, y: 120, type: "male", ...baseNode },
+        { id: "II4", x: 846.8, y: 120, type: "female", ...baseNode },
+        { id: "III1", x: 428.4, y: 240, type: "male", ...baseNode },
+        { id: "III2", x: 798.4, y: 240, type: "female", ...baseNode },
+        { id: "IV1", x: 448.6, y: 360, type: "male", ...baseNode },
+        { id: "IV2", x: 613.4, y: 360, type: "female", ...baseNode },
+        { id: "IV3", x: 758.4, y: 360, type: "male", ...baseNode },
+        { id: "V1", x: 531, y: 480, type: "male", ...baseNode },
+        { id: "V2", x: 627.8, y: 480, type: "female", ...baseNode },
+        { id: "VI1", x: 579.4, y: 600, type: "male", ...baseNode },
+        { id: "VI2", x: 676.2, y: 600, type: "female", ...baseNode },
+        { id: "VII1", x: 627.8, y: 720, type: "unknown", ...baseNode },
+      ];
+      const baseEdges: PedigreeEdge[] = [
+        { id: "c_i", sourceId: "I1", targetId: "I2", type: "couple" },
+        { id: "p_ii2_1", sourceId: "I1", targetId: "II2", type: "parent-child" },
+        { id: "p_ii2_2", sourceId: "I2", targetId: "II2", type: "parent-child" },
+        { id: "p_ii4_1", sourceId: "I1", targetId: "II4", type: "parent-child" },
+        { id: "p_ii4_2", sourceId: "I2", targetId: "II4", type: "parent-child" },
+        { id: "c_ii12", sourceId: "II1", targetId: "II2", type: "couple" },
+        { id: "c_ii34", sourceId: "II3", targetId: "II4", type: "couple" },
+        { id: "p_iii1_1", sourceId: "II1", targetId: "III1", type: "parent-child" },
+        { id: "p_iii1_2", sourceId: "II2", targetId: "III1", type: "parent-child" },
+        { id: "p_iii2_1", sourceId: "II3", targetId: "III2", type: "parent-child" },
+        { id: "p_iii2_2", sourceId: "II4", targetId: "III2", type: "parent-child" },
+        { id: "c_iii", sourceId: "III1", targetId: "III2", type: "consanguinity" },
+        { id: "p_iv2_1", sourceId: "III1", targetId: "IV2", type: "parent-child" },
+        { id: "p_iv2_2", sourceId: "III2", targetId: "IV2", type: "parent-child" },
+        { id: "c_iv12", sourceId: "IV1", targetId: "IV2", type: "couple" },
+        { id: "c_iv23", sourceId: "IV2", targetId: "IV3", type: "couple" },
+        { id: "p_v1_1", sourceId: "IV1", targetId: "V1", type: "parent-child" },
+        { id: "p_v1_2", sourceId: "IV2", targetId: "V1", type: "parent-child" },
+        { id: "c_v12", sourceId: "V1", targetId: "V2", type: "couple" },
+        { id: "p_vi1_1", sourceId: "V1", targetId: "VI1", type: "parent-child" },
+        { id: "p_vi1_2", sourceId: "V2", targetId: "VI1", type: "parent-child" },
+        { id: "c_vi12", sourceId: "VI1", targetId: "VI2", type: "couple" },
+        { id: "p_vii1_1", sourceId: "VI1", targetId: "VII1", type: "parent-child" },
+        { id: "p_vii1_2", sourceId: "VI2", targetId: "VII1", type: "parent-child" },
+      ];
+
+      // Add V:3 as child of (IV:2, IV:3) using computeNewChildX (same path as addContextNode)
+      const iv2Before = baseNodes.find((n) => n.id === "IV2")!;
+      const iv3Before = baseNodes.find((n) => n.id === "IV3")!;
+      const childX = computeNewChildX(baseNodes, baseEdges, iv2Before, iv3Before, 480, NODE_GAP, 120);
+      expect(childX).toBeCloseTo(627.8 + NODE_GAP, 1);
+
+      const v3: PedigreeNode = { id: "V3", x: childX, y: 480, type: "unknown", ...baseNode };
+      const allNodes = [...baseNodes, v3];
+      const allEdges: PedigreeEdge[] = [
+        ...baseEdges,
+        { id: "p_v3_1", sourceId: "IV2", targetId: "V3", type: "parent-child" },
+        { id: "p_v3_2", sourceId: "IV3", targetId: "V3", type: "parent-child" },
+      ];
+      const genIndexOf = buildGenerations(allNodes, allEdges);
+      const afterCollisions = resolveAllCollisions(allNodes, allEdges, undefined, NODE_GAP, 120, genIndexOf);
+      const result = recenterAllFamilies(afterCollisions, allEdges, undefined, NODE_GAP, 120, genIndexOf);
+      const byId = new Map(result.map((n) => [n.id, n]));
+
+      const iv1 = byId.get("IV1")!;
+      const iv2 = byId.get("IV2")!;
+      const iv3 = byId.get("IV3")!;
+      const v1 = byId.get("V1")!;
+      const v2 = byId.get("V2")!;
+      const resV3 = byId.get("V3")!;
+
+      // Remarried parent IV:2 stays between IV:1 and IV:3
+      expect(iv1.x).toBeLessThan(iv2.x);
+      expect(iv2.x).toBeLessThan(iv3.x);
+
+      // Existing family (IV:1-IV:2 -> V:1) keeps straight vertical drop link and V:1/V:2 don't shift
+      expect((iv1.x + iv2.x) / 2).toBeCloseTo(v1.x, 1);
+      expect(v1.x).toBeCloseTo(531, 1);
+      expect(v2.x).toBeCloseTo(627.8, 1);
+
+      // New family (IV:2-IV:3 -> V:3) moves IV:3 right so drop link to V:3 is straight too
+      expect((iv2.x + iv3.x) / 2).toBeCloseTo(resV3.x, 1);
+      expect(resV3.x - v2.x).toBeGreaterThanOrEqual(NODE_GAP - 0.5);
+    });
+
+    it("deduplicates partner edges in computeNewChildX and preserves double-remarried parents in recenterParents", () => {
+      const p1: PedigreeNode = { id: "p1", x: 300, y: 120, type: "male", ...baseNode };
+      const p2: PedigreeNode = { id: "p2", x: 396.8, y: 120, type: "female", ...baseNode };
+      const blocker: PedigreeNode = { id: "b", x: 348.4, y: 240, type: "unknown", ...baseNode };
+      // Duplicate couple edges between the same pair must NOT falsely trigger remarriage shifting
+      const dupEdges: PedigreeEdge[] = [
+        { id: "e1", sourceId: "p1", targetId: "p2", type: "couple" },
+        { id: "e2", sourceId: "p2", targetId: "p1", type: "couple" },
+      ];
+      expect(computeNewChildX([p1, p2, blocker], dupEdges, p1, p2, 240, NODE_GAP, 120)).toBeCloseTo(348.4, 1);
+
+      // Double remarriage: both p1 and p2 have another partner; recenterParents keeps both in place
+      const nodes: PedigreeNode[] = [
+        { id: "s0", x: 200, y: 120, type: "female", ...baseNode },
+        { id: "p1", x: 300, y: 120, type: "male", ...baseNode },
+        { id: "p2", x: 440, y: 120, type: "female", ...baseNode },
+        { id: "s3", x: 540, y: 120, type: "male", ...baseNode },
+        { id: "c", x: 500, y: 240, type: "unknown", ...baseNode },
+      ];
+      const edges: PedigreeEdge[] = [
+        { id: "c0", sourceId: "s0", targetId: "p1", type: "couple" },
+        { id: "c1", sourceId: "p1", targetId: "p2", type: "couple" },
+        { id: "c2", sourceId: "p2", targetId: "s3", type: "couple" },
+        { id: "pc1", sourceId: "p1", targetId: "c", type: "parent-child" },
+        { id: "pc2", sourceId: "p2", targetId: "c", type: "parent-child" },
+      ];
+      const res = recenterParents(nodes, edges, ["p1", "p2"], ["c"]);
+      expect(res.find((n) => n.id === "p1")!.x).toBeCloseTo(300, 1);
+      expect(res.find((n) => n.id === "p2")!.x).toBeCloseTo(440, 1);
     });
   });
 });

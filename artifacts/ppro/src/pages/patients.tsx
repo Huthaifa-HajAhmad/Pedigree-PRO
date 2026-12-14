@@ -101,32 +101,40 @@ export default function Patients() {
     defaultValues: { firstName: "", lastName: "", dateOfBirth: "", sex: undefined, ethnicity: "" },
   });
 
+  const showErrorDialog = (title: string, message: string, error: Error) => {
+    const backendError = getBackendInitError();
+    setErrorDialog({
+      open: true,
+      title,
+      message,
+      error: backendError || error,
+      details: backendError
+        ? `Backend initialization error: ${backendError.message}`
+        : `Error: ${error.message || "An unexpected error occurred"}`,
+    });
+  };
+
   const onSubmit = (data: CreatePatientForm) => {
     createPatient.mutate(
       {
         first_name: data.firstName,
         last_name: data.lastName,
-        date_of_birth: data.dateOfBirth ?? undefined,
+        date_of_birth: data.dateOfBirth?.trim() || undefined,
         sex: data.sex ?? undefined,
-        ethnicity: data.ethnicity ?? undefined,
+        ethnicity: data.ethnicity?.trim() || undefined,
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.patients });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.patients });
           form.reset();
           setDialogOpen(false);
         },
         onError: (error) => {
-          const backendError = getBackendInitError();
-          setErrorDialog({
-            open: true,
-            title: "Failed to Register Patient",
-            message: "The patient could not be registered. See details below.",
-            error: backendError || error,
-            details: backendError
-              ? `Backend initialization error: ${backendError.message}`
-              : `Error: ${error.message || "An unexpected error occurred"}`,
-          });
+          showErrorDialog(
+            "Failed to register patient",
+            "The patient could not be registered. See details below.",
+            error,
+          );
         },
       },
     );
@@ -134,11 +142,23 @@ export default function Patients() {
 
   const handleDelete = (id: number, name: string) => {
     setConfirmProps({
-      title: "Delete Patient",
+      title: "Delete patient",
       message: `Delete patient "${name}"? This cannot be undone.`,
       onConfirm: () => {
-        setConfirmOpen(false);
-        deletePatient.mutate(id, { onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.patients }) });
+        deletePatient.mutate(id, {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.patients });
+            setConfirmOpen(false);
+          },
+          onError: (error) => {
+            setConfirmOpen(false);
+            showErrorDialog(
+              "Failed to delete patient",
+              "The patient record could not be deleted. See details below.",
+              error,
+            );
+          },
+        });
       },
     });
     setConfirmOpen(true);
@@ -235,16 +255,23 @@ export default function Patients() {
         input: {
           first_name: data.firstName,
           last_name: data.lastName,
-          date_of_birth: data.dateOfBirth ?? null,
+          date_of_birth: data.dateOfBirth?.trim() || null,
           sex: data.sex ?? null,
-          ethnicity: data.ethnicity ?? null,
+          ethnicity: data.ethnicity?.trim() || null,
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.patients });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.patients });
           setEditOpen(false);
           setEditPatient(null);
+        },
+        onError: (error) => {
+          showErrorDialog(
+            "Failed to update patient",
+            "The patient record could not be updated. See details below.",
+            error,
+          );
         },
       },
     );
@@ -260,8 +287,8 @@ export default function Patients() {
           <FormLayout
             open={dialogOpen}
             onOpenChange={setDialogOpen}
-            title="Register Patient"
-            submitLabel="Register Patient"
+            title="Register patient"
+            submitLabel="Register patient"
             form={form}
             onSubmit={onSubmit}
             isSubmitting={createPatient.isPending}
@@ -278,9 +305,9 @@ export default function Patients() {
                 name="firstName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">First Name</FormLabel>
+                    <FormLabel className="text-xs font-medium text-foreground">First name</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-firstName" className="bg-muted border-border text-sm" />
+                      <Input {...field} data-testid="input-firstName" className="bg-background border-border text-sm" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -291,9 +318,9 @@ export default function Patients() {
                 name="lastName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Last Name</FormLabel>
+                    <FormLabel className="text-xs font-medium text-foreground">Last name</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-lastName" className="bg-muted border-border text-sm" />
+                      <Input {...field} data-testid="input-lastName" className="bg-background border-border text-sm" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -306,9 +333,7 @@ export default function Patients() {
                 name="dateOfBirth"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">
-                      Date of Birth
-                    </FormLabel>
+                    <FormLabel className="text-xs font-medium text-foreground">Date of birth</FormLabel>
                     <FormControl>
                       <DatePicker
                         value={field.value ?? ""}
@@ -317,7 +342,7 @@ export default function Patients() {
                         placeholder="Select date..."
                         data-testid="input-dob"
                         aria-label="Date of birth"
-                        className="bg-muted border-border text-sm"
+                        className="bg-background border-border text-sm"
                       />
                     </FormControl>
                   </FormItem>
@@ -328,10 +353,10 @@ export default function Patients() {
                 name="sex"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Sex</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormLabel className="text-xs font-medium text-foreground">Sex</FormLabel>
+                    <Select value={field.value ?? ""} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-sex" className="bg-muted border-border text-sm">
+                        <SelectTrigger data-testid="select-sex" className="bg-background border-border text-sm">
                           <SelectValue placeholder="Select" />
                         </SelectTrigger>
                       </FormControl>
@@ -350,9 +375,9 @@ export default function Patients() {
               name="ethnicity"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Ethnicity</FormLabel>
+                  <FormLabel className="text-xs font-medium text-foreground">Ethnicity</FormLabel>
                   <FormControl>
-                    <Input {...field} data-testid="input-ethnicity" className="bg-muted border-border text-sm" />
+                    <Input {...field} data-testid="input-ethnicity" className="bg-background border-border text-sm" />
                   </FormControl>
                 </FormItem>
               )}
@@ -454,13 +479,15 @@ export default function Patients() {
       {/* Edit Patient Modal */}
       <FormLayout
         open={editOpen}
-        onOpenChange={setEditOpen}
-        title="Edit Patient"
-        submitLabel="Save Changes"
+        onOpenChange={(nextOpen) => {
+          setEditOpen(nextOpen);
+          if (!nextOpen) setEditPatient(null);
+        }}
+        title="Edit patient"
+        submitLabel="Save changes"
         form={editForm}
         onSubmit={onEditSubmit}
         isSubmitting={updatePatient.isPending}
-        trigger={<></>}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField
@@ -468,9 +495,9 @@ export default function Patients() {
             name="firstName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">First Name</FormLabel>
+                <FormLabel className="text-xs font-medium text-foreground">First name</FormLabel>
                 <FormControl>
-                  <Input {...field} className="bg-muted border-border text-sm" />
+                  <Input {...field} className="bg-background border-border text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -481,9 +508,9 @@ export default function Patients() {
             name="lastName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Last Name</FormLabel>
+                <FormLabel className="text-xs font-medium text-foreground">Last name</FormLabel>
                 <FormControl>
-                  <Input {...field} className="bg-muted border-border text-sm" />
+                  <Input {...field} className="bg-background border-border text-sm" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -496,14 +523,15 @@ export default function Patients() {
             name="dateOfBirth"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Date of Birth</FormLabel>
+                <FormLabel className="text-xs font-medium text-foreground">Date of birth</FormLabel>
                 <FormControl>
                   <DatePicker
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     maxDate={new Date()}
                     placeholder="Select date..."
-                    className="bg-muted border-border text-sm"
+                    aria-label="Date of birth"
+                    className="bg-background border-border text-sm"
                   />
                 </FormControl>
               </FormItem>
@@ -514,10 +542,10 @@ export default function Patients() {
             name="sex"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Sex</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormLabel className="text-xs font-medium text-foreground">Sex</FormLabel>
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="bg-muted border-border text-sm">
+                    <SelectTrigger className="bg-background border-border text-sm">
                       <SelectValue placeholder="Select" />
                     </SelectTrigger>
                   </FormControl>
@@ -536,9 +564,9 @@ export default function Patients() {
           name="ethnicity"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Ethnicity</FormLabel>
+              <FormLabel className="text-xs font-medium text-foreground">Ethnicity</FormLabel>
               <FormControl>
-                <Input {...field} className="bg-muted border-border text-sm" />
+                <Input {...field} className="bg-background border-border text-sm" />
               </FormControl>
             </FormItem>
           )}
@@ -552,8 +580,11 @@ export default function Patients() {
           message={confirmProps.message}
           variant="destructive"
           confirmLabel="Delete"
+          isPending={deletePatient.isPending}
           onConfirm={confirmProps.onConfirm}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => {
+            if (!deletePatient.isPending) setConfirmOpen(false);
+          }}
         />
       )}
 

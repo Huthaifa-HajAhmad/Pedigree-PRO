@@ -522,10 +522,10 @@ function SecurityTab() {
 
       <PanelSection title="Key Protection & Storage Architecture" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
         <div className="space-y-4">
-          <div className="flex gap-3 p-3.5 rounded-lg border border-warning/20 bg-warning/5 text-warning-foreground">
-            <Info className="w-4.5 h-4.5 text-warning flex-shrink-0 mt-0.5" />
+          <div className="flex gap-3 p-3.5 rounded-lg border border-border bg-muted/50 text-foreground">
+            <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <span className="text-xs font-semibold block text-amber-500">Security Architecture Note</span>
+              <span className="text-xs font-semibold block text-foreground">Security architecture note</span>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 In browser standalone mode, database blobs, autosaved drafts, and exported backups are encrypted with
                 AES-256-GCM within your local browser storage partition. To enable seamless single-session workflows
@@ -588,6 +588,7 @@ function DatabaseBackupSection() {
   const [restorePassphraseModalOpen, setRestorePassphraseModalOpen] = useState(false);
   const [restoreConfirmModalOpen, setRestoreConfirmModalOpen] = useState(false);
   const [restorePassphrase, setRestorePassphrase] = useState("");
+  const [restorePassphraseError, setRestorePassphraseError] = useState<string | null>(null);
   const [pendingRestoreData, setPendingRestoreData] = useState<string | null>(null);
   const [pendingDesktopPath, setPendingDesktopPath] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -680,6 +681,7 @@ function DatabaseBackupSection() {
         if (parsed.v === "ppro-encrypted-backup-v2") {
           setPendingRestoreData(content);
           setRestorePassphrase("");
+          setRestorePassphraseError(null);
           setRestorePassphraseModalOpen(true);
           return;
         }
@@ -693,6 +695,7 @@ function DatabaseBackupSection() {
 
   const executeRestore = async (backupDataOrPath: string, passphrase?: string) => {
     setIsRestoring(true);
+    setRestorePassphraseError(null);
     try {
       await restoreDatabase(backupDataOrPath, passphrase?.trim() || undefined);
       toast({ title: "Database Restored", description: "Clinic database successfully restored." });
@@ -701,12 +704,15 @@ function DatabaseBackupSection() {
       setPendingRestoreData(null);
       setPendingDesktopPath(null);
       setRestorePassphrase("");
+      setRestorePassphraseError(null);
       await loadSafetySnapshots();
       queryClient.invalidateQueries();
     } catch (e) {
+      const errMsg = e instanceof Error ? e.message : "Invalid backup file or incorrect passphrase.";
+      setRestorePassphraseError(errMsg);
       toast({
         title: "Restore Failed",
-        description: e instanceof Error ? e.message : "Invalid backup file or incorrect passphrase.",
+        description: errMsg,
         variant: "destructive",
       });
     } finally {
@@ -895,115 +901,200 @@ function DatabaseBackupSection() {
       </PanelSection>
 
       {/* Export Passphrase Modal (Browser) */}
-      <Dialog open={exportModalOpen} onOpenChange={setExportModalOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={exportModalOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isExporting) return;
+          if (!nextOpen) {
+            setExportPassphrase("");
+          }
+          setExportModalOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="max-w-md"
+          onEscapeKeyDown={(e) => {
+            if (isExporting) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isExporting) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <Download className="w-4 h-4 text-primary" /> Export Portable Database Backup
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <span>Export portable database backup</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
+            <DialogDescription>
               Set a passphrase to encrypt your backup with PBKDF2 + AES-256-GCM. You will need this passphrase to
               restore your records on another machine.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
-            <label className="text-xs font-medium text-foreground">Backup Passphrase (recommended)</label>
+          <div className="space-y-1.5">
+            <label htmlFor="export-backup-passphrase" className="text-xs font-medium text-foreground block">
+              Backup passphrase (recommended)
+            </label>
             <Input
+              id="export-backup-passphrase"
               type="password"
               placeholder="Enter passphrase or leave empty for device key"
               value={exportPassphrase}
               onChange={(e) => setExportPassphrase(e.target.value)}
-              className="text-xs"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isExporting) {
+                  void handleExportBackup();
+                }
+              }}
+              className="text-sm"
             />
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" size="sm" onClick={() => setExportModalOpen(false)}>
+          <DialogFooter className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isExporting}
+              onClick={() => {
+                setExportPassphrase("");
+                setExportModalOpen(false);
+              }}
+            >
               Cancel
             </Button>
-            <Button size="sm" onClick={handleExportBackup} disabled={isExporting}>
-              {isExporting ? "Exporting..." : "Download Backup"}
+            <Button type="button" size="sm" onClick={handleExportBackup} disabled={isExporting}>
+              {isExporting ? "Exporting…" : "Download backup"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Restore Passphrase Modal (Browser v2) */}
-      <Dialog open={restorePassphraseModalOpen} onOpenChange={setRestorePassphraseModalOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={restorePassphraseModalOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isRestoring) return;
+          if (!nextOpen) {
+            setPendingRestoreData(null);
+            setRestorePassphrase("");
+            setRestorePassphraseError(null);
+          }
+          setRestorePassphraseModalOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="max-w-md"
+          onEscapeKeyDown={(e) => {
+            if (isRestoring) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isRestoring) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <Upload className="w-4 h-4 text-primary" /> Enter Backup Passphrase
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <span>Enter backup passphrase</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              This backup envelope is protected with passphrase-derived PBKDF2 encryption. Enter the passphrase used
-              during export.
+            <DialogDescription>
+              This backup envelope is protected with passphrase-derived PBKDF2 encryption. Restoring will replace the
+              active database; a safety snapshot is created automatically.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
-            <label className="text-xs font-medium text-foreground">Passphrase</label>
+          <div className="space-y-2">
+            <label htmlFor="restore-backup-passphrase" className="text-xs font-medium text-foreground block">
+              Passphrase
+            </label>
             <Input
+              id="restore-backup-passphrase"
               type="password"
               placeholder="Enter backup passphrase"
               value={restorePassphrase}
-              onChange={(e) => setRestorePassphrase(e.target.value)}
-              className="text-xs"
-              autoFocus
+              onChange={(e) => {
+                setRestorePassphrase(e.target.value);
+                if (restorePassphraseError) setRestorePassphraseError(null);
+              }}
+              className="text-sm"
               onKeyDown={(e) => {
-                if (e.key === "Enter" && pendingRestoreData && restorePassphrase) {
-                  executeRestore(pendingRestoreData, restorePassphrase);
+                if (e.key === "Enter" && !isRestoring && pendingRestoreData && restorePassphrase) {
+                  void executeRestore(pendingRestoreData, restorePassphrase);
                 }
               }}
             />
-            <p className="text-[11px] text-amber-500 flex items-center gap-1">
-              <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-              Restoring will replace the active database. A safety snapshot is created automatically.
-            </p>
+            {restorePassphraseError && (
+              <p role="alert" className="text-xs text-destructive">
+                {restorePassphraseError}
+              </p>
+            )}
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="pt-1">
             <Button
-              variant="ghost"
+              type="button"
+              variant="outline"
               size="sm"
+              disabled={isRestoring}
               onClick={() => {
                 setRestorePassphraseModalOpen(false);
                 setPendingRestoreData(null);
+                setRestorePassphrase("");
+                setRestorePassphraseError(null);
               }}
             >
               Cancel
             </Button>
             <Button
+              type="button"
               size="sm"
               onClick={() => pendingRestoreData && executeRestore(pendingRestoreData, restorePassphrase)}
               disabled={isRestoring || !restorePassphrase}
             >
-              {isRestoring ? "Restoring..." : "Restore Database"}
+              {isRestoring ? "Restoring…" : "Restore database"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Restore Confirmation Modal (General / Legacy / Desktop) */}
-      <Dialog open={restoreConfirmModalOpen} onOpenChange={setRestoreConfirmModalOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={restoreConfirmModalOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isRestoring) return;
+          if (!nextOpen) {
+            setPendingRestoreData(null);
+            setPendingDesktopPath(null);
+          }
+          setRestoreConfirmModalOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="max-w-md"
+          onEscapeKeyDown={(e) => {
+            if (isRestoring) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isRestoring) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-amber-500">
-              <AlertTriangle className="w-4 h-4 text-amber-500" /> Confirm Database Restore
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>Confirm database restore</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Are you sure you want to restore the database? This action will overwrite your current patient records,
-              pedigrees, and version history.
+            <DialogDescription>
+              This action overwrites your current patient records, pedigrees, and version history. A pre-restore safety
+              snapshot is preserved automatically before applying changes.
             </DialogDescription>
           </DialogHeader>
-          <div className="p-3 rounded-lg border border-border bg-card/50 text-[11px] text-muted-foreground space-y-1">
-            <span className="font-semibold text-foreground block">Safety Snapshot Protection</span>
-            <p>A pre-restore backup snapshot will be preserved automatically before any changes are applied.</p>
-            {pendingDesktopPath && (
-              <p className="truncate font-mono text-[10px] text-primary pt-1">Source: {pendingDesktopPath}</p>
-            )}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
+          {pendingDesktopPath && (
+            <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground font-mono truncate">
+              Source: {pendingDesktopPath}
+            </div>
+          )}
+          <DialogFooter className="pt-1">
             <Button
-              variant="ghost"
+              type="button"
+              variant="outline"
               size="sm"
+              disabled={isRestoring}
               onClick={() => {
                 setRestoreConfirmModalOpen(false);
                 setPendingRestoreData(null);
@@ -1013,77 +1104,118 @@ function DatabaseBackupSection() {
               Cancel
             </Button>
             <Button
+              type="button"
               size="sm"
               onClick={() => {
                 if (isDesktop && pendingDesktopPath) {
-                  executeRestore(pendingDesktopPath, undefined);
+                  void executeRestore(pendingDesktopPath, undefined);
                 } else if (pendingRestoreData) {
-                  executeRestore(pendingRestoreData, undefined);
+                  void executeRestore(pendingRestoreData, undefined);
                 }
               }}
               disabled={isRestoring}
             >
-              {isRestoring ? "Restoring..." : "Confirm & Restore"}
+              {isRestoring ? "Restoring…" : "Confirm & restore"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Recover Safety Snapshot Modal */}
-      <Dialog open={recoverConfirmOpen} onOpenChange={setRecoverConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={recoverConfirmOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isRecovering) return;
+          if (!nextOpen) {
+            setSelectedSnapshot(null);
+          }
+          setRecoverConfirmOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="max-w-md"
+          onEscapeKeyDown={(e) => {
+            if (isRecovering) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isRecovering) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-primary">
-              <Undo2 className="w-4 h-4 text-primary" /> Recover Safety Snapshot
+            <DialogTitle className="flex items-center gap-2">
+              <Undo2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <span>Recover safety snapshot</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Revert your database to the state preserved immediately prior to your previous restore?
+            <DialogDescription>
+              {selectedSnapshot
+                ? `Revert your database to the state recorded on ${new Date(selectedSnapshot.created_at).toLocaleString()}?`
+                : "Revert your database to the state preserved immediately prior to your previous restore?"}
             </DialogDescription>
           </DialogHeader>
-          {selectedSnapshot && (
-            <div className="p-3 rounded-lg border border-border bg-card/50 text-[11px] text-muted-foreground space-y-1">
-              <span className="font-semibold text-foreground block">Snapshot Details</span>
-              <p>
-                Recorded:{" "}
-                <span className="font-medium text-foreground">
-                  {new Date(selectedSnapshot.created_at).toLocaleString()}
-                </span>
-              </p>
-            </div>
-          )}
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" size="sm" onClick={() => setRecoverConfirmOpen(false)}>
+          <DialogFooter className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isRecovering}
+              onClick={() => {
+                setRecoverConfirmOpen(false);
+                setSelectedSnapshot(null);
+              }}
+            >
               Cancel
             </Button>
             <Button
+              type="button"
               size="sm"
               onClick={() => selectedSnapshot && executeRecoverSnapshot(selectedSnapshot)}
               disabled={isRecovering}
             >
-              {isRecovering ? "Recovering..." : "Revert to Snapshot"}
+              {isRecovering ? "Recovering…" : "Revert to snapshot"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Rotate Key Confirmation Dialog */}
-      <Dialog open={rotateConfirmOpen} onOpenChange={setRotateConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={rotateConfirmOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isRotating) return;
+          setRotateConfirmOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="max-w-md"
+          onEscapeKeyDown={(e) => {
+            if (isRotating) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (isRotating) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-amber-500">
-              <AlertTriangle className="w-4 h-4 text-amber-500" /> Rotate Encryption Key
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>Rotate encryption key</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
+            <DialogDescription>
               This will re-encrypt your local database at rest with a newly generated cryptographic key. Existing
               records will remain intact.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" size="sm" onClick={() => setRotateConfirmOpen(false)}>
+          <DialogFooter className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isRotating}
+              onClick={() => setRotateConfirmOpen(false)}
+            >
               Cancel
             </Button>
-            <Button size="sm" onClick={handleRotateKey} disabled={isRotating}>
-              {isRotating ? "Rotating..." : "Rotate Key"}
+            <Button type="button" size="sm" onClick={handleRotateKey} disabled={isRotating}>
+              {isRotating ? "Rotating…" : "Rotate key"}
             </Button>
           </DialogFooter>
         </DialogContent>

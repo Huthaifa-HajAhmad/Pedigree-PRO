@@ -1,15 +1,30 @@
-import { User, Dna, MessageSquare, Stethoscope, Trash2, Plus } from "lucide-react";
+import { User, Dna, MessageSquare, Stethoscope, Trash2, Plus, Pin, ArrowUpRight, Slash, Sparkles } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { GenotypeField } from "./GenotypeControls";
-import { NodeQuadrantShadingSection } from "./NodeQuadrantShadingSection";
-import { calculateAgeFromDob } from "./types";
+import { NodeAppearanceSection } from "./NodeAppearanceSection";
+import { calculateAgeFromDob, formatNodeDisplayName } from "./types";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
 import type { PedigreeNode, PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
 import { AnnotationEditorPanel } from "@/features/pedigree-editor/panels/AnnotationEditorPanel";
 
+const SEX_OPTIONS = [
+  { value: "male" as const, label: "Male", short: "Male" },
+  { value: "female" as const, label: "Female", short: "Female" },
+  { value: "unknown" as const, label: "Unknown", short: "Unk" },
+  { value: "pregnancy" as const, label: "Pregnancy", short: "Preg" },
+  { value: "sab" as const, label: "SAB", short: "SAB" },
+];
+
+const STATUS_OPTIONS = [
+  { value: "unaffected" as const, label: "Unaffected" },
+  { value: "affected" as const, label: "Affected" },
+  { value: "carrier" as const, label: "Carrier" },
+];
+
 export function SingleNodeSection({
   singleSelected,
+  autoLabel,
   canvasAnnotations,
   selectedAnnotationId,
   onUpdateSelectedNode,
@@ -21,6 +36,7 @@ export function SingleNodeSection({
   onReorderAnnotations,
 }: {
   singleSelected: PedigreeNode;
+  autoLabel?: string;
   canvasAnnotations: PedigreeAnnotation[];
   selectedAnnotationId: string | null;
   onUpdateSelectedNode: (updates: Partial<PedigreeNode>) => void;
@@ -68,44 +84,82 @@ export function SingleNodeSection({
     onUpdateSelectedNode(upd);
   };
 
+  const displayTitle = formatNodeDisplayName(singleSelected, autoLabel);
+  const sexBadge = SEX_OPTIONS.find((s) => s.value === singleSelected.type)?.label ?? singleSelected.type;
+  const nodeAnns = canvasAnnotations.filter((a) => a.nodeId === singleSelected.id);
+
+  const inputClass =
+    "w-full h-8 bg-muted/25 border border-border/70 rounded-lg px-2.5 text-xs text-foreground placeholder:text-muted-foreground/55 outline-none hover:bg-muted/40 focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/15 transition-[background-color,border-color,box-shadow] duration-150";
+
   return (
     <PanelShell
       key={`single-${singleSelected.id}`}
-      title={`${singleSelected.type}`}
+      title={displayTitle}
+      subtitle={sexBadge}
       icon={<User className="w-3.5 h-3.5" />}
       width="w-full"
     >
-      {/* Basic Info */}
-      <PanelSection title="Basic Info" icon={<User className="w-3 h-3" />}>
+      {/* Identity & Demographics */}
+      <PanelSection title="Identity" icon={<User className="w-3.5 h-3.5" />}>
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="prop-node-inside-text" className="text-xs text-muted-foreground uppercase tracking-wider">
-              Inside Text
+          <div>
+            <label
+              htmlFor="prop-node-label"
+              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
+            >
+              Name / Label
             </label>
             <input
-              id="prop-node-inside-text"
-              data-testid="input-node-inside-text"
-              value={singleSelected.insideText ?? ""}
-              onChange={(e) => onUpdateSelectedNode({ insideText: e.target.value || undefined })}
-              placeholder="e.g. 3"
-              className="w-36 bg-background border border-border/80 rounded-lg px-2.5 py-1 text-xs outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none transition-all duration-200"
+              id="prop-node-label"
+              data-testid="input-node-label"
+              value={singleSelected.label ?? ""}
+              onChange={(e) => onUpdateSelectedNode({ label: e.target.value })}
+              placeholder={autoLabel ? `${autoLabel} (auto)` : "e.g. Mother, Proband"}
+              className={inputClass}
             />
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="prop-node-age" className="text-xs text-muted-foreground uppercase tracking-wider">
-              Age
-            </label>
-            <input
-              id="prop-node-age"
-              data-testid="input-node-age"
-              value={singleSelected.age ?? ""}
-              onChange={(e) => onUpdateSelectedNode({ age: e.target.value || undefined })}
-              placeholder="e.g. 42 or 3m"
-              className="w-36 bg-background border border-border/80 rounded-lg px-2.5 py-1 text-xs outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none transition-all duration-200"
-            />
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label
+                htmlFor="prop-node-age"
+                className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
+              >
+                Age
+              </label>
+              <input
+                id="prop-node-age"
+                data-testid="input-node-age"
+                value={singleSelected.age ?? ""}
+                onChange={(e) => onUpdateSelectedNode({ age: e.target.value || undefined })}
+                placeholder="42 or 3m"
+                className={`${inputClass} tabular-nums`}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="prop-node-inside-text"
+                className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
+              >
+                Inside Text
+              </label>
+              <input
+                id="prop-node-inside-text"
+                data-testid="input-node-inside-text"
+                value={singleSelected.insideText ?? ""}
+                onChange={(e) => onUpdateSelectedNode({ insideText: e.target.value || undefined })}
+                placeholder="e.g. 3, n"
+                className={`${inputClass} tabular-nums`}
+              />
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="prop-node-dob" className="text-xs text-muted-foreground uppercase tracking-wider">
+
+          <div>
+            <label
+              htmlFor="prop-node-dob"
+              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
+            >
               Date of Birth
             </label>
             <input
@@ -120,418 +174,230 @@ export function SingleNodeSection({
                   age: calculatedAge || singleSelected.age,
                 });
               }}
-              className="w-36 bg-background border border-border/80 rounded-lg px-2.5 py-1 text-xs outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none text-muted-foreground transition-all duration-200"
+              className={`${inputClass} tabular-nums text-muted-foreground`}
             />
           </div>
         </div>
       </PanelSection>
 
-      {/* Type & Status */}
-      <PanelSection title="Type & Status" icon={<Dna className="w-3 h-3" />}>
+      {/* Clinical Symbol, Status, Appearance & Genotype */}
+      <PanelSection title="Clinical & Symbol" icon={<Dna className="w-3.5 h-3.5" />}>
         <div className="space-y-4">
+          {/* Sex / Symbol Grid */}
           <div>
             <span
               id="prop-node-sex-label"
-              className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5"
+              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5"
             >
-              Sex
+              Symbol / Sex
             </span>
             <div
               role="group"
               aria-labelledby="prop-node-sex-label"
-              className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full"
+              className="grid grid-cols-5 gap-1 p-1 rounded-lg bg-muted/45 border border-border/60"
             >
-              {(["male", "female", "unknown", "pregnancy", "sab"] as const).map((t, idx) => {
+              {SEX_OPTIONS.map((opt) => {
+                const t = opt.value;
                 const isActive = singleSelected.type === t;
-                const labelText = t === "sab" ? "SAB" : t.charAt(0).toUpperCase() + t.slice(1);
                 return (
-                  <React.Fragment key={t}>
-                    {idx > 0 && <div className="w-[1px] h-4 bg-border/50 shrink-0 self-center" />}
-                    <button
-                      type="button"
-                      key={t}
-                      data-testid={`button-sex-${t}`}
-                      aria-label={`Set sex to ${labelText}`}
-                      aria-pressed={isActive}
-                      onClick={() => onUpdateSelectedNode({ type: t })}
-                      title={labelText}
-                      className={`flex-1 py-1.5 rounded-md transition-all duration-200 border flex items-center justify-center min-w-0 ${
-                        isActive
-                          ? "bg-card text-primary border-border/75 shadow-sm"
-                          : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/25"
-                      }`}
+                  <button
+                    type="button"
+                    key={t}
+                    data-testid={`button-sex-${t}`}
+                    aria-label={`Set sex to ${opt.label}`}
+                    aria-pressed={isActive}
+                    onClick={() => onUpdateSelectedNode({ type: t })}
+                    title={opt.label}
+                    className={`flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-md border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                      isActive
+                        ? "bg-card text-primary border-border/80 shadow-xs font-semibold"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/45"
+                    }`}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="w-4 h-4 flex-shrink-0"
+                      viewBox="-10 -10 20 20"
+                      fill="none"
+                      stroke="currentColor"
                     >
-                      <svg
-                        aria-hidden="true"
-                        className="w-4.5 h-4.5 flex-shrink-0"
-                        viewBox="-10 -10 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                      >
-                        {(() => {
-                          const sw = 1.8;
-                          if (t === "male")
-                            return <rect x={-7} y={-7} width={14} height={14} strokeWidth={sw} rx={0.5} />;
-                          if (t === "female") return <circle cx={0} cy={0} r={7} strokeWidth={sw} />;
-                          // Apex up, matching NodeShape, the legend, and the PDF/thumbnail exporters.
-                          if (t === "sab") return <polygon points="0,-7 -7,7 7,7" strokeWidth={sw} />;
-                          if (t === "pregnancy")
-                            return (
-                              <>
-                                <rect
-                                  x={-7}
-                                  y={-7}
-                                  width={14}
-                                  height={14}
-                                  strokeWidth={sw}
-                                  rx={0.5}
-                                  transform="rotate(45)"
-                                />
-                                <text
-                                  x={0}
-                                  y={0.5}
-                                  textAnchor="middle"
-                                  dominantBaseline="central"
-                                  fontSize={7}
-                                  fontWeight="bold"
-                                  fill="currentColor"
-                                  style={{ fontFamily: "JetBrains Mono, monospace" }}
-                                >
-                                  P
-                                </text>
-                              </>
-                            );
+                      {(() => {
+                        const sw = 1.7;
+                        if (t === "male")
+                          return <rect x={-6.5} y={-6.5} width={13} height={13} strokeWidth={sw} rx={0.5} />;
+                        if (t === "female") return <circle cx={0} cy={0} r={6.5} strokeWidth={sw} />;
+                        if (t === "sab") return <polygon points="0,-6.5 -6.5,6.5 6.5,6.5" strokeWidth={sw} />;
+                        if (t === "pregnancy")
                           return (
-                            <rect
-                              x={-7}
-                              y={-7}
-                              width={14}
-                              height={14}
-                              strokeWidth={sw}
-                              rx={0.5}
-                              transform="rotate(45)"
-                            />
+                            <>
+                              <rect
+                                x={-6}
+                                y={-6}
+                                width={12}
+                                height={12}
+                                strokeWidth={sw}
+                                rx={0.5}
+                                transform="rotate(45)"
+                              />
+                              <text
+                                x={0}
+                                y={0.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fontSize={6.5}
+                                fontWeight="bold"
+                                fill="currentColor"
+                                stroke="none"
+                                style={{ fontFamily: "JetBrains Mono, monospace" }}
+                              >
+                                P
+                              </text>
+                            </>
                           );
-                        })()}
-                      </svg>
-                    </button>
-                  </React.Fragment>
+                        return (
+                          <rect x={-6} y={-6} width={12} height={12} strokeWidth={sw} rx={0.5} transform="rotate(45)" />
+                        );
+                      })()}
+                    </svg>
+                    <span className="text-[9.5px] leading-none tracking-tight">{opt.short}</span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div>
-            <label className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Status & Flags
-            </label>
-            <div className="space-y-1.5">
-              <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                {(
-                  [
-                    { value: "unaffected", label: "Unaffected" },
-                    { value: "affected", label: "Affected" },
-                    { value: "carrier", label: "Carrier" },
-                  ] as const
-                ).map((opt, idx) => {
-                  const isActive = getStatus(singleSelected) === opt.value;
-                  return (
-                    <React.Fragment key={opt.value}>
-                      {idx > 0 && <div className="w-[1px] h-3.5 bg-border/50 shrink-0 self-center" />}
-                      <button
-                        type="button"
-                        key={opt.value}
-                        data-testid={`button-status-${opt.value}`}
-                        onClick={() => applyStatus(opt.value)}
-                        className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all border text-center ${
-                          isActive
-                            ? "bg-card text-primary border-border/75 shadow-xs font-semibold"
-                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/25"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-
-              <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                {(
-                  [
-                    { key: "deceased", label: "Deceased", disabled: false },
-                    {
-                      key: "stillbirth",
-                      label: "Stillbirth",
-                      disabled: singleSelected.type === "pregnancy" || singleSelected.type === "sab",
-                    },
-                    { key: "proband", label: "Proband", disabled: false },
-                    { key: "pinned", label: "Pinned", disabled: false },
-                  ] as const
-                ).map((opt, idx) => {
-                  const isActive = !!singleSelected[opt.key];
-                  const disabled = opt.disabled;
-                  return (
-                    <React.Fragment key={opt.key}>
-                      {idx > 0 && <div className="w-[1px] h-3.5 bg-border/50 shrink-0 self-center" />}
-                      <button
-                        type="button"
-                        key={opt.key}
-                        data-testid={`toggle-${opt.key}`}
-                        onClick={() => {
-                          if (disabled) return;
-                          const nextVal = !singleSelected[opt.key];
-                          const updates: any = { [opt.key]: nextVal };
-                          if (opt.key === "stillbirth" && nextVal) {
-                            updates.deceased = true;
-                          }
-                          onUpdateSelectedNode(updates);
-                        }}
-                        className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all border text-center ${
-                          disabled
-                            ? "opacity-40 cursor-not-allowed border-transparent text-muted-foreground"
-                            : isActive
-                              ? "bg-card text-primary border-border/75 shadow-xs font-semibold"
-                              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/25"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs text-muted-foreground uppercase tracking-wider">Node Color</label>
-              {singleSelected.color && (
-                <button
-                  type="button"
-                  onClick={() => onUpdateSelectedNode({ color: undefined })}
-                  className="text-[10px] text-muted-foreground hover:text-foreground hover:underline transition-colors font-medium animate-in fade-in duration-200"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5 py-1">
-              {["#ffb3b3", "#ffd9b3", "#ffffb3", "#c1f0c1", "#b3d9ff", "#d9b3ff", "#ffb3d9", "#e2e8f0"].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => onUpdateSelectedNode({ color: c })}
-                  className="w-5.5 h-5.5 rounded-full border border-border/50 transition-transform hover:scale-110 flex-shrink-0"
-                  style={{
-                    background: c,
-                    outline: singleSelected.color === c ? "2px solid hsl(var(--primary))" : "none",
-                    outlineOffset: 1,
-                  }}
-                  title={c}
-                />
-              ))}
-
-              <label
-                className="relative w-5.5 h-5.5 rounded-full overflow-hidden flex-shrink-0 transition-transform hover:scale-110 cursor-pointer"
-                style={{
-                  boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
-                  background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline:
-                    singleSelected.color &&
-                    !["#ffb3b3", "#ffd9b3", "#ffffb3", "#c1f0c1", "#b3d9ff", "#d9b3ff", "#ffb3d9", "#e2e8f0"].includes(
-                      singleSelected.color,
-                    )
-                      ? "2px solid hsl(var(--primary))"
-                      : "none",
-                  outlineOffset: 1,
-                }}
-                title="Custom color"
-              >
-                <input
-                  type="color"
-                  value={singleSelected.color || "#000000"}
-                  onChange={(e) => onUpdateSelectedNode({ color: e.target.value })}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  aria-label="Custom color"
-                />
-              </label>
-            </div>
-          </div>
-
-          {["left-half", "right-half", "top-half", "bottom-half"].includes(singleSelected.shading ?? "") && (
-            <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-              <label className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Secondary Color (Dual Phenotype)
-              </label>
-              <div className="flex gap-1.5 flex-wrap items-center">
-                <button
-                  type="button"
-                  onClick={() => onUpdateSelectedNode({ color2: undefined })}
-                  className="w-5.5 h-5.5 rounded-full border border-border/50 transition-transform hover:scale-110 flex-shrink-0 flex items-center justify-center text-[10px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted bg-background"
-                  style={{
-                    outline: !singleSelected.color2 ? "2px solid hsl(var(--primary))" : "none",
-                    outlineOffset: 1,
-                  }}
-                  title="Clear secondary color (default background)"
-                >
-                  ×
-                </button>
-                {["#ffb3b3", "#ffd9b3", "#ffffb3", "#c1f0c1", "#b3d9ff", "#d9b3ff", "#ffb3d9", "#e2e8f0"].map((c) => (
+          {/* Clinical Status & Flags */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Clinical Status
+            </span>
+            <div
+              role="group"
+              aria-label="Clinical status"
+              className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-muted/45 border border-border/60"
+            >
+              {STATUS_OPTIONS.map((opt) => {
+                const isActive = getStatus(singleSelected) === opt.value;
+                return (
                   <button
-                    key={c}
                     type="button"
-                    onClick={() => onUpdateSelectedNode({ color2: c })}
-                    className="w-5.5 h-5.5 rounded-full border border-border/50 transition-transform hover:scale-110 flex-shrink-0"
-                    style={{
-                      background: c,
-                      outline: singleSelected.color2 === c ? "2px solid hsl(var(--primary))" : "none",
-                      outlineOffset: 1,
-                    }}
-                    title={c}
-                  />
-                ))}
-
-                <label
-                  className="relative w-5.5 h-5.5 rounded-full overflow-hidden flex-shrink-0 transition-transform hover:scale-110 cursor-pointer"
-                  style={{
-                    boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
-                    background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                    outline:
-                      singleSelected.color2 &&
-                      ![
-                        "#ffb3b3",
-                        "#ffd9b3",
-                        "#ffffb3",
-                        "#c1f0c1",
-                        "#b3d9ff",
-                        "#d9b3ff",
-                        "#ffb3d9",
-                        "#e2e8f0",
-                      ].includes(singleSelected.color2)
-                        ? "2px solid hsl(var(--primary))"
-                        : "none",
-                    outlineOffset: 1,
-                  }}
-                  title="Custom secondary color"
-                >
-                  <input
-                    type="color"
-                    value={singleSelected.color2 || "#000000"}
-                    onChange={(e) => onUpdateSelectedNode({ color2: e.target.value })}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    aria-label="Custom secondary color"
-                  />
-                </label>
-              </div>
+                    key={opt.value}
+                    data-testid={`button-status-${opt.value}`}
+                    aria-pressed={isActive}
+                    onClick={() => applyStatus(opt.value)}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-md text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                      isActive
+                        ? "bg-card text-primary border-border/80 shadow-xs font-semibold"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/45"
+                    }`}
+                  >
+                    <svg aria-hidden="true" width={10} height={10} viewBox="-6 -6 12 12" className="shrink-0">
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r={4.5}
+                        fill={opt.value === "affected" ? "currentColor" : "none"}
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                      />
+                      {opt.value === "carrier" && <circle cx={0} cy={0} r={1.8} fill="currentColor" />}
+                    </svg>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          <div>
-            <label className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5">Shading Style</label>
-            <div className="space-y-1.5">
-              <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                {(
-                  [
-                    { value: "none", label: "None" },
-                    { value: "solid", label: "Solid" },
-                    { value: "striped", label: "Striped" },
-                    { value: "cross-hatched", label: "Crossed" },
-                    { value: "dots", label: "Dotted" },
-                  ] as const
-                ).map((opt, idx) => {
-                  const isActive =
-                    (singleSelected.shading || (singleSelected.affected ? "solid" : "none")) === opt.value;
-                  return (
-                    <React.Fragment key={opt.value}>
-                      {idx > 0 && <div className="w-[1px] h-3.5 bg-border/50 shrink-0 self-center" />}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const isNone = opt.value === "none";
-                          onUpdateSelectedNode({
-                            shading: isNone || opt.value === "solid" ? undefined : opt.value,
-                            affected: !isNone,
-                            color2: undefined,
-                          });
-                        }}
-                        className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all border text-center ${
-                          isActive
-                            ? "bg-card text-primary border-border/75 shadow-xs font-semibold"
-                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/25"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-
-              <div className="flex bg-muted/60 p-0.5 rounded-lg border border-border/60 items-stretch w-full">
-                {(
-                  [
-                    { value: "left-half", label: "Left ½" },
-                    { value: "right-half", label: "Right ½" },
-                    { value: "top-half", label: "Top ½" },
-                    { value: "bottom-half", label: "Bottom ½" },
-                    { value: "quadrant", label: "Quad ¼" },
-                  ] as const
-                ).map((opt, idx) => {
-                  const isActive =
-                    (singleSelected.shading || (singleSelected.affected ? "solid" : "none")) === opt.value;
-                  return (
-                    <React.Fragment key={opt.value}>
-                      {idx > 0 && <div className="w-[1px] h-3.5 bg-border/50 shrink-0 self-center" />}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateSelectedNode({
-                            shading: opt.value,
-                            affected: true,
-                          });
-                        }}
-                        className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all border text-center ${
-                          isActive
-                            ? "bg-card text-primary border-border/75 shadow-xs font-semibold"
-                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/25"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Individual flags">
+              {(
+                [
+                  { key: "deceased" as const, label: "Deceased", disabled: false, icon: <Slash className="w-3 h-3" /> },
+                  {
+                    key: "stillbirth" as const,
+                    label: "Stillbirth",
+                    disabled: singleSelected.type === "pregnancy" || singleSelected.type === "sab",
+                    icon: <Sparkles className="w-3 h-3" />,
+                  },
+                  {
+                    key: "proband" as const,
+                    label: "Proband",
+                    disabled: false,
+                    icon: <ArrowUpRight className="w-3 h-3" />,
+                  },
+                  { key: "pinned" as const, label: "Pinned", disabled: false, icon: <Pin className="w-3 h-3" /> },
+                ] as const
+              ).map((opt) => {
+                const isActive = !!singleSelected[opt.key];
+                const disabled = opt.disabled;
+                return (
+                  <button
+                    type="button"
+                    key={opt.key}
+                    data-testid={`toggle-${opt.key}`}
+                    aria-pressed={isActive}
+                    disabled={disabled}
+                    onClick={() => {
+                      if (disabled) return;
+                      const nextVal = !singleSelected[opt.key];
+                      const updates: Partial<PedigreeNode> = { [opt.key]: nextVal };
+                      if (opt.key === "stillbirth" && nextVal) {
+                        updates.deceased = true;
+                      }
+                      onUpdateSelectedNode(updates);
+                    }}
+                    className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-[transform,background-color,border-color,color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                      disabled
+                        ? "opacity-40 cursor-not-allowed bg-muted/20 border-border/40 text-muted-foreground"
+                        : isActive
+                          ? "bg-primary/10 text-primary border-primary/35 shadow-2xs font-semibold active:scale-[0.97]"
+                          : "bg-muted/25 border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/45 active:scale-[0.97]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      {opt.icon}
+                      {opt.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
+                        isActive ? "bg-primary" : "bg-border"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {(singleSelected.shading === "quadrant" ||
-            (singleSelected.shading &&
-              (singleSelected.shading.startsWith("q") || singleSelected.shading.includes(",")))) && (
-            <NodeQuadrantShadingSection singleSelected={singleSelected} onUpdateSelectedNode={onUpdateSelectedNode} />
-          )}
+          <div className="border-t border-border/50 pt-3">
+            <NodeAppearanceSection singleSelected={singleSelected} onUpdateSelectedNode={onUpdateSelectedNode} />
+          </div>
 
           {(singleSelected.shading || singleSelected.affected) && (
-            <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-              <label
-                htmlFor="prop-node-condition"
-                className="text-xs text-muted-foreground uppercase tracking-wider block mb-1"
-              >
-                Phenotype (Added to Legend)
-              </label>
+            <div className="pt-1">
+              <div className="flex items-center justify-between mb-1">
+                <label
+                  htmlFor="prop-node-condition"
+                  className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
+                >
+                  Phenotype / Condition
+                </label>
+                <span className="text-[9.5px] font-medium text-muted-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded-md">
+                  Legend
+                </span>
+              </div>
               <input
                 id="prop-node-condition"
                 value={singleSelected.condition ?? ""}
                 onChange={(e) => onUpdateSelectedNode({ condition: e.target.value || undefined })}
                 placeholder="e.g. Breast Cancer, Lynch Syndrome"
-                className="w-full bg-background border border-border/80 rounded-lg px-2.5 py-1.5 text-xs outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none transition-all duration-200"
+                className={inputClass}
               />
             </div>
           )}
 
-          <div className="space-y-4 pt-1">
+          {/* Genotype Rows */}
+          <div className="border-t border-border/50 pt-3 space-y-3">
             {(() => {
               const allGenotypes: string[] = [];
               allGenotypes.push(singleSelected.genotype ?? "");
@@ -566,7 +432,7 @@ export function SingleNodeSection({
               return (
                 <div className="space-y-3">
                   {allGenotypes.slice(0, genotypeRowsCount).map((gVal, idx) => (
-                    <div key={idx} className="animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div key={idx}>
                       <GenotypeField
                         inputId={`prop-node-genotype-${idx}`}
                         label={idx === 0 ? "Genotype" : `Row ${idx + 1}`}
@@ -593,19 +459,29 @@ export function SingleNodeSection({
       </PanelSection>
 
       {/* Annotations */}
-      <PanelSection title={`Annotations`} icon={<MessageSquare className="w-3 h-3" />} defaultOpen={true}>
-        <div className="space-y-3">
+      <PanelSection
+        title="Annotations"
+        icon={<MessageSquare className="w-3.5 h-3.5" />}
+        defaultOpen={true}
+        badge={
+          nodeAnns.length > 0 ? (
+            <span className="text-[10px] font-semibold tabular-nums text-muted-foreground bg-muted/70 border border-border/50 px-1.5 py-0.5 rounded-md leading-none">
+              {nodeAnns.length}
+            </span>
+          ) : undefined
+        }
+      >
+        <div className="space-y-2.5">
           <button
             type="button"
             onClick={() => onAddAnnotation(singleSelected.id)}
-            className="w-full py-1.5 rounded-lg border border-primary/20 hover:border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="w-full h-8 rounded-lg border border-dashed border-primary/35 hover:border-primary/60 text-primary bg-primary/[0.04] hover:bg-primary/10 text-xs font-medium transition-[transform,background-color,border-color] duration-150 flex items-center justify-center gap-1.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus className="w-3.5 h-3.5" /> Add Annotation
           </button>
-          <div className="space-y-3">
-            {(() => {
-              const nodeAnns = canvasAnnotations.filter((a) => a.nodeId === singleSelected.id);
-              return nodeAnns.map((ann, annIdx) => (
+          {nodeAnns.length > 0 && (
+            <div className="space-y-2">
+              {nodeAnns.map((ann, annIdx) => (
                 <AnnotationEditorPanel
                   key={ann.id}
                   annotation={ann}
@@ -617,21 +493,21 @@ export function SingleNodeSection({
                   isFirst={annIdx === 0}
                   isLast={annIdx === nodeAnns.length - 1}
                 />
-              ));
-            })()}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </PanelSection>
 
       {/* Clinical Notes */}
-      <PanelSection title="Clinical Notes" icon={<Stethoscope className="w-3 h-3" />} defaultOpen={false}>
+      <PanelSection title="Clinical Notes" icon={<Stethoscope className="w-3.5 h-3.5" />} defaultOpen={false}>
         <textarea
           id="prop-node-notes"
           value={singleSelected.notes ?? ""}
           onChange={(e) => onUpdateSelectedNode({ notes: e.target.value })}
           placeholder="Longer clinical observations…"
           rows={3}
-          className="w-full bg-background border border-border/80 rounded-lg px-2.5 py-1.5 text-xs outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 shadow-none transition-all duration-200 resize-none"
+          className="w-full bg-muted/25 border border-border/70 rounded-lg px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground/55 outline-none hover:bg-muted/40 focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/15 transition-[background-color,border-color,box-shadow] duration-150 resize-none"
         />
       </PanelSection>
 
@@ -640,9 +516,9 @@ export function SingleNodeSection({
         type="button"
         data-testid="button-delete-node"
         onClick={onDeleteSelected}
-        className="w-full py-1.5 text-xs border border-destructive/40 rounded-lg text-destructive/90 hover:bg-destructive/10 hover:border-destructive/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="w-full h-8.5 text-xs font-medium border border-destructive/30 bg-destructive/[0.04] rounded-xl text-destructive hover:bg-destructive/12 hover:border-destructive/50 transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
       >
-        <Trash2 className="w-3 h-3 inline mr-1" /> Delete Node
+        <Trash2 className="w-3.5 h-3.5" /> Delete Individual
       </button>
     </PanelShell>
   );

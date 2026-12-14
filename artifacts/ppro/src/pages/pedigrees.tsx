@@ -54,6 +54,7 @@ export default function Pedigrees() {
     };
   }, [search]);
   const [open, setOpen] = useState(false);
+  const [isPreparingSubmit, setIsPreparingSubmit] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; onConfirm: () => void } | null>(
     null,
@@ -92,15 +93,47 @@ export default function Pedigrees() {
     defaultValues: { title: "", patientId: "", notes: "" },
   });
 
+  const showErrorDialog = (title: string, message: string, error: Error) => {
+    const backendError = getBackendInitError();
+    setErrorDialog({
+      open: true,
+      title,
+      message,
+      error: backendError || error,
+      details: backendError
+        ? `Backend initialization error: ${backendError.message}`
+        : `Error: ${error.message || "An unexpected error occurred"}`,
+    });
+  };
+
   const onSubmit = async (data: FormData) => {
-    const canvasData = JSON.stringify({ nodes: [], edges: [] });
-    const canvasHash = computeHash(canvasData);
-    const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
-    const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
-    const cryptoModule = await import("@workspace/crypto");
-    const creatorKey =
-      activeProfile?.public_key ?? (privateKey ? await cryptoModule.getPublicKeyFromPrivate(privateKey) : "");
-    const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
+    if (isPreparingSubmit || createPedigree.isPending) return;
+    setIsPreparingSubmit(true);
+
+    let canvasData: string;
+    let canvasHash: string;
+    let creatorKey: string;
+    let creatorSignature: string | null;
+
+    try {
+      canvasData = JSON.stringify({ nodes: [], edges: [] });
+      canvasHash = computeHash(canvasData);
+      const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
+      const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
+      const cryptoModule = await import("@workspace/crypto");
+      creatorKey =
+        activeProfile?.public_key ?? (privateKey ? await cryptoModule.getPublicKeyFromPrivate(privateKey) : "");
+      creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
+    } catch (err) {
+      setIsPreparingSubmit(false);
+      showErrorDialog(
+        "Failed to prepare pedigree",
+        "Could not sign or prepare the pedigree record. See details below.",
+        err instanceof Error ? err : new Error(String(err)),
+      );
+      return;
+    }
+
     // The select uses the sentinel value "none" for "No patient". Passing it to
     // parseInt() yields NaN, which then gets bound as a patient_id.
     const parsedPatientId =
@@ -109,31 +142,25 @@ export default function Pedigrees() {
       {
         title: data.title,
         patient_id: Number.isFinite(parsedPatientId) ? parsedPatientId : null,
-        notes: data.notes ?? null,
+        notes: data.notes?.trim() || null,
         canvas_data: canvasData,
         canvas_hash: canvasHash,
         creator_key: creatorKey,
         creator_signature: creatorSignature,
       },
       {
+        onSettled: () => {
+          setIsPreparingSubmit(false);
+        },
         onSuccess: (pedigree) => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
           openTab(pedigree.id, pedigree.title);
           form.reset();
           setOpen(false);
           navigate(`/pedigrees/${pedigree.id}`);
         },
         onError: (error) => {
-          const backendError = getBackendInitError();
-          setErrorDialog({
-            open: true,
-            title: "Failed to Create Pedigree",
-            message: "The pedigree could not be created. See details below.",
-            error: backendError || error,
-            details: backendError
-              ? `Backend initialization error: ${backendError.message}`
-              : `Error: ${error.message || "An unexpected error occurred"}`,
-          });
+          showErrorDialog("Failed to create pedigree", "The pedigree could not be created. See details below.", error);
         },
       },
     );
@@ -177,14 +204,22 @@ export default function Pedigrees() {
 
   const handleDelete = (id: number, title: string) => {
     setConfirmProps({
-      title: "Delete Pedigree",
+      title: "Delete pedigree",
       message: `Delete "${title}"? This cannot be undone.`,
       onConfirm: () => {
-        setConfirmOpen(false);
         deletePedigree.mutate(id, {
           onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
             closeTab(id);
+            setConfirmOpen(false);
+          },
+          onError: (error) => {
+            setConfirmOpen(false);
+            showErrorDialog(
+              "Failed to delete pedigree",
+              "The pedigree could not be deleted. See details below.",
+              error,
+            );
           },
         });
       },
@@ -208,11 +243,11 @@ export default function Pedigrees() {
             <FormLayout
               open={open}
               onOpenChange={setOpen}
-              title="Create Pedigree"
+              title="Create pedigree"
               submitLabel="Create & Open Editor"
               form={form}
               onSubmit={onSubmit}
-              isSubmitting={createPedigree.isPending}
+              isSubmitting={isPreparingSubmit || createPedigree.isPending}
               trigger={
                 <Button data-testid="button-new-pedigree">
                   <Plus className="w-4 h-4" /> New Pedigree
@@ -224,9 +259,9 @@ export default function Pedigrees() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Title</FormLabel>
+                    <FormLabel className="text-xs font-medium text-foreground">Title</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-title" className="bg-muted border-border text-sm" />
+                      <Input {...field} data-testid="input-title" className="bg-background border-border text-sm" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -237,12 +272,10 @@ export default function Pedigrees() {
                 name="patientId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">
-                      Patient (optional)
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormLabel className="text-xs font-medium text-foreground">Patient (optional)</FormLabel>
+                    <Select value={field.value ?? ""} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-patient" className="bg-muted border-border text-sm">
+                        <SelectTrigger data-testid="select-patient" className="bg-background border-border text-sm">
                           <SelectValue placeholder="Select patient" />
                         </SelectTrigger>
                       </FormControl>
@@ -263,9 +296,9 @@ export default function Pedigrees() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider">Notes</FormLabel>
+                    <FormLabel className="text-xs font-medium text-foreground">Notes</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-notes" className="bg-muted border-border text-sm" />
+                      <Input {...field} data-testid="input-notes" className="bg-background border-border text-sm" />
                     </FormControl>
                   </FormItem>
                 )}
@@ -375,8 +408,11 @@ export default function Pedigrees() {
           message={confirmProps.message}
           variant="destructive"
           confirmLabel="Delete"
+          isPending={deletePedigree.isPending}
           onConfirm={confirmProps.onConfirm}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => {
+            if (!deletePedigree.isPending) setConfirmOpen(false);
+          }}
         />
       )}
 

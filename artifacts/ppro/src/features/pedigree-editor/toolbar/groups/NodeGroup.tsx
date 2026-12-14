@@ -1,4 +1,4 @@
-import { Baby, MoreHorizontal, Square, Circle, Diamond, Sparkles } from "lucide-react";
+import { Baby, MoreHorizontal, Square, Circle, Diamond, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { PedigreeWizardDialog } from "./PedigreeWizardDialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -10,18 +10,11 @@ interface NodeGroupProps {
   labelHidden?: boolean;
   updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
   canvasNodes: PedigreeNode[];
-  openConfirm: (title: string, message: string, onConfirm: () => void) => void;
+  openConfirm?: (title: string, message: string, onConfirm: () => void, confirmLabel?: string) => void;
   runAutoLayout: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;
 }
 
-export function NodeGroup({
-  addNode,
-  labelHidden = false,
-  updateCanvas,
-  canvasNodes,
-  openConfirm,
-  runAutoLayout,
-}: NodeGroupProps) {
+export function NodeGroup({ addNode, labelHidden = false, updateCanvas, canvasNodes, runAutoLayout }: NodeGroupProps) {
   const [showMoreNodes, setShowMoreNodes] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
 
@@ -50,12 +43,15 @@ export function NodeGroup({
             </span>
           </button>
         ))}
+
         <Popover open={showMoreNodes} onOpenChange={setShowMoreNodes}>
           <PopoverTrigger asChild>
             <button
               type="button"
               title="More node types"
               aria-label="More node types"
+              aria-expanded={showMoreNodes}
+              aria-haspopup="menu"
               className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded transition-colors ${showMoreNodes ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               <div className="w-5 h-5 flex items-center justify-center">
@@ -67,9 +63,9 @@ export function NodeGroup({
           <PopoverContent
             align="start"
             sideOffset={4}
-            className="w-44 p-0 bg-popover border border-border shadow-lg rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
+            className="w-48 p-0 bg-popover border border-border shadow-md rounded-lg overflow-hidden"
           >
-            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">
+            <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-border">
               Rare types
             </div>
             <button
@@ -121,29 +117,30 @@ export function NodeGroup({
         <button
           type="button"
           data-testid="button-wizard"
-          onClick={() => {
-            setShowWizard(true);
-          }}
+          onClick={() => setShowWizard(true)}
           title="Pedigree wizard builder"
           aria-label="Pedigree wizard builder"
+          aria-expanded={showWizard}
+          aria-haspopup="dialog"
           className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
             showWizard ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
           }`}
         >
           <div className="w-5 h-5 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+            <Wand2 className="w-5 h-5" />
           </div>
           <span className="text-[11px] leading-tight font-medium">Wizard</span>
         </button>
 
-        <PedigreeWizardDialog
-          open={showWizard}
-          onClose={() => setShowWizard(false)}
-          updateCanvas={updateCanvas}
-          canvasNodes={canvasNodes}
-          openConfirm={openConfirm}
-          runAutoLayout={runAutoLayout}
-        />
+        {showWizard && (
+          <PedigreeWizardDialog
+            open={showWizard}
+            onClose={() => setShowWizard(false)}
+            updateCanvas={updateCanvas}
+            canvasNodes={canvasNodes}
+            runAutoLayout={runAutoLayout}
+          />
+        )}
       </div>
       {!labelHidden && (
         <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">

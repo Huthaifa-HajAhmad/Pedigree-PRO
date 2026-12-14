@@ -9,12 +9,19 @@ import {
 } from "@workspace/api-client-react";
 import { signData, computeHash, getPublicKeyFromPrivate } from "@workspace/crypto";
 import { Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { ImportingStep } from "@/components/steps/ImportingStep";
 import { PreviewStep } from "@/components/steps/PreviewStep";
 import { UploadStep } from "@/components/steps/UploadStep";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
 import { recordDiagnostic } from "@/lib/diagnostics";
 import { parseFile, type ParseResult } from "@/lib/import-pedigree";
@@ -37,6 +44,8 @@ export function ImportDialog({ children }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("ped");
   const fileRef = useRef<HTMLInputElement>(null);
+  const isOpenRef = useRef(false);
+  const sessionIdRef = useRef(0);
 
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
@@ -44,6 +53,17 @@ export function ImportDialog({ children }: Props) {
   const { data: profiles } = useListProfiles();
   const createPedigree = useCreatePedigree();
   const { openTab } = usePedigreeTabs();
+
+  useEffect(() => {
+    isOpenRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      isOpenRef.current = false;
+      sessionIdRef.current += 1;
+    };
+  }, []);
 
   const reset = () => {
     setStep("upload");
@@ -57,7 +77,11 @@ export function ImportDialog({ children }: Props) {
   };
 
   const handleClose = (v: boolean) => {
-    if (!v) reset();
+    isOpenRef.current = v;
+    if (!v) {
+      sessionIdRef.current += 1;
+      reset();
+    }
     setOpen(v);
   };
 
@@ -68,17 +92,19 @@ export function ImportDialog({ children }: Props) {
   };
 
   const processFile = (file: File) => {
+    const sessionId = sessionIdRef.current;
     setError(null);
     const mode = detectImportMode(file);
     setImportMode(mode);
 
     if (mode === "ppro") {
       if (file.size > 20 * 1024 * 1024) {
-        setError("File too large (max 20 MB).");
+        setError("File too large (max 20 MB for .ppro exports).");
         return;
       }
       const reader = new FileReader();
       reader.onload = (e) => {
+        if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
         const content = e.target?.result as string;
         try {
           const parsed = JSON.parse(content);
@@ -102,7 +128,10 @@ export function ImportDialog({ children }: Props) {
           setError(`Invalid .ppro file: ${err instanceof Error ? err.message : String(err)}`);
         }
       };
-      reader.onerror = () => setError("Failed to read file.");
+      reader.onerror = () => {
+        if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+        setError("Failed to read file.");
+      };
       reader.readAsText(file, "UTF-8");
       return;
     }
@@ -110,15 +139,16 @@ export function ImportDialog({ children }: Props) {
     const validExts = ["ped", "hap", "tfam", "hp", "csv", "tsv", "txt", "utf8"];
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!validExts.includes(ext)) {
-      setError(`Unsupported file type ".${ext}". Accepted: .ped, .hap, .tfam, .hp, .csv, .tsv, .txt, .utf8, .ppro`);
+      setError(`Unsupported file type ".${ext}". Accepted: .ppro, .ped, .hap, .tfam, .hp, .csv, .tsv, .txt, .utf8`);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError("File too large (max 5 MB).");
+      setError("File too large (max 5 MB for text pedigree files).");
       return;
     }
     const reader = new FileReader();
     reader.onload = (e) => {
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
       const content = e.target?.result as string;
       try {
         const parsed = parseFile(content, file.name);
@@ -135,7 +165,10 @@ export function ImportDialog({ children }: Props) {
         setError(`Parse error: ${err instanceof Error ? err.message : String(err)}`);
       }
     };
-    reader.onerror = () => setError("Failed to read file.");
+    reader.onerror = () => {
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+      setError("Failed to read file.");
+    };
     reader.readAsText(file, "UTF-8");
   };
 
@@ -153,14 +186,33 @@ export function ImportDialog({ children }: Props) {
   };
 
   const handleImport = async () => {
-    if (!result || !title.trim()) return;
+    if (!result || !title.trim() || step === "importing") return;
+    const sessionId = sessionIdRef.current;
+    setError(null);
     setStep("importing");
-    const canvasData = JSON.stringify(result.canvasData);
-    const canvasHash = computeHash(canvasData);
-    const activeProfile = profiles?.[0];
-    const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
-    const creatorKey = activeProfile?.public_key ?? (privateKey ? await getPublicKeyFromPrivate(privateKey) : "");
-    const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
+
+    let canvasData: string;
+    let canvasHash: string;
+    let creatorKey: string;
+    let creatorSignature: string | null;
+
+    try {
+      canvasData = JSON.stringify(result.canvasData);
+      canvasHash = computeHash(canvasData);
+      const activeProfile = profiles?.[0];
+      const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+      creatorKey = activeProfile?.public_key ?? (privateKey ? await getPublicKeyFromPrivate(privateKey) : "");
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+      creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+    } catch (err) {
+      if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+      setError(err instanceof Error ? err.message : "Failed to prepare pedigree signature.");
+      setStep("preview");
+      return;
+    }
+
     createPedigree.mutate(
       {
         title: title.trim(),
@@ -175,19 +227,22 @@ export function ImportDialog({ children }: Props) {
       },
       {
         onSuccess: (pedigree) => {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
+          if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
           recordDiagnostic("import_completed", {
             hasPatient: Boolean(patientId),
             nodeCount: result.canvasData.nodes.length,
             edgeCount: result.canvasData.edges.length,
           });
-          queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
           openTab(pedigree.id, pedigree.title);
+          isOpenRef.current = false;
           setOpen(false);
           reset();
           navigate(`/pedigrees/${pedigree.id}`);
         },
-        onError: () => {
-          setError("Failed to create pedigree.");
+        onError: (err) => {
+          if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+          setError(err instanceof Error ? err.message : "Failed to create pedigree.");
           setStep("preview");
         },
       },
@@ -195,13 +250,31 @@ export function ImportDialog({ children }: Props) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && step === "importing") return;
+        handleClose(nextOpen);
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="border border-slate-200 dark:border-slate-800 max-w-lg bg-background/95 backdrop-blur-lg shadow-2xl rounded-xl sm:rounded-xl">
+      <DialogContent
+        className="max-w-lg"
+        onEscapeKeyDown={(e) => {
+          if (step === "importing") e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (step === "importing") e.preventDefault();
+        }}
+      >
         <DialogHeader>
-          <DialogTitle className="text-sm uppercase tracking-wider flex items-center gap-2 text-primary">
-            <Upload className="w-4 h-4" /> Import Pedigree
+          <DialogTitle className="flex items-center gap-2">
+            <Upload className="w-4 h-4 text-primary" aria-hidden="true" />
+            <span>Import pedigree</span>
           </DialogTitle>
+          <DialogDescription>
+            Upload a signed .ppro export or a standard pedigree data file to create a family tree.
+          </DialogDescription>
         </DialogHeader>
 
         {step === "upload" && (
@@ -211,6 +284,7 @@ export function ImportDialog({ children }: Props) {
             fileRef={fileRef}
             handleFileInput={handleFileInput}
             handleDrop={handleDrop}
+            onCancel={() => handleClose(false)}
             error={error}
           />
         )}

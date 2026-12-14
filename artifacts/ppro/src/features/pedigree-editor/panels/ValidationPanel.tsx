@@ -16,11 +16,14 @@ export function ValidationIssueRow({
   onFocus: () => void;
   nodes: PedigreeNode[];
 }) {
-  const { ops } = usePedigreeEditor();
+  const { ops, memo } = usePedigreeEditor();
   const isError = issue.severity === "error";
   const severityColor = isError ? "hsl(var(--destructive))" : "hsl(var(--warning))";
   const affectedNames = issue.nodeIds
-    .map((id) => nodes.find((n) => n.id === id)?.label || id.slice(0, 6))
+    .map((id) => {
+      const node = nodes.find((n) => n.id === id);
+      return node?.label?.trim() || memo.autoLabels.get(id) || id.slice(0, 6);
+    })
     .filter(Boolean);
 
   const fixLabels: Partial<Record<typeof issue.type, string>> = {
