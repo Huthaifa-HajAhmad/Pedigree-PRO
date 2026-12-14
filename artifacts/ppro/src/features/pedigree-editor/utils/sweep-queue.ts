@@ -50,7 +50,8 @@ function isStatusAnswered(node: PedigreeNode): boolean {
 
 function isAgeAnswered(node: PedigreeNode): boolean {
   if (node.isPlaceholder) return false;
-  return Boolean(node.age?.trim()) || Boolean(node.interview?.ageUnknown);
+  if (node.interview?.ageUnknown === true) return true;
+  return /\d/.test(node.age ?? "");
 }
 
 function isAskFieldAnswered(val?: "none" | "unknown" | "done"): boolean {

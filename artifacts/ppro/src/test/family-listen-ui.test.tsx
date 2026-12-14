@@ -1,7 +1,9 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { describe, it, expect, vi } from "vitest";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { pedigreeEditorReducer } from "@/features/pedigree-editor/context/reducer";
+import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
 import { AgeKeypadPopover } from "@/features/pedigree-editor/panels/family-interview/AgeKeypadPopover";
 import { FamilyInterviewPanel } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
@@ -114,11 +116,16 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     expect(within(statusGroup).getByRole("button", { name: "Affected" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("formats ~45, d. 64 (with deceased=true), 40s, and ageUnknown via AgeKeypadPopover", () => {
+  it("buffers keypad edits locally until Done or Enter, discards on Cancel/Escape/outside click, and commits in one undo step", async () => {
+    const onChangeSpy = vi.fn();
+
     function KeypadHarness() {
       const [state, setState] = useState({ age: "", deceased: false, ageUnknown: false });
       return (
         <div>
+          <button type="button" data-testid="outside-target">
+            Outside
+          </button>
           <span data-testid="age-out">{state.age}</span>
           <span data-testid="dec-out">{String(state.deceased)}</span>
           <span data-testid="unk-out">{String(state.ageUnknown)}</span>
@@ -126,37 +133,132 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
             age={state.age}
             deceased={state.deceased}
             ageUnknown={state.ageUnknown}
-            onChange={(patch) => setState((prev) => ({ ...prev, ...patch }))}
+            onChange={(patch) => {
+              onChangeSpy(patch);
+              setState((prev) => ({ ...prev, ...patch }));
+            }}
           />
         </div>
       );
     }
 
     render(<KeypadHarness />);
-    fireEvent.click(screen.getByTestId("button-age-trigger"));
 
-    // ~45
+    // ~45 stays in local buffer until Done
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "~" }));
     fireEvent.click(screen.getByRole("button", { name: "4" }));
     fireEvent.click(screen.getByRole("button", { name: "5" }));
+    expect(screen.getByTestId("age-out").textContent).toBe("");
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    expect(screen.getByTestId("age-keypad-draft").textContent).toBe("~45");
+    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("age-out").textContent).toBe("~45");
 
-    // Clear then † 6 4 -> deceased=true, age="d. 64"
+    // Cancel discards buffered changes
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "9" }));
+    expect(screen.getByTestId("age-keypad-draft").textContent).toBe("9");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    expect(screen.getByTestId("age-out").textContent).toBe("~45");
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+
+    // Escape discards buffered changes
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "8" }));
+    fireEvent.keyDown(screen.getByTestId("age-keypad-draft"), { key: "Escape" });
+    expect(screen.getByTestId("age-out").textContent).toBe("~45");
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+
+    // Outside click discards buffered changes (allow Radix DismissableLayer's setTimeout(0) listener to attach)
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    expect(screen.getByTestId("age-keypad-draft").textContent).toBe("7");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    fireEvent.pointerDown(screen.getByTestId("outside-target"));
+    fireEvent.click(screen.getByTestId("outside-target"));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(screen.queryByTestId("age-keypad-draft")).toBeNull();
+    expect(screen.getByTestId("age-out").textContent).toBe("~45");
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+
+    // Clear then † 6 4 + Enter commits deceased=true, age="d. 64" in a single call
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     fireEvent.click(screen.getByRole("button", { name: "†" }));
     fireEvent.click(screen.getByRole("button", { name: "6" }));
     fireEvent.click(screen.getByRole("button", { name: "4" }));
+    expect(screen.getByTestId("age-out").textContent).toBe("~45");
+    fireEvent.keyDown(screen.getByTestId("age-keypad-draft"), { key: "Enter" });
+    expect(onChangeSpy).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId("dec-out").textContent).toBe("true");
     expect(screen.getByTestId("age-out").textContent).toBe("d. 64");
 
-    // 40s shortcut
+    // 40s shortcut + Done
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "40s" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
     expect(screen.getByTestId("age-out").textContent).toBe("40s");
+    expect(onChangeSpy).toHaveBeenCalledTimes(3);
 
-    // Unknown clears age and sets ageUnknown
+    // Unknown clears age and sets ageUnknown on Done
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByTestId("button-age-unknown"));
+    expect(screen.getByTestId("age-out").textContent).toBe("40s");
+    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
     expect(screen.getByTestId("age-out").textContent).toBe("");
     expect(screen.getByTestId("unk-out").textContent).toBe("true");
+    expect(onChangeSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it("produces a single undo step for a multi-digit age committed through AgeKeypadPopover", () => {
+    const base = seedBaseFamily().canvas;
+    let editorState = { ...INITIAL_STATE, canvas: base };
+
+    render(
+      <AgeKeypadPopover
+        age=""
+        deceased={false}
+        ageUnknown={false}
+        onChange={(patch) => {
+          editorState = pedigreeEditorReducer(editorState, {
+            type: "UPDATE_CANVAS",
+            updater: (prev) => ({
+              ...prev,
+              nodes: prev.nodes.map((n) =>
+                n.id === "proband"
+                  ? {
+                      ...n,
+                      ...(patch.age !== undefined ? { age: patch.age } : {}),
+                      ...(patch.deceased !== undefined ? { deceased: patch.deceased } : {}),
+                    }
+                  : n,
+              ),
+            }),
+          });
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("button-age-trigger"));
+    fireEvent.click(screen.getByRole("button", { name: "4" }));
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    expect(editorState.history).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    expect(editorState.history).toHaveLength(1);
+    expect(editorState.canvas.nodes.find((n) => n.id === "proband")?.age).toBe("42");
+
+    const undone = pedigreeEditorReducer(editorState, { type: "UNDO" });
+    expect(undone.canvas.nodes.find((n) => n.id === "proband")?.age).toBe("");
   });
 
   it("blocks single-key shortcuts and Space pan inside [data-family-panel='true'] while preserving Ctrl+Z / Ctrl+Y", () => {
@@ -231,10 +333,12 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
 
     expect(screen.getByTestId("proband-condition").textContent).toBe("Sensorineural hearing loss");
 
-    // Set onsetAge via onset keypad popover
+    // Set onsetAge via onset keypad popover (commits on Done)
     fireEvent.click(screen.getByTestId("button-onset-trigger-0"));
     fireEvent.click(screen.getByRole("button", { name: "1" }));
     fireEvent.click(screen.getByRole("button", { name: "2" }));
+    expect(screen.getByTestId("proband-onset").textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
     expect(screen.getByTestId("proband-onset").textContent).toBe("12");
 
     // Switch to Mother and tap reusable family chip in one tap

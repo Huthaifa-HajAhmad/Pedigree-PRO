@@ -129,4 +129,33 @@ describe("Sweep queue & SweepCard (Task 7.1)", () => {
     const afterSkip = screen.getByTestId("sweep-question-title").textContent;
     expect(afterSkip).not.toBe(beforeSkip);
   });
+
+  it("requires at least one digit or ageUnknown for age questions to count as answered", () => {
+    const { canvas } = seedBaseFamily();
+    const withEmptyAndUnitOnly: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) => {
+        if (n.id === "proband") return { ...n, age: "~" };
+        if (n.id === "mother") return { ...n, isPlaceholder: false, age: "d. " };
+        if (n.id === "father") return { ...n, isPlaceholder: false, age: "y" };
+        return n;
+      }),
+    };
+    const q1 = buildSweepQueue(withEmptyAndUnitOnly);
+    expect(q1.openQuestions.some((q) => q.id === "age:proband")).toBe(true);
+    expect(q1.openQuestions.some((q) => q.id === "age:mother")).toBe(true);
+    expect(q1.openQuestions.some((q) => q.id === "age:father")).toBe(true);
+
+    const withDigitsAndUnknown: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) => {
+        if (n.id === "proband") return { ...n, age: "32" };
+        if (n.id === "mother") return { ...n, isPlaceholder: false, age: "", interview: { ageUnknown: true } };
+        return n;
+      }),
+    };
+    const q2 = buildSweepQueue(withDigitsAndUnknown);
+    expect(q2.openQuestions.some((q) => q.id === "age:proband")).toBe(false);
+    expect(q2.openQuestions.some((q) => q.id === "age:mother")).toBe(false);
+  });
 });

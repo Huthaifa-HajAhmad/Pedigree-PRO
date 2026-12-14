@@ -45,6 +45,94 @@ function backspaceAge(current: string): string {
   return current.slice(0, -1);
 }
 
+interface DraftAgeState {
+  age: string;
+  deceased: boolean;
+  ageUnknown: boolean;
+}
+
+interface KeypadDigitGridProps {
+  draft: DraftAgeState;
+  deceased: boolean;
+  hideDeceasedShortcut: boolean;
+  onUpdateDraft: (updater: (prev: DraftAgeState) => DraftAgeState) => void;
+}
+
+function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadDigitGridProps) {
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-1.5">
+        {DIGITS.slice(0, 9).map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => onUpdateDraft((prev) => ({ ...prev, age: appendDigit(prev.age, d), ageUnknown: false }))}
+            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+          >
+            {d}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => onUpdateDraft((prev) => ({ ...prev, age: toggleApproxPrefix(prev.age), ageUnknown: false }))}
+          title="Approximate age"
+          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+        >
+          ~
+        </button>
+        <button
+          type="button"
+          onClick={() => onUpdateDraft((prev) => ({ ...prev, age: appendDigit(prev.age, "0"), ageUnknown: false }))}
+          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+        >
+          0
+        </button>
+        <button
+          type="button"
+          aria-label="Backspace"
+          onClick={() => onUpdateDraft((prev) => ({ ...prev, age: backspaceAge(prev.age), ageUnknown: false }))}
+          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+        >
+          ⌫
+        </button>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        {!hideDeceasedShortcut && (
+          <button
+            type="button"
+            aria-pressed={draft.deceased}
+            title="Deceased age at death"
+            onClick={() =>
+              onUpdateDraft((prev) => ({
+                ...prev,
+                age: applyDeceasedPrefix(prev.age),
+                deceased: true,
+                ageUnknown: false,
+              }))
+            }
+            className={`min-h-[44px] min-w-[44px] rounded-md border text-xs font-semibold transition-colors ${
+              draft.deceased ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
+            }`}
+          >
+            †
+          </button>
+        )}
+        {DECADES.map((dec) => (
+          <button
+            key={dec}
+            type="button"
+            onClick={() => onUpdateDraft((prev) => ({ ...prev, age: dec, ageUnknown: false }))}
+            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+          >
+            {dec}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function AgeKeypadPopover({
   age,
   deceased = false,
@@ -55,11 +143,52 @@ export function AgeKeypadPopover({
   onChange,
 }: AgeKeypadPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<DraftAgeState>({ age, deceased, ageUnknown });
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setDraft({ age, deceased, ageUnknown });
+    }
+    setOpen(nextOpen);
+  };
+
+  const commitDraft = () => {
+    const changed = draft.age !== age || draft.ageUnknown !== ageUnknown || draft.deceased !== deceased;
+    if (changed) {
+      onChange({
+        age: draft.age,
+        ageUnknown: draft.ageUnknown,
+        ...(draft.deceased !== deceased ? { deceased: draft.deceased } : {}),
+      });
+    }
+    setOpen(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if ((e.target as HTMLElement)?.dataset?.ageCancel === "true") setOpen(false);
+      else commitDraft();
+    } else if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      setDraft((prev) => ({ ...prev, age: appendDigit(prev.age, e.key), ageUnknown: false }));
+    } else if (e.key === "Backspace") {
+      e.preventDefault();
+      setDraft((prev) => ({ ...prev, age: backspaceAge(prev.age), ageUnknown: false }));
+    } else if (e.key === "~") {
+      e.preventDefault();
+      setDraft((prev) => ({ ...prev, age: toggleApproxPrefix(prev.age), ageUnknown: false }));
+    }
+  };
 
   const formatted = ageUnknown ? "Unknown" : age ? formatAgeLabel(age) : "Set age";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -73,95 +202,51 @@ export function AgeKeypadPopover({
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-3 space-y-2" onKeyDown={(e) => e.stopPropagation()}>
+      <PopoverContent align="start" className="w-72 p-3 space-y-2" onKeyDown={handleKeyDown}>
         <div className="flex items-center justify-between px-2 py-1.5 rounded bg-muted text-xs font-semibold tabular-nums">
           <span className="text-muted-foreground">{labelPrefix}</span>
-          <span>{ageUnknown ? "Unknown" : age || "—"}</span>
+          <span data-testid="age-keypad-draft">{draft.ageUnknown ? "Unknown" : draft.age || "—"}</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5">
-          {DIGITS.slice(0, 9).map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onChange({ age: appendDigit(age, d), ageUnknown: false })}
-              className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
-            >
-              {d}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => onChange({ age: toggleApproxPrefix(age), ageUnknown: false })}
-            title="Approximate age"
-            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
-          >
-            ~
-          </button>
-          <button
-            type="button"
-            onClick={() => onChange({ age: appendDigit(age, "0"), ageUnknown: false })}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
-          >
-            0
-          </button>
-          <button
-            type="button"
-            aria-label="Backspace"
-            onClick={() => onChange({ age: backspaceAge(age), ageUnknown: false })}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
-          >
-            ⌫
-          </button>
-        </div>
+        <KeypadDigitGrid
+          draft={draft}
+          deceased={deceased}
+          hideDeceasedShortcut={hideDeceasedShortcut}
+          onUpdateDraft={setDraft}
+        />
 
-        <div className="grid grid-cols-4 gap-1.5">
-          {!hideDeceasedShortcut && (
-            <button
-              type="button"
-              aria-pressed={deceased}
-              title="Deceased age at death"
-              onClick={() => onChange({ age: applyDeceasedPrefix(age), deceased: true, ageUnknown: false })}
-              className={`min-h-[44px] min-w-[44px] rounded-md border text-xs font-semibold transition-colors ${
-                deceased ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
-              }`}
-            >
-              †
-            </button>
-          )}
-          {DECADES.map((dec) => (
-            <button
-              key={dec}
-              type="button"
-              onClick={() => onChange({ age: dec, ageUnknown: false })}
-              className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-            >
-              {dec}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-3 gap-1.5 pt-1">
+        <div className="grid grid-cols-2 gap-1.5 pt-1">
           <button
             type="button"
             data-testid="button-age-unknown"
-            onClick={() => onChange({ age: "", ageUnknown: true })}
+            onClick={() => setDraft((prev) => ({ ...prev, age: "", ageUnknown: true }))}
             className={`min-h-[44px] rounded-md border text-xs font-medium ${
-              ageUnknown ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
+              draft.ageUnknown ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
             }`}
           >
             Unknown
           </button>
           <button
             type="button"
-            onClick={() => onChange({ age: "", ageUnknown: false })}
+            onClick={() => setDraft({ age: "", deceased, ageUnknown: false })}
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Clear
           </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
+            data-age-cancel="true"
             onClick={() => setOpen(false)}
+            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={commitDraft}
             className="min-h-[44px] rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
           >
             Done
