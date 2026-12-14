@@ -23,7 +23,12 @@ import {
   resolveAndRecenter,
   computeNewChildX,
 } from "../lib/layout-engine";
-import { evaluateLayoutQuality, evaluateCostAwareInversion } from "../lib/layout-shared";
+import {
+  evaluateLayoutQuality,
+  evaluateCostAwareInversion,
+  type EdgeSubset,
+  type LayoutNode,
+} from "../lib/layout-shared";
 import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import { computeSibshipGroupTrack } from "@/features/pedigree-editor/canvas/canvasUtils";
 import { PedigreeNode, PedigreeEdge, NODE_GAP, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
@@ -1437,11 +1442,11 @@ describe("layout-engine", () => {
   });
 
   describe("resolveAndRecenter couple inversion with excluded nodes", () => {
-    const couple = (pinned: boolean): PedigreeNode[] => [
-      { id: "A", type: "male", label: "", x: 100, y: 120, pinned },
-      { id: "B", type: "female", label: "", x: 100 + NODE_GAP, y: 120 },
+    const couple = (pinned: boolean): LayoutNode[] => [
+      { id: "A", type: "male", x: 100, y: 120, pinned },
+      { id: "B", type: "female", x: 100 + NODE_GAP, y: 120 },
     ];
-    const invertedEdge: PedigreeEdge[] = [{ id: "e1", sourceId: "A", targetId: "B", type: "couple", inverted: true }];
+    const invertedEdge: EdgeSubset[] = [{ id: "e1", sourceId: "A", targetId: "B", type: "couple", inverted: true }];
 
     it("still swaps an unpinned couple that the caller keeps still (toggle couple inversion)", () => {
       // Toggling inversion passes both partners as excluded so the couple does not drift,
