@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { PanelLeftClose, SlidersHorizontal } from "lucide-react";
 import type React from "react";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeEditorState } from "@/features/pedigree-editor/context/types";
 
 export interface WantsPropertiesPanelInput extends Pick<
@@ -50,6 +52,9 @@ export interface FamilyInterviewPanelProps {
   onClose: () => void;
   onOpenAdvanced: () => void;
   selectedCount: number;
+  nodes?: PedigreeNode[];
+  selectedIds?: Set<string>;
+  onSelectNode?: (nodeId: string) => void;
   answeredCount?: number;
   totalCount?: number;
   onNextQuestion?: () => void;
@@ -65,11 +70,25 @@ export function FamilyInterviewPanel({
   onClose,
   onOpenAdvanced,
   selectedCount,
+  nodes = [],
+  selectedIds,
+  onSelectNode,
   answeredCount = 0,
   totalCount = 0,
   onNextQuestion,
   children,
 }: FamilyInterviewPanelProps) {
+  const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const selectedId = selectedIds && selectedIds.size === 1 ? [...selectedIds][0] : undefined;
+
+  useEffect(() => {
+    if (!open || !selectedId) return;
+    const el = rowRefs.current.get(selectedId);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, selectedId]);
+
   if (!open) return null;
 
   const pct = totalCount > 0 ? Math.min(100, Math.round((answeredCount / totalCount) * 100)) : 0;
@@ -150,13 +169,58 @@ export function FamilyInterviewPanel({
 
         <div className="flex-1 overflow-y-auto p-3 space-y-3" style={{ overscrollBehavior: "contain" }}>
           {children ?? (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                {mode === "listen"
-                  ? "Record relatives and clinical features in any order as the patient speaks."
-                  : "Step through unasked relatives in clinical counseling order."}
-              </p>
-              {selectedCount > 0 && (
+            <div className="space-y-2">
+              {nodes.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {mode === "listen"
+                    ? "Record relatives and clinical features in any order as the patient speaks."
+                    : "Step through unasked relatives in clinical counseling order."}
+                </p>
+              ) : (
+                nodes.map((node) => {
+                  const isSelected = Boolean(selectedIds?.has(node.id));
+                  return (
+                    <div
+                      key={node.id}
+                      ref={(el) => {
+                        if (el) rowRefs.current.set(node.id, el);
+                        else rowRefs.current.delete(node.id);
+                      }}
+                      className={`rounded-md border transition-colors ${
+                        isSelected ? "border-primary bg-primary/5" : "border-border bg-card"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        data-testid={`family-row-${node.id}`}
+                        onClick={() => onSelectNode?.(node.id)}
+                        className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs font-medium"
+                      >
+                        <span className="truncate">{node.label || node.id}</span>
+                        {node.isPlaceholder && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                            not asked yet
+                          </span>
+                        )}
+                      </button>
+                      {isSelected && (
+                        <div className="px-3 pb-2.5 pt-1 border-t border-border/60">
+                          <button
+                            type="button"
+                            data-testid="button-family-advanced"
+                            onClick={onOpenAdvanced}
+                            className="min-h-[44px] w-full flex items-center justify-center gap-2 px-3 rounded-md border border-border text-xs font-medium hover:bg-accent transition-colors"
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            Advanced properties
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+              {nodes.length === 0 && selectedCount > 0 && (
                 <button
                   type="button"
                   data-testid="button-family-advanced"

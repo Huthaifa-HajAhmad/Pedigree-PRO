@@ -35,6 +35,7 @@ import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
+import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
 import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
 import { usePedigreeTabs, resolveNextLocationAfterCloseTab } from "@/hooks/use-pedigree-tabs";
@@ -502,6 +503,36 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       void persistCanvasRef.current(stateRef.current.canvas);
     }, 450);
   }, [state.canvas, state.isPreviewMode]);
+
+  const openFamilyPanel = useCallback(() => {
+    if (stateRef.current.canvas.nodes.length === 0 && !stateRef.current.isPreviewMode) {
+      const { canvas: seeded, probandId } = seedBaseFamily();
+      const xs = seeded.nodes.map((n) => n.x);
+      const ys = seeded.nodes.map((n) => n.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      dispatch({ type: "UPDATE_CANVAS", updater: () => seeded });
+      dispatch({
+        type: "SET_STATE",
+        patch: {
+          familyPanelOpen: true,
+          selectedIds: new Set([probandId]),
+          selectedAnnotationId: null,
+          viewBox: { x: cx - W / 2, y: cy - H / 2, zoom: 1 },
+        },
+      });
+      return;
+    }
+    dispatch({ type: "SET_STATE", patch: { familyPanelOpen: true } });
+  }, [dispatch]);
+
+  const toggleFamilyPanel = useCallback(() => {
+    if (stateRef.current.familyPanelOpen) {
+      dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } });
+    } else {
+      openFamilyPanel();
+    }
+  }, [dispatch, openFamilyPanel]);
 
   const updateCanvas = useCallback(
     (updater: (prev: CanvasData) => CanvasData, opts?: { skipHistory?: boolean }) => {
@@ -1189,6 +1220,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         backgroundSaveVersion,
         copySelectedNodes,
         pasteNodes,
+        openFamilyPanel,
+        toggleFamilyPanel,
       },
       memo: {
         autoLabels,
@@ -1300,6 +1333,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       deleteVersionMutation.isPending,
       copySelectedNodes,
       pasteNodes,
+      openFamilyPanel,
+      toggleFamilyPanel,
     ],
   );
 

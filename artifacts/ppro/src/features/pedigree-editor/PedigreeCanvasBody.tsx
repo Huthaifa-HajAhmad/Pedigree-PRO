@@ -29,6 +29,7 @@ import {
   FamilyInterviewPanel,
   computeWantsPropertiesPanelOpen,
 } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
+import { panViewBoxToNode } from "@/features/pedigree-editor/utils/base-family";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
@@ -713,6 +714,20 @@ export function PedigreeCanvasBody() {
           })
         }
         selectedCount={selectedIds.size}
+        nodes={canvas.nodes}
+        selectedIds={selectedIds}
+        onSelectNode={(nodeId) => {
+          const target = canvas.nodes.find((n) => n.id === nodeId);
+          const nextViewBox = target ? panViewBoxToNode(viewBox, target, vbW, vbH) : null;
+          dispatch({
+            type: "SET_STATE",
+            patch: {
+              selectedIds: new Set([nodeId]),
+              selectedAnnotationId: null,
+              ...(nextViewBox ? { viewBox: nextViewBox } : {}),
+            },
+          });
+        }}
       />
       <div
         className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center pt-2 pb-4 transition-[padding] duration-300 ease-in-out"
@@ -1215,7 +1230,7 @@ export function PedigreeCanvasBody() {
                   <button
                     type="button"
                     data-testid="button-start-family-interview"
-                    onClick={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: true } })}
+                    onClick={ops.openFamilyPanel}
                     className="min-h-[44px] px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
                   >
                     Start Family Interview

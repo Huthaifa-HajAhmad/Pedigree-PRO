@@ -243,6 +243,8 @@ export interface PedigreeEditorOps {
   clearTwinCandidates: () => void;
   handleDeletePedigree: (tabId: number, tabTitle: string) => void;
   backgroundSaveVersion: (label: string) => Promise<void>;
+  openFamilyPanel: () => void;
+  toggleFamilyPanel: () => void;
 }
 
 export interface PedigreeEditorMemo {

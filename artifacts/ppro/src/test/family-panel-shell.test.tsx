@@ -107,4 +107,43 @@ describe("Family panel shell & ephemeral state (Task 4.1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /collapse|close family panel/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("selects a placeholder row without promoting it", () => {
+    const onSelectNode = vi.fn();
+    const nodes = [
+      {
+        id: "mgm",
+        type: "female" as const,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "Maternal GM",
+        age: "",
+        x: 0,
+        y: 0,
+        isPlaceholder: true,
+      },
+    ];
+
+    render(
+      <FamilyInterviewPanel
+        open
+        mode="listen"
+        width={360}
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={vi.fn()}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={0}
+        nodes={nodes}
+        selectedIds={new Set()}
+        onSelectNode={onSelectNode}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("family-row-mgm"));
+    expect(onSelectNode).toHaveBeenCalledWith("mgm");
+    expect(nodes[0]!.isPlaceholder).toBe(true);
+  });
 });
