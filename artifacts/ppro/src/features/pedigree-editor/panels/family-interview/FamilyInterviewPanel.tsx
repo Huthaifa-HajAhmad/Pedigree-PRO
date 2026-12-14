@@ -20,6 +20,7 @@ export interface FamilyInterviewPanelProps {
   open: boolean;
   mode: "listen" | "sweep";
   width: number;
+  isOverlay?: boolean;
   onResizeMouseDown: (e: React.MouseEvent) => void;
   onModeChange: (mode: "listen" | "sweep") => void;
   onClose: () => void;
@@ -50,6 +51,7 @@ export function FamilyInterviewPanel({
   open,
   mode,
   width,
+  isOverlay = false,
   onResizeMouseDown,
   onModeChange,
   onClose,
@@ -76,6 +78,7 @@ export function FamilyInterviewPanel({
   children,
 }: FamilyInterviewPanelProps) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const selectedId = selectedIds && selectedIds.size === 1 ? [...selectedIds][0] : undefined;
   const [skippedIds, setSkippedIds] = useState<Set<string>>(() => new Set());
   const prevSweepQRef = useRef<string | null>(null);
@@ -135,7 +138,20 @@ export function FamilyInterviewPanel({
       data-family-panel="true"
       aria-label="Family Interview"
       className="absolute left-0 top-0 bottom-0 z-30 flex h-full select-none"
-      style={{ width: `${width}px` }}
+      style={{ width: isOverlay ? "min(85vw, 360px)" : `${width}px` }}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStartRef.current;
+        touchStartRef.current = null;
+        const t = e.changedTouches[0];
+        if (!start || !t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) onClose();
+      }}
     >
       <div className="flex-1 h-full overflow-hidden bg-background border-r border-border shadow-[4px_0_12px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.08)] rounded-r-lg select-text flex flex-col">
         <div className="flex items-center justify-between px-3 py-2 border-b border-border gap-2">
@@ -281,15 +297,17 @@ export function FamilyInterviewPanel({
         </div>
       </div>
 
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize family interview panel"
-        className="w-1.5 h-full cursor-col-resize hover:bg-primary/20 active:bg-primary/40 transition-colors flex items-center justify-center flex-shrink-0 relative group"
-        onMouseDown={onResizeMouseDown}
-      >
-        <div className="w-[2px] h-8 rounded bg-border group-hover:bg-primary/50 group-active:bg-primary" />
-      </div>
+      {!isOverlay && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize family interview panel"
+          className="w-1.5 h-full cursor-col-resize hover:bg-primary/20 active:bg-primary/40 transition-colors flex items-center justify-center flex-shrink-0 relative group"
+          onMouseDown={onResizeMouseDown}
+        >
+          <div className="w-[2px] h-8 rounded bg-border group-hover:bg-primary/50 group-active:bg-primary" />
+        </div>
+      )}
     </aside>
   );
 }

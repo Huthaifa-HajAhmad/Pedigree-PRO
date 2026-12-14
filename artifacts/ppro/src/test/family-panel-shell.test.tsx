@@ -146,4 +146,26 @@ describe("Family panel shell & ephemeral state (Task 4.1)", () => {
     expect(onSelectNode).toHaveBeenCalledWith("mgm");
     expect(nodes[0]!.isPlaceholder).toBe(true);
   });
+
+  it("dismisses overlay drawer on swipe-left touch gesture", () => {
+    const onClose = vi.fn();
+    render(
+      <FamilyInterviewPanel
+        open
+        mode="listen"
+        width={360}
+        isOverlay
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={onClose}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={0}
+      />,
+    );
+
+    const aside = document.querySelector('[data-family-panel="true"]')!;
+    fireEvent.touchStart(aside, { touches: [{ clientX: 280, clientY: 200 }] });
+    fireEvent.touchEnd(aside, { changedTouches: [{ clientX: 160, clientY: 205 }] });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

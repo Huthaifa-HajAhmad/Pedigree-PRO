@@ -30,6 +30,7 @@ import {
   computeWantsPropertiesPanelOpen,
 } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
 import { panViewBoxToNode } from "@/features/pedigree-editor/utils/base-family";
+import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
@@ -83,8 +84,17 @@ export function PedigreeCanvasBody() {
 
   const [sidePanelWidth, setSidePanelWidth] = useState(320);
   const [familyPanelWidth, setFamilyPanelWidth] = useState(360);
+  const [isNarrowViewport, setIsNarrowViewport] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 1024,
+  );
   const isResizingRef = useRef(false);
   const isResizingFamilyRef = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setIsNarrowViewport(window.innerWidth < 1024);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -692,12 +702,33 @@ export function PedigreeCanvasBody() {
     [getSVGCoords, addFreeAnnotation],
   );
 
+  const sweepCounts = useMemo(() => buildSweepQueue(canvas), [canvas]);
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
+      {isNarrowViewport && state.familyPanelOpen && (
+        <div
+          data-testid="family-drawer-backdrop"
+          aria-hidden="true"
+          onClick={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } })}
+          className="absolute inset-0 z-20 bg-black/30"
+        />
+      )}
+      {isNarrowViewport && !state.familyPanelOpen && !state.isPreviewMode && (
+        <button
+          type="button"
+          data-testid="button-family-drawer-pill"
+          onClick={ops.openFamilyPanel}
+          className="absolute top-3 left-3 z-20 min-h-[44px] px-3 rounded-full border border-border bg-background/95 shadow-md text-xs font-semibold text-foreground hover:bg-accent transition-colors"
+        >
+          Family · {sweepCounts.answeredCount}/{sweepCounts.totalCount}
+        </button>
+      )}
       <FamilyInterviewPanel
         open={state.familyPanelOpen}
         mode={state.familyPanelMode}
         width={familyPanelWidth}
+        isOverlay={isNarrowViewport}
         onResizeMouseDown={handleFamilyResizeMouseDown}
         onModeChange={(mode) => dispatch({ type: "SET_STATE", patch: { familyPanelMode: mode } })}
         onClose={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } })}
@@ -744,7 +775,7 @@ export function PedigreeCanvasBody() {
         style={{
           touchAction: "none",
           overscrollBehavior: "none",
-          paddingLeft: state.familyPanelOpen ? `${familyPanelWidth + 6}px` : "16px",
+          paddingLeft: state.familyPanelOpen && !isNarrowViewport ? `${familyPanelWidth + 6}px` : "16px",
           paddingRight: isSidePanelOpen ? `${sidePanelWidth + 6}px` : "16px",
         }}
       >
