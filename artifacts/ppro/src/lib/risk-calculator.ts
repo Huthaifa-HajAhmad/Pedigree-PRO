@@ -399,7 +399,8 @@ function calcARBothParents(
   const affectedRisk = t0 * t1;
   const priorCarrier = t0 + t1 - 2 * affectedRisk;
   const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
-  const indexTransmit = unknown ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
+  // If index is certainly aa (affectedRisk >= 1), they transmit a with probability 1 even if marked unaffected.
+  const indexTransmit = unknown || affectedRisk >= 1 ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
   const childAffectedRisk = indexTransmit * 0.5 * boundedPc;
 
   const hasParentBasis = basis.some(
@@ -468,7 +469,8 @@ function calcARSingleParent(
   const affectedRisk = knownT * otherT;
   const priorCarrier = knownT + otherT - 2 * affectedRisk;
   const carrierRisk = arCarrierRisk(priorCarrier, affectedRisk, unknown);
-  const indexTransmit = unknown ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
+  // If index is certainly aa (affectedRisk >= 1), they transmit a with probability 1 even if marked unaffected.
+  const indexTransmit = unknown || affectedRisk >= 1 ? 0.5 * carrierRisk + affectedRisk : 0.5 * carrierRisk;
   const childAffectedRisk = indexTransmit * 0.5 * boundedPc;
 
   if (F > 0) {

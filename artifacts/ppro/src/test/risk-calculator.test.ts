@@ -758,6 +758,36 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     );
     expect(res3.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.45, 6);
   });
+
+  it("computes 0.5*Pc offspring risk when both parents transmit with probability 1 (aa x aa)", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", true),
+      makeNode("mother", "female", true),
+    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
+
+    const res = computeRisk(nodes, edges, "index", "AR");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(1);
+    expect(res.entries.find((e) => e.label.includes("individual is a carrier"))?.value).toBe(0);
+    expect(res.entries.find((e) => e.label.includes("child") && e.label.includes("affected"))?.value).toBeCloseTo(
+      0.5 * POP_CARRIER,
+      6,
+    );
+
+    const unknownNodes = [
+      makeNode("index", "male", false, false, "Index", { statusUnknown: true }),
+      makeNode("father", "male", true),
+      makeNode("mother", "female", true),
+    ];
+    const unknownRes = computeRisk(unknownNodes, edges, "index", "AR");
+    expect(unknownRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(1);
+    expect(unknownRes.entries.find((e) => e.label === "Risk individual is a carrier")?.value).toBe(0);
+    expect(unknownRes.entries.find((e) => e.label.includes("child") && e.label.includes("affected"))?.value).toBeCloseTo(
+      0.5 * POP_CARRIER,
+      6,
+    );
+  });
 });
 
 describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
