@@ -158,4 +158,55 @@ describe("Sweep queue & SweepCard (Task 7.1)", () => {
     expect(q2.openQuestions.some((q) => q.id === "age:proband")).toBe(false);
     expect(q2.openQuestions.some((q) => q.id === "age:mother")).toBe(false);
   });
+
+  it("treats interview.sexUnknown as answered for unknown-sex proband and sets it on Don't know", () => {
+    const { canvas } = seedBaseFamily();
+    const initial = buildSweepQueue(canvas);
+    expect(initial.openQuestions.some((q) => q.id === "sex:proband")).toBe(true);
+
+    const answeredSexCanvas: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) =>
+        n.id === "proband" ? { ...n, type: "unknown", interview: { ...n.interview, sexUnknown: true } } : n,
+      ),
+    };
+    const next = buildSweepQueue(answeredSexCanvas);
+    expect(next.openQuestions.some((q) => q.id === "sex:proband")).toBe(false);
+
+    function SexHarness() {
+      const [stateCanvas, setStateCanvas] = useState<CanvasData>(() => seedBaseFamily().canvas);
+      return (
+        <div>
+          <span data-testid="sex-unknown-val">
+            {String(stateCanvas.nodes.find((n) => n.id === "proband")?.interview?.sexUnknown)}
+          </span>
+          <FamilyInterviewPanel
+            open
+            mode="sweep"
+            width={360}
+            onResizeMouseDown={vi.fn()}
+            onModeChange={vi.fn()}
+            onClose={vi.fn()}
+            onOpenAdvanced={vi.fn()}
+            selectedCount={1}
+            canvas={stateCanvas}
+            nodes={stateCanvas.nodes}
+            selectedIds={new Set(["proband"])}
+            onSelectNode={vi.fn()}
+            onUpdateNode={(nodeId, updater) =>
+              setStateCanvas((prev) => ({
+                ...prev,
+                nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+              }))
+            }
+          />
+        </div>
+      );
+    }
+
+    render(<SexHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "Don't know" }));
+    expect(screen.getByTestId("sex-unknown-val").textContent).toBe("true");
+    expect(screen.getByTestId("sweep-question-title").textContent).not.toMatch(/biological sex/i);
+  });
 });

@@ -1,3 +1,4 @@
+import { validatePproExport } from "@workspace/browser-backend";
 import { describe, it, expect } from "vitest";
 import { getNodeFeatures, syncConditionSummary } from "@/features/pedigree-editor/utils/features";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
@@ -154,6 +155,70 @@ describe("Family interview schema in parseCanvas", () => {
     expect("isPlaceholder" in parsed.nodes[0]!).toBe(false);
     expect("interview" in parsed.nodes[0]!).toBe(false);
     expect(JSON.stringify(parsed)).toBe(legacyRaw);
+  });
+
+  it("round-trips interview.sexUnknown through parseCanvas and validatePproExport", () => {
+    const canvasPayload = {
+      nodes: [
+        {
+          id: "p1",
+          type: "unknown",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "",
+          x: 100,
+          y: 120,
+          isPlaceholder: false,
+          interview: {
+            sexUnknown: true,
+            statusUnknown: false,
+          },
+        },
+        {
+          id: "p2",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Mother",
+          age: "",
+          x: 200,
+          y: 0,
+          interview: {
+            statusUnknown: true,
+          },
+        },
+      ],
+      edges: [],
+      annotations: [],
+    };
+
+    const parsed = parseCanvas(JSON.stringify(canvasPayload));
+    expect(parsed.nodes[0]?.interview).toEqual({ sexUnknown: true, statusUnknown: false });
+    expect("sexUnknown" in (parsed.nodes[1]?.interview ?? {})).toBe(false);
+
+    const validated = validatePproExport({
+      format_version: "1.0",
+      export_type: "pedigree",
+      pedigree: {
+        title: "SexUnknown Roundtrip",
+        canvas_data: canvasPayload,
+      },
+      provenance: {
+        creator_key: "pk",
+        exported_at: "2026-12-14T12:00:00Z",
+        exported_by_key: "pk",
+      },
+    });
+    const validatedCanvas = validated.pedigree?.canvas_data as {
+      nodes: Array<{ interview?: Record<string, unknown> }>;
+    };
+    expect(validatedCanvas.nodes[0]?.interview).toEqual({ sexUnknown: true, statusUnknown: false });
+    expect("sexUnknown" in (validatedCanvas.nodes[1]?.interview ?? {})).toBe(false);
   });
 });
 

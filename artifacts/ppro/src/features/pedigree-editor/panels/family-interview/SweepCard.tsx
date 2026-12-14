@@ -65,7 +65,14 @@ export function SweepCard({
           <button
             type="button"
             data-testid="sweep-answer-male"
-            onClick={() => onUpdateNode(targetNode.id, (n) => ({ ...n, type: "male", isPlaceholder: false }))}
+            onClick={() =>
+              onUpdateNode(targetNode.id, (n) => ({
+                ...n,
+                type: "male",
+                isPlaceholder: false,
+                ...(n.interview?.sexUnknown ? { interview: { ...n.interview, sexUnknown: false } } : {}),
+              }))
+            }
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Male
@@ -73,7 +80,14 @@ export function SweepCard({
           <button
             type="button"
             data-testid="sweep-answer-female"
-            onClick={() => onUpdateNode(targetNode.id, (n) => ({ ...n, type: "female", isPlaceholder: false }))}
+            onClick={() =>
+              onUpdateNode(targetNode.id, (n) => ({
+                ...n,
+                type: "female",
+                isPlaceholder: false,
+                ...(n.interview?.sexUnknown ? { interview: { ...n.interview, sexUnknown: false } } : {}),
+              }))
+            }
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Female
@@ -81,10 +95,17 @@ export function SweepCard({
           <button
             type="button"
             data-testid="sweep-answer-unknown"
-            onClick={() => onSkip(question.id)}
+            onClick={() =>
+              onUpdateNode(targetNode.id, (n) => ({
+                ...n,
+                type: "unknown",
+                isPlaceholder: false,
+                interview: { ...n.interview, sexUnknown: true },
+              }))
+            }
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
-            Unknown
+            Don&apos;t know
           </button>
         </div>
       )}

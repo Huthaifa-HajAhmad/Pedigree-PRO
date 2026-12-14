@@ -117,7 +117,7 @@ function appendFirstDegree(
     kind: "sex",
     title: `${pLabel} · biological sex`,
     prompt: `What is ${pLabel}'s biological sex?`,
-    answered: proband.type !== "unknown",
+    answered: proband.type !== "unknown" || (!proband.isPlaceholder && Boolean(proband.interview?.sexUnknown)),
   });
   appendPersonStatusAge(all, proband, pLabel, 1);
 

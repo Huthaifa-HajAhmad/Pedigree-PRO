@@ -10,6 +10,7 @@ export interface PedigreeFeature {
 
 export interface NodeInterviewMeta {
   statusUnknown?: boolean;
+  sexUnknown?: boolean;
   ageUnknown?: boolean;
   featuresUnknown?: boolean;
   sibsAsked?: "none" | "unknown" | "done";
