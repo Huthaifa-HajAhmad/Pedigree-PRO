@@ -10,6 +10,8 @@ export interface SweepQuestion {
   femaleLabel?: string;
   maleLabel?: string;
   answered: boolean;
+  /** True when the person already has >=1 sibling (for sibship) or >=1 child (for children). */
+  hasExisting?: boolean;
 }
 
 export function getSiblings(
@@ -105,6 +107,7 @@ function appendParentalSibshipQuestions(
     if (!parent) continue;
     const parentRole = displayRole(parent, parent.type === "female" ? "Mother" : "Father");
     const side = parent.type === "female" ? "maternal" : parent.type === "male" ? "paternal" : "parental";
+    const siblings = getSiblings(parent.id, parentsOf, childrenOf);
     all.push({
       id: `sibship:${parent.id}`,
       nodeId: parent.id,
@@ -115,8 +118,9 @@ function appendParentalSibshipQuestions(
       femaleLabel: "+Aunt",
       maleLabel: "+Uncle",
       answered: isAskFieldAnswered(parent.interview?.sibsAsked),
+      hasExisting: siblings.length > 0,
     });
-    for (const auId of getSiblings(parent.id, parentsOf, childrenOf)) {
+    for (const auId of siblings) {
       const au = byId.get(auId);
       if (au) auntsUncles.push({ node: au, side });
     }
@@ -145,11 +149,16 @@ function appendNieceNephewQuestions(
       femaleLabel: "+Niece",
       maleLabel: "+Nephew",
       answered: isAskFieldAnswered(sib.interview?.childrenAsked),
+      hasExisting: (childrenOf.get(sib.id)?.length ?? 0) > 0,
     });
   }
 }
 
-function appendCousinQuestions(all: SweepQuestion[], auntsUncles: ReadonlyArray<{ node: PedigreeNode; side: string }>) {
+function appendCousinQuestions(
+  all: SweepQuestion[],
+  auntsUncles: ReadonlyArray<{ node: PedigreeNode; side: string }>,
+  childrenOf: ReadonlyMap<string, string[]>,
+) {
   for (const { node: au, side } of auntsUncles) {
     const auLabel = displayRole(au, au.type === "female" ? "Aunt" : "Uncle");
     all.push({
@@ -162,6 +171,7 @@ function appendCousinQuestions(all: SweepQuestion[], auntsUncles: ReadonlyArray<
       femaleLabel: "+Cousin (F)",
       maleLabel: "+Cousin (M)",
       answered: isAskFieldAnswered(au.interview?.childrenAsked),
+      hasExisting: (childrenOf.get(au.id)?.length ?? 0) > 0,
     });
   }
 }
@@ -186,6 +196,7 @@ function appendGrandchildQuestions(
       femaleLabel: "+Granddaughter",
       maleLabel: "+Grandson",
       answered: isAskFieldAnswered(ch.interview?.childrenAsked),
+      hasExisting: (childrenOf.get(ch.id)?.length ?? 0) > 0,
     });
   }
 }
@@ -201,6 +212,6 @@ export function appendSecondAndThirdDegree(
   appendGrandparentQuestions(all, parentIds, byId, parentsOf);
   const auntsUncles = appendParentalSibshipQuestions(all, parentIds, byId, parentsOf, childrenOf);
   appendNieceNephewQuestions(all, proband.id, byId, parentsOf, childrenOf);
-  appendCousinQuestions(all, auntsUncles);
+  appendCousinQuestions(all, auntsUncles, childrenOf);
   appendGrandchildQuestions(all, proband.id, byId, childrenOf);
 }

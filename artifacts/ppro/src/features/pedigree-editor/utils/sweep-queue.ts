@@ -90,6 +90,7 @@ function appendProbandSibshipQuestions(
   childrenOf: ReadonlyMap<string, string[]>,
 ) {
   const pLabel = displayRole(proband, "Proband");
+  const siblings = getSiblings(proband.id, parentsOf, childrenOf);
   all.push({
     id: `sibship:${proband.id}`,
     nodeId: proband.id,
@@ -100,8 +101,9 @@ function appendProbandSibshipQuestions(
     femaleLabel: "+Sister",
     maleLabel: "+Brother",
     answered: isAskFieldAnswered(proband.interview?.sibsAsked),
+    hasExisting: siblings.length > 0,
   });
-  for (const sid of getSiblings(proband.id, parentsOf, childrenOf)) {
+  for (const sid of siblings) {
     const sib = byId.get(sid);
     if (sib) appendPersonStatusAge(all, sib, displayRole(sib, sib.type === "female" ? "Sister" : "Brother"), 1);
   }
@@ -114,6 +116,7 @@ function appendProbandChildrenQuestions(
   childrenOf: ReadonlyMap<string, string[]>,
 ) {
   const pLabel = displayRole(proband, "Proband");
+  const children = childrenOf.get(proband.id) ?? [];
   all.push({
     id: `children:${proband.id}`,
     nodeId: proband.id,
@@ -124,8 +127,9 @@ function appendProbandChildrenQuestions(
     femaleLabel: "+Daughter",
     maleLabel: "+Son",
     answered: isAskFieldAnswered(proband.interview?.childrenAsked),
+    hasExisting: children.length > 0,
   });
-  for (const cid of childrenOf.get(proband.id) ?? []) {
+  for (const cid of children) {
     const child = byId.get(cid);
     if (child) appendPersonStatusAge(all, child, displayRole(child, child.type === "female" ? "Daughter" : "Son"), 1);
   }

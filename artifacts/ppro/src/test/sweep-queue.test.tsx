@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { FamilyInterviewPanel } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
-import { addInterviewSibling } from "@/features/pedigree-editor/utils/interview-mutations";
+import { addInterviewChild, addInterviewSibling } from "@/features/pedigree-editor/utils/interview-mutations";
 import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 
 describe("Sweep queue & SweepCard (Task 7.1)", () => {
@@ -619,5 +619,95 @@ describe("Sweep queue & SweepCard (Task 7.1)", () => {
     expect(afterQueue.openQuestions.some((q) => q.id === `children:${withSib.createdId}`)).toBe(false);
     expect(afterQueue.openQuestions.some((q) => q.id === `children:${withAunt.createdId}`)).toBe(false);
     expect(afterQueue.openQuestions.some((q) => q.id === "children:adult_child")).toBe(false);
+  });
+
+  it("hides 'None (0)' on sibship when siblings exist and on children when children exist", () => {
+    const { canvas: base } = seedBaseFamily();
+    // 1. Sibship without existing siblings -> None (0) is visible
+    const noSibCanvas: CanvasData = {
+      ...base,
+      nodes: base.nodes.map((n) => {
+        if (n.id === "proband")
+          return { ...n, type: "female", age: "30", interview: { statusUnknown: false, statusAsked: true } };
+        if (n.id === "mother" || n.id === "father") {
+          return { ...n, isPlaceholder: false, age: "60", interview: { statusUnknown: false, statusAsked: true } };
+        }
+        return n;
+      }),
+    };
+    const r0 = render(
+      <FamilyInterviewPanel
+        open
+        mode="sweep"
+        width={360}
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={vi.fn()}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={1}
+        canvas={noSibCanvas}
+        nodes={noSibCanvas.nodes}
+        selectedIds={new Set(["proband"])}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Proband's siblings");
+    expect(within(screen.getByTestId("sweep-card")).getByRole("button", { name: "None (0)" })).toBeInTheDocument();
+    r0.unmount();
+
+    // 2. Sibship with existing sibling -> None (0) is hidden
+    const withSib = addInterviewSibling(noSibCanvas, "proband", "female");
+    const sibAnsweredCanvas: CanvasData = {
+      ...withSib.canvas,
+      nodes: withSib.canvas.nodes.map((n) =>
+        n.id === withSib.createdId ? { ...n, age: "28", interview: { statusUnknown: false, statusAsked: true } } : n,
+      ),
+    };
+    const r1 = render(
+      <FamilyInterviewPanel
+        open
+        mode="sweep"
+        width={360}
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={vi.fn()}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={1}
+        canvas={sibAnsweredCanvas}
+        nodes={sibAnsweredCanvas.nodes}
+        selectedIds={new Set(["proband"])}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Proband's siblings");
+    expect(within(screen.getByTestId("sweep-card")).queryByRole("button", { name: "None (0)" })).toBeNull();
+    r1.unmount();
+
+    // 3. Children with existing child -> None (0) is hidden
+    const withChild = addInterviewChild(noSibCanvas, "proband", "male");
+    const childReadyCanvas: CanvasData = {
+      ...withChild.canvas,
+      nodes: withChild.canvas.nodes.map((n) =>
+        n.id === "proband" ? { ...n, interview: { ...n.interview, sibsAsked: "none" } } : n,
+      ),
+    };
+    render(
+      <FamilyInterviewPanel
+        open
+        mode="sweep"
+        width={360}
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={vi.fn()}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={1}
+        canvas={childReadyCanvas}
+        nodes={childReadyCanvas.nodes}
+        selectedIds={new Set(["proband"])}
+        onSelectNode={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Proband's children");
+    expect(within(screen.getByTestId("sweep-card")).queryByRole("button", { name: "None (0)" })).toBeNull();
   });
 });

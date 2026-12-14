@@ -147,9 +147,11 @@ function RelativesAnswerButtons({
 
   return (
     <div className="flex flex-wrap gap-1.5">
-      <button type="button" onClick={() => markAsked("none")} className={`${BTN_CLASS} px-2.5`}>
-        None (0)
-      </button>
+      {!question.hasExisting && (
+        <button type="button" onClick={() => markAsked("none")} className={`${BTN_CLASS} px-2.5`}>
+          None (0)
+        </button>
+      )}
       <button type="button" onClick={() => addRelative("female")} className={`${BTN_CLASS} px-2.5`}>
         {question.femaleLabel ?? "+Female"}
       </button>
