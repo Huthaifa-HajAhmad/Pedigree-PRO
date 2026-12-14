@@ -1,6 +1,7 @@
-import { memo, useState, useRef, useCallback, useEffect } from "react";
+import { memo, useCallback } from "react";
 import type { PedigreeNode } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
@@ -17,6 +18,9 @@ interface NodeShapeProps {
   onDragStart: (e: React.MouseEvent) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   onDoubleClick: (e: React.MouseEvent) => void;
+  onSubElementDoubleClick?: (kind: "genotype" | "label" | "age", nodeId: string, e: React.MouseEvent) => void;
+  onShowHint?: (req: CanvasHoverHintRequest) => void;
+  onHideHint?: () => void;
   diffStatus?: "added" | "deleted" | "modified" | null;
 }
 
@@ -33,29 +37,29 @@ export const NodeShape = memo(function NodeShape({
   onDragStart,
   onContextMenu,
   onDoubleClick,
+  onSubElementDoubleClick,
+  onShowHint,
+  onHideHint,
   diffStatus,
 }: NodeShapeProps) {
   const cfg = useCanvasConfig();
-  const [showHint, setShowHint] = useState(false);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleMouseEnter = useCallback(() => {
-    hoverTimerRef.current = setTimeout(() => setShowHint(true), 1500);
-  }, []);
+  const handleMouseEnter = useCallback(
+    (e: React.MouseEvent) => {
+      onShowHint?.({
+        text: hasEdges ? "Double-click for style · Ctrl+drag to extend" : "Double-click to adjust symbol style",
+        isQuickSettingsOnly: !hasEdges,
+        fallbackText: hasEdges ? "Ctrl+drag → extend line" : undefined,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
+    },
+    [hasEdges, onShowHint],
+  );
 
   const handleMouseLeave = useCallback(() => {
-    if (hoverTimerRef.current !== null) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setShowHint(false);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current !== null) clearTimeout(hoverTimerRef.current);
-    };
-  }, []);
+    onHideHint?.();
+  }, [onHideHint]);
 
   const ERR = "#FF4040";
   const DIFF_DELETED = "#EF4444";
@@ -259,6 +263,7 @@ export const NodeShape = memo(function NodeShape({
 
   return (
     <g
+      id={`node-shape-${node.id}`}
       role="img"
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}
@@ -269,19 +274,17 @@ export const NodeShape = memo(function NodeShape({
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
+        onHideHint?.();
         onDoubleClick(e);
       }}
       onMouseDown={(e) => {
         e.stopPropagation();
-        if (hoverTimerRef.current !== null) {
-          clearTimeout(hoverTimerRef.current);
-          hoverTimerRef.current = null;
-        }
-        setShowHint(false);
+        onHideHint?.();
         onDragStart(e);
       }}
       onContextMenu={(e) => {
         e.stopPropagation();
+        onHideHint?.();
         onContextMenu(e);
       }}
       onMouseEnter={handleMouseEnter}
@@ -580,57 +583,143 @@ export const NodeShape = memo(function NodeShape({
           });
         };
 
+        const showSubHint = (text: string, e: React.MouseEvent) => {
+          e.stopPropagation();
+          onShowHint?.({
+            text,
+            isQuickSettingsOnly: true,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        };
+
+        const genoBlockTop = S / 2 + labelHeight + genotypeOffset;
+        const genoBlockHeight =
+          genotypesToRender.length > 0 ? genotypesToRender.length * (genotypeFontSize + 2) + 4 : 0;
+        const maxGenotypeChars = genotypesToRender.reduce((max, g) => Math.max(max, g.length), 0);
+        const genoHitW = Math.max(56, maxGenotypeChars * genotypeFontSize * 0.68 + 16);
+
+        const formattedAge =
+          node.age && (node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y"))
+            ? node.age
+            : node.age
+              ? `${node.age}y`
+              : "";
+        const formattedDob = node.dob ? (node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob) : "";
+
         return (
           <>
             {autoLabel && (
-              <text
-                x={0}
-                y={S / 2 + autoLabelSize + 5}
-                textAnchor="middle"
-                fontSize={autoLabelSize}
-                fill={cfg.config.autoLabelColor || "hsl(var(--foreground) / 0.45)"}
-                style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace", letterSpacing: "0.05em" }}
+              <g
+                id={`node-label-${node.id}`}
+                style={{ cursor: onSubElementDoubleClick ? "pointer" : undefined }}
+                onMouseEnter={(e) => showSubHint("Double-click to adjust label style", e)}
+                onMouseLeave={handleMouseLeave}
+                onDoubleClick={(e) => {
+                  if (!onSubElementDoubleClick) return;
+                  e.stopPropagation();
+                  onHideHint?.();
+                  onSubElementDoubleClick("label", node.id, e);
+                }}
               >
-                {autoLabel}
-              </text>
+                {onSubElementDoubleClick && (
+                  <rect
+                    x={-Math.max(24, (autoLabel.length * autoLabelSize * 0.68 + 12) / 2)}
+                    y={S / 2 + 2}
+                    width={Math.max(48, autoLabel.length * autoLabelSize * 0.68 + 12)}
+                    height={autoLabelSize + 8}
+                    rx={3}
+                    fill="transparent"
+                    pointerEvents="all"
+                  />
+                )}
+                <text
+                  x={0}
+                  y={S / 2 + autoLabelSize + 5}
+                  textAnchor="middle"
+                  fontSize={autoLabelSize}
+                  fill={cfg.config.autoLabelColor || "hsl(var(--foreground) / 0.45)"}
+                  style={{
+                    userSelect: "none",
+                    fontFamily: "JetBrains Mono, monospace",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  {autoLabel}
+                </text>
+              </g>
             )}
             {!autoLabel && cfg.config.showRelationshipLabels !== false && node.label && (
-              <text
-                x={0}
-                y={S / 2 + 14}
-                textAnchor="middle"
-                fontSize={9}
-                fill="hsl(var(--foreground))"
-                style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+              <g
+                id={`node-label-${node.id}`}
+                style={{ cursor: onSubElementDoubleClick ? "pointer" : undefined }}
+                onMouseEnter={(e) => showSubHint("Double-click to adjust label style", e)}
+                onMouseLeave={handleMouseLeave}
+                onDoubleClick={(e) => {
+                  if (!onSubElementDoubleClick) return;
+                  e.stopPropagation();
+                  onHideHint?.();
+                  onSubElementDoubleClick("label", node.id, e);
+                }}
               >
-                {node.label}
-              </text>
+                {onSubElementDoubleClick && (
+                  <rect
+                    x={-Math.max(24, (node.label.length * 9 * 0.68 + 12) / 2)}
+                    y={S / 2 + 3}
+                    width={Math.max(48, node.label.length * 9 * 0.68 + 12)}
+                    height={16}
+                    rx={3}
+                    fill="transparent"
+                    pointerEvents="all"
+                  />
+                )}
+                <text
+                  x={0}
+                  y={S / 2 + 14}
+                  textAnchor="middle"
+                  fontSize={9}
+                  fill="hsl(var(--foreground))"
+                  style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+                >
+                  {node.label}
+                </text>
+              </g>
             )}
-            {showAgeSetting && node.age && (
-              <text
-                x={0}
-                y={ageY}
-                textAnchor="middle"
-                fontSize={ageFontSize}
-                fill="hsl(var(--foreground) / 0.55)"
-                style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+            {showAgeSetting && (formattedAge || formattedDob) && (
+              <g
+                id={`node-age-${node.id}`}
+                style={{ cursor: onSubElementDoubleClick ? "pointer" : undefined }}
+                onMouseEnter={(e) => showSubHint("Double-click to adjust age style", e)}
+                onMouseLeave={handleMouseLeave}
+                onDoubleClick={(e) => {
+                  if (!onSubElementDoubleClick) return;
+                  e.stopPropagation();
+                  onHideHint?.();
+                  onSubElementDoubleClick("age", node.id, e);
+                }}
               >
-                {node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y")
-                  ? node.age
-                  : `${node.age}y`}
-              </text>
-            )}
-            {showAgeSetting && node.dob && !node.age && (
-              <text
-                x={0}
-                y={ageY}
-                textAnchor="middle"
-                fontSize={ageFontSize}
-                fill="hsl(var(--foreground) / 0.5)"
-                style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
-              >
-                {node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob}
-              </text>
+                {onSubElementDoubleClick && (
+                  <rect
+                    x={-Math.max(22, ((formattedAge || formattedDob).length * ageFontSize * 0.68 + 12) / 2)}
+                    y={ageY - ageFontSize - 1}
+                    width={Math.max(44, (formattedAge || formattedDob).length * ageFontSize * 0.68 + 12)}
+                    height={ageFontSize + 6}
+                    rx={3}
+                    fill="transparent"
+                    pointerEvents="all"
+                  />
+                )}
+                <text
+                  x={0}
+                  y={ageY}
+                  textAnchor="middle"
+                  fontSize={ageFontSize}
+                  fill={formattedAge ? "hsl(var(--foreground) / 0.55)" : "hsl(var(--foreground) / 0.5)"}
+                  style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+                >
+                  {formattedAge || formattedDob}
+                </text>
+              </g>
             )}
             {node.condition && (
               <text
@@ -644,57 +733,50 @@ export const NodeShape = memo(function NodeShape({
                 {node.condition.length > 18 ? node.condition.slice(0, 17) + "…" : node.condition}
               </text>
             )}
-            {cfg.config.showGenotypes &&
-              genotypesToRender.map((g, idx) => {
-                const y = S / 2 + labelHeight + genotypeFontSize + genotypeOffset + idx * (genotypeFontSize + 2);
-                return (
-                  <text
-                    key={idx}
-                    x={0}
-                    y={y}
-                    textAnchor="middle"
-                    fontSize={cfg.config.genotypeFontSize ?? 12}
-                    style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
-                  >
-                    {renderGenotype(g)}
-                  </text>
-                );
-              })}
+            {cfg.config.showGenotypes && genotypesToRender.length > 0 && (
+              <g
+                id={`node-genotype-${node.id}`}
+                style={{ cursor: onSubElementDoubleClick ? "pointer" : undefined }}
+                onMouseEnter={(e) => showSubHint("Double-click to adjust genotype style", e)}
+                onMouseLeave={handleMouseLeave}
+                onDoubleClick={(e) => {
+                  if (!onSubElementDoubleClick) return;
+                  e.stopPropagation();
+                  onHideHint?.();
+                  onSubElementDoubleClick("genotype", node.id, e);
+                }}
+              >
+                {onSubElementDoubleClick && (
+                  <rect
+                    x={-genoHitW / 2}
+                    y={genoBlockTop - 2}
+                    width={genoHitW}
+                    height={Math.max(20, genoBlockHeight + 6)}
+                    rx={4}
+                    fill="transparent"
+                    pointerEvents="all"
+                  />
+                )}
+                {genotypesToRender.map((g, idx) => {
+                  const y = S / 2 + labelHeight + genotypeFontSize + genotypeOffset + idx * (genotypeFontSize + 2);
+                  return (
+                    <text
+                      key={idx}
+                      x={0}
+                      y={y}
+                      textAnchor="middle"
+                      fontSize={cfg.config.genotypeFontSize ?? 12}
+                      style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+                    >
+                      {renderGenotype(g)}
+                    </text>
+                  );
+                })}
+              </g>
+            )}
           </>
         );
       })()}
-      {showHint && hasEdges && (
-        <>
-          <rect
-            x={-66}
-            y={-S / 2 - 32}
-            width={132}
-            height={26}
-            rx={6}
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
-            strokeWidth={0.5}
-            opacity={0.98}
-            style={{ pointerEvents: "none", filter: "drop-shadow(0 2px 4px hsl(var(--foreground) / 0.12))" }}
-          />
-          <text
-            x={0}
-            y={-S / 2 - 15}
-            textAnchor="middle"
-            fontSize={10}
-            fill="hsl(var(--foreground) / 0.9)"
-            style={{
-              userSelect: "none",
-              fontFamily: "Inter, system-ui, sans-serif",
-              pointerEvents: "none",
-              fontWeight: 600,
-              letterSpacing: "0.02em",
-            }}
-          >
-            Ctrl+drag → extend line
-          </text>
-        </>
-      )}
     </g>
   );
 });

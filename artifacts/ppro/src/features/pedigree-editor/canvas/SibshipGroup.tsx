@@ -11,6 +11,7 @@ import {
 } from "./canvasUtils";
 import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { buildGenerations, groupFamiliesByParents } from "@/lib/layout-shared";
 
 const MIN_BAR_CHILD_GAP = 30;
@@ -224,6 +225,9 @@ export function SibshipGroup({
   autoLabels,
   parentOffsets,
   childOffsets,
+  onDoubleClick,
+  onShowHint,
+  onHideHint,
 }: {
   parentIds: string[];
   childIds: string[];
@@ -236,6 +240,9 @@ export function SibshipGroup({
   autoLabels?: Map<string, string>;
   parentOffsets?: Map<string, number>;
   childOffsets?: Map<string, number>;
+  onDoubleClick?: (e: React.MouseEvent) => void;
+  onShowHint?: (req: CanvasHoverHintRequest) => void;
+  onHideHint?: () => void;
 }) {
   const cfg = useCanvasConfig();
   const S = cfg.config.nodeSize;
@@ -695,14 +702,52 @@ export function SibshipGroup({
       }
     }
   }
+  const combinedPath = paths.join(" ");
+  if (!onDoubleClick && !onShowHint) {
+    return (
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={dash}
+        strokeLinecap="square"
+      />
+    );
+  }
   return (
-    <path
-      d={paths.join(" ")}
-      fill="none"
-      stroke={stroke}
-      strokeWidth={sw}
-      strokeDasharray={dash}
-      strokeLinecap="square"
-    />
+    <g>
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={dash}
+        strokeLinecap="square"
+      />
+      <path
+        d={combinedPath}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={12}
+        pointerEvents="stroke"
+        style={{ cursor: onDoubleClick ? "pointer" : undefined }}
+        onDoubleClick={(e) => {
+          if (!onDoubleClick) return;
+          e.stopPropagation();
+          onHideHint?.();
+          onDoubleClick(e);
+        }}
+        onMouseEnter={(e) => {
+          onShowHint?.({
+            text: "Double-click to adjust sibship lines",
+            isQuickSettingsOnly: true,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        }}
+        onMouseLeave={() => onHideHint?.()}
+      />
+    </g>
   );
 }

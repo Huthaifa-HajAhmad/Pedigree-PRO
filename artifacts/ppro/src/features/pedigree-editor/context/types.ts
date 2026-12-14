@@ -171,7 +171,7 @@ export interface PedigreeEditorOps {
   setNodeType: (nodeId: string, type: PedigreeNode["type"]) => void;
   setNodeColor: (nodeId: string, color: string | undefined) => void;
   handleNodeContextMenu: (nodeId: string, e: React.MouseEvent) => void;
-  handleNodeDoubleClick: (nodeId: string, e: React.MouseEvent) => void;
+  handleNodeDoubleClick: (nodeId: string, e: React.MouseEvent) => boolean;
   handleNodeClick: (nodeId: string, e: React.MouseEvent) => void;
   deleteSelected: () => void;
   updateSelectedNode: (updates: Partial<PedigreeNode>) => void;
@@ -194,6 +194,7 @@ export interface PedigreeEditorOps {
   openConfirm: (title: string, message: string, onConfirm: () => void, variant?: "default" | "destructive") => void;
   navigateArrow: (dir: "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight") => void;
   handleCloseTab: (tid: number) => void;
+  handleCloseOtherTabs: (keepId: number) => void;
   openTab: (id: number, title: string) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
   renameTab: (tabId: number, newTitle: string) => void;

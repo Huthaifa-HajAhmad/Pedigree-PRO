@@ -1,5 +1,6 @@
 import { X, Trash2, Eye, EyeOff, MessageSquare, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import type { PedigreeAnnotation, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { ANNOTATION_COLORS, ANNOTATION_POSITIONS } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -116,17 +117,17 @@ export function AnnotationQuickEditPopover({
 
   if (!pos) return null;
 
-  return (
+  const content = (
     <div
       ref={popoverRef}
-      className="fixed z-50 w-[300px] border border-border/80 rounded-xl shadow-2xl bg-background/95 backdrop-blur-md p-4 flex flex-col gap-3.5 outline-none animate-in fade-in zoom-in-95 duration-200"
+      className="fixed z-50 w-[300px] border border-border rounded-xl shadow-md bg-card p-3.5 flex flex-col gap-3 outline-none animate-in fade-in zoom-in-95 duration-150"
       style={{ left: pos.x, top: pos.y }}
       role="dialog"
       aria-label="Edit annotation"
     >
       {/* Anchor Caret Arrow */}
       <div
-        className={`absolute w-2.5 h-2.5 bg-background border-l border-t border-border/80 z-[-1] transition-transform duration-300 ${
+        className={`absolute w-2.5 h-2.5 bg-card border-l border-t border-border z-[-1] ${
           pos.placement === "right"
             ? "-left-[6px] top-[calc(50%-5px)] rotate-[-45deg]"
             : "-right-[6px] top-[calc(50%-5px)] rotate-[135deg]"
@@ -134,21 +135,22 @@ export function AnnotationQuickEditPopover({
       />
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/40 pb-2">
+      <div className="flex items-center justify-between border-b border-border/80 pb-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 ring-1 ring-primary/25">
-            <MessageSquare className="w-4 h-4 text-primary" />
+          <div className="w-6 h-6 rounded-lg bg-muted border border-border flex items-center justify-center flex-shrink-0 text-foreground">
+            <MessageSquare className="w-3.5 h-3.5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-xs font-bold text-foreground">
-              {annotation.nodeId ? "Node Annotation" : "Floating Text Note"}
+            <span className="text-xs font-semibold text-foreground leading-tight">
+              {annotation.nodeId ? "Node annotation" : "Floating note"}
             </span>
+            <span className="text-[10px] text-muted-foreground leading-tight">This item</span>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-all"
+          className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Close"
         >
           <X className="w-3.5 h-3.5" />
@@ -342,4 +344,6 @@ export function AnnotationQuickEditPopover({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content;
 }

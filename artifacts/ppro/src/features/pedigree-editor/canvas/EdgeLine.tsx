@@ -7,6 +7,7 @@ import {
 } from "./canvasUtils";
 import type { PedigreeEdge, PedigreeNode, PedigreeAnnotation } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 
 interface EdgeLineProps {
   edge: PedigreeEdge;
@@ -17,6 +18,9 @@ interface EdgeLineProps {
   edges?: PedigreeEdge[];
   showAutoLabels?: boolean;
   autoLabels?: Map<string, string>;
+  onDoubleClick?: (edgeId: string, e: React.MouseEvent) => void;
+  onShowHint?: (req: CanvasHoverHintRequest) => void;
+  onHideHint?: () => void;
 }
 
 export const EdgeLine = memo(function EdgeLine({
@@ -28,6 +32,9 @@ export const EdgeLine = memo(function EdgeLine({
   edges = [],
   showAutoLabels = false,
   autoLabels,
+  onDoubleClick,
+  onShowHint,
+  onHideHint,
 }: EdgeLineProps) {
   const cfg = useCanvasConfig();
   const src = nodes.find((n) => n.id === edge.sourceId);
@@ -103,13 +110,55 @@ export const EdgeLine = memo(function EdgeLine({
     return d;
   };
 
+  const hitPathD = hasIntermediate
+    ? buildPath(yDrop)
+    : `M ${left.x + S / 2} ${left.y + leftOff} L ${right.x - S / 2} ${right.y + rightOff}`;
+
+  const wrapInteractive = (content: React.ReactNode) => {
+    if (!onDoubleClick && !onShowHint) return content;
+    return (
+      <g>
+        {content}
+        <path
+          d={hitPathD}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={12}
+          pointerEvents="stroke"
+          style={{ cursor: onDoubleClick ? "pointer" : undefined }}
+          onDoubleClick={(e) => {
+            if (!onDoubleClick) return;
+            e.stopPropagation();
+            onHideHint?.();
+            onDoubleClick(edge.id, e);
+          }}
+          onMouseEnter={(e) => {
+            onShowHint?.({
+              text: "Double-click to adjust line style",
+              isQuickSettingsOnly: true,
+              clientX: e.clientX,
+              clientY: e.clientY,
+            });
+          }}
+          onMouseLeave={() => onHideHint?.()}
+        />
+      </g>
+    );
+  };
+
   if (edge.type === "couple") {
     if (hasIntermediate) {
-      return (
-        <path d={buildPath(yDrop)} stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} fill="none" />
+      return wrapInteractive(
+        <path
+          d={buildPath(yDrop)}
+          stroke={edgeStroke}
+          strokeWidth={edgeWidth}
+          strokeDasharray={edgeDash}
+          fill="none"
+        />,
       );
     }
-    return (
+    return wrapInteractive(
       <line
         x1={left.x + S / 2}
         y1={left.y + leftOff}
@@ -118,7 +167,7 @@ export const EdgeLine = memo(function EdgeLine({
         stroke={edgeStroke}
         strokeWidth={edgeWidth}
         strokeDasharray={edgeDash}
-      />
+      />,
     );
   }
 
@@ -126,11 +175,11 @@ export const EdgeLine = memo(function EdgeLine({
     if (hasIntermediate) {
       const d1 = buildPath(yDrop + 1.75, leftY, rightY, leftX - 1.75, rightX + 1.75);
       const d2 = buildPath(yDrop - 1.75, leftY, rightY, leftX + 1.75, rightX - 1.75);
-      return (
+      return wrapInteractive(
         <g stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} fill="none">
           <path d={d1} />
           <path d={d2} />
-        </g>
+        </g>,
       );
     }
     const x1 = left.x + S / 2,
@@ -142,11 +191,11 @@ export const EdgeLine = memo(function EdgeLine({
     const len = Math.sqrt(dx * dx + dy * dy) || 1;
     const ox = (-dy / len) * 3.5,
       oy = (dx / len) * 3.5;
-    return (
+    return wrapInteractive(
       <g stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} fill="none">
         <line x1={x1 + ox} y1={y1 + oy} x2={x2 + ox} y2={y2 + oy} />
         <line x1={x1 - ox} y1={y1 - oy} x2={x2 - ox} y2={y2 - oy} />
-      </g>
+      </g>,
     );
   }
 
@@ -187,14 +236,14 @@ export const EdgeLine = memo(function EdgeLine({
       const slashX = hasChildren ? midX - 15 : midX;
 
       if (suppressSlash) {
-        return (
+        return wrapInteractive(
           <g stroke={edgeStroke} strokeWidth={edgeWidth} fill="none">
             <path d={buildPath(yDrop)} />
-          </g>
+          </g>,
         );
       }
 
-      return (
+      return wrapInteractive(
         <g stroke={edgeStroke} strokeWidth={edgeWidth} fill="none">
           <path d={buildPath(yDrop)} />
           <line
@@ -209,7 +258,7 @@ export const EdgeLine = memo(function EdgeLine({
             x2={slashX + slashGap + slashHalfWidth}
             y2={yDrop - slashHalfHeight}
           />
-        </g>
+        </g>,
       );
     }
     const x1 = left.x + S / 2,
@@ -222,7 +271,7 @@ export const EdgeLine = memo(function EdgeLine({
     const slashHalfWidth = Math.max(2, edgeWidth * 0.6);
     const slashGap = Math.max(2, edgeWidth * 0.8);
 
-    return (
+    return wrapInteractive(
       <g stroke={edgeStroke} strokeWidth={edgeWidth} fill="none">
         <line x1={x1} y1={y1} x2={x2} y2={y2} />
         <line
@@ -237,23 +286,23 @@ export const EdgeLine = memo(function EdgeLine({
           x2={midX + slashGap + slashHalfWidth}
           y2={midY - slashHalfHeight}
         />
-      </g>
+      </g>,
     );
   }
 
   if (edge.type === "separated") {
     if (hasIntermediate) {
-      return (
+      return wrapInteractive(
         <path
           d={buildPath(yDrop)}
           stroke={edgeStroke}
           strokeWidth={edgeWidth}
           strokeDasharray={edgeDash ?? "6 4"}
           fill="none"
-        />
+        />,
       );
     }
-    return (
+    return wrapInteractive(
       <line
         x1={left.x + S / 2}
         y1={left.y + leftOff}
@@ -262,7 +311,7 @@ export const EdgeLine = memo(function EdgeLine({
         stroke={edgeStroke}
         strokeWidth={edgeWidth}
         strokeDasharray={edgeDash ?? "6 4"}
-      />
+      />,
     );
   }
 

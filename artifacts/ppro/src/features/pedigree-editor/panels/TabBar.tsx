@@ -14,6 +14,7 @@ interface TabBarProps {
   onToggleTabPicker: () => void;
   onCloseTabPicker: () => void;
   onCloseTab: (tabId: number) => void;
+  onCloseOtherTabs?: (keepId: number) => void;
   onRenameTab: (tabId: number, newTitle: string) => void;
   onNavigate: (path: string) => void;
   onOpenTab: (id: number, title: string) => void;
@@ -30,6 +31,7 @@ export function TabBar({
   onToggleTabPicker,
   onCloseTabPicker,
   onCloseTab,
+  onCloseOtherTabs,
   onRenameTab,
   onNavigate,
   onOpenTab,
@@ -140,11 +142,15 @@ export function TabBar({
   };
 
   const handleCloseOtherTabs = (keepId: number) => {
-    for (const t of tabs) {
-      if (t.id !== keepId) onCloseTab(t.id);
+    if (onCloseOtherTabs) {
+      onCloseOtherTabs(keepId);
+      return;
     }
     if (currentId !== keepId) {
       onNavigate(`/pedigrees/${keepId}`);
+    }
+    for (const t of tabs) {
+      if (t.id !== keepId) onCloseTab(t.id);
     }
   };
 

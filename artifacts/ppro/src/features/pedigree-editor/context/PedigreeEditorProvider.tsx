@@ -37,7 +37,7 @@ import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigre
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
-import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
+import { usePedigreeTabs, resolveNextLocationAfterCloseTab } from "@/hooks/use-pedigree-tabs";
 import { toast } from "@/hooks/use-toast";
 import { computeAutoLayout } from "@/lib/auto-layout";
 import { recordDiagnostic } from "@/lib/diagnostics";
@@ -234,7 +234,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   );
 
   useEffect(() => {
-    if (pedigree?.canvas_data !== undefined && !initialSyncDoneRef.current) {
+    if (pedigree?.id === id && pedigree.canvas_data !== undefined && !initialSyncDoneRef.current) {
       const parsed = parseCanvas(pedigree.canvas_data);
       recordDiagnostic("canvas_loaded", {
         nodeCount: parsed.nodes.length,
@@ -263,9 +263,16 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
             viewBox: { x: cx - (W * zoom) / 2, y: cy - (H * zoom) / 2, zoom },
           },
         });
+      } else {
+        dispatch({
+          type: "SET_STATE",
+          patch: {
+            viewBox: { x: 0, y: 0, zoom: 1 },
+          },
+        });
       }
     }
-  }, [pedigree?.canvas_data, dispatch]);
+  }, [id, pedigree?.id, pedigree?.canvas_data, dispatch]);
 
   const autoLabels = useMemo(
     () => computeAutoLabels(state.canvas.nodes, state.canvas.edges),
@@ -336,7 +343,15 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   }, [state.canvas.nodes, state.canvas.edges]);
 
   const setLocation = useLocation()[1];
-  const { tabs, openTab, closeTab, reorderTabs, renameTab: renameTabLocal, syncWithPedigrees } = usePedigreeTabs();
+  const {
+    tabs,
+    openTab,
+    closeTab,
+    closeOtherTabs,
+    reorderTabs,
+    renameTab: renameTabLocal,
+    syncWithPedigrees,
+  } = usePedigreeTabs();
 
   useEffect(() => {
     if (allPedigrees && allPedigrees.length > 0) {
@@ -345,10 +360,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   }, [allPedigrees, syncWithPedigrees]);
 
   useEffect(() => {
-    if (pedigree?.id && pedigree?.title) {
+    if (pedigree?.id === id && pedigree?.title) {
       openTab(pedigree.id, pedigree.title);
     }
-  }, [pedigree?.id, pedigree?.title, openTab]);
+  }, [id, pedigree?.id, pedigree?.title, openTab]);
 
   const tabItems = useMemo(() => tabs.map((t) => ({ id: t.id, title: t.title })), [tabs]);
 
@@ -542,12 +557,23 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
   const handleCloseTab = useCallback(
     async (tid: number) => {
+      const nextLocation = resolveNextLocationAfterCloseTab(tabs, tid, id);
       closeTab(tid);
-      if (tabs.length <= 1) {
-        setLocation("/pedigrees");
+      if (nextLocation) {
+        setLocation(nextLocation);
       }
     },
-    [closeTab, tabs.length, setLocation],
+    [closeTab, tabs, id, setLocation],
+  );
+
+  const handleCloseOtherTabs = useCallback(
+    (keepId: number) => {
+      closeOtherTabs(keepId);
+      if (keepId !== id) {
+        setLocation(`/pedigrees/${keepId}`);
+      }
+    },
+    [closeOtherTabs, id, setLocation],
   );
 
   const renameTab = useCallback(
@@ -1090,8 +1116,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
   const vbW = W * state.viewBox.zoom;
   const vbH = H * state.viewBox.zoom;
-  const MM_W = 140;
-  const MM_H = 90;
+  const MM_W = 168;
+  const MM_H = 104;
 
   const value = useMemo<PedigreeEditorContextValue>(
     () => ({
@@ -1124,6 +1150,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         openConfirm,
         navigateArrow,
         handleCloseTab,
+        handleCloseOtherTabs,
         openTab,
         reorderTabs,
         renameTab,
@@ -1222,6 +1249,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       openConfirm,
       navigateArrow,
       handleCloseTab,
+      handleCloseOtherTabs,
       openTab,
       reorderTabs,
       renameTab,

@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 
 const EMPTY_SET: Set<string> = new Set();
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { AnnotationLayer } from "./canvas-body/AnnotationLayer";
 import { DevModeOverlay } from "./canvas-body/DevModeOverlay";
 import { SibshipLayer } from "./canvas-body/SibshipLayer";
@@ -17,10 +17,13 @@ import { usePedigreeEditor } from "@/features/pedigree-editor/context/usePedigre
 import { useCanvasTouch } from "@/features/pedigree-editor/hooks/use-canvas-touch";
 import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingDialog";
 import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
+import { CanvasHoverHintPill, useCanvasHoverHint } from "@/features/pedigree-editor/overlay/CanvasHoverHintPill";
 import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
+import { CanvasQuickSettingsPopover } from "@/features/pedigree-editor/overlay/CanvasQuickSettingsPopover";
 import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
 import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
+import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,6 +34,8 @@ import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
   const [, navigate] = useLocation();
+  const routeParams = useParams<{ id: string }>();
+  const routePedigreeId = Number(routeParams.id) || 0;
   const { state, ops, memo, refs, dispatch, pedigree, versions, profiles } = ctx;
   const { config, updateConfig } = useCanvasConfig();
 
@@ -190,14 +195,126 @@ export function PedigreeCanvasBody() {
   const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected } =
     memo;
 
-  const isPropertiesPanelOpen =
+  const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
+  const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
+  const lastSelectionWasPointerRef = useRef(false);
+
+  const wantsPropertiesPanelOpen =
     (anySelected || selectedAnnotationId !== null) &&
     !showRiskPanel &&
     !showValidation &&
     !showVersions &&
     !showSettings &&
-    !editModalNodeId;
+    !editModalNodeId &&
+    !quickSettingsTarget;
+
+  useEffect(() => {
+    if (!wantsPropertiesPanelOpen) {
+      setPropertiesPanelReady(false);
+      lastSelectionWasPointerRef.current = false;
+      return;
+    }
+    if (propertiesPanelReady) return;
+    if (!lastSelectionWasPointerRef.current) {
+      setPropertiesPanelReady(true);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPropertiesPanelReady(true);
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [wantsPropertiesPanelOpen, propertiesPanelReady]);
+
+  const isPropertiesPanelOpen = wantsPropertiesPanelOpen && propertiesPanelReady;
   const isSidePanelOpen = isPropertiesPanelOpen || showSettings || showRiskPanel || showValidation || showVersions;
+
+  const { activeHint, showHint, hideHint, markQuickSettingsUsed } = useCanvasHoverHint(
+    state.isPreviewMode ||
+      quickSettingsTarget !== null ||
+      contextMenu !== null ||
+      editAnnotationId !== null ||
+      colorPickerNode !== null ||
+      editModalNodeId !== null ||
+      showShareModal ||
+      showAddSiblingDialog ||
+      isSidePanelOpen ||
+      Boolean(panning),
+  );
+
+  const openQuickSettings = useCallback(
+    (target: QuickSettingsTarget) => {
+      if (state.isPreviewMode) return;
+      hideHint();
+      markQuickSettingsUsed();
+      dispatch({
+        type: "SET_STATE",
+        patch: {
+          contextMenu: null,
+          editAnnotationId: null,
+          colorPickerNode: null,
+          showSettings: false,
+          ...(!propertiesPanelReady ? { selectedIds: new Set<string>(), selectedAnnotationId: null } : {}),
+        },
+      });
+      setQuickSettingsTarget(target);
+    },
+    [state.isPreviewMode, hideHint, markQuickSettingsUsed, dispatch, propertiesPanelReady],
+  );
+
+  const handleCloseQuickSettings = useCallback(() => {
+    setQuickSettingsTarget(null);
+  }, []);
+
+  const handleEdgeDoubleClick = useCallback(
+    (edgeId: string, e: React.MouseEvent) => {
+      openQuickSettings({ kind: "edge", edgeId, clientX: e.clientX, clientY: e.clientY });
+    },
+    [openQuickSettings],
+  );
+
+  const handleSibshipDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      openQuickSettings({ kind: "sibship", clientX: e.clientX, clientY: e.clientY });
+    },
+    [openQuickSettings],
+  );
+
+  const handleSubElementDoubleClick = useCallback(
+    (kind: "genotype" | "label" | "age", nodeId: string, e: React.MouseEvent) => {
+      if (!handleNodeDoubleClick(nodeId, e)) return;
+      openQuickSettings({
+        kind,
+        nodeId,
+        anchorElementId:
+          kind === "genotype"
+            ? `node-genotype-${nodeId}`
+            : kind === "label"
+              ? `node-label-${nodeId}`
+              : `node-age-${nodeId}`,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
+    },
+    [handleNodeDoubleClick, openQuickSettings],
+  );
+
+  const handleSetShowAutoLabels = useCallback(
+    (show: boolean) => dispatch({ type: "SET_STATE", patch: { showAutoLabels: show } }),
+    [dispatch],
+  );
+  const handleSetShowGenerationRail = useCallback(
+    (show: boolean) => dispatch({ type: "SET_STATE", patch: { showGenerationRail: show } }),
+    [dispatch],
+  );
+  const handleSetGenerationRailMode = useCallback(
+    (mode: "global" | "per-family") => dispatch({ type: "SET_STATE", patch: { generationRailMode: mode } }),
+    [dispatch],
+  );
+  const handleQuickAutoLayout = useCallback(() => ops.runAutoLayout(false, false, false, true), [ops]);
+
+  useEffect(() => {
+    hideHint();
+  }, [viewBox.x, viewBox.y, viewBox.zoom, hideHint]);
 
   const { svgRef, preDragCanvasRef, lassoRectRef, searchInputRef, pendingAnnDragRef } = refs;
 
@@ -233,6 +350,8 @@ export function PedigreeCanvasBody() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"], input, textarea, [contenteditable="true"]')) return;
       const isControlModifier = e.metaKey || e.ctrlKey;
       if (isControlModifier && e.altKey && e.key.toLowerCase() === "d") {
         e.preventDefault();
@@ -511,6 +630,17 @@ export function PedigreeCanvasBody() {
     return versions.find((v) => v.id === state.previewVersionId) || null;
   }, [state.previewVersionId, versions]);
 
+  const minimapViewportRef = useRef({ viewBox, vbW, vbH });
+  minimapViewportRef.current = { viewBox, vbW, vbH };
+  const handleMinimapPan = useCallback(
+    (cx: number, cy: number) => {
+      const { viewBox: vb, vbW: curW, vbH: curH } = minimapViewportRef.current;
+      dispatch({ type: "SET_STATE", patch: { viewBox: { ...vb, x: cx - curW / 2, y: cy - curH / 2 } } });
+    },
+    [dispatch],
+  );
+  const minimapViewBox = useMemo(() => ({ x: viewBox.x, y: viewBox.y }), [viewBox.x, viewBox.y]);
+
   const handleSVGDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       if ((e.target as Element).getAttribute("data-canvas-svg") === "true") {
@@ -598,11 +728,12 @@ export function PedigreeCanvasBody() {
         >
           <TabBar
             tabs={memo.tabItems}
-            currentId={pedigree?.id ?? 0}
+            currentId={routePedigreeId || pedigree?.id || 0}
             showTabPicker={state.showTabPicker}
             onToggleTabPicker={() => dispatch({ type: "SET_STATE", patch: { showTabPicker: !state.showTabPicker } })}
             onCloseTabPicker={() => dispatch({ type: "SET_STATE", patch: { showTabPicker: false } })}
             onCloseTab={ops.handleCloseTab}
+            onCloseOtherTabs={ops.handleCloseOtherTabs}
             onRenameTab={ops.renameTab}
             onNavigate={navigate}
             onOpenTab={(tid, title) => {
@@ -731,9 +862,26 @@ export function PedigreeCanvasBody() {
                         height={Math.max(40, maxY - minY)}
                         fill="transparent"
                         style={{ cursor: "ew-resize" }}
-                        onPointerDown={handleRailPointerDown}
+                        onPointerDown={(e) => {
+                          hideHint();
+                          handleRailPointerDown(e);
+                        }}
                         onPointerMove={handleRailPointerMove}
                         onPointerUp={handleRailPointerUp}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          openQuickSettings({ kind: "rail", clientX: e.clientX, clientY: e.clientY });
+                        }}
+                        onMouseEnter={(e) => {
+                          showHint({
+                            text: "Double-click to adjust rail · Drag to reposition",
+                            isQuickSettingsOnly: false,
+                            fallbackText: "Drag to reposition generation rail",
+                            clientX: e.clientX,
+                            clientY: e.clientY,
+                          });
+                        }}
+                        onMouseLeave={hideHint}
                       />
                       <line
                         x1={x}
@@ -866,6 +1014,9 @@ export function PedigreeCanvasBody() {
                       edges={canvas.edges}
                       showAutoLabels={showAutoLabels}
                       autoLabels={renderedAutoLabels}
+                      onDoubleClick={state.isPreviewMode ? undefined : handleEdgeDoubleClick}
+                      onShowHint={state.isPreviewMode ? undefined : showHint}
+                      onHideHint={state.isPreviewMode ? undefined : hideHint}
                     />
                   ))}
               </g>
@@ -878,6 +1029,9 @@ export function PedigreeCanvasBody() {
                 showAutoLabels={showAutoLabels}
                 autoLabels={renderedAutoLabels}
                 familyOffsets={familyOffsets}
+                onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
+                onShowHint={state.isPreviewMode ? undefined : showHint}
+                onHideHint={state.isPreviewMode ? undefined : hideHint}
               />
 
               <g>
@@ -892,10 +1046,28 @@ export function PedigreeCanvasBody() {
                     autoLabel={showAutoLabels ? renderedAutoLabels.get(node.id) : undefined}
                     hasEdges={nodeIdsWithEdges.has(node.id)}
                     renderOffsetY={familyOffsets.get(node.id) ?? 0}
-                    onClick={(e) => handleNodeClick(node.id, e)}
-                    onDragStart={(e) => handleDragStart(e, node.id)}
+                    onClick={(e) => {
+                      lastSelectionWasPointerRef.current = true;
+                      handleNodeClick(node.id, e);
+                    }}
+                    onDragStart={(e) => {
+                      lastSelectionWasPointerRef.current = true;
+                      handleDragStart(e, node.id);
+                    }}
                     onContextMenu={(e) => handleNodeContextMenu(node.id, e)}
-                    onDoubleClick={(e) => handleNodeDoubleClick(node.id, e)}
+                    onDoubleClick={(e) => {
+                      if (!handleNodeDoubleClick(node.id, e)) return;
+                      openQuickSettings({
+                        kind: "node",
+                        nodeId: node.id,
+                        anchorElementId: `node-shape-${node.id}`,
+                        clientX: e.clientX,
+                        clientY: e.clientY,
+                      });
+                    }}
+                    onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
+                    onShowHint={state.isPreviewMode ? undefined : showHint}
+                    onHideHint={state.isPreviewMode ? undefined : hideHint}
                     diffStatus={
                       state.isPreviewMode && state.showVisualDiff
                         ? diffs.deleted.has(node.id)
@@ -1019,20 +1191,39 @@ export function PedigreeCanvasBody() {
           showMinimap={showMinimap}
           minimapNodes={canvas.nodes}
           minimapEdges={canvas.edges}
-          viewBox={{ x: viewBox.x, y: viewBox.y }}
+          viewBox={minimapViewBox}
           vbW={vbW}
           vbH={vbH}
           mmW={MM_W}
           mmH={MM_H}
+          zoom={viewBox.zoom}
           nodeCount={canvas.nodes.length}
-          onMinimapPan={(cx, cy) =>
-            dispatch({ type: "SET_STATE", patch: { viewBox: { ...viewBox, x: cx - vbW / 2, y: cy - vbH / 2 } } })
-          }
+          onMinimapPan={handleMinimapPan}
+          onFitToScreen={ops.fitToScreen}
           showLegend={showLegend}
           legendEntries={legendEntries}
           panelOpen={isSidePanelOpen}
           sidePanelWidth={sidePanelWidth}
         />
+
+        {quickSettingsTarget && (
+          <CanvasQuickSettingsPopover
+            target={quickSettingsTarget}
+            edges={canvas.edges}
+            showAutoLabels={showAutoLabels}
+            showGenerationRail={showGenerationRail}
+            generationRailMode={generationRailMode}
+            liveLayout={state.liveLayout}
+            onSetShowAutoLabels={handleSetShowAutoLabels}
+            onSetShowGenerationRail={handleSetShowGenerationRail}
+            onSetGenerationRailMode={handleSetGenerationRailMode}
+            onUpdateEdgeType={updateEdgeType}
+            onRunAutoLayout={handleQuickAutoLayout}
+            onClose={handleCloseQuickSettings}
+          />
+        )}
+
+        <CanvasHoverHintPill hint={activeHint} />
 
         {editAnnotationId &&
           (() => {
