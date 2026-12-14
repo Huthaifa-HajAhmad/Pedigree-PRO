@@ -529,6 +529,200 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     expect(parentRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.5, 6);
     expect(parentRes.entries.find((e) => e.label.includes("individual is a carrier"))?.value).toBeCloseTo(1.0, 6);
   });
+
+  it("pins intentional AR Mendelian fixes: aa x Aa child (1/2 affected, 1.0 carrier) and unaffected parent of two carrier grandparents (2/3)", () => {
+    // 1. Affected (aa) father + carrier (Aa) mother without statusUnknown
+    const aaNodes = [
+      makeNode("index", "female", false),
+      makeNode("father", "male", true), // aa -> transmits 1.0
+      makeNode("mother", "female", false, true), // Aa -> transmits 0.5
+    ];
+    const aaRes = computeRisk(aaNodes, [makeEdge("father", "index"), makeEdge("mother", "index")], "index", "AR");
+    expect(aaRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.5, 6);
+    expect(aaRes.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      1.0,
+      6,
+    );
+
+    // 2. Unaffected mother with two carrier grandparents -> mother carrier prob 2/3 -> transmits 1/3
+    const gpNodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true), // Aa -> transmits 0.5
+      makeNode("mother", "female", false),
+      makeNode("m_gf", "male", false, true),
+      makeNode("m_gm", "female", false, true),
+    ];
+    const gpEdges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+    const gpRes = computeRisk(gpNodes, gpEdges, "index", "AR");
+    // P(index affected) = (1/3) * 0.5 = 1/6; P(index carrier | unaffected) = 0.5 / (5/6) = 0.6
+    expect(gpRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(1 / 6, 6);
+    expect(gpRes.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      0.6,
+      6,
+    );
+  });
+
+  it("does not emit contradictory grandparent 50% lines when affected child overrides parent to obligate carrier", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother"),
+      makeNode("m_gm", "female", false, true), // 50% carrier risk from grandparent alone
+      makeNode("sib", "female", true), // affected child -> overrides mother to obligate carrier
+    ];
+    const edges = [
+      makeEdge("m_gm", "mother"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sib"),
+      makeEdge("mother", "sib"),
+    ];
+    const res = computeRisk(nodes, edges, "index", "AR");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.25, 6);
+    expect(res.basis.some((b) => /50% carrier risk/i.test(b))).toBe(false);
+    expect(res.mathSteps?.some((s) => /P\(Mother carrier\) = 0\.5/i.test(s))).toBe(false);
+  });
+
+  it("never downgrades a parent with two affected grandparents (aa, transmit 1.0) when an affected child is present", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true), // Aa -> transmits 0.5
+      makeNode("mother", "female", false, false, "Mother"), // both parents affected -> aa (transmits 1.0)
+      makeNode("m_gf", "male", true),
+      makeNode("m_gm", "female", true),
+      makeNode("sib", "female", true), // affected sibling
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sib"),
+      makeEdge("mother", "sib"),
+    ];
+    const res = computeRisk(nodes, edges, "index", "AR");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.5, 6);
+    expect(res.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      1.0,
+      6,
+    );
+  });
+
+  it("keeps full-sibling 2/3 parent prior when only one grandparent is recorded (does not mislabel as half-sibling)", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true), // Aa -> transmits 0.5
+      makeNode("mother", "female", false, false, "Mother"),
+      makeNode("m_gf", "male", false), // only one grandparent recorded
+      makeNode("m_uncle", "male", true), // affected sibling of mother sharing only m_gf
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gf", "m_uncle"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+    const res = computeRisk(nodes, edges, "index", "AR");
+    // Mother keeps 2/3 carrier risk -> transmits 1/3 => index affected = 1/6, carrier (unaffected) = 0.6
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(1 / 6, 6);
+    expect(res.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      0.6,
+      6,
+    );
+    expect(res.basis.some((b) => /half-sibling/i.test(b))).toBe(false);
+    expect(res.basis.join(" ")).toContain("only one shared grandparent recorded");
+
+    // When both mother and half-uncle DO have two recorded parents and share only one -> true half-sibling (0.5 carrier -> 0.25 transmit)
+    const halfNodes = [
+      ...nodes,
+      makeNode("m_gm1", "female", false),
+      makeNode("m_gm2", "female", false),
+    ];
+    const halfEdges = [...edges, makeEdge("m_gm1", "mother"), makeEdge("m_gm2", "m_uncle")];
+    const halfRes = computeRisk(halfNodes, halfEdges, "index", "AR");
+    expect(halfRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.125, 6);
+    expect(halfRes.basis.some((b) => /half-sibling/i.test(b))).toBe(true);
+  });
+
+  it("treats unknown-status parent with 1 affected grandparent and affected full sibling as 3/4 transmit (aa x Aa)", () => {
+    // GP1 is affected (aa); affected full sibling proves GP2 is obligate carrier (Aa).
+    // From aa x Aa, unknown-status parent is 1/2 Aa + 1/2 aa => transmits a with 0.5*0.5 + 0.5 = 0.75.
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true), // Aa -> transmits 0.5
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("m_gf", "male", true), // aa
+      makeNode("m_gm", "female", false), // obligate Aa via m_uncle
+      makeNode("m_uncle", "male", true),
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("m_gf", "m_uncle"),
+      makeEdge("m_gm", "m_uncle"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+    const res = computeRisk(nodes, edges, "index", "AR");
+    // P(index affected) = 0.75 * 0.5 = 0.375; P(index carrier | unaffected) = 0.5 / 0.625 = 0.8
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.375, 6);
+    expect(res.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      0.8,
+      6,
+    );
+  });
+
+  it("generalises Bayesian update for k >= 2 affected children: L(Aa)=(1/2)^k, L(aa)=1", () => {
+    // Mother (statusUnknown) has affected full sibling -> prior P(Aa)=1/2, P(aa)=1/4.
+    // Mother and carrier father (Aa, transmits 0.5) have k=2 affected children (sib1, sib2).
+    // Posterior given k=2 affected children:
+    //   w(Aa) = (1/2) * (1/2)^2 = 1/8, w(aa) = (1/4) * 1^2 = 2/8, Z = 3/8
+    //   P(Mother Aa | k=2) = 1/3, P(Mother aa | k=2) = 2/3
+    //   P(Mother transmits a) = 0.5 * (1/3) + 2/3 = 5/6
+    // With father (transmits 0.5): P(index affected) = 5/12, P(index carrier | unaffected) = 6/7.
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("m_gf", "male", false),
+      makeNode("m_gm", "female", false),
+      makeNode("m_uncle", "male", true),
+      makeNode("sib1", "female", true),
+      makeNode("sib2", "male", true),
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("m_gf", "m_uncle"),
+      makeEdge("m_gm", "m_uncle"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+      makeEdge("father", "sib1"),
+      makeEdge("mother", "sib1"),
+      makeEdge("father", "sib2"),
+      makeEdge("mother", "sib2"),
+    ];
+    const res = computeRisk(nodes, edges, "index", "AR");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(5 / 12, 6);
+    expect(res.entries.find((e) => e.label === "Risk individual is a carrier (given unaffected)")?.value).toBeCloseTo(
+      6 / 7,
+      6,
+    );
+
+    // For k=3 affected children: w(Aa) = (1/2)*(1/8) = 1/16, w(aa) = 4/16 => P(Aa)=1/5, P(aa)=4/5 => transmit=0.9 => affected=0.45
+    const res3 = computeRisk(
+      [...nodes, makeNode("sib3", "female", true)],
+      [...edges, makeEdge("father", "sib3"), makeEdge("mother", "sib3")],
+      "index",
+      "AR",
+    );
+    expect(res3.entries.find((e) => e.label === "Risk individual is affected")?.value).toBeCloseTo(0.45, 6);
+  });
 });
 
 describe("Risk Calculator - X-Linked Recessive (XLR)", () => {

@@ -102,24 +102,47 @@ interface ARParentState {
   certain: boolean;
 }
 
-function getSiblingRelationshipCounts(
+interface ARSiblingEvidence {
+  affectedFull: boolean;
+  affectedFullSingleGp: boolean;
+  affectedHalf: boolean;
+}
+
+function classifyARSiblingEvidence(
   pId: string,
   grandparentIds: string[],
   edges: RCalcEdge[],
   byId: Map<string, RCalcNode>,
-): { affectedFull: boolean; affectedHalf: boolean } {
-  if (grandparentIds.length === 0) return { affectedFull: false, affectedHalf: false };
-  const gpSet = new Set(grandparentIds);
-  let affectedFull = false;
+): ARSiblingEvidence {
+  const gpSet = new Set(grandparentIds.filter((id) => byId.has(id)));
+  if (gpSet.size === 0) {
+    return { affectedFull: false, affectedFullSingleGp: false, affectedHalf: false };
+  }
+  let confirmedFull = false;
+  let singleGpFull = false;
   let affectedHalf = false;
+
   for (const sibId of getSiblings(pId, edges)) {
     const sib = byId.get(sibId);
     if (!sib?.affected) continue;
-    const shared = getParents(sib.id, edges).filter((id) => gpSet.has(id)).length;
-    if (shared >= 2) affectedFull = true;
-    else if (shared === 1) affectedHalf = true;
+    const sibParentSet = new Set(getParents(sib.id, edges).filter((id) => byId.has(id)));
+    let shared = 0;
+    for (const id of sibParentSet) {
+      if (gpSet.has(id)) shared++;
+    }
+    if (shared >= 2) {
+      confirmedFull = true;
+    } else if (shared === 1) {
+      // Only treat as half-sibling when both people have two recorded parents and share exactly one.
+      if (gpSet.size >= 2 && sibParentSet.size >= 2) affectedHalf = true;
+      else singleGpFull = true;
+    }
   }
-  return { affectedFull, affectedHalf };
+  return {
+    affectedFull: confirmedFull || singleGpFull,
+    affectedFullSingleGp: !confirmedFull && singleGpFull,
+    affectedHalf,
+  };
 }
 
 function getARTwoCarrierParentPrior(
@@ -139,6 +162,38 @@ function getARTwoCarrierParentPrior(
   return { carrierProb: 2 / 3, affectedProb: 0, transmitProb: 1 / 3, certain: false };
 }
 
+function getARAffectedGrandparentState(
+  affGp: number,
+  carGp: number,
+  sibEv: ARSiblingEvidence,
+  unknown: boolean,
+  basis: string[],
+  mathSteps: string[],
+  role: string,
+): ARParentState | null {
+  if (affGp >= 2) {
+    basis.push(`${role}'s parents are both affected — ${role} is affected (aa).`);
+    mathSteps.push(`P(${role} affected) = 1.0; P(${role} transmits a) = 1.0`);
+    return { carrierProb: 0, affectedProb: 1, transmitProb: 1.0, certain: true };
+  }
+  if (affGp === 1 && (carGp >= 1 || sibEv.affectedFull) && unknown) {
+    const gpNote = sibEv.affectedFullSingleGp ? " (only one shared grandparent recorded)" : "";
+    const reason =
+      carGp >= 1
+        ? `${role} has one affected and one carrier parent`
+        : `${role} has one affected parent and an affected sibling${gpNote} (other parent is an obligate carrier)`;
+    basis.push(`${reason} and ${role}'s status is unknown.`);
+    mathSteps.push(`P(${role} Aa) = 0.5, P(${role} aa) = 0.5 => P(${role} transmits a) = 0.75`);
+    return { carrierProb: 0.5, affectedProb: 0.5, transmitProb: 0.75, certain: false };
+  }
+  if (affGp === 1) {
+    basis.push(`${role}'s parent is affected — ${role} is obligate carrier.`);
+    mathSteps.push(`P(${role} carrier) = 1.0 (obligate carrier from affected grandparent)`);
+    return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
+  }
+  return null;
+}
+
 function getARGrandparentState(
   p: RCalcNode,
   edges: RCalcEdge[],
@@ -151,35 +206,49 @@ function getARGrandparentState(
   const gps = gpIds.map((id) => byId.get(id)).filter(Boolean) as RCalcNode[];
   const affGp = gps.filter((g) => g.affected).length;
   const carGp = gps.filter((g) => g.carrier).length;
-  const { affectedFull, affectedHalf } = getSiblingRelationshipCounts(p.id, gpIds, edges, byId);
+  const sibEv = classifyARSiblingEvidence(p.id, gpIds, edges, byId);
   const unknown = isStatusUnknown(p);
 
-  if (affGp >= 2) {
-    basis.push(`${role}'s parents are both affected — ${role} is affected (aa).`);
-    mathSteps.push(`P(${role} affected) = 1.0; P(${role} transmits a) = 1.0`);
-    return { carrierProb: 0, affectedProb: 1, transmitProb: 1.0, certain: true };
-  }
-  if (affGp === 1 && carGp >= 1 && unknown) {
-    basis.push(`${role} has one affected and one carrier parent and ${role}'s status is unknown.`);
-    mathSteps.push(`P(${role} Aa) = 0.5, P(${role} aa) = 0.5 => P(${role} transmits a) = 0.75`);
-    return { carrierProb: 0.5, affectedProb: 0.5, transmitProb: 0.75, certain: false };
-  }
-  if (affGp === 1) {
-    basis.push(`${role}'s parent is affected — ${role} is obligate carrier.`);
-    mathSteps.push(`P(${role} carrier) = 1.0 (obligate carrier from affected grandparent)`);
-    return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
-  }
-  if (carGp >= 2 || affectedFull) {
-    const src = affectedFull ? `${role}'s sibling is affected` : `${role}'s parents are carriers`;
+  const affectedGpState = getARAffectedGrandparentState(affGp, carGp, sibEv, unknown, basis, mathSteps, role);
+  if (affectedGpState) return affectedGpState;
+
+  if (carGp >= 2 || sibEv.affectedFull) {
+    const gpNote = sibEv.affectedFullSingleGp ? " (only one shared grandparent recorded)" : "";
+    const src = sibEv.affectedFull ? `${role}'s sibling is affected${gpNote}` : `${role}'s parents are carriers`;
     return getARTwoCarrierParentPrior(src, role, unknown, basis, mathSteps);
   }
-  if (carGp === 1 || affectedHalf) {
+  if (carGp === 1 || sibEv.affectedHalf) {
     const src = carGp === 1 ? `${role}'s parent is carrier` : `${role}'s half-sibling is affected`;
     basis.push(`${src} — ${role} has 50% carrier risk.`);
     mathSteps.push(`P(${role} carrier) = 0.5 => P(${role} transmits a) = 0.25`);
     return { carrierProb: 0.5, affectedProb: 0, transmitProb: 0.25, certain: false };
   }
   return null;
+}
+
+function updateARParentForAffectedChildren(
+  gpState: ARParentState,
+  affectedChildCount: number,
+  basis: string[],
+  mathSteps: string[],
+  role: string,
+): ARParentState {
+  // Exact likelihood for k affected children given parent genotype (co-parent factor cancels):
+  // L(AA) = 0, L(Aa) = (1/2)^k, L(aa) = 1^k = 1.
+  const weightAa = gpState.carrierProb * Math.pow(0.5, affectedChildCount);
+  const weightaa = gpState.affectedProb;
+  const denom = weightAa + weightaa;
+  const postCarrier = denom > 0 ? weightAa / denom : 0;
+  const postAffected = denom > 0 ? weightaa / denom : 1;
+  const postTransmit = 0.5 * postCarrier + postAffected;
+  const childWord = affectedChildCount === 1 ? "child" : "children";
+  basis.push(
+    `${role} has ${affectedChildCount} affected ${childWord} and ${role}'s status is unknown — carries at least one variant allele.`,
+  );
+  mathSteps.push(
+    `Bayesian update (k=${affectedChildCount} affected ${childWord}, L(Aa)=0.5^${affectedChildCount}, L(aa)=1): P(${role} Aa) = ${postCarrier.toFixed(3)}, P(${role} aa) = ${postAffected.toFixed(3)}`,
+  );
+  return { carrierProb: postCarrier, affectedProb: postAffected, transmitProb: postTransmit, certain: true };
 }
 
 // Helper to infer parent genotype & allele transmission probability in AR
@@ -200,25 +269,35 @@ function getARParentState(
     return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
   }
 
-  const gpState = getARGrandparentState(p, edges, byId, basis, mathSteps, role);
-  const children = getChildren(p.id, edges)
-    .map((id) => byId.get(id))
-    .filter(Boolean) as RCalcNode[];
-  if (children.some((c) => c.affected)) {
+  // Buffer grandparent basis/mathSteps and commit only when gpState is actually used.
+  const gpBasis: string[] = [];
+  const gpMathSteps: string[] = [];
+  const gpState = getARGrandparentState(p, edges, byId, gpBasis, gpMathSteps, role);
+
+  if (gpState?.affectedProb === 1) {
+    basis.push(...gpBasis);
+    mathSteps.push(...gpMathSteps);
+    return gpState;
+  }
+
+  const affectedChildCount = getChildren(p.id, edges).filter((id) => byId.get(id)?.affected).length;
+  if (affectedChildCount > 0) {
     if (gpState && gpState.affectedProb > 0 && isStatusUnknown(p) && gpState.transmitProb > 0) {
-      const postCarrier = (gpState.carrierProb * 0.5) / gpState.transmitProb;
-      const postAffected = gpState.affectedProb / gpState.transmitProb;
-      const postTransmit = 0.5 * postCarrier + postAffected;
-      basis.push(`${role} has affected child and ${role}'s status is unknown — carries at least one variant allele.`);
-      mathSteps.push(`P(${role} Aa) = ${postCarrier.toFixed(3)}, P(${role} aa) = ${postAffected.toFixed(3)}`);
-      return { carrierProb: postCarrier, affectedProb: postAffected, transmitProb: postTransmit, certain: true };
+      basis.push(...gpBasis);
+      mathSteps.push(...gpMathSteps);
+      return updateARParentForAffectedChildren(gpState, affectedChildCount, basis, mathSteps, role);
     }
     basis.push(`${role} has affected child — inferred as obligate carrier.`);
     mathSteps.push(`P(${role} carrier) = 1.0 (inferred from affected child) => P(${role} transmits a) = 0.5`);
     return { carrierProb: 1.0, affectedProb: 0, transmitProb: 0.5, certain: true };
   }
 
-  return gpState ?? { carrierProb: 0, affectedProb: 0, transmitProb: 0, certain: false };
+  if (gpState) {
+    basis.push(...gpBasis);
+    mathSteps.push(...gpMathSteps);
+    return gpState;
+  }
+  return { carrierProb: 0, affectedProb: 0, transmitProb: 0, certain: false };
 }
 
 // ─── Mode calculators ─────────────────────────────────────────────────────────
