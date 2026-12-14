@@ -1,49 +1,20 @@
 import { PanelLeftClose, SlidersHorizontal } from "lucide-react";
 import type React from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import type { PedigreeEditorState } from "@/features/pedigree-editor/context/types";
 import { deriveFamilyBlocks } from "@/features/pedigree-editor/utils/interview-mutations";
+import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 import { PersonRow } from "./PersonRow";
+import { SweepCard } from "./SweepCard";
+import {
+  computeWantsPropertiesPanelOpen,
+  countParents,
+  getPartnersForNode,
+  getSiblingsForNode,
+  type WantsPropertiesPanelInput,
+} from "./panel-helpers";
 
-export interface WantsPropertiesPanelInput extends Pick<
-  PedigreeEditorState,
-  | "selectedIds"
-  | "selectedAnnotationId"
-  | "showRiskPanel"
-  | "showValidation"
-  | "showVersions"
-  | "showSettings"
-  | "editModalNodeId"
-  | "familyPanelOpen"
-  | "forcePropertiesPanel"
-> {
-  hasQuickSettingsTarget: boolean;
-}
-
-/**
- * Determines whether the right-hand PropertiesPanel should auto-open.
- * While the Family Interview panel is open, PropertiesPanel stays closed
- * unless the clinician explicitly clicks "Advanced" (`forcePropertiesPanel`).
- */
-export function computeWantsPropertiesPanelOpen(input: WantsPropertiesPanelInput): boolean {
-  const hasSelection = input.selectedIds.size > 0 || input.selectedAnnotationId !== null;
-  if (!hasSelection) return false;
-  if (
-    input.showRiskPanel ||
-    input.showValidation ||
-    input.showVersions ||
-    input.showSettings ||
-    input.editModalNodeId ||
-    input.hasQuickSettingsTarget
-  ) {
-    return false;
-  }
-  if (input.familyPanelOpen && !input.forcePropertiesPanel) {
-    return false;
-  }
-  return true;
-}
+export { computeWantsPropertiesPanelOpen, type WantsPropertiesPanelInput };
 
 export interface FamilyInterviewPanelProps {
   open: boolean;
@@ -73,40 +44,6 @@ export interface FamilyInterviewPanelProps {
   totalCount?: number;
   onNextQuestion?: () => void;
   children?: React.ReactNode;
-}
-
-const COUPLE_TYPES = new Set(["couple", "consanguinity", "divorced", "separated"]);
-
-function getPartnersForNode(canvas: CanvasData, nodeId: string): PedigreeNode[] {
-  const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
-  const result: PedigreeNode[] = [];
-  for (const edge of canvas.edges) {
-    if (!COUPLE_TYPES.has(edge.type)) continue;
-    const pid = edge.sourceId === nodeId ? edge.targetId : edge.targetId === nodeId ? edge.sourceId : null;
-    if (pid && !result.some((n) => n.id === pid)) {
-      const partner = byId.get(pid);
-      if (partner) result.push(partner);
-    }
-  }
-  return result;
-}
-
-function countParents(canvas: CanvasData, nodeId: string): number {
-  return canvas.edges.filter((e) => e.type === "parent-child" && e.targetId === nodeId).length;
-}
-
-function getSiblingsForNode(canvas: CanvasData, nodeId: string): PedigreeNode[] {
-  const parentIds = canvas.edges
-    .filter((e) => e.type === "parent-child" && e.targetId === nodeId)
-    .map((e) => e.sourceId);
-  if (parentIds.length === 0) return [];
-  const sibIds = new Set<string>();
-  for (const e of canvas.edges) {
-    if (e.type === "parent-child" && parentIds.includes(e.sourceId) && e.targetId !== nodeId) {
-      sibIds.add(e.targetId);
-    }
-  }
-  return canvas.nodes.filter((n) => sibIds.has(n.id));
 }
 
 export function FamilyInterviewPanel({
@@ -140,6 +77,20 @@ export function FamilyInterviewPanel({
 }: FamilyInterviewPanelProps) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const selectedId = selectedIds && selectedIds.size === 1 ? [...selectedIds][0] : undefined;
+  const [skippedIds, setSkippedIds] = useState<Set<string>>(() => new Set());
+  const prevSweepQRef = useRef<string | null>(null);
+
+  const sweepQueue = useMemo(
+    () => (canvas ? buildSweepQueue(canvas) : { totalCount: 0, answeredCount: 0, openQuestions: [] }),
+    [canvas],
+  );
+  const visibleOpen = useMemo(
+    () => sweepQueue.openQuestions.filter((q) => !skippedIds.has(q.id)),
+    [sweepQueue.openQuestions, skippedIds],
+  );
+  const activeQuestion = visibleOpen[0] ?? null;
+  const effectiveAnswered = canvas ? sweepQueue.answeredCount : answeredCount;
+  const effectiveTotal = canvas ? sweepQueue.totalCount : totalCount;
 
   const blocks = useMemo(() => {
     if (canvas) return deriveFamilyBlocks(canvas);
@@ -148,6 +99,17 @@ export function FamilyInterviewPanel({
       { key: "extended" as const, title: "Family", items: nodes.map((n) => ({ node: n, roleLabel: n.label || n.id })) },
     ];
   }, [canvas, nodes]);
+
+  useEffect(() => {
+    if (!open || mode !== "sweep") {
+      prevSweepQRef.current = null;
+      return;
+    }
+    if (activeQuestion && activeQuestion.id !== prevSweepQRef.current) {
+      prevSweepQRef.current = activeQuestion.id;
+      onSelectNode?.(activeQuestion.nodeId);
+    }
+  }, [open, mode, activeQuestion, onSelectNode]);
 
   useEffect(() => {
     if (!open || !selectedId) return;
@@ -159,7 +121,14 @@ export function FamilyInterviewPanel({
 
   if (!open) return null;
 
-  const pct = totalCount > 0 ? Math.min(100, Math.round((answeredCount / totalCount) * 100)) : 0;
+  const pct = effectiveTotal > 0 ? Math.min(100, Math.round((effectiveAnswered / effectiveTotal) * 100)) : 0;
+  const targetNode = activeQuestion ? (canvas?.nodes.find((n) => n.id === activeQuestion.nodeId) ?? null) : null;
+
+  const handleNextQuestion = () => {
+    if (onNextQuestion) return onNextQuestion();
+    if (mode !== "sweep") onModeChange("sweep");
+    if (activeQuestion) onSelectNode?.(activeQuestion.nodeId);
+  };
 
   return (
     <aside
@@ -218,12 +187,12 @@ export function FamilyInterviewPanel({
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground font-medium" data-testid="family-sweep-progress">
-                {answeredCount} of {totalCount} asked
+                {effectiveAnswered} of {effectiveTotal} asked
               </span>
               <button
                 type="button"
                 data-testid="button-next-question"
-                onClick={onNextQuestion ?? (() => onModeChange("sweep"))}
+                onClick={handleNextQuestion}
                 className="min-h-[44px] px-2 rounded text-primary font-semibold hover:bg-primary/10 transition-colors"
               >
                 Next question ▸
@@ -236,6 +205,18 @@ export function FamilyInterviewPanel({
         </div>
 
         <div className="flex-1 overflow-y-auto p-3 space-y-4" style={{ overscrollBehavior: "contain" }}>
+          {mode === "sweep" && canvas && (
+            <SweepCard
+              question={activeQuestion}
+              targetNode={targetNode}
+              skippedCount={sweepQueue.openQuestions.length - visibleOpen.length}
+              onUpdateNode={(id, updater) => onUpdateNode?.(id, updater)}
+              onAddSibling={onAddSibling}
+              onAddChild={onAddChild}
+              onSkip={(qId) => setSkippedIds((prev) => new Set(prev).add(qId))}
+              onResetSkipped={() => setSkippedIds(new Set())}
+            />
+          )}
           {children}
           {blocks.length === 0 ? (
             <div className="space-y-3">
