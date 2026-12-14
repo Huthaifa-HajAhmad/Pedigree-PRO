@@ -278,7 +278,8 @@ describe("Property-Based Invariants (200+ Seeded Pedigree DAG Trials)", () => {
         }
       }
     }
-  });
+    // 200 layout runs take ~1.5 s alone but can pass 5 s when all test files run in parallel.
+  }, 20_000);
 
   it("preserves pedigree topology and hash across .ppro export/import roundtrips (50 trials)", async () => {
     await initDb();
