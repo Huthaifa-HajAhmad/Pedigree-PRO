@@ -199,12 +199,21 @@ describe("Consanguinity branch builder (Task 8.1)", () => {
     });
     expect(fcReused.ok).toBe(true);
     expect(validatePedigree(fcReused.canvas).errorCount).toBe(0);
+    // Proband's placeholder maternal grandparents (mgm, mgf) are dropped and replaced by partner's confirmed ones
+    expect(fcReused.canvas.nodes.some((n) => n.id === "mgm" || n.id === "mgf")).toBe(false);
+    const motherParents = fcReused.canvas.edges
+      .filter((e) => e.type === "parent-child" && e.targetId === "mother")
+      .map((e) => e.sourceId)
+      .sort();
+    expect(motherParents).toEqual([...pMatGp.createdIds].sort());
+    const pDadId = pParents.createdIds.find((id) => id !== pMomId)!;
+    expect(fcReused.canvas.edges.some((e) => e.type === "parent-child" && e.targetId === pDadId)).toBe(false);
+
     const fcChild = addInterviewChild(fcReused.canvas, probandId, "female");
     const fcF = calculateInbreeding(fcChild.canvas.nodes, fcChild.canvas.edges);
     expect(fcF.find((r) => r.nodeId === fcChild.createdId)?.fValue).toBeCloseTo(0.0625, 6);
 
     // Now confirm BOTH proband's maternal grandparents AND both sides of partner's grandparents with distinct nodes -> must block
-    const pDadId = pParents.createdIds.find((id) => id !== pMomId)!;
     const pPatGp = addInterviewParents(pMatGp.canvas, pDadId);
     const withConfirmedMaternalGp: CanvasData = {
       ...pPatGp.canvas,
@@ -339,5 +348,46 @@ describe("Consanguinity branch builder (Task 8.1)", () => {
         expect(node.y).toBeCloseTo(expectedY, 1);
       }
     }
+  });
+
+  it("re-applying first_cousins maternal on existing maternal first cousins is a valid no-op without sibling marriage", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+    const first = tryApplyCoupleRelationship(p.canvas, probandId, p.createdId, "first_cousins", { side: "maternal" });
+    expect(first.ok).toBe(true);
+
+    const reapplied = tryApplyCoupleRelationship(first.canvas, probandId, p.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(reapplied.ok).toBe(true);
+    expect(validatePedigree(reapplied.canvas).errorCount).toBe(0);
+    expect(reapplied.canvas.nodes).toHaveLength(first.canvas.nodes.length);
+    const pcPairs = (c: CanvasData) =>
+      c.edges
+        .filter((e) => e.type === "parent-child")
+        .map((e) => `${e.sourceId}->${e.targetId}`)
+        .sort();
+    expect(pcPairs(reapplied.canvas)).toEqual(pcPairs(first.canvas));
+  });
+
+  it("skips invalid married-grandparent candidates when applying second_cousins maternal to existing maternal first cousins", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+    const first = tryApplyCoupleRelationship(p.canvas, probandId, p.createdId, "first_cousins", { side: "maternal" });
+    expect(first.ok).toBe(true);
+
+    const second = tryApplyCoupleRelationship(first.canvas, probandId, p.createdId, "second_cousins", {
+      side: "maternal",
+    });
+    expect(second.ok).toBe(true);
+    expect(validatePedigree(second.canvas).errorCount).toBe(0);
+
+    const mgmParents = new Set(
+      second.canvas.edges.filter((e) => e.type === "parent-child" && e.targetId === "mgm").map((e) => e.sourceId),
+    );
+    const mgfParents = second.canvas.edges
+      .filter((e) => e.type === "parent-child" && e.targetId === "mgf")
+      .map((e) => e.sourceId);
+    expect(mgfParents.some((pid) => mgmParents.has(pid))).toBe(false);
   });
 });

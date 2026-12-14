@@ -248,3 +248,13 @@ export function parentPriority(canvas: CanvasData, nodeId: string): number {
   if (status === "placeholder") return 1;
   return 2;
 }
+
+/** Returns true when `aId` and `bId` both have confirmed parents and belong to the same parent pair. */
+export function sharesConfirmedParents(canvas: CanvasData, aId: string, bId: string): boolean {
+  const pA = classifyParents(canvas, aId);
+  const pB = classifyParents(canvas, bId);
+  if (pA.status !== "confirmed" || pB.status !== "confirmed") return false;
+  const setA = new Set(pA.ids);
+  const setB = new Set(pB.ids);
+  return pA.ids.every((id) => setB.has(id)) || pB.ids.every((id) => setA.has(id));
+}

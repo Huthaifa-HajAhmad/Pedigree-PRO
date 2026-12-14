@@ -1,9 +1,15 @@
-import { analyzeCoupleLineage, analyzePartnerSide, type CoupleLineageAnalysis } from "./consanguinity-lineage";
+import {
+  analyzeCoupleLineage,
+  analyzePartnerSide,
+  getParentIds,
+  type CoupleLineageAnalysis,
+} from "./consanguinity-lineage";
 import {
   ensureParents,
   linkSiblingsSharingParents,
   markCoupleConsanguineous,
   parentPriority,
+  sharesConfirmedParents,
 } from "./consanguinity-linking";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
@@ -21,6 +27,15 @@ export interface CoupleRelationshipOptions {
 export type CoupleRelationshipResult =
   { ok: true; canvas: CanvasData } | { ok: false; reason: string; canvas: CanvasData };
 
+function candidateScore(canvas: CanvasData, anchorId: string, candidateId: string): number {
+  if (sharesConfirmedParents(canvas, anchorId, candidateId)) return 3;
+  return parentPriority(canvas, candidateId);
+}
+
+function orderCandidatesForAnchor(canvas: CanvasData, anchorId: string, ids: readonly string[]): string[] {
+  return [...ids].sort((a, b) => candidateScore(canvas, anchorId, b) - candidateScore(canvas, anchorId, a));
+}
+
 function applyFirstCousins(
   canvas: CanvasData,
   anchoredId: string,
@@ -30,15 +45,18 @@ function applyFirstCousins(
   const pA = ensureParents(canvas, anchoredId);
   const sharedParentA = side === "maternal" ? pA.motherId : pA.fatherId;
   const pB = ensureParents(pA.canvas, otherId);
-  const candidates = [pB.motherId, pB.fatherId].sort(
-    (a, b) => parentPriority(pB.canvas, a) - parentPriority(pB.canvas, b),
-  );
+  const candidates = orderCandidatesForAnchor(pB.canvas, sharedParentA, [pB.motherId, pB.fatherId]);
 
   let lastReason = "Cannot link as first cousins with existing confirmed grandparents.";
   for (const candidateB of candidates) {
     const linked = linkSiblingsSharingParents(pB.canvas, sharedParentA, candidateB);
-    if (linked.ok) return linked;
-    lastReason = linked.reason;
+    if (!linked.ok) {
+      lastReason = linked.reason;
+      continue;
+    }
+    const err = findNewValidationError(canvas, linked.canvas);
+    if (!err) return linked;
+    lastReason = err;
   }
   return { ok: false, reason: lastReason, canvas };
 }
@@ -74,6 +92,35 @@ function orderByExistingParents(canvas: CanvasData, ids: readonly string[]): str
   return [...ids].sort((a, b) => parentPriority(canvas, b) - parentPriority(canvas, a));
 }
 
+function secondCousinBranchScore(canvas: CanvasData, gpACandidates: readonly string[], parentBId: string): number {
+  const gpIds = getParentIds(canvas.edges, parentBId);
+  const bestGp = gpIds.reduce(
+    (best, gpId) => Math.max(best, ...gpACandidates.map((gpAId) => candidateScore(canvas, gpAId, gpId))),
+    0,
+  );
+  return bestGp * 10 + parentPriority(canvas, parentBId);
+}
+
+function trySecondCousinGp(
+  baseline: CanvasData,
+  gpBCanvas: CanvasData,
+  candGpA: string,
+  gpBCandidates: readonly string[],
+): CoupleRelationshipResult {
+  let lastReason = "Cannot link as second cousins with existing confirmed great-grandparents.";
+  for (const candGpB of orderCandidatesForAnchor(gpBCanvas, candGpA, gpBCandidates)) {
+    const linked = linkSiblingsSharingParents(gpBCanvas, candGpA, candGpB);
+    if (!linked.ok) {
+      lastReason = linked.reason;
+      continue;
+    }
+    const err = findNewValidationError(baseline, linked.canvas);
+    if (!err) return linked;
+    lastReason = err;
+  }
+  return { ok: false, reason: lastReason, canvas: baseline };
+}
+
 function applySecondCousins(
   canvas: CanvasData,
   anchoredId: string,
@@ -85,18 +132,19 @@ function applySecondCousins(
   const gpA = ensureParents(pA.canvas, sharedParentA);
   const pB = ensureParents(gpA.canvas, otherId);
   const gpACandidates = orderByExistingParents(pB.canvas, [gpA.motherId, gpA.fatherId]);
-  const pBCandidates = orderByExistingParents(pB.canvas, [pB.motherId, pB.fatherId]);
+  const pBCandidates = [pB.motherId, pB.fatherId].sort(
+    (a, b) =>
+      secondCousinBranchScore(pB.canvas, gpACandidates, b) - secondCousinBranchScore(pB.canvas, gpACandidates, a),
+  );
 
   let lastReason = "Cannot link as second cousins with existing confirmed great-grandparents.";
   for (const candBParent of pBCandidates) {
     const gpB = ensureParents(pB.canvas, candBParent);
-    const gpBCandidates = orderByExistingParents(gpB.canvas, [gpB.motherId, gpB.fatherId]);
+    const gpBIds = [gpB.motherId, gpB.fatherId];
     for (const candGpA of gpACandidates) {
-      for (const candGpB of gpBCandidates) {
-        const linked = linkSiblingsSharingParents(gpB.canvas, candGpA, candGpB);
-        if (linked.ok) return linked;
-        lastReason = linked.reason;
-      }
+      const attempt = trySecondCousinGp(canvas, gpB.canvas, candGpA, gpBIds);
+      if (attempt.ok) return attempt;
+      lastReason = attempt.reason;
     }
   }
   return { ok: false, reason: lastReason, canvas };
