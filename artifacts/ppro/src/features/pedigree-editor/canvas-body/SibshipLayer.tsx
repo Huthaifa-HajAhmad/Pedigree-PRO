@@ -1,9 +1,17 @@
 import React, { useMemo } from "react";
 import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { groupFamiliesByParents } from "@/lib/layout-shared";
 
-export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], showAutoLabels, autoLabels, familyOffsets }: {
+export function SibshipLayer({
+  edges,
+  nodes,
+  invalidEdgeIds,
+  annotations = [],
+  showAutoLabels,
+  autoLabels,
+  familyOffsets,
+}: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
   invalidEdgeIds: Set<string>;
@@ -23,12 +31,12 @@ export function SibshipLayer({ edges, nodes, invalidEdgeIds, annotations = [], s
     const familyList = groupFamiliesByParents(childParents);
     return familyList.map(({ parentIds, childIds }) => {
       const key = [...parentIds].sort().join("|");
-      const allEdges = pcEdges.filter(
-        (e) => parentIds.includes(e.sourceId) && childIds.includes(e.targetId)
-      );
+      const allEdges = pcEdges.filter((e) => parentIds.includes(e.sourceId) && childIds.includes(e.targetId));
       const coupleEdge = edges.find(
-        (e) => (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-          parentIds.includes(e.sourceId) && parentIds.includes(e.targetId)
+        (e) =>
+          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
+          parentIds.includes(e.sourceId) &&
+          parentIds.includes(e.targetId),
       );
       return {
         key: `family-${key}`,

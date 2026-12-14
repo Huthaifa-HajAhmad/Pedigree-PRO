@@ -1,40 +1,37 @@
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 
 const EMPTY_SET: Set<string> = new Set();
-import { NodeShape } from "@/features/pedigree-editor/canvas/NodeShape";
+import { useLocation } from "wouter";
+import { AnnotationLayer } from "./canvas-body/AnnotationLayer";
+import { DevModeOverlay } from "./canvas-body/DevModeOverlay";
+import { SibshipLayer } from "./canvas-body/SibshipLayer";
+import { SidePanelDrawer } from "./canvas-body/SidePanelDrawer";
+import { ShareModal } from "@/components/ShareModal";
 import { EdgeLine } from "@/features/pedigree-editor/canvas/EdgeLine";
+import { NodeShape } from "@/features/pedigree-editor/canvas/NodeShape";
 import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import { computeLabelBelowHeight } from "@/features/pedigree-editor/canvas/canvasUtils";
-import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
-import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
-import { useCanvasTouch } from "@/features/pedigree-editor/hooks/use-canvas-touch";
-
-import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
-import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
-import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
-import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingDialog";
-import { useToast } from "@/hooks/use-toast";
-import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
-import { useLocation } from "wouter";
-import { ShareModal } from "@/components/ShareModal";
-import { usePedigreeEditor } from "@/features/pedigree-editor/context/usePedigreeEditor";
+import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import { usePedigreeEditor } from "@/features/pedigree-editor/context/usePedigreeEditor";
+import { useCanvasTouch } from "@/features/pedigree-editor/hooks/use-canvas-touch";
+import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingDialog";
+import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
+import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
+import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
+import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
+import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
+import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
+import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { computeHash } from "@workspace/crypto";
-import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
-
-import { AnnotationLayer } from "./canvas-body/AnnotationLayer";
-import { SibshipLayer } from "./canvas-body/SibshipLayer";
-import { DevModeOverlay } from "./canvas-body/DevModeOverlay";
-import { SidePanelDrawer } from "./canvas-body/SidePanelDrawer";
 
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
   const [, navigate] = useLocation();
-  const {
-    state, ops, memo, refs, dispatch, pedigree, versions, profiles } = ctx;
+  const { state, ops, memo, refs, dispatch, pedigree, versions, profiles } = ctx;
   const { config, updateConfig } = useCanvasConfig();
 
   const { toast } = useToast();
@@ -47,7 +44,8 @@ export function PedigreeCanvasBody() {
     const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
     const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
     const cryptoModule = await import("@workspace/crypto");
-    const creatorKey = activeProfile?.public_key ?? (privateKey ? await cryptoModule.getPublicKeyFromPrivate(privateKey) : "");
+    const creatorKey =
+      activeProfile?.public_key ?? (privateKey ? await cryptoModule.getPublicKeyFromPrivate(privateKey) : "");
     const creatorSignature = privateKey ? await cryptoModule.signData(canvasHash, privateKey) : null;
     try {
       const pedigreeObj = await createPedigree.mutateAsync({
@@ -55,7 +53,7 @@ export function PedigreeCanvasBody() {
         canvas_data: canvasData,
         canvas_hash: canvasHash,
         creator_key: creatorKey,
-        creator_signature: creatorSignature
+        creator_signature: creatorSignature,
       });
       if (!pedigreeObj?.id) return;
       queryClient.setQueryData(queryKeys.pedigree(pedigreeObj.id), pedigreeObj);
@@ -121,56 +119,123 @@ export function PedigreeCanvasBody() {
   }, [state.selectedIds?.size, toast]);
 
   const {
-    canvas, selectedIds, linkSource, showAutoLabels, viewBox,
-    panning, spaceHeld, lassoVisible,
-    editModalNodeId, editAnnotationId, showSearch, searchQuery, searchMatchIndex,
-    showMinimap, showGrid, showLegend, contextMenu, colorPickerNode,
-    selectedAnnotationId, riskMode,
-    showRiskPanel, showVersions, showValidation, expandedIssueId,
+    canvas,
+    selectedIds,
+    linkSource,
+    showAutoLabels,
+    viewBox,
+    panning,
+    spaceHeld,
+    lassoVisible,
+    editModalNodeId,
+    editAnnotationId,
+    showSearch,
+    searchQuery,
+    searchMatchIndex,
+    showMinimap,
+    showGrid,
+    showLegend,
+    contextMenu,
+    colorPickerNode,
+    selectedAnnotationId,
+    riskMode,
+    showRiskPanel,
+    showVersions,
+    showValidation,
+    expandedIssueId,
     showSettings,
-    showShareModal, showAddSiblingDialog, siblingSourceId,
+    showShareModal,
+    showAddSiblingDialog,
+    siblingSourceId,
     alignGuides,
-    twinSelectMode, twinCandidateIds,
+    twinSelectMode,
+    twinCandidateIds,
     railX,
     showGenerationRail,
     generationRailMode,
   } = state;
 
   const {
-    updateCanvas, addAnnotation, addFreeAnnotation, updateAnnotation, deleteAnnotation,
-    setNodeType, setNodeColor, toggleNodeProp, addContextNode, deleteSelected,
-    updateSelectedNode, bulkUpdate, alignSelected, distributeSelected,
-    handleNodeClick, handleNodeDoubleClick, handleNodeContextMenu, handleDragStart,
-    handleMouseMove, handleMouseUp, handleSVGMouseDown, handleWheel, updateEdgeType,
+    updateCanvas,
+    addAnnotation,
+    addFreeAnnotation,
+    updateAnnotation,
+    deleteAnnotation,
+    setNodeType,
+    setNodeColor,
+    toggleNodeProp,
+    addContextNode,
+    deleteSelected,
+    updateSelectedNode,
+    bulkUpdate,
+    alignSelected,
+    distributeSelected,
+    handleNodeClick,
+    handleNodeDoubleClick,
+    handleNodeContextMenu,
+    handleDragStart,
+    handleMouseMove,
+    handleMouseUp,
+    handleSVGMouseDown,
+    handleWheel,
+    updateEdgeType,
     toggleCoupleInverted,
-    getSVGCoords, handleRestoreVersion,
-    addSiblings, markAsTwins, unmarkTwins,
+    getSVGCoords,
+    handleRestoreVersion,
+    addSiblings,
+    markAsTwins,
+    unmarkTwins,
   } = ops;
 
   const {
-    autoLabels, validation, searchMatches, generationRailEntries, legendEntries,
-    visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected,
+    autoLabels,
+    validation,
+    searchMatches,
+    generationRailEntries,
+    legendEntries,
+    visibleGenRows,
+    vbW,
+    vbH,
+    MM_W,
+    MM_H,
+    anySelected,
   } = memo;
 
-  const isPropertiesPanelOpen = (anySelected || selectedAnnotationId !== null) && !showRiskPanel && !showValidation && !showVersions && !showSettings && !editModalNodeId;
+  const isPropertiesPanelOpen =
+    (anySelected || selectedAnnotationId !== null) &&
+    !showRiskPanel &&
+    !showValidation &&
+    !showVersions &&
+    !showSettings &&
+    !editModalNodeId;
   const isSidePanelOpen = isPropertiesPanelOpen || showSettings || showRiskPanel || showValidation || showVersions;
 
-  const {
-    svgRef, preDragCanvasRef, lassoRectRef, searchInputRef,
-    pendingAnnDragRef,
-  } = refs;
+  const { svgRef, preDragCanvasRef, lassoRectRef, searchInputRef, pendingAnnDragRef } = refs;
 
-  const fakeMouseEvent = useCallback((clientX: number, clientY: number): React.MouseEvent => ({
-    clientX, clientY,
-    metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, button: 0,
-    preventDefault: () => {}, stopPropagation: () => {},
-  } as unknown as React.MouseEvent), []);
+  const fakeMouseEvent = useCallback(
+    (clientX: number, clientY: number): React.MouseEvent =>
+      ({
+        clientX,
+        clientY,
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        button: 0,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      }) as unknown as React.MouseEvent,
+    [],
+  );
 
   useEffect(() => {
     if (!showRiskPanel && !showValidation && !showVersions && !showSettings) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        dispatch({ type: "SET_STATE", patch: { showRiskPanel: false, showValidation: false, showVersions: false, showSettings: false } });
+        dispatch({
+          type: "SET_STATE",
+          patch: { showRiskPanel: false, showValidation: false, showVersions: false, showSettings: false },
+        });
       }
     };
     document.addEventListener("keydown", handler);
@@ -189,47 +254,53 @@ export function PedigreeCanvasBody() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [config.devMode, updateConfig]);
 
-  const handleCloseContextMenu = useCallback(() => dispatch({ type: "SET_STATE", patch: { contextMenu: null } }), [dispatch]);
+  const handleCloseContextMenu = useCallback(
+    () => dispatch({ type: "SET_STATE", patch: { contextMenu: null } }),
+    [dispatch],
+  );
 
-  const handleReorderAnnotations = useCallback((annId: string, direction: "up" | "down") => {
-    updateCanvas((prev) => {
-      const anns = [...prev.annotations];
-      const idx = anns.findIndex((a) => a.id === annId);
-      if (idx === -1) return prev;
-      const currentAnn = anns[idx];
-      if (!currentAnn) return prev;
-      const nodeId = currentAnn.nodeId;
+  const handleReorderAnnotations = useCallback(
+    (annId: string, direction: "up" | "down") => {
+      updateCanvas((prev) => {
+        const anns = [...prev.annotations];
+        const idx = anns.findIndex((a) => a.id === annId);
+        if (idx === -1) return prev;
+        const currentAnn = anns[idx];
+        if (!currentAnn) return prev;
+        const nodeId = currentAnn.nodeId;
 
-      const nodeAnnIndices = anns
-        .map((a, i) => ({ a, i }))
-        .filter((item) => item.a.nodeId === nodeId)
-        .map((item) => item.i);
+        const nodeAnnIndices = anns
+          .map((a, i) => ({ a, i }))
+          .filter((item) => item.a.nodeId === nodeId)
+          .map((item) => item.i);
 
-      const relativeIdx = nodeAnnIndices.indexOf(idx);
-      if (relativeIdx === -1) return prev;
+        const relativeIdx = nodeAnnIndices.indexOf(idx);
+        if (relativeIdx === -1) return prev;
 
-      if (direction === "up" && relativeIdx > 0) {
-        const targetIdx = nodeAnnIndices[relativeIdx - 1];
-        if (targetIdx === undefined) return prev;
-        const temp = anns[idx];
-        const targetAnn = anns[targetIdx];
-        if (!temp || !targetAnn) return prev;
-        anns[idx] = targetAnn;
-        anns[targetIdx] = temp;
-        return { ...prev, annotations: anns };
-      } else if (direction === "down" && relativeIdx < nodeAnnIndices.length - 1) {
-        const targetIdx = nodeAnnIndices[relativeIdx + 1];
-        if (targetIdx === undefined) return prev;
-        const temp = anns[idx];
-        const targetAnn = anns[targetIdx];
-        if (!temp || !targetAnn) return prev;
-        anns[idx] = targetAnn;
-        anns[targetIdx] = temp;
-        return { ...prev, annotations: anns };
-      }
-      return prev;
-    });
-  }, [updateCanvas]);
+        if (direction === "up" && relativeIdx > 0) {
+          const targetIdx = nodeAnnIndices[relativeIdx - 1];
+          if (targetIdx === undefined) return prev;
+          const temp = anns[idx];
+          const targetAnn = anns[targetIdx];
+          if (!temp || !targetAnn) return prev;
+          anns[idx] = targetAnn;
+          anns[targetIdx] = temp;
+          return { ...prev, annotations: anns };
+        } else if (direction === "down" && relativeIdx < nodeAnnIndices.length - 1) {
+          const targetIdx = nodeAnnIndices[relativeIdx + 1];
+          if (targetIdx === undefined) return prev;
+          const temp = anns[idx];
+          const targetAnn = anns[targetIdx];
+          if (!temp || !targetAnn) return prev;
+          anns[idx] = targetAnn;
+          anns[targetIdx] = temp;
+          return { ...prev, annotations: anns };
+        }
+        return prev;
+      });
+    },
+    [updateCanvas],
+  );
 
   const railDraggingRef = useRef(false);
   const railDragStartXRef = useRef(0);
@@ -239,22 +310,28 @@ export function PedigreeCanvasBody() {
   const RAIL_MIN_X = -400;
   const RAIL_MAX_X = 400;
 
-  const handleRailPointerDown = useCallback((e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    railDraggingRef.current = true;
-    railDragStartXRef.current = e.clientX;
-    railDragStartRailXRef.current = railX;
-    (e.target as Element).setPointerCapture(e.pointerId);
-  }, [railX]);
+  const handleRailPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      railDraggingRef.current = true;
+      railDragStartXRef.current = e.clientX;
+      railDragStartRailXRef.current = railX;
+      (e.target as Element).setPointerCapture(e.pointerId);
+    },
+    [railX],
+  );
 
-  const handleRailPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!railDraggingRef.current) return;
-    e.stopPropagation();
-    const dx = (e.clientX - railDragStartXRef.current) * viewBox.zoom;
-    const newRailX = Math.max(RAIL_MIN_X, Math.min(RAIL_MAX_X, railDragStartRailXRef.current + dx));
-    dispatch({ type: "SET_STATE", patch: { railX: newRailX } });
-  }, [dispatch, viewBox.zoom]);
+  const handleRailPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!railDraggingRef.current) return;
+      e.stopPropagation();
+      const dx = (e.clientX - railDragStartXRef.current) * viewBox.zoom;
+      const newRailX = Math.max(RAIL_MIN_X, Math.min(RAIL_MAX_X, railDragStartRailXRef.current + dx));
+      dispatch({ type: "SET_STATE", patch: { railX: newRailX } });
+    },
+    [dispatch, viewBox.zoom],
+  );
 
   const handleRailPointerUp = useCallback((e: React.PointerEvent) => {
     railDraggingRef.current = false;
@@ -263,14 +340,30 @@ export function PedigreeCanvasBody() {
 
   const { onPointerDown, onPointerMove, onPointerUp } = useCanvasTouch({
     getSVGCoords,
-    setViewBox: (vb) => dispatch({ type: "SET_STATE", patch: { viewBox: typeof vb === "function" ? vb(viewBox) : vb } }),
+    setViewBox: (vb) =>
+      dispatch({ type: "SET_STATE", patch: { viewBox: typeof vb === "function" ? vb(viewBox) : vb } }),
     viewBox,
     W: 1400,
     H: 900,
     canvasNodes: canvas.nodes,
-    onNodeTap: useCallback((nid: string) => { handleNodeClick(nid, fakeMouseEvent(0, 0)); }, [handleNodeClick, fakeMouseEvent]),
-    onNodeDoubleTap: useCallback((nid: string) => { handleNodeDoubleClick(nid, fakeMouseEvent(0, 0)); }, [handleNodeDoubleClick, fakeMouseEvent]),
-    onNodeContextMenu: useCallback((nid: string, clientX: number, clientY: number) => { handleNodeContextMenu(nid, fakeMouseEvent(clientX, clientY)); }, [handleNodeContextMenu, fakeMouseEvent]),
+    onNodeTap: useCallback(
+      (nid: string) => {
+        handleNodeClick(nid, fakeMouseEvent(0, 0));
+      },
+      [handleNodeClick, fakeMouseEvent],
+    ),
+    onNodeDoubleTap: useCallback(
+      (nid: string) => {
+        handleNodeDoubleClick(nid, fakeMouseEvent(0, 0));
+      },
+      [handleNodeDoubleClick, fakeMouseEvent],
+    ),
+    onNodeContextMenu: useCallback(
+      (nid: string, clientX: number, clientY: number) => {
+        handleNodeContextMenu(nid, fakeMouseEvent(clientX, clientY));
+      },
+      [handleNodeContextMenu, fakeMouseEvent],
+    ),
   });
 
   useEffect(() => {
@@ -288,43 +381,59 @@ export function PedigreeCanvasBody() {
     return () => document.removeEventListener("wheel", handler);
   }, [handleWheel]);
 
-  const handleAnnotationClick = useCallback((annId: string, nodeId: string) => {
-    dispatch({ type: "SET_STATE", patch: { selectedAnnotationId: selectedAnnotationId === annId ? null : annId, selectedIds: nodeId ? new Set([nodeId]) : new Set(), showSettings: false } });
-  }, [selectedAnnotationId]);
+  const handleAnnotationClick = useCallback(
+    (annId: string, nodeId: string) => {
+      dispatch({
+        type: "SET_STATE",
+        patch: {
+          selectedAnnotationId: selectedAnnotationId === annId ? null : annId,
+          selectedIds: nodeId ? new Set([nodeId]) : new Set(),
+          showSettings: false,
+        },
+      });
+    },
+    [selectedAnnotationId],
+  );
 
-  const handleAnnotationDragStart = useCallback((annId: string, e: React.MouseEvent) => {
-    const coords = getSVGCoords(e);
-    if (!coords) return;
-    preDragCanvasRef.current = canvas;
-    const ann = canvas.annotations.find((a) => a.id === annId);
-    if (!ann) return;
-    const isFree = !ann.nodeId;
-    const node = isFree ? null : canvas.nodes.find((n) => n.id === ann.nodeId);
-    const autoLabel = node && showAutoLabels ? autoLabels.get(ann.nodeId) : undefined;
-    const labelBelowHeight = node ? computeLabelBelowHeight(node, autoLabel, config) : 0;
-    const stackIndex = isFree ? 0 : (() => {
-      const grouped = new Map<string, string[]>();
-      for (const a of canvas.annotations) {
-        if (!a.nodeId) continue;
-        const key = `${a.nodeId}|${a.position}`;
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key)!.push(a.id);
-      }
-      for (const ids of grouped.values()) {
-        const idx = ids.indexOf(annId);
-        if (idx >= 0) return idx;
-      }
-      return 0;
-    })();
-    const initOffset = isFree
-      ? { x: ann.x ?? 0, y: ann.y ?? 0 }
-      : { x: ann.offsetX ?? 0, y: ann.offsetY ?? 0 };
-    pendingAnnDragRef.current = { annId, startSVG: coords, initOffset, labelBelowHeight, stackIndex };
-  }, [getSVGCoords, canvas, preDragCanvasRef, showAutoLabels, autoLabels]);
+  const handleAnnotationDragStart = useCallback(
+    (annId: string, e: React.MouseEvent) => {
+      const coords = getSVGCoords(e);
+      if (!coords) return;
+      preDragCanvasRef.current = canvas;
+      const ann = canvas.annotations.find((a) => a.id === annId);
+      if (!ann) return;
+      const isFree = !ann.nodeId;
+      const node = isFree ? null : canvas.nodes.find((n) => n.id === ann.nodeId);
+      const autoLabel = node && showAutoLabels ? autoLabels.get(ann.nodeId) : undefined;
+      const labelBelowHeight = node ? computeLabelBelowHeight(node, autoLabel, config) : 0;
+      const stackIndex = isFree
+        ? 0
+        : (() => {
+            const grouped = new Map<string, string[]>();
+            for (const a of canvas.annotations) {
+              if (!a.nodeId) continue;
+              const key = `${a.nodeId}|${a.position}`;
+              if (!grouped.has(key)) grouped.set(key, []);
+              grouped.get(key)!.push(a.id);
+            }
+            for (const ids of grouped.values()) {
+              const idx = ids.indexOf(annId);
+              if (idx >= 0) return idx;
+            }
+            return 0;
+          })();
+      const initOffset = isFree ? { x: ann.x ?? 0, y: ann.y ?? 0 } : { x: ann.offsetX ?? 0, y: ann.offsetY ?? 0 };
+      pendingAnnDragRef.current = { annId, startSVG: coords, initOffset, labelBelowHeight, stackIndex };
+    },
+    [getSVGCoords, canvas, preDragCanvasRef, showAutoLabels, autoLabels],
+  );
 
   const nodeIdsWithEdges = useMemo(() => {
     const ids = new Set<string>();
-    for (const e of canvas.edges) { ids.add(e.sourceId); ids.add(e.targetId); }
+    for (const e of canvas.edges) {
+      ids.add(e.sourceId);
+      ids.add(e.targetId);
+    }
     return ids;
   }, [canvas.edges]);
 
@@ -366,13 +475,13 @@ export function PedigreeCanvasBody() {
           autoLabels,
           offsets,
           canvas.edges,
-          config
+          config,
         );
         for (const [nid, delta] of familyMap) offsets.set(nid, delta);
       }
 
       const coupleEdges = canvas.edges.filter(
-        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated"
+        (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
       );
       for (let pass = 0; pass < 2; pass++) {
         for (const e of coupleEdges) {
@@ -391,7 +500,17 @@ export function PedigreeCanvasBody() {
       }
     }
     return offsets;
-  }, [canvas.nodes, canvas.edges, canvas.annotations, showAutoLabels, autoLabels, config.genotypeFontSize, config.genotypeOffset, config.showGenotypes, config.nodeSize]);
+  }, [
+    canvas.nodes,
+    canvas.edges,
+    canvas.annotations,
+    showAutoLabels,
+    autoLabels,
+    config.genotypeFontSize,
+    config.genotypeOffset,
+    config.showGenotypes,
+    config.nodeSize,
+  ]);
 
   const diffs = useMemo(() => {
     if (!state.isPreviewMode || !state.showVisualDiff || !state.liveCanvasCache) {
@@ -400,8 +519,8 @@ export function PedigreeCanvasBody() {
     const liveNodes = state.liveCanvasCache.nodes;
     const previewNodes = canvas.nodes;
 
-    const liveNodeIds = new Set(liveNodes.map(n => n.id));
-    const previewNodeIds = new Set(previewNodes.map(n => n.id));
+    const liveNodeIds = new Set(liveNodes.map((n) => n.id));
+    const previewNodeIds = new Set(previewNodes.map((n) => n.id));
 
     const added = new Set<string>();
     const deleted = new Set<string>();
@@ -413,7 +532,7 @@ export function PedigreeCanvasBody() {
       }
     }
 
-    const liveNodeMap = new Map(liveNodes.map(n => [n.id, n]));
+    const liveNodeMap = new Map(liveNodes.map((n) => [n.id, n]));
     for (const pn of previewNodes) {
       if (!liveNodeIds.has(pn.id)) {
         deleted.add(pn.id);
@@ -440,16 +559,19 @@ export function PedigreeCanvasBody() {
 
   const previewVersion = useMemo(() => {
     if (!state.previewVersionId || !versions) return null;
-    return versions.find(v => v.id === state.previewVersionId) || null;
+    return versions.find((v) => v.id === state.previewVersionId) || null;
   }, [state.previewVersionId, versions]);
 
-  const handleSVGDoubleClick = useCallback((e: React.MouseEvent) => {
-    if ((e.target as Element).getAttribute("data-canvas-svg") === "true") {
-      const coords = getSVGCoords(e);
-      if (!coords) return;
-      addFreeAnnotation(coords.x, coords.y);
-    }
-  }, [getSVGCoords, addFreeAnnotation]);
+  const handleSVGDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      if ((e.target as Element).getAttribute("data-canvas-svg") === "true") {
+        const coords = getSVGCoords(e);
+        if (!coords) return;
+        addFreeAnnotation(coords.x, coords.y);
+      }
+    },
+    [getSVGCoords, addFreeAnnotation],
+  );
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
@@ -459,7 +581,7 @@ export function PedigreeCanvasBody() {
           touchAction: "none",
           overscrollBehavior: "none",
           paddingLeft: "16px",
-          paddingRight: isSidePanelOpen ? `${sidePanelWidth + 6}px` : "16px"
+          paddingRight: isSidePanelOpen ? `${sidePanelWidth + 6}px` : "16px",
         }}
       >
         {twinSelectMode && (
@@ -472,15 +594,18 @@ export function PedigreeCanvasBody() {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               <span className="text-xs font-semibold text-foreground">
-                Viewing: {previewVersion ? (previewVersion.label || `Version ${previewVersion.version_number}`) : "Historical Version"}
+                Viewing:{" "}
+                {previewVersion
+                  ? previewVersion.label || `Version ${previewVersion.version_number}`
+                  : "Historical Version"}
               </span>
               <span className="text-[10px] text-muted-foreground uppercase bg-muted px-1.5 py-0.5 rounded font-bold">
                 Read-Only
               </span>
             </div>
-            
+
             <div className="h-4 w-px bg-border" />
-            
+
             <label className="flex items-center gap-1.5 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -513,7 +638,14 @@ export function PedigreeCanvasBody() {
         )}
         <div
           className="flex flex-col flex-shrink-0 relative overflow-visible"
-          style={{ aspectRatio: "14 / 9", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", margin: "auto" }}
+          style={{
+            aspectRatio: "14 / 9",
+            width: "100%",
+            height: "100%",
+            maxWidth: "100%",
+            maxHeight: "100%",
+            margin: "auto",
+          }}
         >
           <TabBar
             tabs={memo.tabItems}
@@ -524,41 +656,74 @@ export function PedigreeCanvasBody() {
             onCloseTab={ops.handleCloseTab}
             onRenameTab={ops.renameTab}
             onNavigate={navigate}
-            onOpenTab={(tid, title) => { ops.openTab(tid, title); navigate(`/pedigrees/${tid}`); }}
+            onOpenTab={(tid, title) => {
+              ops.openTab(tid, title);
+              navigate(`/pedigrees/${tid}`);
+            }}
             onReorderTab={ops.reorderTabs}
             onDeletePedigree={ops.handleDeletePedigree}
             onCreatePedigree={handleCreateNewPedigree}
             saveStatus={state.saveStatus}
           />
-          <div
-            className="flex-1 relative border border-black/10 rounded-lg overflow-hidden flex flex-col bg-white theme-light-canvas"
-          >
+          <div className="flex-1 relative border border-black/10 rounded-lg overflow-hidden flex flex-col bg-white theme-light-canvas">
             <svg
               ref={svgRef}
               data-canvas-svg="true"
               data-pedigree-canvas
               className="w-full h-full"
               viewBox={`${viewBox.x} ${viewBox.y} ${vbW} ${vbH}`}
-              onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
               onMouseDown={handleSVGMouseDown}
               onDoubleClick={handleSVGDoubleClick}
-              onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-              style={{ touchAction: "none", cursor: panning ? "grabbing" : spaceHeld ? "grab" : lassoVisible ? "crosshair" : "default" }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              style={{
+                touchAction: "none",
+                cursor: panning ? "grabbing" : spaceHeld ? "grab" : lassoVisible ? "crosshair" : "default",
+              }}
             >
               <defs>
                 <pattern id="grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
                   {config.gridStyle === "dots" ? (
-                    <circle cx="0" cy="0" r="1.5" fill="currentColor" opacity={config.gridOpacity ?? 0.10} />
+                    <circle cx="0" cy="0" r="1.5" fill="currentColor" opacity={config.gridOpacity ?? 0.1} />
                   ) : config.gridStyle === "crosses" ? (
-                    <path d="M -4 0 L 4 0 M 0 -4 L 0 4" fill="none" stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={config.gridOpacity ?? 0.10} />
+                    <path
+                      d="M -4 0 L 4 0 M 0 -4 L 0 4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={config.gridOpacity ?? 0.1}
+                    />
                   ) : (
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={config.gridOpacity ?? 0.10} />
+                    <path
+                      d="M 40 0 L 0 0 0 40"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={config.gridOpacity ?? 0.1}
+                    />
                   )}
                 </pattern>
-                <pattern id="shading-striped" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <pattern
+                  id="shading-striped"
+                  width="8"
+                  height="8"
+                  patternTransform="rotate(45 0 0)"
+                  patternUnits="userSpaceOnUse"
+                >
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="2.2" />
                 </pattern>
-                <pattern id="shading-cross-hatched" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <pattern
+                  id="shading-cross-hatched"
+                  width="8"
+                  height="8"
+                  patternTransform="rotate(45 0 0)"
+                  patternUnits="userSpaceOnUse"
+                >
                   <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" strokeWidth="1.8" />
                   <line x1="0" y1="0" x2="8" y2="0" stroke="currentColor" strokeWidth="1.8" />
                 </pattern>
@@ -566,202 +731,334 @@ export function PedigreeCanvasBody() {
                   <circle cx="3" cy="3" r="1.6" fill="currentColor" />
                 </pattern>
               </defs>
-              <rect x={viewBox.x} y={viewBox.y} width={vbW} height={vbH} fill="transparent" data-canvas-background="true" />
+              <rect
+                x={viewBox.x}
+                y={viewBox.y}
+                width={vbW}
+                height={vbH}
+                fill="transparent"
+                data-canvas-background="true"
+              />
               {showGrid && (
-                <rect x={viewBox.x} y={viewBox.y} width={vbW} height={vbH} fill="url(#grid-pattern)" pointerEvents="none" data-grid-rect="true" />
-              )}
-
-
-          {showGenerationRail && generationRailEntries.length > 0 && generationRailEntries.map((rail) => {
-            if (rail.entries.length === 0) return null;
-
-            const spacedEntries = rail.entries.reduce<{ roman: string; y: number }[]>((acc, entry) => {
-              if (acc.length === 0) return [{ roman: entry.roman, y: entry.y }];
-              const last = acc[acc.length - 1]!;
-              const minGap = 24;
-              acc.push({ roman: entry.roman, y: Math.max(entry.y, last.y + minGap) });
-              return acc;
-            }, []);
-
-            const x = rail.minX - 50 + (railX - 44);
-            const ys = rail.entries.map(e => e.y);
-            const isGlobal = generationRailMode === "global";
-            const minY = isGlobal ? viewBox.y + 30 : Math.min(...ys) - 40;
-            const maxY = isGlobal ? viewBox.y + vbH - 30 : Math.max(...ys) + 40;
-
-            return (
-              <g key={rail.id} data-generation-rail="true">
                 <rect
-                  x={x - RAIL_HIT_W / 2} y={minY}
-                  width={RAIL_HIT_W} height={Math.max(40, maxY - minY)}
-                  fill="transparent" style={{ cursor: "ew-resize" }}
-                  onPointerDown={handleRailPointerDown}
-                  onPointerMove={handleRailPointerMove}
-                  onPointerUp={handleRailPointerUp}
+                  x={viewBox.x}
+                  y={viewBox.y}
+                  width={vbW}
+                  height={vbH}
+                  fill="url(#grid-pattern)"
+                  pointerEvents="none"
+                  data-grid-rect="true"
                 />
-                <line
-                  x1={x} y1={minY} x2={x} y2={maxY}
-                  stroke={"hsl(var(--primary))"} strokeWidth={0.75} opacity={0.12}
-                  style={{ pointerEvents: "none" }}
-                />
-                {spacedEntries.map(({ roman, y }) => (
-                  <text key={roman} x={x - 34} y={y} fontSize={14} fontWeight="700"
-                    fontFamily="JetBrains Mono, monospace" fill="hsl(var(--foreground) / 0.35)"
-                    dominantBaseline="central"
-                    style={{ userSelect: "none", letterSpacing: "0.05em", pointerEvents: "none" }}
-                  >{roman}</text>
-                ))}
-              </g>
-            );
-          })}
-
-          {alignGuides.length > 0 && (
-            <g style={{ pointerEvents: "none" }}>
-              {alignGuides.map((g, i) => {
-                const isSnap = g.strength === "snap";
-                const sw = isSnap ? 1.5 : 0.75;
-                const opacity = isSnap ? 0.85 : 0.5;
-                const dash = isSnap ? undefined : "4 4";
-                return g.axis === "x" ? (
-                  <line key={i} x1={g.pos} y1={viewBox.y} x2={g.pos} y2={viewBox.y + vbH}
-                    stroke="hsl(var(--primary))" strokeWidth={sw} strokeDasharray={dash} opacity={opacity} />
-                ) : (
-                  <line key={i} x1={viewBox.x} y1={g.pos} x2={viewBox.x + vbW} y2={g.pos}
-                    stroke="hsl(var(--primary))" strokeWidth={sw} strokeDasharray={dash} opacity={opacity} />
-                );
-              })}
-              {alignGuides.filter(g => g.strength === "snap").map((g, i) =>
-                g.axis === "x" ? (
-                  <polygon key={`d${i}`} points={`${g.pos},${viewBox.y + 10} ${g.pos + 4},${viewBox.y + 16} ${g.pos},${viewBox.y + 22} ${g.pos - 4},${viewBox.y + 16}`}
-                    fill="hsl(var(--primary))" opacity={0.6} />
-                ) : (
-                  <polygon key={`d${i}`} points={`${viewBox.x + 10},${g.pos} ${viewBox.x + 16},${g.pos - 4} ${viewBox.x + 22},${g.pos} ${viewBox.x + 16},${g.pos + 4}`}
-                    fill="hsl(var(--primary))" opacity={0.6} />
-                )
               )}
-            </g>
-          )}
 
-          <rect ref={lassoRectRef}
-            data-lasso="true"
-            fill="hsl(var(--primary) / 0.08)" stroke={"hsl(var(--primary))"} strokeWidth={1.5}
-            strokeDasharray="8 4" style={{ display: lassoVisible ? "" : "none", pointerEvents: "none" }}
-          />
+              {showGenerationRail &&
+                generationRailEntries.length > 0 &&
+                generationRailEntries.map((rail) => {
+                  if (rail.entries.length === 0) return null;
 
-          {searchMatches.length > 0 && (
-            <g>
-              {canvas.nodes.filter((n) => searchMatches.includes(n.id)).map((n) => {
-                const isActive = searchMatches[Math.min(searchMatchIndex, searchMatches.length - 1)] === n.id;
-                return (
-                  <circle key={`search-${n.id}`} cx={n.x} cy={n.y} r={NODE_SIZE / 2 + 11}
-                    fill="none" stroke={"hsl(var(--primary))"} strokeWidth={isActive ? 2.5 : 1.5}
-                    strokeDasharray={isActive ? undefined : "5 4"} opacity={isActive ? 1 : 0.45}
-                  />
-                );
-              })}
-            </g>
-          )}
+                  const spacedEntries = rail.entries.reduce<{ roman: string; y: number }[]>((acc, entry) => {
+                    if (acc.length === 0) return [{ roman: entry.roman, y: entry.y }];
+                    const last = acc[acc.length - 1]!;
+                    const minGap = 24;
+                    acc.push({ roman: entry.roman, y: Math.max(entry.y, last.y + minGap) });
+                    return acc;
+                  }, []);
 
-          <g>
-            {canvas.edges.filter((e) => e.type !== "parent-child").map((edge) => (
-              <EdgeLine key={edge.id} edge={edge} nodes={canvas.nodes}
-                invalid={showValidation && validation.invalidEdgeIds.has(edge.id)}
-                renderOffsets={familyOffsets}
-                annotations={canvas.annotations}
+                  const x = rail.minX - 50 + (railX - 44);
+                  const ys = rail.entries.map((e) => e.y);
+                  const isGlobal = generationRailMode === "global";
+                  const minY = isGlobal ? viewBox.y + 30 : Math.min(...ys) - 40;
+                  const maxY = isGlobal ? viewBox.y + vbH - 30 : Math.max(...ys) + 40;
+
+                  return (
+                    <g key={rail.id} data-generation-rail="true">
+                      <rect
+                        x={x - RAIL_HIT_W / 2}
+                        y={minY}
+                        width={RAIL_HIT_W}
+                        height={Math.max(40, maxY - minY)}
+                        fill="transparent"
+                        style={{ cursor: "ew-resize" }}
+                        onPointerDown={handleRailPointerDown}
+                        onPointerMove={handleRailPointerMove}
+                        onPointerUp={handleRailPointerUp}
+                      />
+                      <line
+                        x1={x}
+                        y1={minY}
+                        x2={x}
+                        y2={maxY}
+                        stroke={"hsl(var(--primary))"}
+                        strokeWidth={0.75}
+                        opacity={0.12}
+                        style={{ pointerEvents: "none" }}
+                      />
+                      {spacedEntries.map(({ roman, y }) => (
+                        <text
+                          key={roman}
+                          x={x - 34}
+                          y={y}
+                          fontSize={14}
+                          fontWeight="700"
+                          fontFamily="JetBrains Mono, monospace"
+                          fill="hsl(var(--foreground) / 0.35)"
+                          dominantBaseline="central"
+                          style={{ userSelect: "none", letterSpacing: "0.05em", pointerEvents: "none" }}
+                        >
+                          {roman}
+                        </text>
+                      ))}
+                    </g>
+                  );
+                })}
+
+              {alignGuides.length > 0 && (
+                <g style={{ pointerEvents: "none" }}>
+                  {alignGuides.map((g, i) => {
+                    const isSnap = g.strength === "snap";
+                    const sw = isSnap ? 1.5 : 0.75;
+                    const opacity = isSnap ? 0.85 : 0.5;
+                    const dash = isSnap ? undefined : "4 4";
+                    return g.axis === "x" ? (
+                      <line
+                        key={i}
+                        x1={g.pos}
+                        y1={viewBox.y}
+                        x2={g.pos}
+                        y2={viewBox.y + vbH}
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={sw}
+                        strokeDasharray={dash}
+                        opacity={opacity}
+                      />
+                    ) : (
+                      <line
+                        key={i}
+                        x1={viewBox.x}
+                        y1={g.pos}
+                        x2={viewBox.x + vbW}
+                        y2={g.pos}
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={sw}
+                        strokeDasharray={dash}
+                        opacity={opacity}
+                      />
+                    );
+                  })}
+                  {alignGuides
+                    .filter((g) => g.strength === "snap")
+                    .map((g, i) =>
+                      g.axis === "x" ? (
+                        <polygon
+                          key={`d${i}`}
+                          points={`${g.pos},${viewBox.y + 10} ${g.pos + 4},${viewBox.y + 16} ${g.pos},${viewBox.y + 22} ${g.pos - 4},${viewBox.y + 16}`}
+                          fill="hsl(var(--primary))"
+                          opacity={0.6}
+                        />
+                      ) : (
+                        <polygon
+                          key={`d${i}`}
+                          points={`${viewBox.x + 10},${g.pos} ${viewBox.x + 16},${g.pos - 4} ${viewBox.x + 22},${g.pos} ${viewBox.x + 16},${g.pos + 4}`}
+                          fill="hsl(var(--primary))"
+                          opacity={0.6}
+                        />
+                      ),
+                    )}
+                </g>
+              )}
+
+              <rect
+                ref={lassoRectRef}
+                data-lasso="true"
+                fill="hsl(var(--primary) / 0.08)"
+                stroke={"hsl(var(--primary))"}
+                strokeWidth={1.5}
+                strokeDasharray="8 4"
+                style={{ display: lassoVisible ? "" : "none", pointerEvents: "none" }}
+              />
+
+              {searchMatches.length > 0 && (
+                <g>
+                  {canvas.nodes
+                    .filter((n) => searchMatches.includes(n.id))
+                    .map((n) => {
+                      const isActive = searchMatches[Math.min(searchMatchIndex, searchMatches.length - 1)] === n.id;
+                      return (
+                        <circle
+                          key={`search-${n.id}`}
+                          cx={n.x}
+                          cy={n.y}
+                          r={NODE_SIZE / 2 + 11}
+                          fill="none"
+                          stroke={"hsl(var(--primary))"}
+                          strokeWidth={isActive ? 2.5 : 1.5}
+                          strokeDasharray={isActive ? undefined : "5 4"}
+                          opacity={isActive ? 1 : 0.45}
+                        />
+                      );
+                    })}
+                </g>
+              )}
+
+              <g>
+                {canvas.edges
+                  .filter((e) => e.type !== "parent-child")
+                  .map((edge) => (
+                    <EdgeLine
+                      key={edge.id}
+                      edge={edge}
+                      nodes={canvas.nodes}
+                      invalid={showValidation && validation.invalidEdgeIds.has(edge.id)}
+                      renderOffsets={familyOffsets}
+                      annotations={canvas.annotations}
+                      edges={canvas.edges}
+                      showAutoLabels={showAutoLabels}
+                      autoLabels={autoLabels}
+                    />
+                  ))}
+              </g>
+
+              <SibshipLayer
                 edges={canvas.edges}
+                nodes={canvas.nodes}
+                invalidEdgeIds={showValidation ? validation.invalidEdgeIds : EMPTY_SET}
+                annotations={canvas.annotations}
                 showAutoLabels={showAutoLabels}
                 autoLabels={autoLabels}
+                familyOffsets={familyOffsets}
               />
-            ))}
-          </g>
 
-          <SibshipLayer edges={canvas.edges} nodes={canvas.nodes} invalidEdgeIds={showValidation ? validation.invalidEdgeIds : EMPTY_SET} annotations={canvas.annotations} showAutoLabels={showAutoLabels} autoLabels={autoLabels} familyOffsets={familyOffsets} />
+              <g>
+                {canvas.nodes.map((node) => (
+                  <NodeShape
+                    key={node.id}
+                    node={node}
+                    selected={selectedIds.has(node.id)}
+                    isLinkSource={linkSource === node.id}
+                    isTwinCandidate={twinCandidateIds.has(node.id)}
+                    invalid={showValidation && validation.invalidNodeIds.has(node.id)}
+                    autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
+                    hasEdges={nodeIdsWithEdges.has(node.id)}
+                    renderOffsetY={familyOffsets.get(node.id) ?? 0}
+                    onClick={(e) => handleNodeClick(node.id, e)}
+                    onDragStart={(e) => handleDragStart(e, node.id)}
+                    onContextMenu={(e) => handleNodeContextMenu(node.id, e)}
+                    onDoubleClick={(e) => handleNodeDoubleClick(node.id, e)}
+                    diffStatus={
+                      state.isPreviewMode && state.showVisualDiff
+                        ? diffs.deleted.has(node.id)
+                          ? "deleted"
+                          : diffs.modified.has(node.id)
+                            ? "modified"
+                            : null
+                        : null
+                    }
+                  />
+                ))}
+              </g>
 
-          <g>
-            {canvas.nodes.map((node) => (
-              <NodeShape key={node.id} node={node}
-                selected={selectedIds.has(node.id)} isLinkSource={linkSource === node.id}
-                isTwinCandidate={twinCandidateIds.has(node.id)}
-                invalid={showValidation && validation.invalidNodeIds.has(node.id)}
-                autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
-                hasEdges={nodeIdsWithEdges.has(node.id)}
-                renderOffsetY={familyOffsets.get(node.id) ?? 0}
-                onClick={(e) => handleNodeClick(node.id, e)}
-                onDragStart={(e) => handleDragStart(e, node.id)}
-                onContextMenu={(e) => handleNodeContextMenu(node.id, e)}
-                onDoubleClick={(e) => handleNodeDoubleClick(node.id, e)}
-                diffStatus={state.isPreviewMode && state.showVisualDiff ? (diffs.deleted.has(node.id) ? "deleted" : diffs.modified.has(node.id) ? "modified" : null) : null}
+              {state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache && (
+                <g opacity={0.35}>
+                  {state.liveCanvasCache.nodes
+                    .filter((n) => diffs.added.has(n.id))
+                    .map((node) => (
+                      <NodeShape
+                        key={`ghost-${node.id}`}
+                        node={node}
+                        selected={false}
+                        isLinkSource={false}
+                        isTwinCandidate={false}
+                        invalid={false}
+                        autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
+                        hasEdges={false}
+                        renderOffsetY={0}
+                        onClick={() => {}}
+                        onDragStart={() => {}}
+                        onContextMenu={() => {}}
+                        onDoubleClick={() => {}}
+                        diffStatus="added"
+                      />
+                    ))}
+                </g>
+              )}
+
+              <AnnotationLayer
+                annotations={canvas.annotations}
+                nodes={canvas.nodes}
+                selectedAnnotationId={selectedAnnotationId}
+                canvas={canvas}
+                onAnnotationClick={handleAnnotationClick}
+                onAnnotationDragStart={handleAnnotationDragStart}
+                onAnnotationDoubleClick={(annId) => dispatch({ type: "SET_STATE", patch: { editAnnotationId: annId } })}
+                autoLabels={autoLabels}
+                showAutoLabels={showAutoLabels}
+                familyYOffsetMap={familyOffsets}
               />
-            ))}
-          </g>
 
-          {state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache && (
-            <g opacity={0.35}>
-              {state.liveCanvasCache.nodes.filter(n => diffs.added.has(n.id)).map((node) => (
-                <NodeShape key={`ghost-${node.id}`} node={node}
-                  selected={false} isLinkSource={false}
-                  isTwinCandidate={false}
-                  invalid={false}
-                  autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
-                  hasEdges={false}
-                  renderOffsetY={0}
-                  onClick={() => {}}
-                  onDragStart={() => {}}
-                  onContextMenu={() => {}}
-                  onDoubleClick={() => {}}
-                  diffStatus="added"
+              {config.devMode && (
+                <DevModeOverlay
+                  visibleGenRows={visibleGenRows}
+                  viewBox={viewBox}
+                  vbW={vbW}
+                  nodes={canvas.nodes}
+                  nodeGap={config.nodeGap}
                 />
-              ))}
-            </g>
-          )}
+              )}
 
-          <AnnotationLayer
-            annotations={canvas.annotations}
-            nodes={canvas.nodes}
-            selectedAnnotationId={selectedAnnotationId}
-            canvas={canvas}
-            onAnnotationClick={handleAnnotationClick}
-            onAnnotationDragStart={handleAnnotationDragStart}
-            onAnnotationDoubleClick={(annId) => dispatch({ type: "SET_STATE", patch: { editAnnotationId: annId } })}
-            autoLabels={autoLabels}
-            showAutoLabels={showAutoLabels}
-            familyYOffsetMap={familyOffsets}
-          />
-
-          {config.devMode && (
-            <DevModeOverlay
-              visibleGenRows={visibleGenRows}
-              viewBox={viewBox}
-              vbW={vbW}
-              nodes={canvas.nodes}
-              nodeGap={config.nodeGap}
-            />
-          )}
-
-          {canvas.nodes.length === 0 && (
-            <text x={viewBox.x + vbW / 2} y={viewBox.y + vbH / 2} textAnchor="middle"
-              fill="rgba(255,255,255,0.12)" fontSize={13}
-              style={{ fontFamily: "JetBrains Mono, monospace" }}>
-              Use toolbar to add nodes · M F U P keys for quick-add
-            </text>
-          )}
-        </svg>
-        </div>
+              {canvas.nodes.length === 0 && (
+                <text
+                  x={viewBox.x + vbW / 2}
+                  y={viewBox.y + vbH / 2}
+                  textAnchor="middle"
+                  fill="rgba(255,255,255,0.12)"
+                  fontSize={13}
+                  style={{ fontFamily: "JetBrains Mono, monospace" }}
+                >
+                  Use toolbar to add nodes · M F U P keys for quick-add
+                </text>
+              )}
+            </svg>
+          </div>
         </div>
 
         {showSearch && (
           <FindBar
             searchQuery={searchQuery}
-            onSearchQueryChange={(q) => { dispatch({ type: "SET_STATE", patch: { searchQuery: q, searchMatchIndex: 0 } }); }}
-            searchMatchesCount={searchMatches.length} searchMatchIndex={searchMatchIndex}
-            onPrevMatch={() => searchMatches.length > 0 && dispatch({ type: "SET_STATE", patch: { searchMatchIndex: (searchMatchIndex - 1 + searchMatches.length) % searchMatches.length } })}
-            onNextMatch={() => searchMatches.length > 0 && dispatch({ type: "SET_STATE", patch: { searchMatchIndex: (searchMatchIndex + 1) % searchMatches.length } })}
-            onClose={() => { dispatch({ type: "SET_STATE", patch: { showSearch: false, searchQuery: "" } }); }}
+            onSearchQueryChange={(q) => {
+              dispatch({ type: "SET_STATE", patch: { searchQuery: q, searchMatchIndex: 0 } });
+            }}
+            searchMatchesCount={searchMatches.length}
+            searchMatchIndex={searchMatchIndex}
+            onPrevMatch={() =>
+              searchMatches.length > 0 &&
+              dispatch({
+                type: "SET_STATE",
+                patch: { searchMatchIndex: (searchMatchIndex - 1 + searchMatches.length) % searchMatches.length },
+              })
+            }
+            onNextMatch={() =>
+              searchMatches.length > 0 &&
+              dispatch({
+                type: "SET_STATE",
+                patch: { searchMatchIndex: (searchMatchIndex + 1) % searchMatches.length },
+              })
+            }
+            onClose={() => {
+              dispatch({ type: "SET_STATE", patch: { showSearch: false, searchQuery: "" } });
+            }}
             inputRef={searchInputRef}
             onEnterKey={(shiftKey) => {
               if (searchMatches.length === 0) return;
-              if (shiftKey) dispatch({ type: "SET_STATE", patch: { searchMatchIndex: (searchMatchIndex - 1 + searchMatches.length) % searchMatches.length } });
-              else dispatch({ type: "SET_STATE", patch: { searchMatchIndex: (searchMatchIndex + 1) % searchMatches.length } });
+              if (shiftKey)
+                dispatch({
+                  type: "SET_STATE",
+                  patch: { searchMatchIndex: (searchMatchIndex - 1 + searchMatches.length) % searchMatches.length },
+                });
+              else
+                dispatch({
+                  type: "SET_STATE",
+                  patch: { searchMatchIndex: (searchMatchIndex + 1) % searchMatches.length },
+                });
             }}
           />
         )}
@@ -771,63 +1068,77 @@ export function PedigreeCanvasBody() {
           minimapNodes={canvas.nodes}
           minimapEdges={canvas.edges}
           viewBox={{ x: viewBox.x, y: viewBox.y }}
-          vbW={vbW} vbH={vbH} mmW={MM_W} mmH={MM_H}
+          vbW={vbW}
+          vbH={vbH}
+          mmW={MM_W}
+          mmH={MM_H}
           nodeCount={canvas.nodes.length}
-          onMinimapPan={(cx, cy) => dispatch({ type: "SET_STATE", patch: { viewBox: { ...viewBox, x: cx - vbW / 2, y: cy - vbH / 2 } } })}
+          onMinimapPan={(cx, cy) =>
+            dispatch({ type: "SET_STATE", patch: { viewBox: { ...viewBox, x: cx - vbW / 2, y: cy - vbH / 2 } } })
+          }
           showLegend={showLegend}
           legendEntries={legendEntries}
           panelOpen={isSidePanelOpen}
           sidePanelWidth={sidePanelWidth}
         />
 
-        {editAnnotationId && (() => {
-          const editAnn = canvas.annotations.find((a) => a.id === editAnnotationId);
-          if (!editAnn) return null;
-          return (
-            <AnnotationQuickEditPopover
-              key={editAnnotationId}
-              annotation={editAnn}
-              svgRef={svgRef}
-              canvasNodes={canvas.nodes}
-              onClose={() => dispatch({ type: "SET_STATE", patch: { editAnnotationId: null } })}
-              onUpdateAnnotation={(updates) => updateAnnotation(editAnn.id, updates)}
-              onDeleteAnnotation={() => deleteAnnotation(editAnn.id)}
-            />
-          );
-        })()}
+        {editAnnotationId &&
+          (() => {
+            const editAnn = canvas.annotations.find((a) => a.id === editAnnotationId);
+            if (!editAnn) return null;
+            return (
+              <AnnotationQuickEditPopover
+                key={editAnnotationId}
+                annotation={editAnn}
+                svgRef={svgRef}
+                canvasNodes={canvas.nodes}
+                onClose={() => dispatch({ type: "SET_STATE", patch: { editAnnotationId: null } })}
+                onUpdateAnnotation={(updates) => updateAnnotation(editAnn.id, updates)}
+                onDeleteAnnotation={() => deleteAnnotation(editAnn.id)}
+              />
+            );
+          })()}
 
-        {contextMenu && (() => {
-          const ctxNode = canvas.nodes.find((n) => n.id === contextMenu.nodeId);
-          if (!ctxNode) return null;
-          return (
-            <ContextMenu ctxNode={ctxNode}
-              canvasEdges={canvas.edges} canvasNodes={canvas.nodes}
-              position={{ x: contextMenu.x, y: contextMenu.y }}
-              onClose={handleCloseContextMenu}
-              onSetNodeType={setNodeType} onToggleNodeProp={toggleNodeProp}
-              onAddContextNode={addContextNode} onDeleteSelected={deleteSelected}
-              onSetLinkMode={(mode, sourceId) => { dispatch({ type: "SET_STATE", patch: { linkMode: mode, linkSource: sourceId } }); }}
-              onOpenColorPicker={(nodeId) => dispatch({ type: "SET_STATE", patch: { colorPickerNode: nodeId } })}
-              selectedIds={selectedIds}
-              onMarkAsTwins={markAsTwins}
-              onUnmarkTwins={unmarkTwins}
-              onAlignSelected={alignSelected}
-            />
-          );
-        })()}
+        {contextMenu &&
+          (() => {
+            const ctxNode = canvas.nodes.find((n) => n.id === contextMenu.nodeId);
+            if (!ctxNode) return null;
+            return (
+              <ContextMenu
+                ctxNode={ctxNode}
+                canvasEdges={canvas.edges}
+                canvasNodes={canvas.nodes}
+                position={{ x: contextMenu.x, y: contextMenu.y }}
+                onClose={handleCloseContextMenu}
+                onSetNodeType={setNodeType}
+                onToggleNodeProp={toggleNodeProp}
+                onAddContextNode={addContextNode}
+                onDeleteSelected={deleteSelected}
+                onSetLinkMode={(mode, sourceId) => {
+                  dispatch({ type: "SET_STATE", patch: { linkMode: mode, linkSource: sourceId } });
+                }}
+                onOpenColorPicker={(nodeId) => dispatch({ type: "SET_STATE", patch: { colorPickerNode: nodeId } })}
+                selectedIds={selectedIds}
+                onMarkAsTwins={markAsTwins}
+                onUnmarkTwins={unmarkTwins}
+                onAlignSelected={alignSelected}
+              />
+            );
+          })()}
 
-        {colorPickerNode && (() => {
-          const cpNode = canvas.nodes.find((n) => n.id === colorPickerNode);
-          if (!cpNode) return null;
-          return (
-            <NodeColorPicker
-              node={cpNode}
-              svgRef={svgRef}
-              onSetColor={setNodeColor}
-              onClose={() => dispatch({ type: "SET_STATE", patch: { colorPickerNode: null } })}
-            />
-          );
-        })()}
+        {colorPickerNode &&
+          (() => {
+            const cpNode = canvas.nodes.find((n) => n.id === colorPickerNode);
+            if (!cpNode) return null;
+            return (
+              <NodeColorPicker
+                node={cpNode}
+                svgRef={svgRef}
+                onSetColor={setNodeColor}
+                onClose={() => dispatch({ type: "SET_STATE", patch: { colorPickerNode: null } })}
+              />
+            );
+          })()}
       </div>
 
       {isSidePanelOpen && (
@@ -878,7 +1189,9 @@ export function PedigreeCanvasBody() {
           onCloseRiskPanel={() => dispatch({ type: "SET_STATE", patch: { showRiskPanel: false } })}
           validation={validation}
           expandedIssueId={expandedIssueId}
-          onToggleIssue={(id) => dispatch({ type: "SET_STATE", patch: { expandedIssueId: expandedIssueId === id ? null : id } })}
+          onToggleIssue={(id) =>
+            dispatch({ type: "SET_STATE", patch: { expandedIssueId: expandedIssueId === id ? null : id } })
+          }
           onFocusIssue={(nodeIds) => {
             if (nodeIds.length > 0) {
               dispatch({
@@ -908,17 +1221,22 @@ export function PedigreeCanvasBody() {
         />
       )}
 
-      {showAddSiblingDialog && siblingSourceId && (() => {
-        const srcNode = canvas.nodes.find((n) => n.id === siblingSourceId);
-        if (!srcNode) return null;
-        return (
-          <AddSiblingDialog sourceNode={srcNode}
-            autoLabel={showAutoLabels ? autoLabels.get(siblingSourceId) : undefined}
-            onConfirm={(siblings) => addSiblings(siblingSourceId, siblings)}
-            onCancel={() => dispatch({ type: "SET_STATE", patch: { showAddSiblingDialog: false, siblingSourceId: null } })}
-          />
-        );
-      })()}
+      {showAddSiblingDialog &&
+        siblingSourceId &&
+        (() => {
+          const srcNode = canvas.nodes.find((n) => n.id === siblingSourceId);
+          if (!srcNode) return null;
+          return (
+            <AddSiblingDialog
+              sourceNode={srcNode}
+              autoLabel={showAutoLabels ? autoLabels.get(siblingSourceId) : undefined}
+              onConfirm={(siblings) => addSiblings(siblingSourceId, siblings)}
+              onCancel={() =>
+                dispatch({ type: "SET_STATE", patch: { showAddSiblingDialog: false, siblingSourceId: null } })
+              }
+            />
+          );
+        })()}
     </div>
   );
 }

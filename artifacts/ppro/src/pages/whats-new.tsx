@@ -12,7 +12,9 @@ export default function WhatsNewPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground">What's New</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Recent updates, features, and fixes in Pedigree PRO</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Recent updates, features, and fixes in Pedigree PRO
+              </p>
             </div>
           </div>
 
@@ -24,33 +26,56 @@ export default function WhatsNewPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">Version 1.4.0</span>
-                <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Latest</span>
+                <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                  Latest
+                </span>
               </div>
               <p className="text-[10px] text-muted-foreground mt-0.5">August 2026</p>
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Line Crossing Bridges (Line Hopping):</strong> Added automatic intersection detection between vertical sibling drop lines and relationship lines, rendering clear visual arc jump bridges to prevent ambiguity.</span>
+                  <span>
+                    <strong>Line Crossing Bridges (Line Hopping):</strong> Added automatic intersection detection
+                    between vertical sibling drop lines and relationship lines, rendering clear visual arc jump bridges
+                    to prevent ambiguity.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Clinical Symbols (SAB & Stillbirth):</strong> Standardized Spontaneous Abortion (SAB) to a clinical triangle shape (&Delta;) and implemented sex-specific Stillbirth (SB) symbols with diagonal slashes and validation.</span>
+                  <span>
+                    <strong>Clinical Symbols (SAB & Stillbirth):</strong> Standardized Spontaneous Abortion (SAB) to a
+                    clinical triangle shape (&Delta;) and implemented sex-specific Stillbirth (SB) symbols with diagonal
+                    slashes and validation.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Multi-Family Generation Rails:</strong> Independent connected-component Roman numeral generation rails (<code className="text-primary">I</code>, <code className="text-primary">II</code>, <code className="text-primary">III</code>) for workspaces containing multiple discrete families.</span>
+                  <span>
+                    <strong>Multi-Family Generation Rails:</strong> Independent connected-component Roman numeral
+                    generation rails (<code className="text-primary">I</code>, <code className="text-primary">II</code>,{" "}
+                    <code className="text-primary">III</code>) for workspaces containing multiple discrete families.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Cross-Tab Copy & Paste:</strong> Seamlessly copy pedigree branches, subtrees, or individuals from one tab or project and paste into another while preserving relationships and clinical data.</span>
+                  <span>
+                    <strong>Cross-Tab Copy & Paste:</strong> Seamlessly copy pedigree branches, subtrees, or individuals
+                    from one tab or project and paste into another while preserving relationships and clinical data.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Subtree Alignment & Spacing:</strong> Added family-aware alignment guides and one-click equal horizontal distribution tools for sibling groups and founders.</span>
+                  <span>
+                    <strong>Subtree Alignment & Spacing:</strong> Added family-aware alignment guides and one-click
+                    equal horizontal distribution tools for sibling groups and founders.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Apache 2.0 Open-Source Release:</strong> Full transition to open-source governance with zero-knowledge encrypted relay sharing, updated security disclosures, and HIPAA compliance mapping.</span>
+                  <span>
+                    <strong>Apache 2.0 Open-Source Release:</strong> Full transition to open-source governance with
+                    zero-knowledge encrypted relay sharing, updated security disclosures, and HIPAA compliance mapping.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -67,27 +92,48 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Layout Spacing Controls:</strong> Added dynamic "Between Gen Gap" and "Sibship Drop Height" sliders to easily customize pedigree layouts with immediate, smooth live redraws on the canvas.</span>
+                  <span>
+                    <strong>Layout Spacing Controls:</strong> Added dynamic "Between Gen Gap" and "Sibship Drop Height"
+                    sliders to easily customize pedigree layouts with immediate, smooth live redraws on the canvas.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Topological Layout Engine:</strong> Upgraded the auto-layout engine to utilize topological Kahn sort longest-path layering, subtree-aware sibling spacing, and dynamic layout caching to prevent overlaps.</span>
+                  <span>
+                    <strong>Topological Layout Engine:</strong> Upgraded the auto-layout engine to utilize topological
+                    Kahn sort longest-path layering, subtree-aware sibling spacing, and dynamic layout caching to
+                    prevent overlaps.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Visual Quadrant Shading Editor:</strong> Redesigned custom quadrant shading with a visual 2x2 grid segment selector, restricting segment customization strictly to the "Quadrant" shading style.</span>
+                  <span>
+                    <strong>Visual Quadrant Shading Editor:</strong> Redesigned custom quadrant shading with a visual
+                    2x2 grid segment selector, restricting segment customization strictly to the "Quadrant" shading
+                    style.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Age in Months & Suffix Support:</strong> Enabled typing custom age suffixes like months (`4m`). DOB calculator automatically outputs age in months (e.g. `3m`) for infants under 1 year.</span>
+                  <span>
+                    <strong>Age in Months & Suffix Support:</strong> Enabled typing custom age suffixes like months
+                    (`4m`). DOB calculator automatically outputs age in months (e.g. `3m`) for infants under 1 year.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Inbreeding Clinical Guidance:</strong> Added an intuitive clinical information and evidence validation modal next to the Inbreeding Coefficients card, citing Wright (1922) and Bennett et al. (2021).</span>
+                  <span>
+                    <strong>Inbreeding Clinical Guidance:</strong> Added an intuitive clinical information and evidence
+                    validation modal next to the Inbreeding Coefficients card, citing Wright (1922) and Bennett et al.
+                    (2021).
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>UI & Accessibility Refinements:</strong> Polished CSV/Spreadsheet warning contrast, added file upload extension hints (`.csv`/`.tsv`), and completed accessibility audits.</span>
+                  <span>
+                    <strong>UI & Accessibility Refinements:</strong> Polished CSV/Spreadsheet warning contrast, added
+                    file upload extension hints (`.csv`/`.tsv`), and completed accessibility audits.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -104,27 +150,46 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Coefficient of Inbreeding ($F$):</strong> Added dynamic inbreeding calculation for the entire family tree, displaying Wright's path coefficients for consanguineous couples in the Risk sidebar.</span>
+                  <span>
+                    <strong>Coefficient of Inbreeding ($F$):</strong> Added dynamic inbreeding calculation for the
+                    entire family tree, displaying Wright's path coefficients for consanguineous couples in the Risk
+                    sidebar.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Linkage/GATK PED File Support:</strong> Introduced raw data exchange support for importing and exporting standard pedigree `.ped` files.</span>
+                  <span>
+                    <strong>Linkage/GATK PED File Support:</strong> Introduced raw data exchange support for importing
+                    and exporting standard pedigree `.ped` files.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Custom Pedigree Templates:</strong> Enabled saving any pedigree structure to local templates with custom names/descriptions and a confirmation-backed gallery view.</span>
+                  <span>
+                    <strong>Custom Pedigree Templates:</strong> Enabled saving any pedigree structure to local templates
+                    with custom names/descriptions and a confirmation-backed gallery view.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Dual-Phenotype Shading & Secondary Colors:</strong> Refactored quadrant split-shading styles and added a secondary color picker tool inside the Properties Panel.</span>
+                  <span>
+                    <strong>Dual-Phenotype Shading & Secondary Colors:</strong> Refactored quadrant split-shading styles
+                    and added a secondary color picker tool inside the Properties Panel.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Interactive UI Polish & Wizard Stability:</strong> Enhanced genotype input layouts, resolved wizard preview layout caching glitches, and prepended generation auto-labels in the risk panel.</span>
+                  <span>
+                    <strong>Interactive UI Polish & Wizard Stability:</strong> Enhanced genotype input layouts, resolved
+                    wizard preview layout caching glitches, and prepended generation auto-labels in the risk panel.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Tauri Desktop Pinch Zoom & Native Support:</strong> Resolved Windows trackpad pinch zoom consumption bugs and refined platform-specific configuration parity.</span>
+                  <span>
+                    <strong>Tauri Desktop Pinch Zoom & Native Support:</strong> Resolved Windows trackpad pinch zoom
+                    consumption bugs and refined platform-specific configuration parity.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -141,23 +206,39 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Genotype Customization:</strong> Custom font sizes, symbol offsets, and colors for mutant (+), wild-type (-), and separator (/) symbols dynamically rendered under nodes.</span>
+                  <span>
+                    <strong>Genotype Customization:</strong> Custom font sizes, symbol offsets, and colors for mutant
+                    (+), wild-type (-), and separator (/) symbols dynamically rendered under nodes.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Segmented Panel Controls:</strong> Upgraded Gender, Affection Status, and Genotype inputs to interactive segmented buttons with premium icons.</span>
+                  <span>
+                    <strong>Segmented Panel Controls:</strong> Upgraded Gender, Affection Status, and Genotype inputs to
+                    interactive segmented buttons with premium icons.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Interactive Onboarding Tour:</strong> Feature walkthrough modal explaining shortcuts, validation alerts, risk calculations, and offline capabilities.</span>
+                  <span>
+                    <strong>Interactive Onboarding Tour:</strong> Feature walkthrough modal explaining shortcuts,
+                    validation alerts, risk calculations, and offline capabilities.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Canvas Layout Integration:</strong> Cleaned up interface layouts by moving the TabBar inside the canvas area and aligning overlays with collapsible sidebars.</span>
+                  <span>
+                    <strong>Canvas Layout Integration:</strong> Cleaned up interface layouts by moving the TabBar inside
+                    the canvas area and aligning overlays with collapsible sidebars.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Skeuomorphic Planner Tabs:</strong> Redesigned tab bar and canvas page with cream paper texture, stacked index-tab aesthetic, 3D gradients, white background, scaled-up sizing, and aligned corner radii.</span>
+                  <span>
+                    <strong>Skeuomorphic Planner Tabs:</strong> Redesigned tab bar and canvas page with cream paper
+                    texture, stacked index-tab aesthetic, 3D gradients, white background, scaled-up sizing, and aligned
+                    corner radii.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -174,27 +255,44 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Cross-platform macOS build:</strong> Full macOS build support — WebView2 zoom reset guarded with platform-specific compilation, cross-platform home directory resolution, and Windows-only DLLs moved to platform-specific config.</span>
+                  <span>
+                    <strong>Cross-platform macOS build:</strong> Full macOS build support — WebView2 zoom reset guarded
+                    with platform-specific compilation, cross-platform home directory resolution, and Windows-only DLLs
+                    moved to platform-specific config.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Pedigree Wizard:</strong> Guided step-by-step wizard for creating family pedigrees, accessible from the toolbar.</span>
+                  <span>
+                    <strong>Pedigree Wizard:</strong> Guided step-by-step wizard for creating family pedigrees,
+                    accessible from the toolbar.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Onboarding flow:</strong> New users see a guided setup screen instead of a blank app.</span>
+                  <span>
+                    <strong>Onboarding flow:</strong> New users see a guided setup screen instead of a blank app.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Profile danger zone:</strong> Delete profiles with confirmation dialog and key revocation warning.</span>
+                  <span>
+                    <strong>Profile danger zone:</strong> Delete profiles with confirmation dialog and key revocation
+                    warning.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Sibling spacing:</strong> New evenOutSiblingSpacing algorithm and spouse placement optimization for cleaner layouts.</span>
+                  <span>
+                    <strong>Sibling spacing:</strong> New evenOutSiblingSpacing algorithm and spouse placement
+                    optimization for cleaner layouts.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Canvas UX:</strong> Click canvas background to clear selection and close panels.</span>
+                  <span>
+                    <strong>Canvas UX:</strong> Click canvas background to clear selection and close panels.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -211,15 +309,24 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Unified Sidebar:</strong> Merged version timeline scrubber and session history list into one seamless, vertical panel.</span>
+                  <span>
+                    <strong>Unified Sidebar:</strong> Merged version timeline scrubber and session history list into one
+                    seamless, vertical panel.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Visual Diff Engine:</strong> Highlight additions, deletions, and modifications directly on the pedigree canvas during session previews.</span>
+                  <span>
+                    <strong>Visual Diff Engine:</strong> Highlight additions, deletions, and modifications directly on
+                    the pedigree canvas during session previews.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold select-none mt-0.5">•</span>
-                  <span><strong>Minimap Enhancements:</strong> Optimized edge drawings, eliminated gap spacing, and added layout overflow clipping.</span>
+                  <span>
+                    <strong>Minimap Enhancements:</strong> Optimized edge drawings, eliminated gap spacing, and added
+                    layout overflow clipping.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -236,7 +343,10 @@ export default function WhatsNewPage() {
               <ul className="mt-3 space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <li className="flex items-start gap-2">
                   <span className="text-muted-foreground/60 font-bold select-none mt-0.5">•</span>
-                  <span><strong>Accessibility Benchmarks:</strong> Implemented axe-core accessibility checks, full keyboard navigation, and semantic ARIA labeling.</span>
+                  <span>
+                    <strong>Accessibility Benchmarks:</strong> Implemented axe-core accessibility checks, full keyboard
+                    navigation, and semantic ARIA labeling.
+                  </span>
                 </li>
               </ul>
             </div>

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, beforeEach } from "vitest";
 import { usePedigreeTabs } from "../hooks/use-pedigree-tabs";
 
 describe("usePedigreeTabs hook", () => {
@@ -18,9 +18,7 @@ describe("usePedigreeTabs hook", () => {
       result.current.openTab(1, "Family 1");
     });
     expect(result.current.tabs).toEqual([{ id: 1, title: "Family 1" }]);
-    expect(JSON.parse(localStorage.getItem("ppro_open_tabs") || "[]")).toEqual([
-      { id: 1, title: "Family 1" },
-    ]);
+    expect(JSON.parse(localStorage.getItem("ppro_open_tabs") || "[]")).toEqual([{ id: 1, title: "Family 1" }]);
   });
 
   it("does not duplicate an existing tab if opened again with the same title", () => {
@@ -53,8 +51,8 @@ describe("usePedigreeTabs hook", () => {
       }
     });
     expect(result.current.tabs).toHaveLength(8);
-    expect(result.current.tabs[0].id).toBe(2);
-    expect(result.current.tabs[7].id).toBe(9);
+    expect(result.current.tabs[0]?.id).toBe(2);
+    expect(result.current.tabs[7]?.id).toBe(9);
   });
 
   it("closes a tab", () => {
@@ -157,4 +155,3 @@ describe("usePedigreeTabs hook", () => {
     expect(result.current.tabs).toBe(tabsSnapshot);
   });
 });
-

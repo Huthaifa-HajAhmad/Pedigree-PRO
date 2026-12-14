@@ -11,7 +11,9 @@ interface StatCardProps {
 
 function StatCard({ label, value, icon: Icon, sub, href }: StatCardProps) {
   const content = (
-    <div className={`border border-border rounded-xl p-5 bg-card flex flex-col gap-3 transition-colors duration-200 ${href ? "hover:border-primary/50 cursor-pointer" : "hover:border-primary/50"}`}>
+    <div
+      className={`border border-border rounded-xl p-5 bg-card flex flex-col gap-3 transition-colors duration-200 ${href ? "hover:border-primary/50 cursor-pointer" : "hover:border-primary/50"}`}
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">{label}</span>
         <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">

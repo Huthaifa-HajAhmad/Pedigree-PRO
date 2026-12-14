@@ -1,29 +1,130 @@
-import { exec, query, queryOne } from "../db";
 import { computeHash } from "@workspace/crypto";
+import { z } from "zod";
+import { exec, query, queryOne, wipeBrowserDatabase } from "../db";
 import { get_pedigree, create_pedigree } from "./pedigreeCommands";
 import type { LegacyImportSummary, PproVersionEntry, PproExport, Pedigree } from "./types";
 
-export function export_pedigree_ppro(args: {
-  pedigree_id: number;
-  exporter_key: string;
-}): string {
+export const CanvasNodeSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.string(),
+    label: z.string(),
+    age: z.string(),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    affected: z.boolean(),
+    carrier: z.boolean(),
+    deceased: z.boolean(),
+    proband: z.boolean(),
+  })
+  .passthrough();
+
+export const CanvasEdgeSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.string(),
+    sourceId: z.string().min(1),
+    targetId: z.string().min(1),
+    twinGroup: z.string().optional(),
+    twinType: z.string().optional(),
+    inverted: z.boolean().optional(),
+  })
+  .passthrough();
+
+export const CanvasAnnotationSchema = z
+  .object({
+    id: z.string().min(1),
+    nodeId: z.string().min(1),
+    text: z.string(),
+    color: z.string(),
+    fontSize: z.number().finite(),
+    position: z.string(),
+  })
+  .passthrough();
+
+export const CanvasDataSchema = z.object({
+  nodes: z.array(CanvasNodeSchema).max(10_000),
+  edges: z.array(CanvasEdgeSchema).max(10_000),
+  annotations: z.array(CanvasAnnotationSchema),
+  settings: z
+    .object({
+      themeId: z.string().optional(),
+      config: z.record(z.unknown()).optional(),
+    })
+    .optional(),
+});
+
+export const PproExportEnvelopeSchema = z
+  .object({
+    format_version: z.literal("1.0"),
+    export_type: z.literal("pedigree"),
+    pedigree: z
+      .object({
+        title: z.unknown().optional(),
+        canvas_data: z.unknown().nullish(),
+        canvas_hash: z.unknown().optional(),
+        notes: z.unknown().optional(),
+        node_annotations: z.array(z.unknown()).nullish(),
+        phenotypes: z.array(z.unknown()).nullish(),
+        version_history: z.array(z.unknown()).max(100).nullish(),
+      })
+      .passthrough(),
+    provenance: z.record(z.unknown()).nullish(),
+  })
+  .passthrough();
+
+/** Deterministic JSON serialisation with recursively sorted object keys. */
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value) ?? "null";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+}
+
+/**
+ * Every hash a `canvas_hash` field may legitimately carry for this canvas.
+ *
+ * Pedigree PRO signs `computeHash(JSON.stringify(canvas))` at save time, so the
+ * recorded hash depends on the key order produced by the saving runtime. The
+ * canonical (sorted-key) form is accepted as well so a re-serialised export still
+ * validates. A claimant hash that matches neither proves the payload and hash
+ * disagree, which is how tampering is detected.
+ */
+export function canvasHashCandidates(canvas: unknown): string[] {
+  const candidates = new Set<string>();
+  candidates.add(computeHash(canonicalJson(canvas)));
+  try {
+    candidates.add(computeHash(JSON.stringify(canvas)));
+  } catch {
+    // Cyclic structures cannot be round-tripped; canonical form still applies.
+  }
+  return [...candidates];
+}
+
+export function export_pedigree_ppro(args: { pedigree_id: number; exporter_key: string }): string {
   const ped = get_pedigree({ id: args.pedigree_id });
 
   const canvas_data = ped.canvas_data ? JSON.parse(ped.canvas_data) : null;
 
   const versions = query<PproVersionEntry>(
     "SELECT version_number, label, canvas_data, canvas_hash, saver_key, saver_signature, created_at FROM pedigree_versions WHERE pedigree_id = ? ORDER BY version_number ASC",
-    [args.pedigree_id]
+    [args.pedigree_id],
   );
 
   const nodeAnnotations = query<Record<string, unknown>>(
     "SELECT node_id, hpo_terms, omim_ids, variant_hgvs, test_results, clinical_notes, affected_status, carrier_status FROM pedigree_node_annotations WHERE pedigree_id = ?",
-    [args.pedigree_id]
+    [args.pedigree_id],
   );
 
   const phenotypes = query<Record<string, unknown>>(
     "SELECT condition_name, omim_id, hpo_terms, inheritance_mode, notes FROM pedigree_phenotypes WHERE pedigree_id = ?",
-    [args.pedigree_id]
+    [args.pedigree_id],
   );
 
   const exportDoc: PproExport = {
@@ -50,92 +151,240 @@ export function export_pedigree_ppro(args: {
   return JSON.stringify(exportDoc, null, 2);
 }
 
+/**
+ * Every `CanvasConfig` field the canvas can persist, with the type it must have.
+ *
+ * Import used to whitelist eleven of them, silently discarding the rest (twin
+ * spacing, genotype styling, grid style, sibship drop height, …). A round-trip
+ * through "Export → Import" therefore came back with a different layout.
+ */
+const CANVAS_CONFIG_FIELDS: Record<string, "number" | "string" | "boolean"> = {
+  nodeSize: "number",
+  nodeGap: "number",
+  genGrid: "number",
+  edgeWidthNormal: "number",
+  edgeWidthSelected: "number",
+  edgeDropOffset: "number",
+  carrierDotRadius: "number",
+  annFontSize: "number",
+  annDefaultPos: "string",
+  edgeColor: "string",
+  nodeStrokeColor: "string",
+  annFontFamily: "string",
+  annBold: "boolean",
+  annUppercase: "boolean",
+  gridOpacity: "number",
+  genotypeMutantColor: "string",
+  genotypeWildtypeColor: "string",
+  genotypeSeparatorColor: "string",
+  showGenotypes: "boolean",
+  genotypeFontSize: "number",
+  genotypeOffset: "number",
+  toolbarHeight: "number",
+  gridStyle: "string",
+  autoLabelFontSize: "number",
+  autoLabelColor: "string",
+  devMode: "boolean",
+  autoFitLayout: "boolean",
+  showAge: "boolean",
+  ageFontSize: "number",
+  showRelationshipLabels: "boolean",
+  sibshipDropHeight: "number",
+  twinGapMono: "number",
+  twinGapDizygotic: "number",
+  coupleSpacing: "number",
+  hSpacing: "number",
+  crossingMinimizationSweeps: "number",
+  edgeArcRadius: "number",
+  showEdgeBridges: "boolean",
+};
+
+/**
+ * Copies only fields whose value already has the declared type.
+ *
+ * Imports are untrusted input, so a value of the wrong type is dropped rather
+ * than coerced: `nodeGap: "wide"` must not become `NaN` halfway through layout.
+ */
+function pickTyped(
+  source: unknown,
+  fields: Record<string, "number" | "string" | "boolean">,
+): Record<string, number | string | boolean> {
+  const out: Record<string, number | string | boolean> = {};
+  if (!source || typeof source !== "object") return out;
+  const record = source as Record<string, unknown>;
+  for (const [key, kind] of Object.entries(fields)) {
+    const value = record[key];
+    if (kind === "number" && typeof value === "number" && Number.isFinite(value)) out[key] = value;
+    else if (kind === "string" && typeof value === "string") out[key] = value;
+    else if (kind === "boolean" && typeof value === "boolean") out[key] = value;
+  }
+  return out;
+}
+
+const NODE_TEXT_FIELDS = [
+  "id",
+  "type",
+  "label",
+  "age",
+  "dob",
+  "condition",
+  "notes",
+  "insideText",
+  "color",
+  "color2",
+  "colorQ1",
+  "colorQ2",
+  "colorQ3",
+  "colorQ4",
+  "genotype",
+  "shading",
+  "genotype2",
+] as const;
+const NODE_BOOLEAN_FIELDS = ["affected", "carrier", "deceased", "proband", "adopted", "pinned", "stillbirth"] as const;
+const NODE_NUMBER_FIELDS = ["affectedLevel", "x", "y"] as const;
+/**
+ * Fields every node must carry for the renderer and layout engine to work.
+ * Only injected when the payload omits them, which a canvas written by this app
+ * never does — so a normal export round-trips byte-for-byte.
+ */
+const NODE_REQUIRED_DEFAULTS: Record<string, string | number | boolean> = {
+  type: "unknown",
+  label: "",
+  age: "",
+  x: 0,
+  y: 0,
+  affected: false,
+  carrier: false,
+  deceased: false,
+  proband: false,
+};
+
+/** Coerces a scalar to text, dropping objects/arrays that would stringify to junk. */
+function asText(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "boolean") return String(value);
+  return undefined;
+}
+
+/**
+ * Optional text field: `null` and absent both stay `null`.
+ *
+ * `String(null)` is the string `"null"`, which used to turn an explicitly empty
+ * `canvas_hash` or `notes` in an export into that literal value on import.
+ */
+function optionalText(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  return String(value);
+}
+
+/**
+ * Copies a node keeping only recognised fields, preserving key order and the
+ * presence of optional fields.
+ *
+ * A node without a usable id is dropped: nothing can reference it, and keeping a
+ * placeholder node used to inject phantom people into the imported pedigree.
+ */
+function sanitizeNode(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const id = asText(raw.id);
+  if (!id) return null;
+
+  const out: Record<string, unknown> = { id };
+  for (const key of NODE_TEXT_FIELDS) {
+    if (key === "id") continue;
+    const text = asText(raw[key]);
+    if (text !== undefined) out[key] = text;
+  }
+  for (const key of NODE_BOOLEAN_FIELDS) {
+    if (typeof raw[key] === "boolean") out[key] = raw[key];
+  }
+  for (const key of NODE_NUMBER_FIELDS) {
+    const value = Number(raw[key]);
+    if (raw[key] !== undefined && raw[key] !== null && Number.isFinite(value)) out[key] = value;
+  }
+  if (Array.isArray(raw.additionalGenotypes)) {
+    out.additionalGenotypes = (raw.additionalGenotypes as unknown[])
+      .map(asText)
+      .filter((value: string | undefined): value is string => value !== undefined)
+      .slice(0, 64);
+  }
+  for (const [key, fallback] of Object.entries(NODE_REQUIRED_DEFAULTS)) {
+    if (out[key] === undefined) out[key] = fallback;
+  }
+  return out;
+}
+
+function sanitizeEdge(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const id = asText(raw.id);
+  const sourceId = asText(raw.sourceId);
+  const targetId = asText(raw.targetId);
+  if (!id || !sourceId || !targetId) return null;
+
+  const out: Record<string, unknown> = {
+    id,
+    type: asText(raw.type) ?? "couple",
+    sourceId,
+    targetId,
+  };
+  const twinGroup = asText(raw.twinGroup);
+  if (twinGroup !== undefined) out.twinGroup = twinGroup;
+  const twinType = asText(raw.twinType);
+  if (twinType !== undefined) out.twinType = twinType;
+  if (typeof raw.inverted === "boolean") out.inverted = raw.inverted;
+  return out;
+}
+
+function sanitizeAnnotation(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const id = asText(raw.id);
+  const nodeId = asText(raw.nodeId);
+  if (!id || !nodeId) return null;
+
+  const out: Record<string, unknown> = {
+    id,
+    nodeId,
+    text: asText(raw.text) ?? "",
+    color: asText(raw.color) ?? "",
+    fontSize: Number.isFinite(Number(raw.fontSize)) ? Number(raw.fontSize) : 12,
+    position: asText(raw.position) ?? "below",
+  };
+  for (const key of ["offsetX", "offsetY", "x", "y"] as const) {
+    const value = Number(raw[key]);
+    if (raw[key] !== undefined && raw[key] !== null && Number.isFinite(value)) out[key] = value;
+  }
+  for (const key of ["hidden", "bold", "italic", "uppercase"] as const) {
+    if (typeof raw[key] === "boolean") out[key] = raw[key];
+  }
+  return out;
+}
+
+function sanitizeSettings(raw: any): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, unknown> = {};
+  if (typeof raw.themeId === "string") out.themeId = raw.themeId;
+  if (raw.config && typeof raw.config === "object") {
+    out.config = pickTyped(raw.config, CANVAS_CONFIG_FIELDS);
+  }
+  return out;
+}
+
 export function sanitizeCanvasData(canvas: any): any {
   if (!canvas || typeof canvas !== "object") {
     return { nodes: [], edges: [], annotations: [] };
   }
-  const nodes = Array.isArray(canvas.nodes) ? canvas.nodes.map((n: any) => {
-    if (!n || typeof n !== "object") return null;
-    return {
-      id: String(n.id ?? ""),
-      type: String(n.type ?? "unknown"),
-      affected: Boolean(n.affected ?? false),
-      affectedLevel: typeof n.affectedLevel === "number" ? n.affectedLevel : undefined,
-      carrier: Boolean(n.carrier ?? false),
-      deceased: Boolean(n.deceased ?? false),
-      proband: Boolean(n.proband ?? false),
-      adopted: n.adopted !== undefined ? Boolean(n.adopted) : undefined,
-      label: String(n.label ?? ""),
-      age: String(n.age ?? ""),
-      dob: n.dob !== undefined ? String(n.dob) : undefined,
-      condition: n.condition !== undefined ? String(n.condition) : undefined,
-      notes: n.notes !== undefined ? String(n.notes) : undefined,
-      insideText: n.insideText !== undefined ? String(n.insideText) : undefined,
-      x: Number(n.x ?? 0),
-      y: Number(n.y ?? 0),
-      pinned: Boolean(n.pinned ?? false),
-      color: n.color !== undefined ? String(n.color) : undefined,
-      genotype: n.genotype !== undefined ? String(n.genotype) : undefined,
-      shading: n.shading !== undefined ? String(n.shading) : undefined,
-      genotype2: n.genotype2 !== undefined ? String(n.genotype2) : undefined,
-      additionalGenotypes: Array.isArray(n.additionalGenotypes) ? n.additionalGenotypes.map(String) : undefined,
-    };
-  }).filter(Boolean) : [];
+  const nodes = Array.isArray(canvas.nodes) ? canvas.nodes.map(sanitizeNode).filter(Boolean) : [];
+  const edges = Array.isArray(canvas.edges) ? canvas.edges.map(sanitizeEdge).filter(Boolean) : [];
+  const annotations = Array.isArray(canvas.annotations)
+    ? canvas.annotations.map(sanitizeAnnotation).filter(Boolean)
+    : [];
 
-  const edges = Array.isArray(canvas.edges) ? canvas.edges.map((e: any) => {
-    if (!e || typeof e !== "object") return null;
-    return {
-      id: String(e.id ?? ""),
-      type: String(e.type ?? "couple"),
-      sourceId: String(e.sourceId ?? ""),
-      targetId: String(e.targetId ?? ""),
-      twinGroup: e.twinGroup !== undefined ? String(e.twinGroup) : undefined,
-      twinType: e.twinType !== undefined ? String(e.twinType) : undefined,
-      inverted: e.inverted !== undefined ? Boolean(e.inverted) : undefined,
-    };
-  }).filter(Boolean) : [];
-
-  const annotations = Array.isArray(canvas.annotations) ? canvas.annotations.map((a: any) => {
-    if (!a || typeof a !== "object") return null;
-    return {
-      id: String(a.id ?? ""),
-      nodeId: String(a.nodeId ?? ""),
-      text: String(a.text ?? ""),
-      color: String(a.color ?? ""),
-      fontSize: Number(a.fontSize ?? 12),
-      position: String(a.position ?? "below"),
-      offsetX: typeof a.offsetX === "number" ? a.offsetX : undefined,
-      offsetY: typeof a.offsetY === "number" ? a.offsetY : undefined,
-      hidden: a.hidden !== undefined ? Boolean(a.hidden) : undefined,
-      bold: a.bold !== undefined ? Boolean(a.bold) : undefined,
-      italic: a.italic !== undefined ? Boolean(a.italic) : undefined,
-      uppercase: a.uppercase !== undefined ? Boolean(a.uppercase) : undefined,
-      x: typeof a.x === "number" ? a.x : undefined,
-      y: typeof a.y === "number" ? a.y : undefined,
-    };
-  }).filter(Boolean) : [];
-
-  const settings = canvas.settings && typeof canvas.settings === "object" ? {
-    themeId: canvas.settings.themeId !== undefined ? String(canvas.settings.themeId) : undefined,
-    config: canvas.settings.config && typeof canvas.settings.config === "object" ? {
-      nodeSize: typeof canvas.settings.config.nodeSize === "number" ? canvas.settings.config.nodeSize : undefined,
-      nodeStrokeColor: typeof canvas.settings.config.nodeStrokeColor === "string" ? canvas.settings.config.nodeStrokeColor : undefined,
-      edgeColor: typeof canvas.settings.config.edgeColor === "string" ? canvas.settings.config.edgeColor : undefined,
-      edgeWidthNormal: typeof canvas.settings.config.edgeWidthNormal === "number" ? canvas.settings.config.edgeWidthNormal : undefined,
-      annFontSize: typeof canvas.settings.config.annFontSize === "number" ? canvas.settings.config.annFontSize : undefined,
-      annFontFamily: typeof canvas.settings.config.annFontFamily === "string" ? canvas.settings.config.annFontFamily : undefined,
-      annBold: typeof canvas.settings.config.annBold === "boolean" ? canvas.settings.config.annBold : undefined,
-      annUppercase: typeof canvas.settings.config.annUppercase === "boolean" ? canvas.settings.config.annUppercase : undefined,
-      annDefaultPos: typeof canvas.settings.config.annDefaultPos === "string" ? canvas.settings.config.annDefaultPos : undefined,
-      toolbarHeight: typeof canvas.settings.config.toolbarHeight === "number" ? canvas.settings.config.toolbarHeight : undefined,
-    } : undefined,
-  } : undefined;
-
-  return { nodes, edges, annotations, settings };
+  return { nodes, edges, annotations, settings: sanitizeSettings(canvas.settings) };
 }
 
 export function validatePproExport(raw: unknown): PproExport {
-  if (!raw || typeof raw !== "object") {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("Invalid import data: not an object");
   }
   const data = raw as any;
@@ -150,69 +399,83 @@ export function validatePproExport(raw: unknown): PproExport {
     throw new Error("Invalid import data: missing pedigree details");
   }
 
-  const ped = data.pedigree as any;
-
-  const canvasData = sanitizeCanvasData(ped.canvas_data);
-  if (canvasData.nodes.length > 10000 || canvasData.edges.length > 10000) {
-    throw new Error("Import rejected: node or edge count exceeds limit (10,000)");
+  const envelopeResult = PproExportEnvelopeSchema.safeParse(raw);
+  if (!envelopeResult.success) {
+    throw new Error(
+      `Invalid .ppro envelope: ${envelopeResult.error.issues.map((i) => `${i.path.join(".") || "root"}: ${i.message}`).join("; ")}`,
+    );
   }
 
+  const ped = envelopeResult.data.pedigree as any;
+
+  const rawSanitizedCanvas = sanitizeCanvasData(ped.canvas_data);
+  if (rawSanitizedCanvas.nodes.length > 10000 || rawSanitizedCanvas.edges.length > 10000) {
+    throw new Error("Import rejected: node or edge count exceeds limit (10,000)");
+  }
+  const canvasData = CanvasDataSchema.parse(rawSanitizedCanvas);
+
   const nodeAnnotations = Array.isArray(ped.node_annotations)
-    ? ped.node_annotations.map((ann: any) => {
-        if (!ann || typeof ann !== "object") return null;
-        return {
-          node_id: String(ann.node_id ?? ""),
-          hpo_terms: ann.hpo_terms !== undefined ? String(ann.hpo_terms) : null,
-          omim_ids: ann.omim_ids !== undefined ? String(ann.omim_ids) : null,
-          variant_hgvs: ann.variant_hgvs !== undefined ? String(ann.variant_hgvs) : null,
-          test_results: ann.test_results !== undefined ? String(ann.test_results) : null,
-          clinical_notes: ann.clinical_notes !== undefined ? String(ann.clinical_notes) : null,
-          affected_status: String(ann.affected_status ?? "unknown"),
-          carrier_status: String(ann.carrier_status ?? "unknown"),
-        };
-      }).filter(Boolean) as any[]
+    ? (ped.node_annotations
+        .map((ann: any) => {
+          if (!ann || typeof ann !== "object") return null;
+          return {
+            node_id: String(ann.node_id ?? ""),
+            hpo_terms: optionalText(ann.hpo_terms),
+            omim_ids: optionalText(ann.omim_ids),
+            variant_hgvs: optionalText(ann.variant_hgvs),
+            test_results: optionalText(ann.test_results),
+            clinical_notes: optionalText(ann.clinical_notes),
+            affected_status: String(ann.affected_status ?? "unknown"),
+            carrier_status: String(ann.carrier_status ?? "unknown"),
+          };
+        })
+        .filter(Boolean) as any[])
     : [];
 
   const phenotypes = Array.isArray(ped.phenotypes)
-    ? ped.phenotypes.map((ph: any) => {
-        if (!ph || typeof ph !== "object") return null;
-        return {
-          condition_name: String(ph.condition_name ?? ""),
-          omim_id: ph.omim_id !== undefined ? String(ph.omim_id) : null,
-          hpo_terms: ph.hpo_terms !== undefined ? String(ph.hpo_terms) : null,
-          inheritance_mode: ph.inheritance_mode !== undefined ? String(ph.inheritance_mode) : null,
-          notes: ph.notes !== undefined ? String(ph.notes) : null,
-        };
-      }).filter(Boolean) as any[]
+    ? (ped.phenotypes
+        .map((ph: any) => {
+          if (!ph || typeof ph !== "object") return null;
+          return {
+            condition_name: String(ph.condition_name ?? ""),
+            omim_id: optionalText(ph.omim_id),
+            hpo_terms: optionalText(ph.hpo_terms),
+            inheritance_mode: optionalText(ph.inheritance_mode),
+            notes: optionalText(ph.notes),
+          };
+        })
+        .filter(Boolean) as any[])
     : [];
 
   const versionHistory = Array.isArray(ped.version_history)
-    ? ped.version_history.map((v: any) => {
-        if (!v || typeof v !== "object") return null;
-        let sanitizedVerCanvas = "";
-        try {
-          if (v.canvas_data) {
-            const parsedVer = JSON.parse(v.canvas_data);
-            const sanitized = sanitizeCanvasData(parsedVer);
-            if (sanitized.nodes.length > 10000) {
-              throw new Error("Import rejected: version node count exceeds limit");
+    ? (ped.version_history
+        .map((v: any) => {
+          if (!v || typeof v !== "object") return null;
+          let sanitizedVerCanvas = "";
+          try {
+            if (v.canvas_data) {
+              const parsedVer = JSON.parse(v.canvas_data);
+              const sanitized = sanitizeCanvasData(parsedVer);
+              if (sanitized.nodes.length > 10000) {
+                throw new Error("Import rejected: version node count exceeds limit");
+              }
+              sanitizedVerCanvas = JSON.stringify(sanitized);
             }
-            sanitizedVerCanvas = JSON.stringify(sanitized);
+          } catch (e) {
+            throw new Error(`Invalid version history canvas data: ${e instanceof Error ? e.message : String(e)}`);
           }
-        } catch (e) {
-          throw new Error(`Invalid version history canvas data: ${e instanceof Error ? e.message : String(e)}`);
-        }
 
-        return {
-          version_number: Number(v.version_number ?? 1),
-          label: v.label !== undefined ? String(v.label) : null,
-          canvas_data: sanitizedVerCanvas,
-          canvas_hash: v.canvas_hash !== undefined ? String(v.canvas_hash) : null,
-          saver_key: v.saver_key !== undefined ? String(v.saver_key) : null,
-          saver_signature: v.saver_signature !== undefined ? String(v.saver_signature) : null,
-          created_at: String(v.created_at ?? new Date().toISOString()),
-        };
-      }).filter(Boolean) as any[]
+          return {
+            version_number: Number(v.version_number ?? 1),
+            label: optionalText(v.label),
+            canvas_data: sanitizedVerCanvas,
+            canvas_hash: optionalText(v.canvas_hash),
+            saver_key: optionalText(v.saver_key),
+            saver_signature: optionalText(v.saver_signature),
+            created_at: String(v.created_at ?? new Date().toISOString()),
+          };
+        })
+        .filter(Boolean) as any[])
     : [];
 
   if (versionHistory.length > 100) {
@@ -222,10 +485,10 @@ export function validatePproExport(raw: unknown): PproExport {
   const prov = data.provenance || {};
   const provenance = {
     creator_key: String(prov.creator_key ?? ""),
-    creator_signature: prov.creator_signature !== undefined ? String(prov.creator_signature) : null,
+    creator_signature: optionalText(prov.creator_signature),
     exported_at: String(prov.exported_at ?? new Date().toISOString()),
     exported_by_key: String(prov.exported_by_key ?? ""),
-    export_signature: prov.export_signature !== undefined ? String(prov.export_signature) : null,
+    export_signature: optionalText(prov.export_signature),
   };
 
   return {
@@ -234,8 +497,8 @@ export function validatePproExport(raw: unknown): PproExport {
     pedigree: {
       title: String(ped.title ?? ""),
       canvas_data: canvasData,
-      canvas_hash: ped.canvas_hash !== undefined ? String(ped.canvas_hash) : null,
-      notes: ped.notes !== undefined ? String(ped.notes) : null,
+      canvas_hash: optionalText(ped.canvas_hash),
+      notes: optionalText(ped.notes),
       node_annotations: nodeAnnotations,
       phenotypes,
       version_history: versionHistory,
@@ -244,10 +507,7 @@ export function validatePproExport(raw: unknown): PproExport {
   };
 }
 
-export async function import_pedigree_native(args: {
-  path: string;
-  importer_key?: string;
-}): Promise<Pedigree> {
+export async function import_pedigree_native(args: { path: string; importer_key?: string }): Promise<Pedigree> {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(args.path);
@@ -255,29 +515,66 @@ export async function import_pedigree_native(args: {
     throw new Error("Invalid .ppro import data: not valid JSON");
   }
 
+  // Capture the payload exactly as the exporter serialised it. Hashes cover this
+  // form, not the sanitised form we store, so integrity must be checked first.
+  const rawCanvas = (parsedJson as { pedigree?: { canvas_data?: unknown } } | null)?.pedigree?.canvas_data;
+
   const data = validatePproExport(parsedJson);
   const ped = data.pedigree!;
-  const canvasStr = ped.canvas_data ? JSON.stringify(ped.canvas_data) : null;
 
-  if (canvasStr) {
-    const hash = computeHash(canvasStr);
+  // When sanitisation only filtered/typed the payload without changing any value,
+  // the original serialisation can be stored verbatim. That keeps `canvas_hash`
+  // and the creator signature covering the exact bytes on disk. A payload that
+  // was normalised instead (unknown fields, wrong types) is stored sanitised and
+  // loses the signature, because that signature no longer covers what we keep.
+  const payloadIsUnchanged =
+    rawCanvas !== undefined && rawCanvas !== null && canonicalJson(rawCanvas) === canonicalJson(ped.canvas_data);
+  const canvasStr = ped.canvas_data ? JSON.stringify(payloadIsUnchanged ? rawCanvas : ped.canvas_data) : null;
+
+  /** Hash the creator signature covers, once proven to describe the payload. */
+  let provenanceHash: string | null = null;
+
+  if (canvasStr && rawCanvas !== undefined && rawCanvas !== null) {
+    const candidates = canvasHashCandidates(rawCanvas);
+    const claimed = ped.canvas_hash;
+    const signature = data.provenance?.creator_signature;
+    const creatorKey = data.provenance?.creator_key;
+
+    if (claimed && signature && creatorKey) {
+      // A signature makes the recorded hash authoritative, so it must be proven
+      // to describe the payload before it is trusted. This is what detects a
+      // canvas swapped underneath a valid signature.
+      if (!candidates.includes(claimed)) {
+        throw new Error("Export integrity check failed: the pedigree canvas does not match its recorded hash");
+      }
+      const { verifySignature } = await import("@workspace/crypto");
+      const valid = await verifySignature(claimed, signature, creatorKey);
+      if (!valid) {
+        throw new Error("Export signature verification failed: the .ppro file may have been tampered with");
+      }
+      provenanceHash = claimed;
+    } else {
+      // No signature to verify: keep the recorded hash when present (provenance
+      // display, duplicate detection), otherwise derive the canonical one.
+      provenanceHash = claimed ?? candidates[0]!;
+    }
+
     const existing = queryOne<{ id: number }>(
-      "SELECT id FROM pedigrees WHERE canvas_hash = ? LIMIT 1",
-      [hash]
+      `SELECT id FROM pedigrees WHERE canvas_hash IN (${candidates.map(() => "?").join(", ")}) LIMIT 1`,
+      candidates,
     );
     if (existing) {
       return get_pedigree({ id: existing.id });
     }
-
-    // Verify creator provenance signature if present
-    if (data.provenance?.creator_signature && data.provenance?.creator_key) {
-      const { verifySignature } = await import("@workspace/crypto");
-      const valid = await verifySignature(hash, data.provenance.creator_signature, data.provenance.creator_key);
-      if (!valid) {
-        throw new Error("Export signature verification failed: the .ppro file may have been tampered with");
-      }
-    }
   }
+
+  // The stored canvas is the sanitised one, which may not be byte-identical to
+  // the signed payload. Keeping the creator signature then would advertise
+  // provenance that no longer covers the stored bytes, so it is only carried
+  // over when the sanitised serialisation still hashes to the same value.
+  const sanitizedHash = canvasStr ? computeHash(canvasStr) : null;
+  const signatureStillValid =
+    !!data.provenance?.creator_signature && !!sanitizedHash && sanitizedHash === provenanceHash;
 
   const created = create_pedigree({
     title: ped.title,
@@ -285,7 +582,7 @@ export async function import_pedigree_native(args: {
     canvas_data: canvasStr,
     notes: ped.notes ?? null,
     creator_key: args.importer_key ?? data.provenance?.creator_key ?? "imported",
-    creator_signature: data.provenance?.creator_signature ?? null,
+    creator_signature: signatureStillValid ? data.provenance!.creator_signature : null,
   });
 
   if (ped.node_annotations && ped.node_annotations.length > 0) {
@@ -302,7 +599,7 @@ export async function import_pedigree_native(args: {
           ann.clinical_notes ?? null,
           ann.affected_status ?? "unknown",
           ann.carrier_status ?? "unknown",
-        ]
+        ],
       );
     }
   }
@@ -318,7 +615,7 @@ export async function import_pedigree_native(args: {
           ph.hpo_terms ?? null,
           ph.inheritance_mode ?? null,
           ph.notes ?? null,
-        ]
+        ],
       );
     }
   }
@@ -336,7 +633,7 @@ export async function import_pedigree_native(args: {
           v.saver_key ?? null,
           v.saver_signature ?? null,
           v.created_at ?? new Date().toISOString(),
-        ]
+        ],
       );
     }
   }
@@ -385,7 +682,7 @@ export async function backup_database(args?: { passphrase?: string }): Promise<s
 
 export async function restore_database(args: { backup_data: string; passphrase?: string }): Promise<void> {
   let dbBytes: Uint8Array;
-  
+
   try {
     const parsed = JSON.parse(args.backup_data);
     const { getOrCreateDbKey, decryptDbBlob, deriveKeyFromPassphrase } = await import("../crypto-store");
@@ -424,7 +721,7 @@ export async function restore_database(args: { backup_data: string; passphrase?:
     } catch {
       throw new Error(
         "Invalid backup file: failed to decrypt backup payload. " +
-        (err instanceof Error ? err.message : "Ensure correct passphrase or backup file.")
+          (err instanceof Error ? err.message : "Ensure correct passphrase or backup file."),
       );
     }
   }
@@ -498,4 +795,21 @@ export async function restore_safety_snapshot(args: { snapshot_id: string }): Pr
 
 export async function rotate_key(): Promise<void> {
   throw new Error("Key rotation is not yet fully implemented in browser mode. Use desktop mode for this feature.");
+}
+
+export async function import_pedigree_from_json(args: {
+  json_content: string;
+  importer_key?: string;
+}): Promise<Pedigree> {
+  if (args.json_content.length > 15 * 1024 * 1024) {
+    throw new Error("Import content exceeds maximum permitted size of 15MB");
+  }
+  return import_pedigree_native({
+    path: args.json_content,
+    importer_key: args.importer_key,
+  });
+}
+
+export async function wipe_all_data(): Promise<void> {
+  await wipeBrowserDatabase();
 }

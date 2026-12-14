@@ -54,7 +54,9 @@ export function AppearanceSection() {
                 className="w-6 h-6 rounded-full transition-all hover:scale-110 flex items-center justify-center cursor-pointer"
                 style={{
                   backgroundColor: palette.hex,
-                  boxShadow: isActive ? `0 0 0 1.5px hsl(var(--background)), 0 0 0 3px ${palette.hex}` : `0 0 0 1px ${palette.hex}30`,
+                  boxShadow: isActive
+                    ? `0 0 0 1.5px hsl(var(--background)), 0 0 0 3px ${palette.hex}`
+                    : `0 0 0 1px ${palette.hex}30`,
                 }}
               >
                 {isActive && <Check className="w-3 h-3 text-white" />}

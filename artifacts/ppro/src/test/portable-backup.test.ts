@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  backup_database,
-  restore_database,
-} from "../../../../lib/browser-backend/src/commands/importExportCommands";
+import { backup_database, restore_database } from "../../../../lib/browser-backend/src/commands/importExportCommands";
 import { initDb, exec, query } from "../../../../lib/browser-backend/src/db";
 
 describe("Portable Encrypted Backup Envelope (v2)", () => {
@@ -39,9 +36,9 @@ describe("Portable Encrypted Backup Envelope (v2)", () => {
     const passphrase = "CorrectPassphrase!";
     const backupJson = await backup_database({ passphrase });
 
-    await expect(
-      restore_database({ backup_data: backupJson, passphrase: "WrongPassphrase!" })
-    ).rejects.toThrow(/Invalid backup file/);
+    await expect(restore_database({ backup_data: backupJson, passphrase: "WrongPassphrase!" })).rejects.toThrow(
+      /Invalid backup file/,
+    );
   });
 
   it("fails restore when passphrase is missing for v2 backup", async () => {
@@ -49,9 +46,6 @@ describe("Portable Encrypted Backup Envelope (v2)", () => {
     const passphrase = "RequiredPassphrase!";
     const backupJson = await backup_database({ passphrase });
 
-    await expect(
-      restore_database({ backup_data: backupJson })
-    ).rejects.toThrow(/Passphrase required/);
+    await expect(restore_database({ backup_data: backupJson })).rejects.toThrow(/Passphrase required/);
   });
 });
-

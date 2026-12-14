@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildAdjacency, buildGenerations, evaluateLayoutQuality, DEFAULT_LAYOUT_CONFIG } from "../lib/layout-shared";
 import { PedigreeNode, PedigreeEdge } from "../features/pedigree-editor/canvas/types";
+import { buildAdjacency, buildGenerations, evaluateLayoutQuality, DEFAULT_LAYOUT_CONFIG } from "../lib/layout-shared";
 
 describe("layout-shared utilities", () => {
   const baseNode = {
@@ -75,8 +75,8 @@ describe("layout-shared utilities", () => {
       expect(quality.centeringDeviation).toBe(0);
       expect(quality.totalEdgeLength).toBe(
         Math.abs(100 - 200) + // couple edge
-        Math.abs(100 - 150) + // parent A -> child C
-        Math.abs(200 - 150)   // parent B -> child C
+          Math.abs(100 - 150) + // parent A -> child C
+          Math.abs(200 - 150), // parent B -> child C
       ); // 100 + 50 + 50 = 200
       expect(quality.totalEdgeLength).toBe(200);
     });

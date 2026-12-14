@@ -1,16 +1,23 @@
-import { useRef, useState } from "react";
-import { useCreatePedigree, useListPatients, useListProfiles, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
-import { Upload } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { UploadStep } from "@/components/steps/UploadStep";
-import { PreviewStep } from "@/components/steps/PreviewStep";
-import { ImportingStep } from "@/components/steps/ImportingStep";
-import { parseFile, type ParseResult } from "@/lib/import-pedigree";
+import {
+  useCreatePedigree,
+  useListPatients,
+  useListProfiles,
+  queryKeys,
+  getProfilePrivateKey,
+  validatePproExport,
+} from "@workspace/api-client-react";
 import { signData, computeHash, getPublicKeyFromPrivate } from "@workspace/crypto";
-import { validatePproExport } from "@workspace/browser-backend";
+import { Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { ImportingStep } from "@/components/steps/ImportingStep";
+import { PreviewStep } from "@/components/steps/PreviewStep";
+import { UploadStep } from "@/components/steps/UploadStep";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
+import { recordDiagnostic } from "@/lib/diagnostics";
+import { parseFile, type ParseResult } from "@/lib/import-pedigree";
 
 interface Props {
   children: React.ReactNode;
@@ -66,7 +73,10 @@ export function ImportDialog({ children }: Props) {
     setImportMode(mode);
 
     if (mode === "ppro") {
-      if (file.size > 20 * 1024 * 1024) { setError("File too large (max 20 MB)."); return; }
+      if (file.size > 20 * 1024 * 1024) {
+        setError("File too large (max 20 MB).");
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (e) => {
         const content = e.target?.result as string;
@@ -75,13 +85,22 @@ export function ImportDialog({ children }: Props) {
           const validated = validatePproExport(parsed);
           setResult({
             canvasData: (validated.pedigree?.canvas_data as any) || { nodes: [], edges: [], annotations: [] },
-            familyIds: [], warnings: [],
+            familyIds: [],
+            warnings: [],
             suggestedTitle: validated.pedigree?.title || file.name.replace(".ppro", ""),
+          });
+          recordDiagnostic("import_parsed", {
+            isPpro: true,
+            nodeCount: validated.pedigree?.canvas_data
+              ? ((validated.pedigree.canvas_data as { nodes?: unknown[] }).nodes?.length ?? 0)
+              : 0,
           });
           setFilename(file.name);
           setTitle(validated.pedigree?.title || file.name.replace(".ppro", ""));
           setStep("preview");
-        } catch (err) { setError(`Invalid .ppro file: ${err instanceof Error ? err.message : String(err)}`); }
+        } catch (err) {
+          setError(`Invalid .ppro file: ${err instanceof Error ? err.message : String(err)}`);
+        }
       };
       reader.onerror = () => setError("Failed to read file.");
       reader.readAsText(file, "UTF-8");
@@ -90,15 +109,31 @@ export function ImportDialog({ children }: Props) {
 
     const validExts = ["ped", "hap", "tfam", "hp", "csv", "tsv", "txt", "utf8"];
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!validExts.includes(ext)) { setError(`Unsupported file type ".${ext}". Accepted: .ped, .hap, .tfam, .hp, .csv, .tsv, .txt, .utf8, .ppro`); return; }
-    if (file.size > 5 * 1024 * 1024) { setError("File too large (max 5 MB)."); return; }
+    if (!validExts.includes(ext)) {
+      setError(`Unsupported file type ".${ext}". Accepted: .ped, .hap, .tfam, .hp, .csv, .tsv, .txt, .utf8, .ppro`);
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("File too large (max 5 MB).");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       const content = e.target?.result as string;
       try {
         const parsed = parseFile(content, file.name);
-        setResult(parsed); setFilename(file.name); setTitle(parsed.suggestedTitle); setStep("preview");
-      } catch (err) { setError(`Parse error: ${err instanceof Error ? err.message : String(err)}`); }
+        recordDiagnostic("import_parsed", {
+          isPpro: false,
+          nodeCount: parsed.canvasData.nodes.length,
+          edgeCount: parsed.canvasData.edges.length,
+        });
+        setResult(parsed);
+        setFilename(file.name);
+        setTitle(parsed.suggestedTitle);
+        setStep("preview");
+      } catch (err) {
+        setError(`Parse error: ${err instanceof Error ? err.message : String(err)}`);
+      }
     };
     reader.onerror = () => setError("Failed to read file.");
     reader.readAsText(file, "UTF-8");
@@ -110,7 +145,12 @@ export function ImportDialog({ children }: Props) {
     e.target.value = "";
   };
 
-  const handleDrop = (e: React.DragEvent) => { e.preventDefault(); setDragOver(false); const file = e.dataTransfer.files[0]; if (file) processFile(file); };
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  };
 
   const handleImport = async () => {
     if (!result || !title.trim()) return;
@@ -121,24 +161,37 @@ export function ImportDialog({ children }: Props) {
     const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
     const creatorKey = activeProfile?.public_key ?? (privateKey ? await getPublicKeyFromPrivate(privateKey) : "");
     const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
-    createPedigree.mutate({
-      title: title.trim(),
-      patient_id: patientId ? parseInt(patientId, 10) : undefined,
-      notes: `Imported from ${filename}. ${result.warnings.length > 0 ? "Warnings: " + result.warnings.join("; ") : ""}`.trim() || undefined,
-      canvas_data: canvasData,
-      canvas_hash: canvasHash,
-      creator_key: creatorKey,
-      creator_signature: creatorSignature,
-    }, {
-      onSuccess: (pedigree) => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
-        openTab(pedigree.id, pedigree.title);
-        setOpen(false);
-        reset();
-        navigate(`/pedigrees/${pedigree.id}`);
+    createPedigree.mutate(
+      {
+        title: title.trim(),
+        patient_id: patientId ? parseInt(patientId, 10) : undefined,
+        notes:
+          `Imported from ${filename}. ${result.warnings.length > 0 ? "Warnings: " + result.warnings.join("; ") : ""}`.trim() ||
+          undefined,
+        canvas_data: canvasData,
+        canvas_hash: canvasHash,
+        creator_key: creatorKey,
+        creator_signature: creatorSignature,
       },
-      onError: () => { setError("Failed to create pedigree."); setStep("preview"); },
-    });
+      {
+        onSuccess: (pedigree) => {
+          recordDiagnostic("import_completed", {
+            hasPatient: Boolean(patientId),
+            nodeCount: result.canvasData.nodes.length,
+            edgeCount: result.canvasData.edges.length,
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
+          openTab(pedigree.id, pedigree.title);
+          setOpen(false);
+          reset();
+          navigate(`/pedigrees/${pedigree.id}`);
+        },
+        onError: () => {
+          setError("Failed to create pedigree.");
+          setStep("preview");
+        },
+      },
+    );
   };
 
   return (
@@ -151,14 +204,35 @@ export function ImportDialog({ children }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        {step === "upload" && <UploadStep dragOver={dragOver} setDragOver={setDragOver} fileRef={fileRef} handleFileInput={handleFileInput} handleDrop={handleDrop} error={error} />}
+        {step === "upload" && (
+          <UploadStep
+            dragOver={dragOver}
+            setDragOver={setDragOver}
+            fileRef={fileRef}
+            handleFileInput={handleFileInput}
+            handleDrop={handleDrop}
+            error={error}
+          />
+        )}
 
         {step === "preview" && result && (
-          <PreviewStep importMode={importMode} filename={filename} title={title} setTitle={setTitle}
-            patientId={patientId} setPatientId={setPatientId} result={result}
-            error={error} patients={patients}
-            onBack={() => { setStep("upload"); setResult(null); setError(null); }}
-            onImport={handleImport} />
+          <PreviewStep
+            importMode={importMode}
+            filename={filename}
+            title={title}
+            setTitle={setTitle}
+            patientId={patientId}
+            setPatientId={setPatientId}
+            result={result}
+            error={error}
+            patients={patients}
+            onBack={() => {
+              setStep("upload");
+              setResult(null);
+              setError(null);
+            }}
+            onImport={handleImport}
+          />
         )}
 
         {step === "importing" && <ImportingStep importMode={importMode} />}

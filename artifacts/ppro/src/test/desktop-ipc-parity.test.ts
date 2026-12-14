@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { initDb } from "../../../../lib/browser-backend/src/db";
-import { create_profile } from "../../../../lib/browser-backend/src/commands/profileCommands";
 import { create_patient } from "../../../../lib/browser-backend/src/commands/patientCommands";
 import { create_pedigree } from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
-import type { CreateProfileInput, CreatePatientInput, CreatePedigreeInput } from "../../../../lib/browser-backend/src/commands/types";
+import { create_profile } from "../../../../lib/browser-backend/src/commands/profileCommands";
+import type {
+  CreateProfileInput,
+  CreatePatientInput,
+  CreatePedigreeInput,
+} from "../../../../lib/browser-backend/src/commands/types";
+import { initDb } from "../../../../lib/browser-backend/src/db";
 
 describe("Desktop / Browser IPC Command Parity (C1)", () => {
   beforeEach(async () => {
@@ -107,10 +111,9 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
         const line = lines[i]!.trim();
         if (line.startsWith("#[tauri::command")) {
           commandCount++;
-          expect(
-            line,
-            `File ${file}:${i + 1} has Tauri command missing rename_all = "snake_case": ${line}`
-          ).toContain('rename_all = "snake_case"');
+          expect(line, `File ${file}:${i + 1} has Tauri command missing rename_all = "snake_case": ${line}`).toContain(
+            'rename_all = "snake_case"',
+          );
         }
       }
     }
@@ -122,7 +125,7 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     // Mock global fetch to return a realistic relay worker response
     const originalFetch = global.fetch;
     const fakeExpiresAt = new Date(Date.now() + 168 * 3600 * 1000).toISOString();
-    
+
     global.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/api/relay/share")) {
@@ -132,14 +135,15 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
             revoke_token: "test_revoke_tok_456",
             expires_at: fakeExpiresAt,
           }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+          { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
       return new Response(JSON.stringify({ error: "Not found" }), { status: 404 });
     };
 
     try {
-      const { relay_share, share_pedigree } = await import("../../../../lib/browser-backend/src/commands/sharingCommands");
+      const { relay_share, share_pedigree } =
+        await import("../../../../lib/browser-backend/src/commands/sharingCommands");
 
       // Test relay_share return shape
       const relayRes = await relay_share({ ciphertext: "test_cipher", encrypted_key: "", ttl_hours: 168 });
@@ -167,4 +171,3 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     expect(snapshots.length).toBeLessThanOrEqual(2);
   });
 });
-

@@ -1,7 +1,10 @@
 import type { ExportCanvas, ExportInfo } from "./export-pedigree";
 
 function safeFilenameLocal(title: string): string {
-  return title.replace(/[^a-z0-9\-_. ]/gi, "_").replace(/\s+/g, "_").slice(0, 60);
+  return title
+    .replace(/[^a-z0-9\-_. ]/gi, "_")
+    .replace(/\s+/g, "_")
+    .slice(0, 60);
 }
 
 export function exportPED(info: ExportInfo, canvas: ExportCanvas): string {
@@ -26,11 +29,17 @@ export function exportPED(info: ExportInfo, canvas: ExportCanvas): string {
     if (edge.type === "parent-child") {
       const childId = edge.targetId;
       const parentId = edge.sourceId;
-      const existing = nodeParentMap.get(childId) ?? { fatherId: null as string | null, motherId: null as string | null };
-      const parentNode = canvas.nodes.find(n => n.id === parentId);
+      const existing = nodeParentMap.get(childId) ?? {
+        fatherId: null as string | null,
+        motherId: null as string | null,
+      };
+      const parentNode = canvas.nodes.find((n) => n.id === parentId);
       if (parentNode?.type === "male") existing.fatherId = parentId;
       else if (parentNode?.type === "female") existing.motherId = parentId;
-      else { if (!existing.fatherId) existing.fatherId = parentId; else if (!existing.motherId) existing.motherId = parentId; }
+      else {
+        if (!existing.fatherId) existing.fatherId = parentId;
+        else if (!existing.motherId) existing.motherId = parentId;
+      }
       nodeParentMap.set(childId, existing);
     }
   }
@@ -57,24 +66,35 @@ export function exportHaploPainterCSV(info: ExportInfo, canvas: ExportCanvas): s
     if (edge.type === "parent-child") {
       const childId = edge.targetId;
       const parentId = edge.sourceId;
-      const existing = nodeParentMap.get(childId) ?? { fatherId: null as string | null, motherId: null as string | null };
-      const parentNode = canvas.nodes.find(n => n.id === parentId);
+      const existing = nodeParentMap.get(childId) ?? {
+        fatherId: null as string | null,
+        motherId: null as string | null,
+      };
+      const parentNode = canvas.nodes.find((n) => n.id === parentId);
       if (parentNode?.type === "male") existing.fatherId = parentId;
       else if (parentNode?.type === "female") existing.motherId = parentId;
-      else { if (!existing.fatherId) existing.fatherId = parentId; else if (!existing.motherId) existing.motherId = parentId; }
+      else {
+        if (!existing.fatherId) existing.fatherId = parentId;
+        else if (!existing.motherId) existing.motherId = parentId;
+      }
       nodeParentMap.set(childId, existing);
     }
   }
 
-  const HEADER = "FAMILY\tPERSON\tFATHER\tMOTHER\tGENDER\tAFFECTION\tIS_DECEASED\tIS_SAB_OR_TOP\tIS_PROBAND\tIS_ADOPTED\tARE_TWINS\tARE_CONSANGUINEOUS\tTEXT_INSIDE\tTEXT_BESIDE\tTEXT1_BELOW\tTEXT2_BELOW\tTEXT3_BELOW\tTEXT4_BELOW\tTEXT5_BELOW";
+  const HEADER =
+    "FAMILY\tPERSON\tFATHER\tMOTHER\tGENDER\tAFFECTION\tIS_DECEASED\tIS_SAB_OR_TOP\tIS_PROBAND\tIS_ADOPTED\tARE_TWINS\tARE_CONSANGUINEOUS\tTEXT_INSIDE\tTEXT_BESIDE\tTEXT1_BELOW\tTEXT2_BELOW\tTEXT3_BELOW\tTEXT4_BELOW\tTEXT5_BELOW";
   const lines: string[] = [HEADER];
 
   for (const node of canvas.nodes) {
     const idx = canvas.nodes.indexOf(node);
     const person = node.label || `IND${idx + 1}`;
     const parents = nodeParentMap.get(node.id);
-    const fatherLabel = parents?.fatherId ? (canvas.nodes.find(n => n.id === parents.fatherId)?.label ?? parents.fatherId) : "0";
-    const motherLabel = parents?.motherId ? (canvas.nodes.find(n => n.id === parents.motherId)?.label ?? parents.motherId) : "0";
+    const fatherLabel = parents?.fatherId
+      ? (canvas.nodes.find((n) => n.id === parents.fatherId)?.label ?? parents.fatherId)
+      : "0";
+    const motherLabel = parents?.motherId
+      ? (canvas.nodes.find((n) => n.id === parents.motherId)?.label ?? parents.motherId)
+      : "0";
 
     const gender = node.type === "male" ? "1" : node.type === "female" ? "2" : "0";
     const affection = node.affected ? String(node.affectedLevel ?? 2) : "0";
@@ -84,15 +104,17 @@ export function exportHaploPainterCSV(info: ExportInfo, canvas: ExportCanvas): s
     const isAdopted = node.adopted ? "1" : "0";
 
     // Find twin group from edges
-    const twinEdge = canvas.edges.find(e => e.targetId === node.id && "twinGroup" in e && e.twinGroup);
-    const areTwins = twinEdge && "twinGroup" in twinEdge && twinEdge.twinGroup
-      ? `${(twinEdge as Record<string, unknown>).twinType === "m" ? "m" : "d"}_${(twinEdge as Record<string, unknown>).twinGroup}`
-      : "0";
+    const twinEdge = canvas.edges.find((e) => e.targetId === node.id && "twinGroup" in e && e.twinGroup);
+    const areTwins =
+      twinEdge && "twinGroup" in twinEdge && twinEdge.twinGroup
+        ? `${(twinEdge as Record<string, unknown>).twinType === "m" ? "m" : "d"}_${(twinEdge as Record<string, unknown>).twinGroup}`
+        : "0";
 
-    const coupleEdge = canvas.edges.find(e =>
-      (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-      (e.sourceId === node.id || e.targetId === node.id) &&
-      e.type === "consanguinity"
+    const coupleEdge = canvas.edges.find(
+      (e) =>
+        (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
+        (e.sourceId === node.id || e.targetId === node.id) &&
+        e.type === "consanguinity",
     );
     const areConsanguineous = coupleEdge ? "yes" : "0";
 
@@ -104,10 +126,20 @@ export function exportHaploPainterCSV(info: ExportInfo, canvas: ExportCanvas): s
     if (node.condition) belowTexts.push(node.condition);
 
     const cols = [
-      familyId, person, fatherLabel, motherLabel, gender, affection,
-      isDeceased, isSab, isProband, isAdopted,
-      areTwins, areConsanguineous,
-      textInside, textBeside,
+      familyId,
+      person,
+      fatherLabel,
+      motherLabel,
+      gender,
+      affection,
+      isDeceased,
+      isSab,
+      isProband,
+      isAdopted,
+      areTwins,
+      areConsanguineous,
+      textInside,
+      textBeside,
       ...belowTexts,
       ...Array(Math.max(0, 5 - belowTexts.length)).fill(""),
     ];
@@ -127,7 +159,10 @@ export function downloadPED(info: ExportInfo, canvas: ExportCanvas): void {
   a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 5000);
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    document.body.removeChild(a);
+  }, 5000);
 }
 
 export function downloadHaploPainterCSV(info: ExportInfo, canvas: ExportCanvas): void {
@@ -139,5 +174,8 @@ export function downloadHaploPainterCSV(info: ExportInfo, canvas: ExportCanvas):
   a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 5000);
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    document.body.removeChild(a);
+  }, 5000);
 }

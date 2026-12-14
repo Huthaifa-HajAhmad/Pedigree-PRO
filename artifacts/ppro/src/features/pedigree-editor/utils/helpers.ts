@@ -1,7 +1,51 @@
-import type { CanvasData, PedigreeNode } from "../canvas/types";
+import type {
+  CanvasData,
+  CoupleEdge,
+  CoupleEdgeType,
+  ParentChildEdge,
+  PedigreeEdge,
+  PedigreeNode,
+  RawPedigreeEdge,
+} from "../canvas/types";
 import { NODE_SIZE, GEN_GRID, NODE_GAP } from "../canvas/types";
 
 export const DEFAULT_CANVAS: CanvasData = { nodes: [], edges: [], annotations: [] };
+
+export function toDomainEdge(raw: RawPedigreeEdge): PedigreeEdge {
+  const id = String(raw.id ?? "");
+  const sourceId = String(raw.sourceId ?? "");
+  const targetId = String(raw.targetId ?? "");
+  const type = raw.type;
+
+  if (type === "parent-child") {
+    const edge: ParentChildEdge = {
+      id,
+      type: "parent-child",
+      sourceId,
+      targetId,
+    };
+    if (raw.twinGroup !== undefined && raw.twinGroup !== null && String(raw.twinGroup) !== "") {
+      edge.twinGroup = String(raw.twinGroup);
+    }
+    if (raw.twinType === "m" || raw.twinType === "d") {
+      edge.twinType = raw.twinType;
+    }
+    return edge;
+  }
+
+  const coupleType: CoupleEdgeType =
+    type === "consanguinity" || type === "divorced" || type === "separated" || type === "couple" ? type : "couple";
+  const edge: CoupleEdge = {
+    id,
+    type: coupleType,
+    sourceId,
+    targetId,
+  };
+  if (typeof raw.inverted === "boolean") {
+    edge.inverted = raw.inverted;
+  }
+  return edge;
+}
 
 export function parseCanvas(raw: string | null | undefined): CanvasData {
   if (!raw) return DEFAULT_CANVAS;
@@ -39,15 +83,7 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
           additionalGenotypes: Array.isArray(n.additionalGenotypes) ? n.additionalGenotypes.map(String) : undefined,
         };
       }),
-      edges: (parsed.edges ?? []).map((e: any) => ({
-        id: String(e.id ?? ""),
-        type: e.type || "couple",
-        sourceId: String(e.sourceId ?? ""),
-        targetId: String(e.targetId ?? ""),
-        twinGroup: e.twinGroup !== undefined ? String(e.twinGroup) : undefined,
-        twinType: e.twinType !== undefined ? String(e.twinType) : undefined,
-        inverted: e.inverted !== undefined ? Boolean(e.inverted) : undefined,
-      })),
+      edges: (Array.isArray(parsed.edges) ? parsed.edges : []).map((e: RawPedigreeEdge) => toDomainEdge(e)),
       annotations: (parsed.annotations ?? []).map((a: any) => ({
         id: String(a.id ?? ""),
         nodeId: String(a.nodeId ?? ""),
@@ -64,21 +100,54 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
         x: typeof a.x === "number" ? a.x : undefined,
         y: typeof a.y === "number" ? a.y : undefined,
       })),
-      settings: parsed.settings ? {
-        themeId: parsed.settings.themeId !== undefined ? String(parsed.settings.themeId) as any : undefined,
-        config: parsed.settings.config ? {
-          nodeSize: typeof parsed.settings.config.nodeSize === "number" && isFinite(parsed.settings.config.nodeSize) ? parsed.settings.config.nodeSize : undefined,
-          nodeStrokeColor: typeof parsed.settings.config.nodeStrokeColor === "string" ? parsed.settings.config.nodeStrokeColor : undefined,
-          edgeColor: typeof parsed.settings.config.edgeColor === "string" ? parsed.settings.config.edgeColor : undefined,
-          edgeWidthNormal: typeof parsed.settings.config.edgeWidthNormal === "number" && isFinite(parsed.settings.config.edgeWidthNormal) ? parsed.settings.config.edgeWidthNormal : undefined,
-          annFontSize: typeof parsed.settings.config.annFontSize === "number" && isFinite(parsed.settings.config.annFontSize) ? parsed.settings.config.annFontSize : undefined,
-          annFontFamily: typeof parsed.settings.config.annFontFamily === "string" ? parsed.settings.config.annFontFamily : undefined,
-          annBold: typeof parsed.settings.config.annBold === "boolean" ? parsed.settings.config.annBold : undefined,
-          annUppercase: typeof parsed.settings.config.annUppercase === "boolean" ? parsed.settings.config.annUppercase : undefined,
-          annDefaultPos: typeof parsed.settings.config.annDefaultPos === "string" ? parsed.settings.config.annDefaultPos as any : undefined,
-          toolbarHeight: typeof parsed.settings.config.toolbarHeight === "number" && isFinite(parsed.settings.config.toolbarHeight) ? parsed.settings.config.toolbarHeight : undefined,
-        } : undefined,
-      } : undefined,
+      settings: parsed.settings
+        ? {
+            themeId: parsed.settings.themeId !== undefined ? (String(parsed.settings.themeId) as any) : undefined,
+            config: parsed.settings.config
+              ? {
+                  nodeSize:
+                    typeof parsed.settings.config.nodeSize === "number" && isFinite(parsed.settings.config.nodeSize)
+                      ? parsed.settings.config.nodeSize
+                      : undefined,
+                  nodeStrokeColor:
+                    typeof parsed.settings.config.nodeStrokeColor === "string"
+                      ? parsed.settings.config.nodeStrokeColor
+                      : undefined,
+                  edgeColor:
+                    typeof parsed.settings.config.edgeColor === "string" ? parsed.settings.config.edgeColor : undefined,
+                  edgeWidthNormal:
+                    typeof parsed.settings.config.edgeWidthNormal === "number" &&
+                    isFinite(parsed.settings.config.edgeWidthNormal)
+                      ? parsed.settings.config.edgeWidthNormal
+                      : undefined,
+                  annFontSize:
+                    typeof parsed.settings.config.annFontSize === "number" &&
+                    isFinite(parsed.settings.config.annFontSize)
+                      ? parsed.settings.config.annFontSize
+                      : undefined,
+                  annFontFamily:
+                    typeof parsed.settings.config.annFontFamily === "string"
+                      ? parsed.settings.config.annFontFamily
+                      : undefined,
+                  annBold:
+                    typeof parsed.settings.config.annBold === "boolean" ? parsed.settings.config.annBold : undefined,
+                  annUppercase:
+                    typeof parsed.settings.config.annUppercase === "boolean"
+                      ? parsed.settings.config.annUppercase
+                      : undefined,
+                  annDefaultPos:
+                    typeof parsed.settings.config.annDefaultPos === "string"
+                      ? (parsed.settings.config.annDefaultPos as any)
+                      : undefined,
+                  toolbarHeight:
+                    typeof parsed.settings.config.toolbarHeight === "number" &&
+                    isFinite(parsed.settings.config.toolbarHeight)
+                      ? parsed.settings.config.toolbarHeight
+                      : undefined,
+                }
+              : undefined,
+          }
+        : undefined,
     };
   } catch {
     return DEFAULT_CANVAS;
@@ -102,31 +171,32 @@ export function snapToNearestRow(y: number, rows: number[], threshold = 22): num
   let bestDist = threshold;
   for (const row of rows) {
     const d = Math.abs(row - y);
-    if (d < bestDist) { bestDist = d; best = row; }
+    if (d < bestDist) {
+      bestDist = d;
+      best = row;
+    }
   }
   return best;
 }
 
 export function findSpawnPos(
   existingNodes: PedigreeNode[],
-  viewBox: { x: number; y: number; zoom: number }
+  viewBox: { x: number; y: number; zoom: number },
 ): { x: number; y: number } {
-  const W = 1400, H = 900;
-  const vbW = W * viewBox.zoom, vbH = H * viewBox.zoom;
+  const W = 1400,
+    H = 900;
+  const vbW = W * viewBox.zoom,
+    vbH = H * viewBox.zoom;
 
   if (existingNodes.length === 0) {
     return { x: viewBox.x + vbW / 2, y: viewBox.y + vbH / 2 };
   }
-  const visibleNodes = existingNodes.filter(
-    (n) => n.y >= viewBox.y - NODE_SIZE && n.y <= viewBox.y + vbH + NODE_SIZE
-  );
+  const visibleNodes = existingNodes.filter((n) => n.y >= viewBox.y - NODE_SIZE && n.y <= viewBox.y + vbH + NODE_SIZE);
   const anchorNodes = visibleNodes.length > 0 ? visibleNodes : existingNodes;
   const maxY = Math.max(...anchorNodes.map((n) => n.y));
   const genRow = Math.round(maxY / GEN_GRID) * GEN_GRID;
   const rowNodes = existingNodes.filter((n) => Math.abs(n.y - genRow) < NODE_GAP / 2);
-  const startX = rowNodes.length > 0
-    ? Math.max(...rowNodes.map((n) => n.x)) + NODE_GAP
-    : viewBox.x + NODE_GAP;
+  const startX = rowNodes.length > 0 ? Math.max(...rowNodes.map((n) => n.x)) + NODE_GAP : viewBox.x + NODE_GAP;
 
   const isFree = (cx: number, cy: number) => existingNodes.every((n) => Math.hypot(n.x - cx, n.y - cy) >= NODE_GAP);
 
@@ -152,13 +222,8 @@ export function getQuadrantsForStyle(style?: string): [boolean, boolean, boolean
   if (style === "top-half" || style === "q1,q2") return [true, true, false, false];
   if (style === "bottom-half" || style === "q3,q4") return [false, false, true, true];
   if (style === "solid" || style === "q1,q2,q3,q4") return [true, true, true, true];
-  
+
   // Custom split/comma lists (e.g. "q1,q3")
   const parts = style.split(",");
-  return [
-    parts.includes("q1"),
-    parts.includes("q2"),
-    parts.includes("q3"),
-    parts.includes("q4")
-  ];
-}
+  return [parts.includes("q1"), parts.includes("q2"), parts.includes("q3"), parts.includes("q4")];
+}

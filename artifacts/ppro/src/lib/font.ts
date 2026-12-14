@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, createElement } from "react";
+import { safeGetItem, safeSetItem } from "./safe-local-storage";
 
 export type FontId = "inter" | "plus-jakarta" | "manrope";
 
@@ -19,10 +20,8 @@ const FONT_IDS = new Set(FONT_OPTIONS.map((f) => f.id));
 const STORAGE_KEY = "ppro_font";
 
 export function getStoredFont(): FontId {
-  try {
-    const v = localStorage.getItem(STORAGE_KEY);
-    if (v && FONT_IDS.has(v as FontId)) return v as FontId;
-  } catch {}
+  const v = safeGetItem(STORAGE_KEY);
+  if (v && FONT_IDS.has(v as FontId)) return v as FontId;
   return "inter";
 }
 
@@ -33,7 +32,7 @@ export function applyFont(id: FontId) {
   }
   const opt = FONT_OPTIONS.find((f) => f.id === id);
   if (opt) root.classList.add(opt.cssClass);
-  try { localStorage.setItem(STORAGE_KEY, id); } catch {}
+  safeSetItem(STORAGE_KEY, id);
 }
 
 export interface FontContextValue {
@@ -62,11 +61,7 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
 
   const font = FONT_OPTIONS.find((f) => f.id === fontId) ?? FONT_OPTIONS[0]!;
 
-  return createElement(
-    FontContext.Provider,
-    { value: { fontId, font, setFont } },
-    children,
-  );
+  return createElement(FontContext.Provider, { value: { fontId, font, setFont } }, children);
 }
 
 export function useFont() {

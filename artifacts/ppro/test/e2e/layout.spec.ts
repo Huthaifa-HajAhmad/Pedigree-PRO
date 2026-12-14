@@ -7,7 +7,7 @@ test.describe("Pedigree PRO layout and spacing E2E tests", () => {
     // Go to root to initialize WASM and database
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    
+
     // Programmatically seed database with a profile and pedigree to bypass onboarding/dashboard UI
     pedigreeId = await page.evaluate(async () => {
       const client = (window as any).apiClient;
@@ -19,14 +19,14 @@ test.describe("Pedigree PRO layout and spacing E2E tests", () => {
         try {
           const initError = client.getBackendInitError();
           if (initError) throw initError;
-          
+
           const profiles = await client.listProfiles();
           // Database successfully loaded. Ensure a profile exists.
           let activeProfile = profiles[0];
           if (!activeProfile) {
             activeProfile = await client.createProfile({
               display_name: "Dr. Test User",
-              role_label: "Clinical Geneticist"
+              role_label: "Clinical Geneticist",
             });
           } else {
             await client.switchProfile(activeProfile.id);
@@ -36,7 +36,7 @@ test.describe("Pedigree PRO layout and spacing E2E tests", () => {
           const pedigree = await client.createPedigree({
             title: "Spacing Test Pedigree",
             creator_key: activeProfile.public_key || "",
-            canvas_data: JSON.stringify({ nodes: [], edges: [] })
+            canvas_data: JSON.stringify({ nodes: [], edges: [] }),
           });
 
           return pedigree.id;
@@ -90,7 +90,7 @@ test.describe("Pedigree PRO layout and spacing E2E tests", () => {
 
     // Extract transform attributes to get node coordinates
     const transforms = await nodeShapesAfter.evaluateAll((elements) =>
-      elements.map((el) => el.getAttribute("transform"))
+      elements.map((el) => el.getAttribute("transform")),
     );
 
     // Parse coordinates from translation strings e.g. translate(120, 240)

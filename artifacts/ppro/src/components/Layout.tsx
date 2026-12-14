@@ -1,11 +1,27 @@
+import { useListProfiles } from "@workspace/api-client-react";
+import {
+  Activity,
+  LayoutDashboard,
+  Dna,
+  ChevronRight,
+  UserCircle,
+  Wifi,
+  WifiOff,
+  Menu,
+  X,
+  Settings,
+  ShieldCheck,
+  Lock,
+  Tag,
+  User,
+  Sparkles,
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Activity, LayoutDashboard, Dna, ChevronRight, UserCircle, Wifi, WifiOff, Menu, X, Settings, ShieldCheck, Lock, Tag, User, Sparkles } from "lucide-react";
 import { SkipToContent } from "@/components/SkipToContent";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTheme } from "@/lib/theme";
 import { getAppVersion } from "@/lib/version";
-import { useListProfiles } from "@workspace/api-client-react";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 function useOnlineStatus() {
   const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
@@ -14,7 +30,10 @@ function useOnlineStatus() {
     const goOff = () => setOnline(false);
     window.addEventListener("online", go);
     window.addEventListener("offline", goOff);
-    return () => { window.removeEventListener("online", go); window.removeEventListener("offline", goOff); };
+    return () => {
+      window.removeEventListener("online", go);
+      window.removeEventListener("offline", goOff);
+    };
   }, []);
   return online;
 }
@@ -38,9 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const activeProfile = profiles && profiles.length > 0
-    ? profiles[0]
-    : null;
+  const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -66,14 +83,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         <div className="px-5 py-5 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg" style={{ background: `${theme.accent}28`, boxShadow: `0 0 0 1px ${theme.accent}30, 0 4px 12px ${theme.accent}20` }}>
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg"
+              style={{
+                background: `${theme.accent}28`,
+                boxShadow: `0 0 0 1px ${theme.accent}30, 0 4px 12px ${theme.accent}20`,
+              }}
+            >
               <Dna className="w-5 h-5" style={{ color: theme.accent }} />
             </div>
             <div>
               <div className="font-bold text-base leading-tight tracking-tight" style={{ color: theme.accent }}>
                 Pedigree PRO
               </div>
-              <div className="text-xs text-muted-foreground leading-tight mt-0.5 tracking-wide">Clinical Pedigree Editor</div>
+              <div className="text-xs text-muted-foreground leading-tight mt-0.5 tracking-wide">
+                Clinical Pedigree Editor
+              </div>
             </div>
           </div>
         </div>
@@ -85,9 +110,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <div
                   data-testid={`nav-${label.toLowerCase()}`}
                   className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-                    isActive
-                      ? "font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                    isActive ? "font-medium" : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                   }`}
                   style={isActive ? { background: `${theme.accent}20`, color: theme.accent } : {}}
                   aria-current={isActive ? "page" : undefined}
@@ -100,11 +123,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
-
         </nav>
 
         {/* Sidebar Footer — Profile Dock */}
-        <div className="flex-shrink-0 border-t border-sidebar-border" style={{ background: "hsl(var(--sidebar) / 0.6)" }}>
+        <div
+          className="flex-shrink-0 border-t border-sidebar-border"
+          style={{ background: "hsl(var(--sidebar) / 0.6)" }}
+        >
           {/* Profile Identity Card */}
           {activeProfile ? (
             <Link href="/profiles" className="block">
@@ -119,8 +144,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <User className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-sidebar-foreground truncate leading-tight">{activeProfile.display_name}</div>
-                  <div className="text-xs text-sidebar-foreground/50 truncate leading-tight mt-0.5">{activeProfile.role_label}</div>
+                  <div className="text-sm font-medium text-sidebar-foreground truncate leading-tight">
+                    {activeProfile.display_name}
+                  </div>
+                  <div className="text-xs text-sidebar-foreground/50 truncate leading-tight mt-0.5">
+                    {activeProfile.role_label}
+                  </div>
                 </div>
               </div>
             </Link>
@@ -145,7 +174,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span>Local</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              {isOnline ? <Wifi className="w-3 h-3 flex-shrink-0 opacity-50" /> : <WifiOff className="w-3 h-3 flex-shrink-0 opacity-50" />}
+              {isOnline ? (
+                <Wifi className="w-3 h-3 flex-shrink-0 opacity-50" />
+              ) : (
+                <WifiOff className="w-3 h-3 flex-shrink-0 opacity-50" />
+              )}
               <span>{isOnline ? "Online" : "Offline"}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -156,7 +189,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       {!isOnline && (
-        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium bg-amber-500/90 text-amber-950 border-b border-amber-400" aria-live="polite">
+        <div
+          className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium bg-amber-500/90 text-amber-950 border-b border-amber-400"
+          aria-live="polite"
+        >
           <WifiOff className="w-3 h-3" aria-hidden="true" />
           <span>You are offline — Pedigree PRO works locally. All data is saved on this device.</span>
         </div>

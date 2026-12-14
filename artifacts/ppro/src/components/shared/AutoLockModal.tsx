@@ -21,10 +21,11 @@ export function AutoLockModal({ isOpen, onUnlock }: AutoLockModalProps) {
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-5 text-primary">
           <Lock className="w-8 h-8" />
         </div>
-        
+
         <h2 className="text-xl font-bold text-foreground mb-2">Workstation Privacy Lock</h2>
         <p className="text-xs text-muted-foreground mb-6 max-w-sm">
-          Pedigree PRO display obscured due to inactivity to protect patient privacy and clinical records from shoulder-surfing.
+          Pedigree PRO display obscured due to inactivity to protect patient privacy and clinical records from
+          shoulder-surfing.
         </p>
 
         <div className="w-full flex items-center justify-center gap-2 py-2 px-3 mb-6 rounded-lg bg-muted/40 border border-border text-[11px] text-muted-foreground font-mono">
@@ -32,10 +33,7 @@ export function AutoLockModal({ isOpen, onUnlock }: AutoLockModalProps) {
           <span>Local session preserved & encrypted</span>
         </div>
 
-        <Button
-          onClick={onUnlock}
-          className="w-full font-bold uppercase tracking-wider text-xs py-5"
-        >
+        <Button onClick={onUnlock} className="w-full font-bold uppercase tracking-wider text-xs py-5">
           Resume Session
         </Button>
       </div>

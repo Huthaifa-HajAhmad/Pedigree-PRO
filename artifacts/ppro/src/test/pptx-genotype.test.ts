@@ -60,6 +60,7 @@ it("italicises only written gene names in PPTX genotype runs", async () => {
     deceased: false,
     proband: false,
     label: "Person",
+    age: "",
     x: 100,
     y: 100,
     genotype: "BRCA1 +/-",

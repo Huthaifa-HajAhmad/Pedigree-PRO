@@ -5,6 +5,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.4.0] — 2026-08-16
 
 ### Added
+
 - **Line Crossing Bridges ("Line Hopping")**: Orthogonal intersection detection between vertical sibling drop lines and relationship lines, rendering arc jump bridges to eliminate visual ambiguity.
 - **Clinical Nomenclature (SAB & Stillbirth)**: Corrected Spontaneous Abortion (SAB) representation to a clinical triangle shape ($\triangle$) and implemented sex-specific Stillbirth (SB) symbols with diagonal slashes and validation.
 - **Multi-Family Generation Rails**: Connected-component decomposition for multi-family workspaces with independent Roman numeral generation rails (`I`, `II`, `III`) per family.
@@ -13,6 +14,7 @@ All notable changes to the Pedigree PRO project.
 - **Apache 2.0 Open-Source Governance**: Standardized open-source licensing, zero-knowledge encrypted relay links, and comprehensive community documentation.
 
 ### Security & Hardening
+
 - **Desktop Data Protection**: Prevented silent database recreation on key mismatch with automatic quarantine-to-backup; synced OS keychain during master key rotation.
 - **Zero-Knowledge Link Sharing**: Implemented client-side ephemeral symmetric key encryption (AES-256-GCM) with key embedded solely in URL hash fragments and 7-day cloud relay TTL.
 - **Encrypted Local Drafts & Backups**: Enforced fail-closed draft encryption with backward-compatible schema migration, sanitized localStorage templates, and AES-256-GCM encrypted database backups in browser mode.
@@ -24,6 +26,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.3.5] — 2026-07-25
 
 ### Added
+
 - **Dynamic Layout Spacing Controls**: Added sliders for "Between Gen Gap" and "Sibship Drop Height" with smooth live canvas updates.
 - **Topological Layout Optimization**: Upgraded auto-layout engine with Kahn's topological sort, longest-path layering, and LRU layout caching.
 - **Visual Quadrant Shading Editor**: Redesigned quadrant customization with an interactive 2x2 grid selector and secondary color picking.
@@ -35,6 +38,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.3.0] — 2026-07-10
 
 ### Added
+
 - **Coefficient of Inbreeding ($F$)**: Dynamic calculation of Wright's inbreeding path coefficients across multi-generation pedigrees.
 - **Linkage / GATK PED File Support**: Bi-directional import and export for standard `.ped` files.
 - **Pedigree Templates Gallery**: Save and manage local pedigree structure templates.
@@ -45,6 +49,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.2.5] — 2026-06-15
 
 ### Added
+
 - **Genotype Customization Support**: Canvas support for rendering genotypes dynamically below pedigree nodes. Added settings for genotype font size (8px–24px), symbol offset, and colors for mutant (+), wild-type (-), and separator (/) symbols.
 - **Segmented Panel Controls**: Replaced traditional radio buttons with interactive segmented button selectors with custom icons for Gender and Affection Status in both Properties Panel and Node Quick-Edit Popover.
 - **Interactive Feature Tour**: Added onboarding feature tour modal (`FeatureTourModal`) highlighting offline privacy, rapid shortcuts, genotype customization, risk calculation, and peer-to-peer sharing.
@@ -55,6 +60,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.2.2] — 2026-06-13
 
 ### Added
+
 - **Cross-Platform macOS Build**: Full support for macOS builds, WebView2 zoom reset guards, platform-specific compilation, and cross-platform home directory configuration.
 - **Pedigree Wizard**: Added a guided step-by-step pedigree creation wizard dialog.
 - **Onboarding Setup Screen**: Wired a setup screen showing configuration options for new profiles instead of a blank canvas.
@@ -64,6 +70,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.2.0] — 2026-06-08
 
 ### Added
+
 - **Unified Sidebar**: Consolidated version timeline scrubber and session history list into a single vertical panel.
 - **Visual Diff Engine**: Added visual delta highlighting for node/edge additions, deletions, and updates on the canvas.
 - **Minimap Enhancements**: Re-rendered canvas bounds correctly and clipped minimap overflow.
@@ -71,6 +78,7 @@ All notable changes to the Pedigree PRO project.
 ## [1.1.0] — 2026-05-24
 
 ### Added
+
 - **Accessibility Benchmarks**: Implemented axe-core automated accessibility tests, context menu keyboard navigation controls, focus traps, and semantic ARIA labeling.
 
 ---
@@ -80,18 +88,21 @@ All notable changes to the Pedigree PRO project.
 ### Added
 
 #### Trust & Identity (ADR-001)
+
 - Local encrypted profiles with Ed25519 keypairs replacing centralized `users` table
 - OS-native keychain integration via `tauri-plugin-keystore`
 - Cryptographic provenance: all mutations signed with profile private key
 - Zero-knowledge relay for encrypted colleague-to-colleague sharing
 
 #### Schema Re-engineering (ADR-002)
+
 - Dual-column migration strategy: old `*ById` + new `*_key` / `*_signature` columns
 - Content integrity: SHA-256 `canvas_hash` on all pedigree versions
 - Clinical annotation extension: `pedigree_node_annotations`, `pedigree_phenotypes`
 - Deprecated `users` table, `share_token` column, legacy `*ById` FKs
 
 #### Database Encryption (ADR-003)
+
 - SQLCipher AES-256-CBC with HMAC-SHA1 page-level integrity
 - PBKDF2-HMAC-SHA512 key derivation (256,000 iterations)
 - Migration version tracking (`_migrations` table)
@@ -100,12 +111,14 @@ All notable changes to the Pedigree PRO project.
 - Database backup/restore with safety backups
 
 #### Infrastructure & Distribution (ADR-004)
+
 - Tauri desktop application (Windows, macOS, Linux)
 - Cloudflare Workers zero-knowledge relay (free tier)
 - `.ppro` export format with cryptographic provenance
 - GitHub Actions CI/CD for multi-platform builds
 
 #### Rust Backend (37 Tauri Commands)
+
 - Full CRUD: profiles, patients, pedigrees, versions
 - Dashboard stats + recent activity with computed `node_count`
 - Encrypted export/import (.ppro + legacy .db)
@@ -114,10 +127,12 @@ All notable changes to the Pedigree PRO project.
 - Activity logging for all mutations (profile create/switch/delete, pedigree CRUD)
 
 #### Two-Path Import Architecture
+
 - **Path A (Native):** `.ppro` import with Ed25519 signature verification
 - **Path B (Legacy):** Legacy SQLite migration with dual-write, user name preservation, content hashing
 
 #### Frontend (React + TypeScript)
+
 - Unified API adapter (Tauri `invoke()` vs web `fetch()` mode detection)
 - 27 adapter-based React Query hooks with auto-invalidation
 - Profile Manager page (create/list/delete local profiles)
@@ -127,6 +142,7 @@ All notable changes to the Pedigree PRO project.
 - Navigation updated: Profiles replaces deprecated Users
 
 #### Crypto Library
+
 - Ed25519 key generation, signing, verification (`@noble/ed25519`)
 - SHA-256 content hashing (`@noble/hashes`)
 - AES-256-GCM symmetric encryption (Web Crypto API)
@@ -135,11 +151,13 @@ All notable changes to the Pedigree PRO project.
 - Documented sealed box interop gap
 
 #### Compliance
+
 - HIPAA Technical Safeguards mapping (COMPLIANCE-HIPAA.md)
 - GDPR data minimization by design
 - Zero-cost infrastructure ($0/month within free tiers)
 
 ### Changed
+
 - `export.rs`: Split into export-only module; import logic moved to `import_native.rs` and `import_legacy.rs`
 - `commands.rs`: Complete rewrite with signatures, node_count, activity logging, DB management
 - `db.rs`: True PBKDF2, verified keystore writes, migration tracking, backup/restore/rotation
@@ -148,12 +166,14 @@ All notable changes to the Pedigree PRO project.
 - `App.tsx`: `/profiles` route replaces `/users`
 
 ### Deprecated
+
 - `users` table and `/users` route (kept for migration window)
 - `share_token` column in `pedigrees` table (moved to relay)
 - Legacy `*ById` columns (dual-write preserved until Phase 0-D cleanup)
 - `sealData`, `unsealData`, `sealForRecipient`, `unsealFromSender` TS functions (aliases preserved)
 
 ### Remaining (Deferred to Phase 1+)
+
 - Client-side libsodium sealed box encryption for sharing (TS ↔ Rust sealed box interop)
 - Profile switcher UI component (active profile indicator in sidebar)
 - Rust compilation verification (requires Tauri SDK toolchain)

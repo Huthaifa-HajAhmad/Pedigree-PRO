@@ -5,7 +5,6 @@
 **Depends on:** ADR-001 (Trust Model), ADR-002 (Schema Redesign)  
 **Supersedes:** `lib/db/src/sqlite-adapter.ts` dual-driver approach (extended, not replaced)
 
-
 ## Desktop encryption update (2026-11-18)
 
 This update supersedes the desktop SQLCipher/OpenSSL build selection in the original draft below. Desktop builds now use pinned SQLite3 Multiple Ciphers 2.7.1 source, statically linked through upstream rusqlite 0.31. The SQLCipher 4 file format is retained: AES-256-CBC with HMAC-SHA512 page authentication. Existing raw 32-byte keys, database files, and backups keep their format. `cipher=sqlcipher` and `legacy=4` are set before the key. No data-format migration, OpenSSL, or Perl is required.
@@ -24,25 +23,25 @@ ADR-001 established that patient pedigree data remains on the clinician's device
 
 The existing SQLite adapter (`lib/db/src/sqlite-adapter.ts`) is already production-ready:
 
-| Feature | Current Implementation |
-|---|---|
-| **Primary driver** | `@vercel/sqlite` (WASM, zero native builds) |
-| **Fallback driver** | `better-sqlite3` (native, synchronous) |
-| **Drizzle ORM** | Wraps both drivers behind Drizzle's SQLite dialect |
-| **Dual-mode** | Postgres (client-server) or SQLite (local) based on `DATABASE_URL` prefix |
-| **Encryption** | ❌ None — data stored as plaintext SQLite file |
-| **Migrations** | `drizzle-kit` with Drizzle Kit config (Postgres dialect, needs SQLite support) |
+| Feature             | Current Implementation                                                         |
+| ------------------- | ------------------------------------------------------------------------------ |
+| **Primary driver**  | `@vercel/sqlite` (WASM, zero native builds)                                    |
+| **Fallback driver** | `better-sqlite3` (native, synchronous)                                         |
+| **Drizzle ORM**     | Wraps both drivers behind Drizzle's SQLite dialect                             |
+| **Dual-mode**       | Postgres (client-server) or SQLite (local) based on `DATABASE_URL` prefix      |
+| **Encryption**      | ❌ None — data stored as plaintext SQLite file                                 |
+| **Migrations**      | `drizzle-kit` with Drizzle Kit config (Postgres dialect, needs SQLite support) |
 
 ### 1.2 Constraints
 
-| Constraint | Impact |
-|---|---|
-| Clinical data at rest must be encrypted | HIPAA Technical Safeguard §164.312(a)(2)(iv) — encryption |
-| No mandatory internet connectivity | Encryption must work fully offline |
-| Cross-platform (Windows, macOS, Linux) | Cipher stack must compile across all Tauri targets |
-| Zero-cost infrastructure | No cloud key management service (KMS) — keys derived from OS keychain |
-| Browser fallback mode | WASM-compatible encryption when running in-browser |
-| Existing codebase compatibility | Drizzle ORM must remain the query layer |
+| Constraint                              | Impact                                                                |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| Clinical data at rest must be encrypted | HIPAA Technical Safeguard §164.312(a)(2)(iv) — encryption             |
+| No mandatory internet connectivity      | Encryption must work fully offline                                    |
+| Cross-platform (Windows, macOS, Linux)  | Cipher stack must compile across all Tauri targets                    |
+| Zero-cost infrastructure                | No cloud key management service (KMS) — keys derived from OS keychain |
+| Browser fallback mode                   | WASM-compatible encryption when running in-browser                    |
+| Existing codebase compatibility         | Drizzle ORM must remain the query layer                               |
 
 ---
 
@@ -64,11 +63,13 @@ conn.execute_batch(&format!("PRAGMA key = '{}';", hex_encoded_key))?;
 ```
 
 **Integration with Drizzle:**
+
 - Drizzle ORM operates over the driver without modification
 - The encryption is below Drizzle's abstraction layer — Drizzle issues SQL, SQLCipher handles I/O encryption
 - No schema changes, no query changes, no type changes
 
 **Pros:**
+
 - ✅ Transparent to application code — no Drizzle or query modifications needed
 - ✅ Field-proven: SQLCipher is used by Signal, WhatsApp, and numerous healthcare applications
 - ✅ AES-256-CBC with per-page HMAC-SHA1 (Page-level integrity)
@@ -77,6 +78,7 @@ conn.execute_batch(&format!("PRAGMA key = '{}';", hex_encoded_key))?;
 - ✅ WASM build exists (`@sqlite.org/sqlcipher-wasm`) for browser mode
 
 **Cons:**
+
 - Requires compiling SQLCipher as part of the Tauri build (adds ~2MB to binary, build-time dependency)
 - Browser WASM build is maintained separately from the core SQLite WASM team
 - Key management is still application-level (we decide where the key comes from)
@@ -90,17 +92,19 @@ conn.execute_batch(&format!("PRAGMA key = '{}';", hex_encoded_key))?;
 function encryptField(value: string, key: Uint8Array): string {
   const nonce = randombytes_buf(crypto_secretbox_NONCEBYTES);
   const ciphertext = crypto_secretbox_easy(value, nonce, key);
-  return base64(nonce) + '.' + base64(ciphertext);
+  return base64(nonce) + "." + base64(ciphertext);
 }
 ```
 
 **Pros:**
+
 - No SQLite compilation complications
 - Works identically in WASM (browser) and native (Tauri)
 - Can be selective — encrypt only PHI fields, leave metadata indexable
 - No dependency on SQLCipher build chain
 
 **Cons:**
+
 - ❌ Cannot query encrypted columns server-side (`WHERE first_name = 'John'` becomes impossible)
 - ❌ Indexes on encrypted columns are useless (they index ciphertext, not plaintext)
 - ❌ Requires application-level encryption aware in every query — massive refactor of Drizzle usage
@@ -114,10 +118,12 @@ function encryptField(value: string, key: Uint8Array): string {
 **Mechanism:** The official SQLite Encryption Extension — a closed-source, paid license ($2,000 one-time) offering AES-256-OFB encryption.
 
 **Pros:**
+
 - Official, maintained by the SQLite team, highest compatibility
 - RSA-4096 key verification option
 
 **Cons:**
+
 - ❌ Closed-source — cannot audit, cannot redistribute source
 - ❌ $2,000 per-developer license (conflicts with zero-cost mandate)
 - ❌ WASM build not publicly available
@@ -129,10 +135,12 @@ function encryptField(value: string, key: Uint8Array): string {
 **Mechanism:** Rely on the operating system's full-disk encryption (BitLocker on Windows, FileVault on macOS, LUKS on Linux).
 
 **Pros:**
+
 - Zero implementation cost
 - No application changes
 
 **Cons:**
+
 - ❌ Cannot guarantee encryption on shared workstations without FDE
 - ❌ User must configure OS-level encryption — not enforceable
 - ❌ SQLite file is unencrypted when copied to removable media
@@ -213,6 +221,7 @@ function encryptField(value: string, key: Uint8Array): string {
 ```
 
 **Key derivation parameters:**
+
 - `kdf_iter`: 256,000 iterations (default; tunable up to 1,000,000)
 - `cipher_page_size`: 4096 (default)
 - `cipher_hmac_algorithm`: HMAC_SHA1 (default)
@@ -220,34 +229,34 @@ function encryptField(value: string, key: Uint8Array): string {
 
 #### 3.2.2 Key Lifecycle
 
-| Event | Action |
-|---|---|
-| **First launch** | Generate 32-byte random `db_master_secret` → store in OS keychain → derive SQLCipher key → create encrypted DB |
-| **Subsequent launches** | Retrieve `db_master_secret` from OS keychain → derive SQLCipher key → open encrypted DB |
-| **Key rotation** | Generate new `db_master_secret` → rekey database (`PRAGMA rekey = 'x'...'`) → update OS keychain |
-| **Device migration** | Encrypted profile export (ADR-001 §5) includes `db_master_secret` wrapped in passphrase-derived key |
-| **App uninstall** | OS keychain entry deleted → database becomes irrecoverable (data sovereignty — user controls their data) |
+| Event                   | Action                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **First launch**        | Generate 32-byte random `db_master_secret` → store in OS keychain → derive SQLCipher key → create encrypted DB |
+| **Subsequent launches** | Retrieve `db_master_secret` from OS keychain → derive SQLCipher key → open encrypted DB                        |
+| **Key rotation**        | Generate new `db_master_secret` → rekey database (`PRAGMA rekey = 'x'...'`) → update OS keychain               |
+| **Device migration**    | Encrypted profile export (ADR-001 §5) includes `db_master_secret` wrapped in passphrase-derived key            |
+| **App uninstall**       | OS keychain entry deleted → database becomes irrecoverable (data sovereignty — user controls their data)       |
 
 #### 3.2.3 Key Storage by Platform
 
-| Platform | Keychain | Tauri Plugin |
-|---|---|---|
-| **Windows** | Credential Manager (DPAPI-backed) | `tauri-plugin-keystore` |
-| **macOS** | Keychain Services | `tauri-plugin-keystore` |
-| **Linux** | Secret Service API (gnome-keyring / ksecretservice) | `tauri-plugin-keystore` |
+| Platform    | Keychain                                            | Tauri Plugin            |
+| ----------- | --------------------------------------------------- | ----------------------- |
+| **Windows** | Credential Manager (DPAPI-backed)                   | `tauri-plugin-keystore` |
+| **macOS**   | Keychain Services                                   | `tauri-plugin-keystore` |
+| **Linux**   | Secret Service API (gnome-keyring / ksecretservice) | `tauri-plugin-keystore` |
 
 **Fallback for headless Linux:** PBKDF2-derived key from a machine fingerprint (hostname + machine-id + salt stored alongside DB).
 
 ### 3.3 Security Properties
 
-| Property | Mechanism |
-|---|---|
-| **Confidentiality at rest** | AES-256-CBC per-page encryption — entire database file is ciphertext |
-| **Integrity** | Per-page HMAC-SHA1 — tampering with any page is detected on read |
-| **Forward secrecy** | Not applicable — data-at-rest encryption is static |
-| **Key compromise recovery** | `PRAGMA rekey` with new key, old key deleted from keychain |
-| **Brute-force resistance** | PBKDF2 with 256k iterations; OS keychain access requires authenticated login |
-| **Memory protection** | Key held in process memory only while app is running; Rust's ownership model prevents leaks |
+| Property                    | Mechanism                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| **Confidentiality at rest** | AES-256-CBC per-page encryption — entire database file is ciphertext                        |
+| **Integrity**               | Per-page HMAC-SHA1 — tampering with any page is detected on read                            |
+| **Forward secrecy**         | Not applicable — data-at-rest encryption is static                                          |
+| **Key compromise recovery** | `PRAGMA rekey` with new key, old key deleted from keychain                                  |
+| **Brute-force resistance**  | PBKDF2 with 256k iterations; OS keychain access requires authenticated login                |
+| **Memory protection**       | Key held in process memory only while app is running; Rust's ownership model prevents leaks |
 
 ---
 
@@ -281,6 +290,7 @@ Tauri App
 ```
 
 **Rationale for Rust-side DB:**
+
 1. **Single language for crypto + DB** — Rust does Ed25519 signing, hash verification, and SQLCipher in one process with zero FFI overhead
 2. **Drizzle ORM remains on frontend** for schema definition and type safety, but queries execute through Tauri commands
 3. **Migrations run at app startup** — Rust loads and executes `.sql` files in order
@@ -303,13 +313,13 @@ fn create_pedigree(
     let canvas_hash = if let Some(ref data) = canvas_data {
         Some(hex::encode(sha2::Sha256::digest(data.as_bytes())))
     } else { None };
-    
+
     db.execute(
         "INSERT INTO pedigrees (title, patient_id, canvas_data, canvas_hash, notes, creator_key, creator_signature, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'), datetime('now'))",
         params![title, patient_id, canvas_data, canvas_hash, notes, creator_key, creator_signature],
     ).map_err(|e| e.to_string())?;
-    
+
     // Return the created pedigree...
 }
 ```
@@ -328,17 +338,19 @@ Browser
 ```
 
 **Key differences from Tauri mode:**
+
 - No OS keychain → user enters a passphrase on first launch (or biometric WebAuthn PRF)
 - Private key stored in IndexedDB, encrypted with passphrase-derived key
 - All crypto ops in JavaScript (libsodium.js + Web Crypto API)
 - Same schema, same queries, same Drizzle ORM — only the driver changes
 
 **Drizzle adapter for WASM mode:**
+
 ```typescript
 // lib/db/src/sqlite-adapter.ts (extended)
 if (isBrowserMode()) {
-  const sqlite3 = await import('@sqlite.org/sqlcipher-wasm');
-  const db = new sqlite3.oo1.DB('/data.db', 'c'); // OPFS path
+  const sqlite3 = await import("@sqlite.org/sqlcipher-wasm");
+  const db = new sqlite3.oo1.DB("/data.db", "c"); // OPFS path
   db.exec(`PRAGMA key = '${hexKey}';`);
   // Wrap for Drizzle...
 }
@@ -346,13 +358,13 @@ if (isBrowserMode()) {
 
 ### 4.3 Codebase Impact
 
-| Component | Current | After Phase 0-C |
-|---|---|---|
-| `lib/db/src/sqlite-adapter.ts` | Dual `@vercel/sqlite` / `better-sqlite3` | Extended with SQLCipher WASM driver, PRAGMA key setup |
-| `lib/db/src/index.ts` | Dynamic import of sqlite-adapter | Unchanged interface — adapter pattern preserved |
-| API Server (`artifacts/api-server/`) | Express server for local API | Deprecated for Tauri mode; preserved for "Server Mode" |
-| Frontend queries | Via React Query → fetch to API server | Via Tauri `invoke()` → Rust commands (desktop) OR fetch (browser) |
-| Migrations | `drizzle-kit` (Postgres dialect) | Rust-side `.sql` migrations + `drizzle-kit` config updated |
+| Component                            | Current                                  | After Phase 0-C                                                   |
+| ------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------- |
+| `lib/db/src/sqlite-adapter.ts`       | Dual `@vercel/sqlite` / `better-sqlite3` | Extended with SQLCipher WASM driver, PRAGMA key setup             |
+| `lib/db/src/index.ts`                | Dynamic import of sqlite-adapter         | Unchanged interface — adapter pattern preserved                   |
+| API Server (`artifacts/api-server/`) | Express server for local API             | Deprecated for Tauri mode; preserved for "Server Mode"            |
+| Frontend queries                     | Via React Query → fetch to API server    | Via Tauri `invoke()` → Rust commands (desktop) OR fetch (browser) |
+| Migrations                           | `drizzle-kit` (Postgres dialect)         | Rust-side `.sql` migrations + `drizzle-kit` config updated        |
 
 ---
 
@@ -364,18 +376,19 @@ if (isBrowserMode()) {
 
 **Analysis:**
 
-| Factor | CRDT Suitability for Pedigree Data |
-|---|---|
-| **Data shape** | JSON graph (nodes + edges) — CRDTs handle this well |
-| **Conflict semantics** | Pedigree edits are structural (add/remove nodes, change edges) — CRDT merges may produce invalid pedigrees (e.g., self-loop introduced by merge) |
-| **Validation post-merge** | Every CRDT merge would need full validation pass (cycle detection, duplicate edges, etc.) — defeats the purpose of conflict-free merging |
-| **Canvas layout data** | Node positions (x, y) are high-frequency and conflict-prone — CRDT last-writer-wins would discard manual positioning work |
-| **Use case** | Clinicians don't simultaneously co-edit pedigrees — collaboration is asynchronous (share → review → send back) |
-| **Complexity** | CRDT adds significant code complexity and dependency footprint for a use case that doesn't require real-time collaboration |
+| Factor                    | CRDT Suitability for Pedigree Data                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Data shape**            | JSON graph (nodes + edges) — CRDTs handle this well                                                                                              |
+| **Conflict semantics**    | Pedigree edits are structural (add/remove nodes, change edges) — CRDT merges may produce invalid pedigrees (e.g., self-loop introduced by merge) |
+| **Validation post-merge** | Every CRDT merge would need full validation pass (cycle detection, duplicate edges, etc.) — defeats the purpose of conflict-free merging         |
+| **Canvas layout data**    | Node positions (x, y) are high-frequency and conflict-prone — CRDT last-writer-wins would discard manual positioning work                        |
+| **Use case**              | Clinicians don't simultaneously co-edit pedigrees — collaboration is asynchronous (share → review → send back)                                   |
+| **Complexity**            | CRDT adds significant code complexity and dependency footprint for a use case that doesn't require real-time collaboration                       |
 
 **Verdict:** ❌ **CRDT is not suitable for pedigree collaboration.**
 
 The pedigree data model is:
+
 1. **Structurally constrained** (no cycles, no self-loops, valid relationship types)
 2. **Spatially sensitive** (node positions carry semantic meaning — generations, sibling order)
 3. **Asynchronously shared** (clinicians share, review, and return — not real-time co-editing)
@@ -404,6 +417,7 @@ The pedigree data model is:
 ```
 
 **Export Package Format:**
+
 ```json
 {
   "version": 2,
@@ -427,6 +441,7 @@ The pedigree data model is:
 ```
 
 **Encryption envelope (for sharing via relay):**
+
 ```
 1. Generate ephemeral XChaCha20-Poly1305 key (sym_key)
 2. Encrypt export JSON with sym_key → ciphertext
@@ -436,11 +451,13 @@ The pedigree data model is:
 ```
 
 **Conflict Resolution (when importing):**
+
 1. If recipient already has the pedigree with a LOWER version_vector → auto-accept (update)
 2. If recipient has the pedigree with a HIGHER version_vector → warn, offer merge options
 3. If recipient doesn't have the pedigree → auto-import as new
 
 **Future enhancement (Phase 1+):**
+
 - Merkle DAG-based version history: each export references the parent version's hash, forming a verifiable chain
 - This enables "diff" exports (send only the delta between version N and version N+3)
 
@@ -509,7 +526,7 @@ Three migration files to create the re-engineered schema:
 fn init_db(app_data_dir: &Path, keystore: &KeyStore) -> Result<Connection, Error> {
     let db_path = app_data_dir.join("data.db");
     let exists = db_path.exists();
-    
+
     let key = if exists {
         keystore.get("db_master_secret")?
     } else {
@@ -517,7 +534,7 @@ fn init_db(app_data_dir: &Path, keystore: &KeyStore) -> Result<Connection, Error
         keystore.set("db_master_secret", &secret)?;
         secret.to_vec()
     };
-    
+
     // Derive SQLCipher key using PBKDF2
     let device_id = get_device_id(); // from app_preferences or generated
     let derived_key = pbkdf2::derive(
@@ -526,18 +543,18 @@ fn init_db(app_data_dir: &Path, keystore: &KeyStore) -> Result<Connection, Error
         256_000,              // iterations
         32,                   // key length (for PRAGMA key)
     );
-    
+
     let conn = Connection::open(&db_path)?;
     conn.execute_batch(&format!(
         "PRAGMA key = \"x'{}'\";",
         hex::encode(&derived_key)
     ))?;
-    
+
     if !exists {
         // Run migrations
         run_migrations(&conn)?;
     }
-    
+
     Ok(conn)
 }
 ```
@@ -546,14 +563,14 @@ fn init_db(app_data_dir: &Path, keystore: &KeyStore) -> Result<Connection, Error
 
 ## 7. Decision Summary
 
-| Aspect | Decision |
-|---|---|
-| **Encryption mechanism** | SQLCipher (transparent AES-256-CBC page-level encryption) |
-| **Key derivation** | PBKDF2-HMAC-SHA512 (256k iterations) from master secret stored in OS keychain |
-| **Key storage** | OS-native keychain via `tauri-plugin-keystore` (Windows Credential Manager / macOS Keychain / Linux Secret Service) |
-| **Primary storage engine** | Tauri Rust backend with `rusqlite` + SQLCipher feature (bundled compilation) |
-| **Browser fallback** | `@sqlite.org/sqlcipher-wasm` + OPFS + passphrase-derived key |
-| **ORM layer** | Drizzle ORM preserved for schema definitions and type generation; queries execute via Tauri commands (Rust) or direct WASM driver (browser) |
-| **Synchronization** | Encrypted snapshot export/import (NOT CRDT) — full or diff packages with version vectors |
-| **Collaboration** | Asynchronous share → review → return flow via zero-knowledge relay |
-| **Migrations** | Rust-side `.sql` files run at startup; `drizzle-kit` config updated for dual dialect |
+| Aspect                     | Decision                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encryption mechanism**   | SQLCipher (transparent AES-256-CBC page-level encryption)                                                                                   |
+| **Key derivation**         | PBKDF2-HMAC-SHA512 (256k iterations) from master secret stored in OS keychain                                                               |
+| **Key storage**            | OS-native keychain via `tauri-plugin-keystore` (Windows Credential Manager / macOS Keychain / Linux Secret Service)                         |
+| **Primary storage engine** | Tauri Rust backend with `rusqlite` + SQLCipher feature (bundled compilation)                                                                |
+| **Browser fallback**       | `@sqlite.org/sqlcipher-wasm` + OPFS + passphrase-derived key                                                                                |
+| **ORM layer**              | Drizzle ORM preserved for schema definitions and type generation; queries execute via Tauri commands (Rust) or direct WASM driver (browser) |
+| **Synchronization**        | Encrypted snapshot export/import (NOT CRDT) — full or diff packages with version vectors                                                    |
+| **Collaboration**          | Asynchronous share → review → return flow via zero-knowledge relay                                                                          |
+| **Migrations**             | Rust-side `.sql` files run at startup; `drizzle-kit` config updated for dual dialect                                                        |

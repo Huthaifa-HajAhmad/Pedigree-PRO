@@ -1,7 +1,12 @@
 import { memo } from "react";
+import {
+  getIntermediateNodes,
+  computeRelationDropY,
+  computeEdgeLoopTrack,
+  computeCrossingXCoordinates,
+} from "./canvasUtils";
 import type { PedigreeEdge, PedigreeNode, PedigreeAnnotation } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { getIntermediateNodes, computeRelationDropY, computeEdgeLoopTrack, computeCrossingXCoordinates } from "./canvasUtils";
 
 interface EdgeLineProps {
   edge: PedigreeEdge;
@@ -14,39 +19,80 @@ interface EdgeLineProps {
   autoLabels?: Map<string, string>;
 }
 
-export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOffsets, annotations, edges = [], showAutoLabels = false, autoLabels }: EdgeLineProps) {
+export const EdgeLine = memo(function EdgeLine({
+  edge,
+  nodes,
+  invalid,
+  renderOffsets,
+  annotations,
+  edges = [],
+  showAutoLabels = false,
+  autoLabels,
+}: EdgeLineProps) {
   const cfg = useCanvasConfig();
   const src = nodes.find((n) => n.id === edge.sourceId);
   const tgt = nodes.find((n) => n.id === edge.targetId);
   if (!src || !tgt) return null;
   const S = cfg.config.nodeSize;
-  const edgeStroke = invalid ? "#FF4040" : (cfg.config.edgeColor || "#000000").startsWith("hsl(") ? "hsl(var(--foreground) / 0.5)" : (cfg.config.edgeColor || "#000000");
+  const edgeStroke = invalid
+    ? "#FF4040"
+    : (cfg.config.edgeColor || "#000000").startsWith("hsl(")
+      ? "hsl(var(--foreground) / 0.5)"
+      : cfg.config.edgeColor || "#000000";
   const edgeWidth = invalid ? 2 : cfg.config.edgeWidthNormal;
   const edgeDash = invalid ? "5 3" : undefined;
 
   const [left, right] = src.x <= tgt.x ? [src, tgt] : [tgt, src];
   const leftOff = renderOffsets?.get(left.id) ?? 0;
   const rightOff = renderOffsets?.get(right.id) ?? 0;
-  const leftX = left.x, leftY = left.y + leftOff + S / 2;
-  const rightX = right.x, rightY = right.y + rightOff + S / 2;
+  const leftX = left.x,
+    leftY = left.y + leftOff + S / 2;
+  const rightX = right.x,
+    rightY = right.y + rightOff + S / 2;
 
   const intermediateNodes = getIntermediateNodes(left, right, nodes, renderOffsets);
   const hasIntermediate = intermediateNodes.length > 0;
-  const baseDropY = hasIntermediate ? computeRelationDropY(left, right, intermediateNodes, nodes, annotations, S, renderOffsets, showAutoLabels, autoLabels, cfg.config) : 0;
+  const baseDropY = hasIntermediate
+    ? computeRelationDropY(
+        left,
+        right,
+        intermediateNodes,
+        nodes,
+        annotations,
+        S,
+        renderOffsets,
+        showAutoLabels,
+        autoLabels,
+        cfg.config,
+      )
+    : 0;
   const trackIndex = hasIntermediate ? computeEdgeLoopTrack(edge.id, edges, nodes, renderOffsets) : 0;
   const yDrop = baseDropY + trackIndex * 8;
 
   const showBridges = cfg.config.showEdgeBridges !== false;
-  const crossings = hasIntermediate && showBridges
-    ? computeCrossingXCoordinates(edge, yDrop, leftX, rightX, edges, nodes, renderOffsets, S, showAutoLabels, autoLabels, cfg.config)
-    : [];
+  const crossings =
+    hasIntermediate && showBridges
+      ? computeCrossingXCoordinates(
+          edge,
+          yDrop,
+          leftX,
+          rightX,
+          edges,
+          nodes,
+          renderOffsets,
+          S,
+          showAutoLabels,
+          autoLabels,
+          cfg.config,
+        )
+      : [];
 
   const buildPath = (
     yVal: number,
     leftYVal: number = leftY,
     rightYVal: number = rightY,
     leftXVal: number = leftX,
-    rightXVal: number = rightX
+    rightXVal: number = rightX,
   ) => {
     let d = `M ${leftXVal} ${leftYVal} L ${leftXVal} ${yVal}`;
     const r = cfg.config.edgeArcRadius ?? 6;
@@ -60,16 +106,20 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
   if (edge.type === "couple") {
     if (hasIntermediate) {
       return (
-        <path
-          d={buildPath(yDrop)}
-          stroke={edgeStroke}
-          strokeWidth={edgeWidth}
-          strokeDasharray={edgeDash}
-          fill="none"
-        />
+        <path d={buildPath(yDrop)} stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} fill="none" />
       );
     }
-    return <line x1={left.x + S / 2} y1={left.y + leftOff} x2={right.x - S / 2} y2={right.y + rightOff} stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} />;
+    return (
+      <line
+        x1={left.x + S / 2}
+        y1={left.y + leftOff}
+        x2={right.x - S / 2}
+        y2={right.y + rightOff}
+        stroke={edgeStroke}
+        strokeWidth={edgeWidth}
+        strokeDasharray={edgeDash}
+      />
+    );
   }
 
   if (edge.type === "consanguinity") {
@@ -83,11 +133,15 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
         </g>
       );
     }
-    const x1 = left.x + S / 2, y1 = left.y + leftOff;
-    const x2 = right.x - S / 2, y2 = right.y + rightOff;
-    const dx = x2 - x1, dy = y2 - y1;
+    const x1 = left.x + S / 2,
+      y1 = left.y + leftOff;
+    const x2 = right.x - S / 2,
+      y2 = right.y + rightOff;
+    const dx = x2 - x1,
+      dy = y2 - y1;
     const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const ox = (-dy / len) * 3.5, oy = (dx / len) * 3.5;
+    const ox = (-dy / len) * 3.5,
+      oy = (dx / len) * 3.5;
     return (
       <g stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash} fill="none">
         <line x1={x1 + ox} y1={y1 + oy} x2={x2 + ox} y2={y2 + oy} />
@@ -108,7 +162,7 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
         left: midX - 10,
         right: midX + 10,
         top: yDrop - 10,
-        bottom: yDrop + 10
+        bottom: yDrop + 10,
       };
 
       for (const n of intermediateNodes) {
@@ -117,7 +171,7 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
           left: n.x - S / 2,
           right: n.x + S / 2,
           top: n.y + nOff - S / 2,
-          bottom: n.y + nOff + S * 1.5
+          bottom: n.y + nOff + S * 1.5,
         };
         const overlapX = slashBox.right >= nodeBox.left && slashBox.left <= nodeBox.right;
         const overlapY = slashBox.bottom >= nodeBox.top && slashBox.top <= nodeBox.bottom;
@@ -127,7 +181,9 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
         }
       }
 
-      const hasChildren = edges.some(e => e.type === "parent-child" && (e.sourceId === edge.sourceId || e.sourceId === edge.targetId));
+      const hasChildren = edges.some(
+        (e) => e.type === "parent-child" && (e.sourceId === edge.sourceId || e.sourceId === edge.targetId),
+      );
       const slashX = hasChildren ? midX - 15 : midX;
 
       if (suppressSlash) {
@@ -141,13 +197,25 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
       return (
         <g stroke={edgeStroke} strokeWidth={edgeWidth} fill="none">
           <path d={buildPath(yDrop)} />
-          <line x1={slashX - slashGap - slashHalfWidth} y1={yDrop + slashHalfHeight} x2={slashX - slashGap + slashHalfWidth} y2={yDrop - slashHalfHeight} />
-          <line x1={slashX + slashGap - slashHalfWidth} y1={yDrop + slashHalfHeight} x2={slashX + slashGap + slashHalfWidth} y2={yDrop - slashHalfHeight} />
+          <line
+            x1={slashX - slashGap - slashHalfWidth}
+            y1={yDrop + slashHalfHeight}
+            x2={slashX - slashGap + slashHalfWidth}
+            y2={yDrop - slashHalfHeight}
+          />
+          <line
+            x1={slashX + slashGap - slashHalfWidth}
+            y1={yDrop + slashHalfHeight}
+            x2={slashX + slashGap + slashHalfWidth}
+            y2={yDrop - slashHalfHeight}
+          />
         </g>
       );
     }
-    const x1 = left.x + S / 2, y1 = left.y + leftOff;
-    const x2 = right.x - S / 2, y2 = right.y + rightOff;
+    const x1 = left.x + S / 2,
+      y1 = left.y + leftOff;
+    const x2 = right.x - S / 2,
+      y2 = right.y + rightOff;
     const midX = (x1 + x2) / 2;
     const midY = (y1 + y2) / 2;
     const slashHalfHeight = Math.max(5, edgeWidth * 1.5);
@@ -157,8 +225,18 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
     return (
       <g stroke={edgeStroke} strokeWidth={edgeWidth} fill="none">
         <line x1={x1} y1={y1} x2={x2} y2={y2} />
-        <line x1={midX - slashGap - slashHalfWidth} y1={midY + slashHalfHeight} x2={midX - slashGap + slashHalfWidth} y2={midY - slashHalfHeight} />
-        <line x1={midX + slashGap - slashHalfWidth} y1={midY + slashHalfHeight} x2={midX + slashGap + slashHalfWidth} y2={midY - slashHalfHeight} />
+        <line
+          x1={midX - slashGap - slashHalfWidth}
+          y1={midY + slashHalfHeight}
+          x2={midX - slashGap + slashHalfWidth}
+          y2={midY - slashHalfHeight}
+        />
+        <line
+          x1={midX + slashGap - slashHalfWidth}
+          y1={midY + slashHalfHeight}
+          x2={midX + slashGap + slashHalfWidth}
+          y2={midY - slashHalfHeight}
+        />
       </g>
     );
   }
@@ -175,7 +253,17 @@ export const EdgeLine = memo(function EdgeLine({ edge, nodes, invalid, renderOff
         />
       );
     }
-    return <line x1={left.x + S / 2} y1={left.y + leftOff} x2={right.x - S / 2} y2={right.y + rightOff} stroke={edgeStroke} strokeWidth={edgeWidth} strokeDasharray={edgeDash ?? "6 4"} />;
+    return (
+      <line
+        x1={left.x + S / 2}
+        y1={left.y + leftOff}
+        x2={right.x - S / 2}
+        y2={right.y + rightOff}
+        stroke={edgeStroke}
+        strokeWidth={edgeWidth}
+        strokeDasharray={edgeDash ?? "6 4"}
+      />
+    );
   }
 
   return null;

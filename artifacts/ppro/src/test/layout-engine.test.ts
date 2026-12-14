@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
+import { describe, it, expect } from "vitest";
+import { computeAutoLayout } from "../lib/auto-layout";
+import { minimizeCrossings } from "../lib/crossing-minimization";
 import {
   computeSubtreeBBox,
   detectRowCollisions,
@@ -11,20 +13,16 @@ import {
   evenOutSiblingSpacing,
   buildAdjacency,
   buildNodeMap,
-  ROW_TOLERANCE,
   findInsertPosition,
   getRowTolerance,
   swapCouplePartners,
   buildGenerations,
-  PinnedBlockConflictError,
   collectSubtree,
 } from "../lib/layout-engine";
-import { computeAutoLayout } from "../lib/auto-layout";
 import { evaluateLayoutQuality, evaluateCostAwareInversion } from "../lib/layout-shared";
-import { minimizeCrossings } from "../lib/crossing-minimization";
-import { PedigreeNode, PedigreeEdge, NODE_GAP, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
-import { computeSibshipGroupTrack } from "@/features/pedigree-editor/canvas/canvasUtils";
 import { computeFamilyChildYOffset } from "@/features/pedigree-editor/canvas/SibshipGroup";
+import { computeSibshipGroupTrack } from "@/features/pedigree-editor/canvas/canvasUtils";
+import { PedigreeNode, PedigreeEdge, NODE_GAP, NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 
 // Base node default
 const baseNode = {
@@ -44,7 +42,7 @@ describe("layout-engine", () => {
       const adj = buildAdjacency(nodes, edges);
       const nodeMap = buildNodeMap(nodes);
       const bbox = computeSubtreeBBox("n1", nodeMap, adj);
-      
+
       expect(bbox.left).toBe(100 - 22); // NODE_SIZE is 44, so half is 22
       expect(bbox.right).toBe(100 + 22);
       expect(bbox.top).toBe(100 - 22);
@@ -64,9 +62,9 @@ describe("layout-engine", () => {
       ];
       const adj = buildAdjacency(nodes, edges);
       const nodeMap = buildNodeMap(nodes);
-      
+
       const bbox = computeSubtreeBBox("f1", nodeMap, adj);
-      
+
       expect(bbox.left).toBe(100 - 22); // father's left
       expect(bbox.right).toBe(196.8 + 22); // mother's right
       expect(bbox.top).toBe(100 - 22); // parents' top
@@ -78,7 +76,7 @@ describe("layout-engine", () => {
     it("detects overlap between two nodes", () => {
       const n1 = { id: "n1", x: 100, y: 122, type: "male" as const, ...baseNode };
       const n2 = { id: "n2", x: 150, y: 122, type: "female" as const, ...baseNode }; // overlapping with n1
-      
+
       const collisions = detectRowCollisions([n1, n2], 122, 96.8); // 96.8 is NODE_GAP
       expect(collisions).toHaveLength(1);
       expect(collisions[0]!.overlap).toBeCloseTo(96.8 - 50);
@@ -87,7 +85,7 @@ describe("layout-engine", () => {
     it("does not detect overlap when spaced sufficiently", () => {
       const n1 = { id: "n1", x: 100, y: 122, type: "male" as const, ...baseNode };
       const n2 = { id: "n2", x: 300, y: 122, type: "female" as const, ...baseNode };
-      
+
       const collisions = detectRowCollisions([n1, n2], 122, 96.8);
       expect(collisions).toHaveLength(0);
     });
@@ -115,18 +113,16 @@ describe("layout-engine", () => {
       ];
 
       const resolved = resolveAllCollisions(nodes, edges);
-      
+
       // Fam 2 should be pushed right relative to Fam 1, keeping internal distances
-      const newF1 = resolved.find(n => n.id === "f1")!;
-      const newM1 = resolved.find(n => n.id === "m1")!;
-      const newF2 = resolved.find(n => n.id === "f2")!;
-      
+      const newF1 = resolved.find((n) => n.id === "f1")!;
+      const newM1 = resolved.find((n) => n.id === "m1")!;
+      const newF2 = resolved.find((n) => n.id === "f2")!;
+
       expect(newM1.x - newF1.x).toBeCloseTo(96.8); // Internal spacing kept
       expect(newF2.x - newM1.x).toBeGreaterThanOrEqual(96.8 - 0.1); // Space between families
     });
   });
-
-
 
   describe("recenterParents", () => {
     it("centers parents over children", () => {
@@ -142,9 +138,9 @@ describe("layout-engine", () => {
       ];
 
       const resolved = recenterParents(nodes, edges, ["f1", "m1"], ["c1"]);
-      const newF1 = resolved.find(n => n.id === "f1")!;
-      const newM1 = resolved.find(n => n.id === "m1")!;
-      
+      const newF1 = resolved.find((n) => n.id === "f1")!;
+      const newM1 = resolved.find((n) => n.id === "m1")!;
+
       const parentCenter = (newF1.x + newM1.x) / 2;
       expect(parentCenter).toBeCloseTo(300);
     });
@@ -177,9 +173,9 @@ describe("layout-engine", () => {
       // Recentering parents of Family 1 (target 150, 250) should push f2 (originally 300)
       // because target 250 overlaps with f2 at 300 (gap 50 < 96.8)
       const result = recenterParents(nodes, edges, ["f1", "m1"], ["c1_1", "c1_2"]);
-      const newF2 = result.find(n => n.id === "f2")!;
-      const newM2 = result.find(n => n.id === "m2")!;
-      const newC2_1 = result.find(n => n.id === "c2_1")!;
+      const newF2 = result.find((n) => n.id === "f2")!;
+      const newM2 = result.find((n) => n.id === "m2")!;
+      const newC2_1 = result.find((n) => n.id === "c2_1")!;
 
       // We expect Family 2 to be pushed by EXACTLY the amount needed to maintain NODE_GAP (96.8)
       // from Family 1's right parent (target 248.4).
@@ -219,8 +215,8 @@ describe("layout-engine", () => {
       ];
 
       const result = recenterParents(nodes, edges, ["f1", "m1"], ["c1"], new Set(["gf1", "gm1", "gf2", "gm2"]));
-      const newF1 = result.find(n => n.id === "f1")!;
-      const newM1 = result.find(n => n.id === "m1")!;
+      const newF1 = result.find((n) => n.id === "f1")!;
+      const newM1 = result.find((n) => n.id === "m1")!;
 
       // Both f1 and m1 should remain at their parent-anchored X positions
       expect(newF1.x).toBeCloseTo(148.4, 1);
@@ -249,8 +245,8 @@ describe("layout-engine", () => {
       ];
 
       const result = recenterParents(nodes, edges, ["f1", "m1"], ["c1"]);
-      const newF1 = result.find(n => n.id === "f1")!;
-      const newM1 = result.find(n => n.id === "m1")!;
+      const newF1 = result.find((n) => n.id === "f1")!;
+      const newM1 = result.find((n) => n.id === "m1")!;
 
       // f1 should be anchored at 148.4, and spouse m1 should be placed exactly NODE_GAP (96.8) away at 245.2
       expect(newF1.x).toBeCloseTo(148.4, 1);
@@ -285,13 +281,13 @@ describe("layout-engine", () => {
       ];
 
       const resolved = recenterAllFamilies(nodes, edges);
-      const newF1 = resolved.find(n => n.id === "f1")!;
-      const newM1 = resolved.find(n => n.id === "m1")!;
-      const newC1 = resolved.find(n => n.id === "c1")!;
-      const newF2 = resolved.find(n => n.id === "f2")!;
-      const newM2 = resolved.find(n => n.id === "m2")!;
-      const newC2 = resolved.find(n => n.id === "c2")!;
-      const newProband = resolved.find(n => n.id === "proband")!;
+      const newF1 = resolved.find((n) => n.id === "f1")!;
+      const newM1 = resolved.find((n) => n.id === "m1")!;
+      const newC1 = resolved.find((n) => n.id === "c1")!;
+      const newF2 = resolved.find((n) => n.id === "f2")!;
+      const newM2 = resolved.find((n) => n.id === "m2")!;
+      const newC2 = resolved.find((n) => n.id === "c2")!;
+      const newProband = resolved.find((n) => n.id === "proband")!;
 
       expect(newC1.x).toBeCloseTo((newF1.x + newM1.x) / 2, 1);
       expect(newC2.x).toBeCloseTo((newF2.x + newM2.x) / 2, 1);
@@ -320,10 +316,10 @@ describe("layout-engine", () => {
       ];
 
       const result = evenOutSiblingSpacing(nodes, edges);
-      
-      const newSib1 = result.find(n => n.id === "sib1")!;
-      const newSib2 = result.find(n => n.id === "sib2")!;
-      const newSib3 = result.find(n => n.id === "sib3")!;
+
+      const newSib1 = result.find((n) => n.id === "sib1")!;
+      const newSib2 = result.find((n) => n.id === "sib2")!;
+      const newSib3 = result.find((n) => n.id === "sib3")!;
 
       expect(newSib1.x).toBe(100);
       expect(newSib3.x).toBe(500);
@@ -352,9 +348,9 @@ describe("layout-engine", () => {
       ];
 
       const result = evenOutSiblingSpacing(nodes, edges);
-      
-      const newSib2 = result.find(n => n.id === "sib2")!;
-      const newPartner = result.find(n => n.id === "partner2")!;
+
+      const newSib2 = result.find((n) => n.id === "sib2")!;
+      const newPartner = result.find((n) => n.id === "partner2")!;
       expect(newSib2.x).toBe(300);
       expect(newPartner.x).toBe(390);
     });
@@ -389,12 +385,12 @@ describe("layout-engine", () => {
 
       const result = computeAutoLayout(nodes as any, edges as any, false) as PedigreeNode[];
 
-      const x5 = result.find(n => n.id === "II:5")!.x;
-      const x6 = result.find(n => n.id === "II:6")!.x;
-      const x7 = result.find(n => n.id === "II:7")!.x;
-      const xNew1 = result.find(n => n.id === "new1")!.x;
-      const xNew2 = result.find(n => n.id === "new2")!.x;
-      const xNew3 = result.find(n => n.id === "new3")!.x;
+      const x5 = result.find((n) => n.id === "II:5")!.x;
+      const x6 = result.find((n) => n.id === "II:6")!.x;
+      const x7 = result.find((n) => n.id === "II:7")!.x;
+      const xNew1 = result.find((n) => n.id === "new1")!.x;
+      const xNew2 = result.find((n) => n.id === "new2")!.x;
+      const xNew3 = result.find((n) => n.id === "new3")!.x;
 
       // Ensure they are strictly ordered from left to right:
       // II:5 < II:6 < II:7 < new1 < new2 < new3
@@ -439,11 +435,11 @@ describe("layout-engine", () => {
 
       const result = computeAutoLayout(nodes as any, edges as any, false) as PedigreeNode[];
 
-      const xWife = result.find(n => n.id === "wife")!.x;
-      const xHusband = result.find(n => n.id === "husband")!.x;
-      const xNew1 = result.find(n => n.id === "new1")!.x;
-      const xNew2 = result.find(n => n.id === "new2")!.x;
-      const xNew3 = result.find(n => n.id === "new3")!.x;
+      const xWife = result.find((n) => n.id === "wife")!.x;
+      const xHusband = result.find((n) => n.id === "husband")!.x;
+      const xNew1 = result.find((n) => n.id === "new1")!.x;
+      const xNew2 = result.find((n) => n.id === "new2")!.x;
+      const xNew3 = result.find((n) => n.id === "new3")!.x;
 
       console.log("TEST RESULT POSITIONS:", {
         husband: xHusband,
@@ -551,11 +547,11 @@ describe("layout-engine", () => {
 
       const result = computeAutoLayout(nodes as any, edges as any, false) as PedigreeNode[];
 
-      const x5 = result.find(n => n.id === "II:5")!.x;
-      const x6 = result.find(n => n.id === "II:6")!.x;
-      const x7 = result.find(n => n.id === "II:7")!.x;
-      const x8 = result.find(n => n.id === "II:8")!.x;
-      const x9 = result.find(n => n.id === "II:9")!.x;
+      const x5 = result.find((n) => n.id === "II:5")!.x;
+      const x6 = result.find((n) => n.id === "II:6")!.x;
+      const x7 = result.find((n) => n.id === "II:7")!.x;
+      const x8 = result.find((n) => n.id === "II:8")!.x;
+      const x9 = result.find((n) => n.id === "II:9")!.x;
 
       console.log("CONSANGUINEOUS TEST RESULT POSITIONS:", {
         II5: x5,
@@ -633,13 +629,13 @@ describe("layout-engine", () => {
       ];
 
       const result = computeAutoLayout(nodes as any, edges as any, false) as PedigreeNode[];
-      const x5 = result.find(n => n.id === "II:5")!.x;
-      const x6 = result.find(n => n.id === "II:6")!.x;
-      const x7 = result.find(n => n.id === "II:7")!.x;
-      const x8 = result.find(n => n.id === "II:8")!.x;
-      const x9 = result.find(n => n.id === "II:9")!.x;
-      const x10 = result.find(n => n.id === "II:10")!.x;
-      
+      const x5 = result.find((n) => n.id === "II:5")!.x;
+      const x6 = result.find((n) => n.id === "II:6")!.x;
+      const x7 = result.find((n) => n.id === "II:7")!.x;
+      const x8 = result.find((n) => n.id === "II:8")!.x;
+      const x9 = result.find((n) => n.id === "II:9")!.x;
+      const x10 = result.find((n) => n.id === "II:10")!.x;
+
       console.log("COLLISION TEST RESULT POSITIONS:", {
         II5: x5,
         II6: x6,
@@ -653,21 +649,21 @@ describe("layout-engine", () => {
     });
 
     it("correctly aligns generations when adding siblings to ancestor (requires upward propagation)", () => {
-      const baseNode = { x: 100, y: 100, type: "unknown" };
+      const nodeDefaults = { ...baseNode, x: 100, y: 100 };
       const nodes: PedigreeNode[] = [
         // Auto-created grandparents of I:4 (roots)
-        { id: "gp_father", ...baseNode, type: "male" },
-        { id: "gp_mother", ...baseNode, type: "female" },
+        { id: "gp_father", ...nodeDefaults, type: "male" },
+        { id: "gp_mother", ...nodeDefaults, type: "female" },
 
         // Ancestors of the original tree
-        { id: "I:1", ...baseNode, type: "male" },
-        { id: "I:2", ...baseNode, type: "female" },
-        { id: "I:3", ...baseNode, type: "male" },
-        { id: "I:4", ...baseNode, type: "female" },
+        { id: "I:1", ...nodeDefaults, type: "male" },
+        { id: "I:2", ...nodeDefaults, type: "female" },
+        { id: "I:3", ...nodeDefaults, type: "male" },
+        { id: "I:4", ...nodeDefaults, type: "female" },
 
         // Couple in Gen II connecting the two branches
-        { id: "II:5", ...baseNode, type: "male" },
-        { id: "II:6", ...baseNode, type: "female" },
+        { id: "II:5", ...nodeDefaults, type: "male" },
+        { id: "II:6", ...nodeDefaults, type: "female" },
       ];
 
       const edges: PedigreeEdge[] = [
@@ -690,13 +686,13 @@ describe("layout-engine", () => {
 
       const result = computeAutoLayout(nodes as any, edges as any, false) as PedigreeNode[];
 
-      const yGp = result.find(n => n.id === "gp_father")!.y;
-      const yI1 = result.find(n => n.id === "I:1")!.y;
-      const yI2 = result.find(n => n.id === "I:2")!.y;
-      const yI3 = result.find(n => n.id === "I:3")!.y;
-      const yI4 = result.find(n => n.id === "I:4")!.y;
-      const yII5 = result.find(n => n.id === "II:5")!.y;
-      const yII6 = result.find(n => n.id === "II:6")!.y;
+      const yGp = result.find((n) => n.id === "gp_father")!.y;
+      const yI1 = result.find((n) => n.id === "I:1")!.y;
+      const yI2 = result.find((n) => n.id === "I:2")!.y;
+      const yI3 = result.find((n) => n.id === "I:3")!.y;
+      const yI4 = result.find((n) => n.id === "I:4")!.y;
+      const yII5 = result.find((n) => n.id === "II:5")!.y;
+      const yII6 = result.find((n) => n.id === "II:6")!.y;
 
       // gp_father/gp_mother should be in Gen 0 (top row)
       // I:1, I:2, I:3, I:4 should be in Gen 1 (middle row)
@@ -709,8 +705,8 @@ describe("layout-engine", () => {
       expect(yII5).toEqual(yII6);
 
       // Verify that the cross-branch couple is positioned correctly (since both have parents, they center under them)
-      const xII5 = result.find(n => n.id === "II:5")!.x;
-      const xII6 = result.find(n => n.id === "II:6")!.x;
+      const xII5 = result.find((n) => n.id === "II:5")!.x;
+      const xII6 = result.find((n) => n.id === "II:6")!.x;
       expect(Math.abs(xII5 - xII6)).toBeCloseTo(193.6, 1);
     });
 
@@ -764,8 +760,8 @@ describe("layout-engine", () => {
       ];
 
       const result = computeAutoLayout(nodes as any, edges as any, false);
-      const x1 = result.find(n => n.id === "I:1")!.x;
-      const x3 = result.find(n => n.id === "I:3")!.x;
+      const x1 = result.find((n) => n.id === "I:1")!.x;
+      const x3 = result.find((n) => n.id === "I:3")!.x;
 
       const diff = Math.abs(x3 - x1);
       expect(diff).toBeLessThan(350);
@@ -812,7 +808,7 @@ describe("layout-engine", () => {
         false,
         undefined,
         undefined,
-        edges
+        edges,
       );
       const offsetsB = computeFamilyChildYOffset(
         ["II:5", "II:6"],
@@ -823,7 +819,7 @@ describe("layout-engine", () => {
         false,
         undefined,
         undefined,
-        edges
+        edges,
       );
 
       // Extract the computed delta offset for children
@@ -841,37 +837,42 @@ describe("layout-engine", () => {
       // 4 founder couples each having 3 children
       const nodes: any[] = [];
       const edges: any[] = [];
-      
+
       for (let g = 0; g < 4; g++) {
         const fId = `f_${g}`;
         const mId = `m_${g}`;
         nodes.push(
           { id: fId, x: 0, y: 0, type: "male", ...baseNode },
-          { id: mId, x: 0, y: 0, type: "female", ...baseNode }
+          { id: mId, x: 0, y: 0, type: "female", ...baseNode },
         );
         edges.push({ id: `e_c_${g}`, sourceId: fId, targetId: mId, type: "couple" });
-        
+
         for (let c = 0; c < 3; c++) {
           const cId = `c_${g}_${c}`;
           nodes.push({ id: cId, x: 0, y: 0, type: "male", ...baseNode });
           edges.push(
             { id: `e_pc_${g}_${c}_f`, sourceId: fId, targetId: cId, type: "parent-child" },
-            { id: `e_pc_${g}_${c}_m`, sourceId: mId, targetId: cId, type: "parent-child" }
+            { id: `e_pc_${g}_${c}_m`, sourceId: mId, targetId: cId, type: "parent-child" },
           );
         }
       }
-      
+
       const result = computeAutoLayout(nodes, edges, false);
-      
+
       // Sort top-row nodes by X
-      const topRow = result.filter(n => n.id.startsWith("f_") || n.id.startsWith("m_")).sort((a, b) => a.x - b.x);
-      
+      const topRow = result.filter((n) => n.id.startsWith("f_") || n.id.startsWith("m_")).sort((a, b) => a.x - b.x);
+
       for (let i = 1; i < topRow.length; i++) {
-        const leftNode = topRow[i-1]!;
+        const leftNode = topRow[i - 1]!;
         const rightNode = topRow[i]!;
         const gap = rightNode.x - leftNode.x;
-        
-        const isCouple = edges.some(e => e.type === "couple" && ((e.sourceId === leftNode.id && e.targetId === rightNode.id) || (e.sourceId === rightNode.id && e.targetId === leftNode.id)));
+
+        const isCouple = edges.some(
+          (e) =>
+            e.type === "couple" &&
+            ((e.sourceId === leftNode.id && e.targetId === rightNode.id) ||
+              (e.sourceId === rightNode.id && e.targetId === leftNode.id)),
+        );
         if (!isCouple) {
           expect(gap).toBeGreaterThanOrEqual(96.8 - 0.05);
         }
@@ -891,16 +892,15 @@ describe("layout-engine", () => {
         { id: "e2", sourceId: "B", targetId: "C", type: "parent-child" },
         { id: "e3", sourceId: "C", targetId: "D", type: "parent-child" },
       ];
-      
-      const dxBC = nodes[2]!.x - nodes[1]!.x;
+
       const dxCD = nodes[3]!.x - nodes[2]!.x;
-      
+
       const result = recenterParents(nodes, edges, ["B"], ["C"]);
-      
-      const newB = result.find(n => n.id === "B")!;
-      const newC = result.find(n => n.id === "C")!;
-      const newD = result.find(n => n.id === "D")!;
-      
+
+      const newB = result.find((n) => n.id === "B")!;
+      const newC = result.find((n) => n.id === "C")!;
+      const newD = result.find((n) => n.id === "D")!;
+
       expect(newC.x - newB.x).toBeCloseTo(0, 1);
       expect(newD.x - newC.x).toBeCloseTo(dxCD, 1);
     });
@@ -921,22 +921,20 @@ describe("layout-engine", () => {
         { id: "e_couple", sourceId: "husband", targetId: "wife", type: "couple" },
         { id: "e_wife_child", sourceId: "wife", targetId: "prior_child", type: "parent-child" },
       ];
-      
+
       const result = computeAutoLayout(nodes, edges, false);
-      
-      const newHusband = result.find(n => n.id === "husband")!;
-      const newWife = result.find(n => n.id === "wife")!;
-      const newPriorChild = result.find(n => n.id === "prior_child")!;
-      
+
+      const newHusband = result.find((n) => n.id === "husband")!;
+      const newWife = result.find((n) => n.id === "wife")!;
+      const newPriorChild = result.find((n) => n.id === "prior_child")!;
+
       expect(newHusband.y).toBeCloseTo(120 + 3 * 120, 1);
       expect(newWife.y).toBeCloseTo(120 + 3 * 120, 1);
       expect(newPriorChild.y).toBeCloseTo(120 + 4 * 120, 1);
     });
 
     it("T9: derives center from canvasWidth param", () => {
-      const nodes: any[] = [
-        { id: "n1", x: 0, y: 0, type: "male", ...baseNode }
-      ];
+      const nodes: any[] = [{ id: "n1", x: 0, y: 0, type: "male", ...baseNode }];
       const edges: any[] = [];
       const result = computeAutoLayout(nodes, edges, false, undefined, 1200);
       expect(result[0]!.x).toBeCloseTo(600, 1);
@@ -956,11 +954,11 @@ describe("layout-engine", () => {
         { id: "e_s_gp_p", sourceId: "s_gp", targetId: "s_p", type: "parent-child" },
         { id: "e_s_p_s", sourceId: "s_p", targetId: "spouse", type: "parent-child" },
       ];
-      
+
       const result = computeAutoLayout(testNodes, testEdges, false);
-      const newParent = result.find(n => n.id === "parent")!;
-      const newChild = result.find(n => n.id === "child")!;
-      
+      const newParent = result.find((n) => n.id === "parent")!;
+      const newChild = result.find((n) => n.id === "child")!;
+
       expect(newParent.y).toBeCloseTo(240, 1);
       expect(newChild.y).toBeCloseTo(360, 1);
     });
@@ -986,9 +984,9 @@ describe("layout-engine", () => {
       ];
 
       const resolved = resolveAllCollisions(nodes, edges);
-      const newA = resolved.find(n => n.id === "A")!;
-      const newB = resolved.find(n => n.id === "B")!;
-      const newE = resolved.find(n => n.id === "E")!;
+      const newA = resolved.find((n) => n.id === "A")!;
+      const newB = resolved.find((n) => n.id === "B")!;
+      const newE = resolved.find((n) => n.id === "E")!;
 
       // Couple cohesion: A and B distance should remain exactly NODE_GAP
       expect(newB.x - newA.x).toBeCloseTo(96.8, 1);
@@ -1015,9 +1013,9 @@ describe("layout-engine", () => {
       ];
 
       const resolved = recenterAllChildren(nodes, edges);
-      const newA = resolved.find(n => n.id === "A")!;
-      const newB = resolved.find(n => n.id === "B")!;
-      const newE = resolved.find(n => n.id === "E")!;
+      const newA = resolved.find((n) => n.id === "A")!;
+      const newB = resolved.find((n) => n.id === "B")!;
+      const newE = resolved.find((n) => n.id === "E")!;
 
       // Couple cohesion: A and B distance should remain exactly NODE_GAP
       expect(newB.x - newA.x).toBeCloseTo(96.8, 1);
@@ -1049,8 +1047,8 @@ describe("layout-engine", () => {
       ];
 
       const result = computeAutoLayout(nodes, edges, false);
-      const newP1 = result.find(n => n.id === "P1")!;
-      const newP2 = result.find(n => n.id === "P2")!;
+      const newP1 = result.find((n) => n.id === "P1")!;
+      const newP2 = result.find((n) => n.id === "P2")!;
 
       // Couple cohesion should be preserved (P1 and P2 not split by shift)
       expect(Math.abs(newP2.x - newP1.x)).toBeCloseTo(96.8, 1);
@@ -1059,18 +1057,18 @@ describe("layout-engine", () => {
     it("F0d (T7): resolveAllCollisions resolves 60-node synthetic tree overlaps with zero collisions", () => {
       const nodes: any[] = [];
       const edges: any[] = [];
-      
+
       // Create 30 couples placed close together on Y=120, but spouses within each couple spaced by NODE_GAP
       for (let i = 0; i < 30; i++) {
         nodes.push(
           { id: `f_${i}`, x: 100 + i * 150, y: 120, type: "male", ...baseNode },
-          { id: `m_${i}`, x: 100 + i * 150 + 96.8, y: 120, type: "female", ...baseNode }
+          { id: `m_${i}`, x: 100 + i * 150 + 96.8, y: 120, type: "female", ...baseNode },
         );
         edges.push({ id: `e_couple_${i}`, sourceId: `f_${i}`, targetId: `m_${i}`, type: "couple" });
       }
 
       const resolved = resolveAllCollisions(nodes, edges);
-      
+
       // Check that all row collisions are resolved (no overlaps < NODE_GAP)
       const collisions = detectRowCollisions(resolved, 120);
       expect(collisions).toHaveLength(0);
@@ -1126,10 +1124,10 @@ describe("layout-engine", () => {
       ];
 
       const result = computeAutoLayout(nodes, edges, false);
-      const hX = result.find(n => n.id === "husband")!.x;
-      const w1X = result.find(n => n.id === "wife1")!.x;
-      const w2X = result.find(n => n.id === "wife2")!.x;
-      const w3X = result.find(n => n.id === "wife3")!.x;
+      const hX = result.find((n) => n.id === "husband")!.x;
+      const w1X = result.find((n) => n.id === "wife1")!.x;
+      const w2X = result.find((n) => n.id === "wife2")!.x;
+      const w3X = result.find((n) => n.id === "wife3")!.x;
 
       // Grouped contiguously: adjacent spacings should be coupleSpacing (96.8) or hSpacing (109)
       const xs = [hX, w1X, w2X, w3X].sort((a, b) => a - b);
@@ -1146,19 +1144,20 @@ describe("layout-engine", () => {
         { id: "F", type: "male", ...baseNode },
         { id: "M", type: "female", ...baseNode },
       ];
-      const edges: any[] = [
-        { id: "e_c", sourceId: "F", targetId: "M", type: "couple" }
-      ];
+      const edges: any[] = [{ id: "e_c", sourceId: "F", targetId: "M", type: "couple" }];
       for (let i = 0; i < 10; i++) {
         nodes.push({ id: `c_${i}`, type: "male", ...baseNode });
         edges.push(
           { id: `e_pc_f_${i}`, sourceId: "F", targetId: `c_${i}`, type: "parent-child" },
-          { id: `e_pc_m_${i}`, sourceId: "M", targetId: `c_${i}`, type: "parent-child" }
+          { id: `e_pc_m_${i}`, sourceId: "M", targetId: `c_${i}`, type: "parent-child" },
         );
       }
 
       const result = computeAutoLayout(nodes, edges, false);
-      const childXs = result.filter(n => n.id.startsWith("c_")).map(n => n.x).sort((a, b) => a - b);
+      const childXs = result
+        .filter((n) => n.id.startsWith("c_"))
+        .map((n) => n.x)
+        .sort((a, b) => a - b);
       const span = childXs[childXs.length - 1] - childXs[0];
       expect(span).toBeGreaterThanOrEqual(990); // 9 * 110 = 990
     });
@@ -1173,17 +1172,26 @@ describe("layout-engine", () => {
       expect(result).toHaveLength(55);
 
       // Verify no overlaps exist on any row
-      const distinctYs = Array.from(new Set(result.map(n => n.y)));
+      const distinctYs = Array.from(new Set(result.map((n) => n.y)));
       for (const y of distinctYs) {
         const collisions = detectRowCollisions(result as any, y);
         if (collisions.length > 0) {
-          console.log(`COLLISIONS N6 at y=${y}:`, collisions.map(c => ({ left: c.leftNode.id, right: c.rightNode.id, overlap: c.overlap, leftX: c.leftNode.x, rightX: c.rightNode.x })));
+          console.log(
+            `COLLISIONS N6 at y=${y}:`,
+            collisions.map((c) => ({
+              left: c.leftNode.id,
+              right: c.rightNode.id,
+              overlap: c.overlap,
+              leftX: c.leftNode.x,
+              rightX: c.rightNode.x,
+            })),
+          );
         }
         expect(collisions).toHaveLength(0);
       }
 
       // Verify min X coordinate is >= GEN_GRID (120)
-      const minX = Math.min(...result.map(n => n.x));
+      const minX = Math.min(...result.map((n) => n.x));
       expect(minX).toBeGreaterThanOrEqual(120 - 0.05);
     });
 
@@ -1205,13 +1213,11 @@ describe("layout-engine", () => {
         { id: "c1", x: 60, y: 120, type: "female", ...baseNode },
         { id: "c2", x: 156.8, y: 120, type: "male", ...baseNode },
       ];
-      const edges: any[] = [
-        { id: "e_c", sourceId: "c1", targetId: "c2", type: "couple" }
-      ];
+      const edges: any[] = [{ id: "e_c", sourceId: "c1", targetId: "c2", type: "couple" }];
       const result = computeAutoLayout(nodes, edges, true);
-      const newP1 = result.find(n => n.id === "p1")!;
-      const newC1 = result.find(n => n.id === "c1")!;
-      const newC2 = result.find(n => n.id === "c2")!;
+      const newP1 = result.find((n) => n.id === "p1")!;
+      const newC1 = result.find((n) => n.id === "c1")!;
+      const newC2 = result.find((n) => n.id === "c2")!;
 
       // Pinned node remains exactly at x=50
       expect(newP1.x).toBe(50);
@@ -1240,12 +1246,12 @@ describe("layout-engine", () => {
         { id: "e_pc2_1", sourceId: "F2", targetId: "C2_1", type: "parent-child" },
       ];
       const result = computeAutoLayout(nodes, edges, false);
-      
-      const f1 = result.find(n => n.id === "F1")!;
-      const m1 = result.find(n => n.id === "M1")!;
-      const f2 = result.find(n => n.id === "F2")!;
-      const m2 = result.find(n => n.id === "M2")!;
-      
+
+      const f1 = result.find((n) => n.id === "F1")!;
+      const m1 = result.find((n) => n.id === "M1")!;
+      const f2 = result.find((n) => n.id === "F2")!;
+      const m2 = result.find((n) => n.id === "M2")!;
+
       const center1 = (f1.x + m1.x) / 2;
       const center2 = (f2.x + m2.x) / 2;
       expect(Math.abs(center2 - center1)).toBeGreaterThanOrEqual(1.5 * NODE_GAP);
@@ -1294,9 +1300,9 @@ describe("layout-engine", () => {
         { id: "e2", sourceId: "husband", targetId: "wife2", type: "couple" },
       ];
       const result = swapCouplePartners(nodes, edges);
-      const newH = result.find(n => n.id === "husband")!;
-      const newW1 = result.find(n => n.id === "wife1")!;
-      const newW2 = result.find(n => n.id === "wife2")!;
+      const newH = result.find((n) => n.id === "husband")!;
+      const newW1 = result.find((n) => n.id === "wife1")!;
+      const newW2 = result.find((n) => n.id === "wife2")!;
 
       expect(newH.x).toBe(200);
       expect(newW1.x).toBe(100);
@@ -1326,10 +1332,10 @@ describe("layout-engine", () => {
         { id: "pc_c2_f", sourceId: "C2", targetId: "F", type: "parent-child" },
       ];
       const resolved = resolveAllCollisions(nodes, edges);
-      const nC1 = resolved.find(n => n.id === "C1")!;
-      const nC2 = resolved.find(n => n.id === "C2")!;
-      const nF = resolved.find(n => n.id === "F")!;
-      
+      const nC1 = resolved.find((n) => n.id === "C1")!;
+      const nC2 = resolved.find((n) => n.id === "C2")!;
+      const nF = resolved.find((n) => n.id === "F")!;
+
       // Couple glue: they must shift together, so their initial gap of 290 is preserved
       expect(nC2.x - nC1.x).toBeCloseTo(290, 1);
       expect(nF.x).toBeGreaterThan(Math.min(nC1.x, nC2.x));
@@ -1361,10 +1367,10 @@ describe("layout-engine", () => {
       ];
 
       const result = computeAutoLayout(nodes, edges, false) as PedigreeNode[];
-      const r_mz1 = result.find(n => n.id === "mz1")!;
-      const r_mz2 = result.find(n => n.id === "mz2")!;
-      const r_dz1 = result.find(n => n.id === "dz1")!;
-      const r_dz2 = result.find(n => n.id === "dz2")!;
+      const r_mz1 = result.find((n) => n.id === "mz1")!;
+      const r_mz2 = result.find((n) => n.id === "mz2")!;
+      const r_dz1 = result.find((n) => n.id === "dz1")!;
+      const r_dz2 = result.find((n) => n.id === "dz2")!;
 
       // Verify twins are adjacent and spaced correctly
       const mzGap = Math.abs(r_mz1.x - r_mz2.x);
@@ -1377,17 +1383,14 @@ describe("layout-engine", () => {
 
   describe("buildGenerations cycle resolution", () => {
     it("clamps generations to a maximum of 3 when a cycle is detected", () => {
-      const nodes: any[] = [
-        { id: "A" },
-        { id: "B" },
-      ];
+      const nodes: any[] = [{ id: "A" }, { id: "B" }];
       const edges: any[] = [
         { id: "e1", sourceId: "A", targetId: "B", type: "parent-child" },
         { id: "e2", sourceId: "B", targetId: "A", type: "parent-child" }, // Cycle
       ];
 
       const genMap = buildGenerations(nodes, edges);
-      
+
       // The maximum generation index should be clamped to at most 3
       for (const gen of genMap.values()) {
         expect(gen).toBeLessThanOrEqual(3);
@@ -1401,14 +1404,12 @@ describe("layout-engine", () => {
         { id: "A", type: "male", x: 100, y: 120 },
         { id: "B", type: "male", x: 50, y: 120 }, // out of order relative to e1 source/target
       ];
-      const edges: any[] = [
-        { id: "e1", sourceId: "A", targetId: "B", type: "couple", inverted: false },
-      ];
+      const edges: any[] = [{ id: "e1", sourceId: "A", targetId: "B", type: "couple", inverted: false }];
 
       const swapped = swapCouplePartners(nodes, edges);
-      const resA = swapped.find(n => n.id === "A")!;
-      const resB = swapped.find(n => n.id === "B")!;
-      
+      const resA = swapped.find((n) => n.id === "A")!;
+      const resB = swapped.find((n) => n.id === "B")!;
+
       // A (source) should end up on the left of B (target) since inverted: false
       expect(resA.x).toBeLessThan(resB.x);
     });
@@ -1423,9 +1424,9 @@ describe("layout-engine", () => {
       ];
 
       const swapped = swapCouplePartners(nodes, edges);
-      const resA = swapped.find(n => n.id === "A")!;
-      const resB = swapped.find(n => n.id === "B")!;
-      
+      const resA = swapped.find((n) => n.id === "A")!;
+      const resB = swapped.find((n) => n.id === "B")!;
+
       // B (target) should end up on the left of A (source) since inverted: true
       expect(resB.x).toBeLessThan(resA.x);
     });
@@ -1461,13 +1462,13 @@ describe("layout-engine", () => {
         { id: "B", x: 120, y: 120, pinned: true, ...baseNode },
       ];
       const edges: any[] = [];
-      
+
       let result: any[] = [];
       expect(() => {
         result = resolveAllCollisions(nodes, edges, new Set(), 96.8, 120, new Map());
       }).not.toThrow();
-      expect(result.find(n => n.id === "A")!.x).toBe(100);
-      expect(result.find(n => n.id === "B")!.x).toBe(120);
+      expect(result.find((n) => n.id === "A")!.x).toBe(100);
+      expect(result.find((n) => n.id === "B")!.x).toBe(120);
     });
 
     it("prevents couple tearing by keeping spouses glued recursively to pinned nodes", () => {
@@ -1476,14 +1477,12 @@ describe("layout-engine", () => {
         { id: "B", x: 196.8, y: 120, ...baseNode }, // spouse of A (not pinned but glued)
         { id: "C", x: 180, y: 120, ...baseNode }, // collides with B
       ];
-      const edges: any[] = [
-        { id: "e1", sourceId: "A", targetId: "B", type: "couple" }
-      ];
+      const edges: any[] = [{ id: "e1", sourceId: "A", targetId: "B", type: "couple" }];
 
       const result = resolveAllCollisions(nodes, edges, new Set(), 96.8, 120, new Map());
-      const resA = result.find(n => n.id === "A")!;
-      const resB = result.find(n => n.id === "B")!;
-      const resC = result.find(n => n.id === "C")!;
+      const resA = result.find((n) => n.id === "A")!;
+      const resB = result.find((n) => n.id === "B")!;
+      const resC = result.find((n) => n.id === "C")!;
 
       // A & B should remain at their original positions
       expect(resA.x).toBe(100);
@@ -1505,7 +1504,7 @@ describe("layout-engine", () => {
       ];
       const adj = buildAdjacency(nodes, edges);
       const subtree = collectSubtree("A", adj, undefined, { anchorMarriedIn: true });
-      
+
       expect(subtree.has("A")).toBe(true);
       expect(subtree.has("B")).toBe(true);
       expect(subtree.has("C")).toBe(true);
@@ -1543,15 +1542,19 @@ describe("layout-engine", () => {
       ];
 
       const genOf = new Map<string, number>([
-        ["B_father", 0], ["B_mother", 0],
-        ["A_father", 0], ["A_mother", 0],
-        ["A1", 1], ["A2", 1],
-        ["B1", 1], ["B2", 1]
+        ["B_father", 0],
+        ["B_mother", 0],
+        ["A_father", 0],
+        ["A_mother", 0],
+        ["A1", 1],
+        ["A2", 1],
+        ["B1", 1],
+        ["B2", 1],
       ]);
 
       const minimized = minimizeCrossings(nodes, edges, genOf);
-      const resB1 = minimized.find(n => n.id === "B1")!;
-      const resA1 = minimized.find(n => n.id === "A1")!;
+      const resB1 = minimized.find((n) => n.id === "B1")!;
+      const resA1 = minimized.find((n) => n.id === "A1")!;
 
       // Cluster B [B1, B2] should be swapped to the left of Cluster A [A1, A2] to resolve crossings
       expect(resB1.x).toBeLessThan(resA1.x);
@@ -1567,19 +1570,19 @@ describe("layout-engine", () => {
         { id: "e1", sourceId: "husband", targetId: "wife1", type: "couple" },
         { id: "e2", sourceId: "husband", targetId: "wife2", type: "couple" },
       ];
-      
+
       const genOf = new Map<string, number>([
         ["husband", 1],
         ["wife1", 1],
-        ["wife2", 1]
+        ["wife2", 1],
       ]);
 
       const swapped = swapCouplePartners(nodes, edges);
-      const resH = swapped.find(n => n.id === "husband")!;
+      const resH = swapped.find((n) => n.id === "husband")!;
       expect(resH.x).toBe(200);
 
       const minimized = minimizeCrossings(swapped, edges, genOf);
-      const finalH = minimized.find(n => n.id === "husband")!;
+      const finalH = minimized.find((n) => n.id === "husband")!;
       expect(finalH.x).toBe(200);
     });
 
@@ -1597,7 +1600,7 @@ describe("layout-engine", () => {
         ["mother", ["m_gpf"]],
       ]);
       const childrenOf = new Map<string, string[]>();
-      const nodeMap = new Map<string, any>(nodes.map(n => [n.id, n]));
+      const nodeMap = new Map<string, any>(nodes.map((n) => [n.id, n]));
 
       // Since father's parents are on the right (300) and mother's parents are on the left (100),
       // we want the father (male) on the right and the mother (female) on the left to avoid crossings.
@@ -1617,7 +1620,7 @@ describe("layout-engine", () => {
         { id: "n2", x: 120, y: 120, type: "female", pinned: true, ...baseNode },
       ];
       const edges: PedigreeEdge[] = [];
-      
+
       // With a nodeGap of 96.8, n1 (100) and n2 (120) are in collision but both are pinned.
       // resolveAllCollisions would throw PinnedBlockConflictError if uncaught.
       // It should now catch it and degrade gracefully by returning the nodes array.
@@ -1625,10 +1628,10 @@ describe("layout-engine", () => {
       expect(() => {
         result = resolveAllCollisions(nodes, edges, new Set(["n1", "n2"]));
       }).not.toThrow();
-      
+
       expect(result).toHaveLength(2);
-      expect(result.find(n => n.id === "n1")!.x).toBe(100);
-      expect(result.find(n => n.id === "n2")!.x).toBe(120);
+      expect(result.find((n) => n.id === "n1")!.x).toBe(100);
+      expect(result.find((n) => n.id === "n2")!.x).toBe(120);
     });
 
     it("sanitizes NaN and Infinite coordinates prior to snapping", () => {
@@ -1637,7 +1640,7 @@ describe("layout-engine", () => {
         { id: "n2", x: 100, y: Infinity, type: "female", ...baseNode },
       ];
       const edges: PedigreeEdge[] = [];
-      
+
       const result = resolveAllCollisions(nodes, edges);
       expect(result).toHaveLength(2);
       expect(isFinite(result[0]!.x)).toBe(true);
@@ -1652,19 +1655,19 @@ describe("layout-engine", () => {
         { id: "n2", x: 200, y: 120, type: "female", ...baseNode },
         { id: "n3", x: 300, y: 120, type: "female", ...baseNode },
       ];
-      
+
       // Cycle: n1 -> n2 -> n3 -> n1
       const edges: PedigreeEdge[] = [
         { id: "e1", sourceId: "n1", targetId: "n2", type: "parent-child" },
         { id: "e2", sourceId: "n2", targetId: "n3", type: "parent-child" },
         { id: "e3", sourceId: "n3", targetId: "n1", type: "parent-child" },
       ];
-      
+
       let genMap: Map<string, number> = new Map();
       expect(() => {
         genMap = buildGenerations(nodes, edges);
       }).not.toThrow();
-      
+
       expect(genMap.size).toBe(3);
       expect(genMap.get("n1")).toBeDefined();
       expect(genMap.get("n2")).toBeDefined();

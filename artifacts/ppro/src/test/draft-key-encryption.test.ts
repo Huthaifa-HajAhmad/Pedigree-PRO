@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import {
   encryptDraft,
   decryptDraft,
   getRawDraftKeyStorageForTesting,
   clearKeyStoreForTesting,
 } from "@workspace/browser-backend";
+import { describe, it, expect, beforeEach } from "vitest";
 
 const mockStore = new Map<string, any>();
 

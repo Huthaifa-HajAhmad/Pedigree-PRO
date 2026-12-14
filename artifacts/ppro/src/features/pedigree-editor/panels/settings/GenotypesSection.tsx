@@ -1,8 +1,8 @@
 import { Dna, Hash } from "lucide-react";
+import { ToggleRow } from "./ToggleRow";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { ToggleRow } from "./ToggleRow";
 
 export function GenotypesSection() {
   const { state, ops } = usePedigreeEditor();
@@ -77,15 +77,19 @@ export function GenotypesSection() {
 
             {/* Colors */}
             <div className="space-y-2">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">Genotype Colors</span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
+                Genotype Colors
+              </span>
               <div className="grid grid-cols-3 gap-2.5">
                 {[
                   { key: "genotypeMutantColor" as const, label: "Mutant (+)", defaultVal: "#EF4444" },
                   { key: "genotypeWildtypeColor" as const, label: "Wild-type (-)", defaultVal: "#4B5563" },
-                  { key: "genotypeSeparatorColor" as const, label: "Separator (/)", defaultVal: "#9CA3AF" }
+                  { key: "genotypeSeparatorColor" as const, label: "Separator (/)", defaultVal: "#9CA3AF" },
                 ].map(({ key, label, defaultVal }) => (
                   <div key={key} className="flex flex-col gap-1 min-w-0">
-                    <span className="text-[9px] text-muted-foreground truncate font-medium" title={label}>{label}</span>
+                    <span className="text-[9px] text-muted-foreground truncate font-medium" title={label}>
+                      {label}
+                    </span>
                     <div className="flex items-center gap-1.5">
                       <label
                         className="relative w-5 h-5 rounded overflow-hidden flex-shrink-0 border border-border/85 cursor-pointer shadow-xs transition-transform hover:scale-110"
@@ -98,7 +102,9 @@ export function GenotypesSection() {
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         />
                       </label>
-                      <span className="text-[8px] font-mono text-muted-foreground/80 truncate uppercase">{(config[key] || defaultVal).slice(1)}</span>
+                      <span className="text-[8px] font-mono text-muted-foreground/80 truncate uppercase">
+                        {(config[key] || defaultVal).slice(1)}
+                      </span>
                     </div>
                   </div>
                 ))}

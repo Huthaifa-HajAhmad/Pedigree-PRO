@@ -62,6 +62,7 @@ A privacy-first pedigree drawing tool for clinical geneticists and researchers. 
 ## Features
 
 ### Pedigree Canvas
+
 - Interactive pedigree editor with drag-and-drop, auto-layout, and snap guides
 - Standard genetic nomenclature: male/female/unknown symbols, twins, consanguinity, adoption
 - Sibship groups, relationship lines, and annotation overlays
@@ -72,6 +73,7 @@ A privacy-first pedigree drawing tool for clinical geneticists and researchers. 
 - **Smart genotype rendering** — dynamic rendering of genotype strings beneath pedigree nodes with custom colors, font sizes, and offsets
 
 ### Clinical Annotations & Risk
+
 - HPO terms, OMIM IDs, variant HGVS notation per node
 - Phenotype tracking with inheritance mode
 - Affected/carrier/unaffected status indicators via segmented panel controls
@@ -79,28 +81,33 @@ A privacy-first pedigree drawing tool for clinical geneticists and researchers. 
 - Risk calculator panel with evidence details
 
 ### Clinical Dashboard & Records
+
 - Local-first patient records and pedigree version timeline
 - Multi-profile clinician management with cryptographic key isolation
 - Comprehensive mutation audit trail for clinical governance
 
 ### Privacy & Compliance
+
 - **Local-first zero-server core** — all PHI stored securely on your local device
 - **Encrypted at rest** — AES-256-GCM (browser) or SQLite3 Multiple Ciphers in SQLCipher 4 compatibility mode (desktop)
 - **HIPAA-aligned** — no third-party services, keys stored in IndexedDB (never localStorage)
 - Self-hosted fonts — no Google Fonts CDN calls (IP leak prevention)
 
 ### Sharing & Collaboration
+
 - **Zero-knowledge relay** — encrypted blob relay for secure asynchronous sharing (tokens auto-expire)
 - **Self-contained encrypted links** — compressed base64url share URLs requiring zero server infrastructure
 - **Hybrid encryption** — Ed25519 keypairs + AES-256-GCM envelopes per recipient
 - Share log for HIPAA audit trail
 
 ### Export
+
 - PDF, PNG, PowerPoint (PPTX), and native `.ppro` format
 - Professional export themes (clinical, dark, high-contrast)
 - Clipboard copy for paste-into-EMR workflows
 
 ### Multi-Profile
+
 - Multiple clinician profiles on one device
 - Ed25519 keypair per profile for signing and encryption
 - Profile selection on startup
@@ -124,6 +131,7 @@ A privacy-first pedigree drawing tool for clinical geneticists and researchers. 
 ```
 
 The frontend uses a **unified adapter** (`lib/api-client-react/src/adapter.ts`) that detects the runtime at launch:
+
 - `window.__TAURI__` present → Tauri IPC (`invoke`) → Rust backend → SQLite3 Multiple Ciphers on disk (SQLCipher 4 format)
 - Otherwise → lazy-loads `@workspace/browser-backend` → sql.js WASM → IndexedDB + Web Crypto
 
@@ -131,13 +139,13 @@ The frontend uses a **unified adapter** (`lib/api-client-react/src/adapter.ts`) 
 
 ### Key Packages
 
-| Package | Role |
-|---|---|
-| `artifacts/ppro` | React + Vite frontend (canvas, dashboard, patients, profiles) |
-| `lib/api-client-react` | Unified adapter + React Query hooks + direct API functions |
-| `lib/browser-backend` | sql.js WASM SQLite, IndexedDB persistence, Web Crypto, TypeScript command port |
-| `lib/crypto` | Shared Ed25519, SHA-256, AES-GCM, libsodium sealed-box primitives |
-| `lib/db` | Drizzle schemas + SQLite migrations |
+| Package                | Role                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `artifacts/ppro`       | React + Vite frontend (canvas, dashboard, patients, profiles)                  |
+| `lib/api-client-react` | Unified adapter + React Query hooks + direct API functions                     |
+| `lib/browser-backend`  | sql.js WASM SQLite, IndexedDB persistence, Web Crypto, TypeScript command port |
+| `lib/crypto`           | Shared Ed25519, SHA-256, AES-GCM, libsodium sealed-box primitives              |
+| `lib/db`               | Drizzle schemas + SQLite migrations                                            |
 
 ---
 
@@ -145,15 +153,14 @@ The frontend uses a **unified adapter** (`lib/api-client-react/src/adapter.ts`) 
 
 Latest release binaries are built automatically in CI for Windows, macOS, and Linux:
 
-| Platform | Format | Download |
-|---|---|---|
-| **Windows** | MSI (enterprise) | [`Pedigree.PRO_1.2.5_x64_en-US.msi`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_x64_en-US.msi) |
-| | NSIS (standard) | [`Pedigree.PRO_1.2.5_x64-setup.exe`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_x64-setup.exe) |
-| **macOS** | DMG (universal) | [`Pedigree.PRO_1.2.5_universal.dmg`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_universal.dmg) |
-| **Linux** | AppImage | [`Pedigree.PRO_1.2.5_amd64.AppImage`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_amd64.AppImage) |
-| | Debian | [`pedigree-pro_1.2.5_amd64.deb`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/pedigree-pro_1.2.5_amd64.deb) |
-| | RPM | [`pedigree-pro-1.2.5.x86_64.rpm`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/pedigree-pro-1.2.5.x86_64.rpm) |
-
+| Platform    | Format           | Download                                                                                                                                            |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Windows** | MSI (enterprise) | [`Pedigree.PRO_1.2.5_x64_en-US.msi`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_x64_en-US.msi)   |
+|             | NSIS (standard)  | [`Pedigree.PRO_1.2.5_x64-setup.exe`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_x64-setup.exe)   |
+| **macOS**   | DMG (universal)  | [`Pedigree.PRO_1.2.5_universal.dmg`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_universal.dmg)   |
+| **Linux**   | AppImage         | [`Pedigree.PRO_1.2.5_amd64.AppImage`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/Pedigree.PRO_1.2.5_amd64.AppImage) |
+|             | Debian           | [`pedigree-pro_1.2.5_amd64.deb`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/pedigree-pro_1.2.5_amd64.deb)           |
+|             | RPM              | [`pedigree-pro-1.2.5.x86_64.rpm`](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/releases/download/v1.2.5/pedigree-pro-1.2.5.x86_64.rpm)         |
 
 ### Browser Mode
 
@@ -218,30 +225,33 @@ npx vite build --config artifacts/ppro/vite.config.ts
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 19, Vite 7, Tailwind CSS 4, Radix UI |
-| State | React Query, React Hook Form, Zod |
-| Canvas | Custom SVG pedigree engine, html2canvas |
-| Desktop | Tauri 2, Rust, SQLite3 Multiple Ciphers (SQLCipher 4 format) |
-| Browser | sql.js (WASM SQLite), IndexedDB, Web Crypto API |
-| Crypto | Ed25519 (@noble/ed25519), AES-256-GCM, PBKDF2 |
-| Export | jsPDF, pptxgenjs, DOMPurify |
+| Layer    | Technology                                                   |
+| -------- | ------------------------------------------------------------ |
+| Frontend | React 19, Vite 7, Tailwind CSS 4, Radix UI                   |
+| State    | React Query, React Hook Form, Zod                            |
+| Canvas   | Custom SVG pedigree engine, html2canvas                      |
+| Desktop  | Tauri 2, Rust, SQLite3 Multiple Ciphers (SQLCipher 4 format) |
+| Browser  | sql.js (WASM SQLite), IndexedDB, Web Crypto API              |
+| Crypto   | Ed25519 (@noble/ed25519), AES-256-GCM, PBKDF2                |
+| Export   | jsPDF, pptxgenjs, DOMPurify                                  |
 
 ---
 
 ## Security Model
 
 ### Encryption at Rest
+
 - **Browser**: Database blob encrypted with AES-256-GCM before writing to IndexedDB. Key wrapped with a second AES key. Optional passphrase via PBKDF2-HMAC-SHA512 (256k iterations).
 - **Desktop**: SQLite3 Multiple Ciphers encrypts the database in SQLCipher 4 format (AES-256-CBC with HMAC-SHA512 page authentication). Existing SQLCipher 4 files keep their format.
 
 ### Profile Keys
+
 - **Desktop**: Private keys stored in the OS-native Keychain (Credential Manager on Windows, Keychain on macOS, Secret Service on Linux) via the Rust `keyring` crate.
 - **Browser**: Private keys stored in IndexedDB via `idb-keyval`.
 - **Never stored in localStorage** (XSS-vulnerable).
 
 ### Data Privacy & Zero-Knowledge Sharing
+
 - **Local-First**: No mandatory server. No cloud sync. All clinical data stays on the local device.
 - **Zero-Knowledge Cloud Relay**: When sharing via links, data is encrypted end-to-end client-side (ephemeral Ed25519 + AES-GCM envelope). The relay worker in `services/relay/` sees only ciphertext and wrapped keys; it cannot decrypt or view PHI.
 - **Self-Hostable**: The sharing relay can be self-hosted by setting `VITE_RELAY_URL` to your own Cloudflare Worker or compatible endpoint.
@@ -259,5 +269,3 @@ This project was developed with the assistance of agentic AI coding models (spec
 
 Pedigree PRO is licensed under the [Apache License, Version 2.0](LICENSE).  
 Copyright © 2026 Huthaifa HajAhmad.
-
-

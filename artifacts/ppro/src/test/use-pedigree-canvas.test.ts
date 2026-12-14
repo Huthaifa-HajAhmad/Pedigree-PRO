@@ -11,18 +11,40 @@ vi.mock("react", () => {
       }
       return refs[idx];
     },
-    useCallback: (fn: any) => fn
+    useCallback: (fn: any) => fn,
   };
 });
 
-import { usePedigreeCanvas } from "../features/pedigree-editor/hooks/use-pedigree-canvas";
 import { NODE_GAP } from "../features/pedigree-editor/canvas/types";
+import { usePedigreeCanvas } from "../features/pedigree-editor/hooks/use-pedigree-canvas";
 
 describe("usePedigreeCanvas spacing snap", () => {
   it("snaps a dragged node to even spacing relative to a non-moving node on the same row", () => {
     const nodes = [
-      { id: "n1", type: "male", x: 100, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" },
-      { id: "n2", type: "female", x: 180, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n2", age: "" }
+      {
+        id: "n1",
+        type: "male",
+        x: 100,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n1",
+        age: "",
+      },
+      {
+        id: "n2",
+        type: "female",
+        x: 180,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n2",
+        age: "",
+      },
     ];
 
     const state = {
@@ -34,10 +56,10 @@ describe("usePedigreeCanvas spacing snap", () => {
       canvas: {
         nodes,
         edges: [],
-        annotations: []
+        annotations: [],
       },
       history: [],
-      future: []
+      future: [],
     } as any;
 
     const stateRef = { current: state };
@@ -52,12 +74,12 @@ describe("usePedigreeCanvas spacing snap", () => {
         createSVGPoint: () => ({
           x: 0,
           y: 0,
-          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y })
+          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y }),
         }),
         getScreenCTM: () => ({
-          inverse: () => ({})
-        })
-      }
+          inverse: () => ({}),
+        }),
+      },
     } as any;
 
     const lassoRef = { current: null };
@@ -82,7 +104,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       preDragCanvasRef,
       rafRef,
       pendingAnnDragRef,
-      justCtrlSelectedNodeIdRef
+      justCtrlSelectedNodeIdRef,
     });
 
     // Mock requestAnimationFrame to execute synchronously
@@ -105,7 +127,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       hook.handleMouseMove(moveEvent);
 
       // Check the dispatches
-      const updateCanvasAction = dispatches.find(d => d.type === "UPDATE_CANVAS");
+      const updateCanvasAction = dispatches.find((d) => d.type === "UPDATE_CANVAS");
       expect(updateCanvasAction).toBeDefined();
 
       // Apply the updater to the current canvas
@@ -121,9 +143,42 @@ describe("usePedigreeCanvas spacing snap", () => {
 
   it("snaps the center of a dragged sibling group to align with a target node on the same row", () => {
     const nodes = [
-      { id: "n1", type: "male", x: 250, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" },
-      { id: "n2", type: "female", x: 180, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n2", age: "" },
-      { id: "n3", type: "male", x: 240, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n3", age: "" }
+      {
+        id: "n1",
+        type: "male",
+        x: 250,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n1",
+        age: "",
+      },
+      {
+        id: "n2",
+        type: "female",
+        x: 180,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n2",
+        age: "",
+      },
+      {
+        id: "n3",
+        type: "male",
+        x: 240,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n3",
+        age: "",
+      },
     ];
 
     const state = {
@@ -135,10 +190,10 @@ describe("usePedigreeCanvas spacing snap", () => {
       canvas: {
         nodes,
         edges: [],
-        annotations: []
+        annotations: [],
       },
       history: [],
-      future: []
+      future: [],
     } as any;
 
     const stateRef = { current: state };
@@ -153,12 +208,12 @@ describe("usePedigreeCanvas spacing snap", () => {
         createSVGPoint: () => ({
           x: 0,
           y: 0,
-          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y })
+          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y }),
         }),
         getScreenCTM: () => ({
-          inverse: () => ({})
-        })
-      }
+          inverse: () => ({}),
+        }),
+      },
     } as any;
 
     const lassoRef = { current: null };
@@ -183,7 +238,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       preDragCanvasRef,
       rafRef,
       pendingAnnDragRef,
-      justCtrlSelectedNodeIdRef
+      justCtrlSelectedNodeIdRef,
     });
 
     const originalRAF = global.requestAnimationFrame;
@@ -205,7 +260,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       const moveEvent = { clientX: 210, clientY: 150 } as any;
       hook.handleMouseMove(moveEvent);
 
-      const updateCanvasAction = dispatches.find(d => d.type === "UPDATE_CANVAS");
+      const updateCanvasAction = dispatches.find((d) => d.type === "UPDATE_CANVAS");
       expect(updateCanvasAction).toBeDefined();
 
       const updatedCanvas = updateCanvasAction.updater(state.canvas);
@@ -221,9 +276,42 @@ describe("usePedigreeCanvas spacing snap", () => {
 
   it("snaps a dragged node to the exact halfway point between two non-moving nodes on the same row", () => {
     const nodes = [
-      { id: "n1", type: "male", x: 100, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n1", age: "" },
-      { id: "n2", type: "female", x: 150, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n2", age: "" },
-      { id: "n3", type: "male", x: 300, y: 150, affected: false, carrier: false, deceased: false, proband: false, label: "n3", age: "" }
+      {
+        id: "n1",
+        type: "male",
+        x: 100,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n1",
+        age: "",
+      },
+      {
+        id: "n2",
+        type: "female",
+        x: 150,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n2",
+        age: "",
+      },
+      {
+        id: "n3",
+        type: "male",
+        x: 300,
+        y: 150,
+        affected: false,
+        carrier: false,
+        deceased: false,
+        proband: false,
+        label: "n3",
+        age: "",
+      },
     ];
 
     const state = {
@@ -235,10 +323,10 @@ describe("usePedigreeCanvas spacing snap", () => {
       canvas: {
         nodes,
         edges: [],
-        annotations: []
+        annotations: [],
       },
       history: [],
-      future: []
+      future: [],
     } as any;
 
     const stateRef = { current: state };
@@ -253,12 +341,12 @@ describe("usePedigreeCanvas spacing snap", () => {
         createSVGPoint: () => ({
           x: 0,
           y: 0,
-          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y })
+          matrixTransform: () => ({ x: currentMouseSVG.x, y: currentMouseSVG.y }),
         }),
         getScreenCTM: () => ({
-          inverse: () => ({})
-        })
-      }
+          inverse: () => ({}),
+        }),
+      },
     } as any;
 
     const lassoRef = { current: null };
@@ -282,7 +370,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       preDragCanvasRef,
       rafRef,
       pendingAnnDragRef,
-      justCtrlSelectedNodeIdRef
+      justCtrlSelectedNodeIdRef,
     });
 
     const originalRAF = global.requestAnimationFrame;
@@ -301,7 +389,7 @@ describe("usePedigreeCanvas spacing snap", () => {
       currentMouseSVG = { x: 200, y: 150 };
       hook.handleMouseMove({ clientX: 200, clientY: 150 } as any);
 
-      const updateCanvasAction = dispatches.find(d => d.type === "UPDATE_CANVAS");
+      const updateCanvasAction = dispatches.find((d) => d.type === "UPDATE_CANVAS");
       expect(updateCanvasAction).toBeDefined();
 
       const updatedCanvas = updateCanvasAction.updater(state.canvas);

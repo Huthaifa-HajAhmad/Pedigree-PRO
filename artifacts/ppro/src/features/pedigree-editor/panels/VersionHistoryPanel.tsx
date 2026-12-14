@@ -1,9 +1,9 @@
-import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Save, RotateCcw, Trash2, Clock, Calendar } from "lucide-react";
+import { useMemo, useRef } from "react";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
-import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { Button } from "@/components/ui/button";
+import { usePedigreeEditor } from "@/features/pedigree-editor/context";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 
 export function VersionHistoryPanel({ onClose }: { onClose: () => void }) {
@@ -19,8 +19,9 @@ export function VersionHistoryPanel({ onClose }: { onClose: () => void }) {
         try {
           const parsed = JSON.parse(v.canvas_data);
           nodesCount = parsed.nodes?.length ?? 0;
-          coupleCount = (parsed.edges || []).filter((e: any) =>
-            e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated"
+          coupleCount = (parsed.edges || []).filter(
+            (e: any) =>
+              e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
           ).length;
         } catch {}
       }
@@ -203,18 +204,20 @@ export function VersionHistoryPanel({ onClose }: { onClose: () => void }) {
                           </span>
                         </div>
 
-                        {v.saver_key && (() => {
-                          const matched = profiles?.find((p) => p.public_key === v.saver_key);
-                          return (
-                            <div className="text-[9px] text-primary/75 truncate font-mono mt-0.5" title={v.saver_key}>
-                              by {matched ? matched.display_name : v.saver_key.slice(0, 8)}
-                            </div>
-                          );
-                        })()}
+                        {v.saver_key &&
+                          (() => {
+                            const matched = profiles?.find((p) => p.public_key === v.saver_key);
+                            return (
+                              <div className="text-[9px] text-primary/75 truncate font-mono mt-0.5" title={v.saver_key}>
+                                by {matched ? matched.display_name : v.saver_key.slice(0, 8)}
+                              </div>
+                            );
+                          })()}
 
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           <span className="px-1.5 py-0.5 rounded bg-primary/5 border border-primary/10 text-primary/80 text-[10px] font-medium leading-normal">
-                            Family tree: {nodesCount} member{nodesCount !== 1 ? "s" : ""}{coupleCount > 0 ? `, ${coupleCount} nuclear famil${coupleCount !== 1 ? "ies" : "y"}` : ""}
+                            Family tree: {nodesCount} member{nodesCount !== 1 ? "s" : ""}
+                            {coupleCount > 0 ? `, ${coupleCount} nuclear famil${coupleCount !== 1 ? "ies" : "y"}` : ""}
                           </span>
                         </div>
                       </div>
@@ -246,12 +249,7 @@ export function VersionHistoryPanel({ onClose }: { onClose: () => void }) {
               >
                 Restore
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => dispatch({ type: "EXIT_PREVIEW" })}
-              >
+              <Button type="button" size="sm" variant="outline" onClick={() => dispatch({ type: "EXIT_PREVIEW" })}>
                 Exit
               </Button>
             </div>

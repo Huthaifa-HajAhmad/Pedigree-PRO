@@ -6,167 +6,160 @@ export interface InbreedingResult {
   fValue: number;
 }
 
-export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] {
+type KinshipNode = Pick<PedigreeNode, "id">;
+type KinshipEdge = Pick<PedigreeEdge, "type" | "sourceId" | "targetId">;
+
+interface KinshipGraph {
+  parentsMap: Map<string, string[]>;
+  rankOf: Map<string, number>;
+  topoOrder: string[];
+  phi: (a: string, b: string) => number;
+  inbreedingOf: (id: string) => number;
+}
+
+/**
+ * Builds a topological kinship evaluator using the standard recursive kinship
+ * recurrence phi(a, b) with memoization (polynomial O(N^2) worst case,
+ * handles arbitrary multi-generation loops and skips cyclic subgraphs safely).
+ */
+function createKinshipEvaluator(nodes: readonly KinshipNode[], edges: readonly KinshipEdge[]): KinshipGraph {
+  const nodeIds = new Set(nodes.map((n) => n.id));
   const parentsMap = new Map<string, string[]>();
+  const childrenMap = new Map<string, string[]>();
+  const inDegree = new Map<string, number>();
+
   for (const n of nodes) {
     parentsMap.set(n.id, []);
+    childrenMap.set(n.id, []);
+    inDegree.set(n.id, 0);
   }
 
   for (const e of edges) {
-    if (e.type === "parent-child") {
-      const parents = parentsMap.get(e.targetId);
-      if (parents && !parents.includes(e.sourceId)) {
-        parents.push(e.sourceId);
-      }
+    if (e.type !== "parent-child") continue;
+    if (!nodeIds.has(e.sourceId) || !nodeIds.has(e.targetId) || e.sourceId === e.targetId) continue;
+    const parents = parentsMap.get(e.targetId)!;
+    if (!parents.includes(e.sourceId)) {
+      parents.push(e.sourceId);
+      childrenMap.get(e.sourceId)!.push(e.targetId);
     }
   }
 
-  // Topological Sort
-  const inDegree = new Map<string, number>();
-  const childrenMap = new Map<string, string[]>();
-  for (const n of nodes) {
-    inDegree.set(n.id, 0);
-    childrenMap.set(n.id, []);
+  for (const [id, parents] of parentsMap) {
+    inDegree.set(id, parents.length);
   }
 
-  for (const n of nodes) {
-    const parents = parentsMap.get(n.id) ?? [];
-    inDegree.set(n.id, parents.length);
-    for (const p of parents) {
-      if (!childrenMap.has(p)) childrenMap.set(p, []);
-      childrenMap.get(p)!.push(n.id);
-    }
-  }
-
-  const topoQueue: string[] = [];
+  // Kahn topological sort: parents always precede children, cyclic nodes are never ranked.
+  const queue: string[] = [];
   for (const n of nodes) {
     if ((inDegree.get(n.id) ?? 0) === 0) {
-      topoQueue.push(n.id);
+      queue.push(n.id);
     }
   }
 
+  const topoOrder: string[] = [];
+  const rankOf = new Map<string, number>();
   let head = 0;
-  const sortedNodeIds: string[] = [];
-  while (head < topoQueue.length) {
-    const curr = topoQueue[head++]!;
-    sortedNodeIds.push(curr);
-    const children = childrenMap.get(curr) ?? [];
-    for (const c of children) {
-      const d = (inDegree.get(c) ?? 0) - 1;
-      inDegree.set(c, d);
-      if (d === 0) {
-        topoQueue.push(c);
+  while (head < queue.length) {
+    const curr = queue[head++]!;
+    rankOf.set(curr, topoOrder.length);
+    topoOrder.push(curr);
+    for (const c of childrenMap.get(curr) ?? []) {
+      const nextDeg = (inDegree.get(c) ?? 0) - 1;
+      inDegree.set(c, nextDeg);
+      if (nextDeg === 0) {
+        queue.push(c);
       }
     }
   }
 
-  // Handle remaining nodes in case of cycles
-  const remaining = nodes.filter(n => !sortedNodeIds.includes(n.id)).map(n => n.id);
-  sortedNodeIds.push(...remaining);
+  const phiMemo = new Map<string, number>();
+  const fMemo = new Map<string, number>();
 
-  const fValues = new Map<string, number>();
-  for (const id of sortedNodeIds) {
-    fValues.set(id, 0);
+  function inbreedingOf(id: string): number {
+    const cached = fMemo.get(id);
+    if (cached !== undefined) return cached;
+    if (!rankOf.has(id)) {
+      fMemo.set(id, 0);
+      return 0;
+    }
+    const parents = parentsMap.get(id) ?? [];
+    // Missing parent(s) are treated as unrelated founders.
+    const val = parents.length >= 2 ? phi(parents[0]!, parents[1]!) : 0;
+    fMemo.set(id, val);
+    return val;
   }
 
-  function getAncestors(startId: string): Set<string> {
-    const ancestors = new Set<string>();
-    const queue = [startId];
-    let qHead = 0;
-    while (qHead < queue.length) {
-      const curr = queue[qHead++]!;
-      const parents = parentsMap.get(curr) ?? [];
-      for (const p of parents) {
-        if (!ancestors.has(p)) {
-          ancestors.add(p);
-          queue.push(p);
-        }
+  function phi(a: string, b: string): number {
+    const rankA = rankOf.get(a);
+    const rankB = rankOf.get(b);
+    if (rankA === undefined || rankB === undefined) return 0;
+
+    // Canonical ordering guarantees b is never an ancestor of a, so expanding b's
+    // parents strictly decreases (rankA + rankB).
+    let first = a;
+    let second = b;
+    if (rankA > rankB) {
+      first = b;
+      second = a;
+    }
+
+    const key = first <= second ? `${first}\0${second}` : `${second}\0${first}`;
+    const cached = phiMemo.get(key);
+    if (cached !== undefined) return cached;
+
+    let result: number;
+    if (first === second) {
+      result = 0.5 * (1 + inbreedingOf(first));
+    } else {
+      const parentsSecond = parentsMap.get(second) ?? [];
+      if (parentsSecond.length === 0) {
+        result = 0;
+      } else {
+        const p1 = parentsSecond[0]!;
+        const p2 = parentsSecond[1];
+        result = 0.5 * (phi(first, p1) + (p2 ? phi(first, p2) : 0));
       }
     }
-    return ancestors;
+
+    phiMemo.set(key, result);
+    return result;
   }
 
-  function getPathsToAncestor(startId: string, targetId: string): string[][] {
-    const allPaths: string[][] = [];
-    function findPaths(current: string, path: string[]) {
-      if (current === targetId) {
-        allPaths.push([...path]);
-        return;
-      }
-      const parents = parentsMap.get(current) ?? [];
-      for (const p of parents) {
-        if (!path.includes(p)) {
-          path.push(p);
-          findPaths(p, path);
-          path.pop();
-        }
-      }
-    }
-    findPaths(startId, [startId]);
-    return allPaths;
+  // Evaluate in topological order so ancestor F values are cached bottom-up.
+  for (const id of topoOrder) {
+    inbreedingOf(id);
   }
 
+  return { parentsMap, rankOf, topoOrder, phi, inbreedingOf };
+}
+
+/**
+ * Computes the kinship coefficient phi(a, b) between two individuals.
+ * The inbreeding coefficient of a hypothetical or actual child of (a, b) equals phi(a, b).
+ */
+export function calculateKinship(
+  nodeAId: string,
+  nodeBId: string,
+  nodes: readonly KinshipNode[],
+  edges: readonly KinshipEdge[],
+): number {
+  const graph = createKinshipEvaluator(nodes, edges);
+  return graph.phi(nodeAId, nodeBId);
+}
+
+export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] {
+  const graph = createKinshipEvaluator(nodes, edges);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   const results: InbreedingResult[] = [];
 
-  for (const nodeId of sortedNodeIds) {
-    const parents = parentsMap.get(nodeId) ?? [];
-    if (parents.length < 2) {
-      fValues.set(nodeId, 0);
-      continue;
-    }
-
-    // Wright's Path Method
-    // Parents of nodeId
-    const p1 = parents[0]!;
-    const p2 = parents[1]!;
-
-    // Ancestors of parents
-    const ancestors1 = getAncestors(p1);
-    ancestors1.add(p1); // Parent itself can be ancestor (e.g. incest)
-    const ancestors2 = getAncestors(p2);
-    ancestors2.add(p2);
-
-    const commonAncestors = new Set<string>();
-    for (const a of ancestors1) {
-      if (ancestors2.has(a)) {
-        commonAncestors.add(a);
-      }
-    }
-
-    let fSum = 0;
-    for (const ancestor of commonAncestors) {
-      const paths1 = getPathsToAncestor(p1, ancestor);
-      const paths2 = getPathsToAncestor(p2, ancestor);
-      const fA = fValues.get(ancestor) ?? 0;
-
-      for (const path1 of paths1) {
-        for (const path2 of paths2) {
-          // Check disjointness: they must only share the common ancestor
-          let disjoint = true;
-          for (const node of path1) {
-            if (node !== ancestor && path2.includes(node)) {
-              disjoint = false;
-              break;
-            }
-          }
-
-          if (disjoint) {
-            const n1 = path1.length - 1;
-            const n2 = path2.length - 1;
-            fSum += Math.pow(0.5, n1 + n2 + 1) * (1 + fA);
-          }
-        }
-      }
-    }
-
-    fValues.set(nodeId, fSum);
-
+  for (const nodeId of graph.topoOrder) {
+    const fSum = graph.inbreedingOf(nodeId);
     if (fSum > 0) {
-      const nodeObj = nodes.find(n => n.id === nodeId);
+      const nodeObj = byId.get(nodeId);
       results.push({
         nodeId,
         label: nodeObj?.label || nodeId,
-        fValue: fSum
+        fValue: fSum,
       });
     }
   }

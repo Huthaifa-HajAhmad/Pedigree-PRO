@@ -51,9 +51,17 @@ struct RelayErrorResponse {
     error: String,
 }
 
-/// Determines the relay base URL from environment or default.
+/// Determines the relay base URL from runtime environment, compile-time override, or default.
 fn relay_base_url() -> String {
-    std::env::var("RELAY_URL").unwrap_or_else(|_| DEFAULT_RELAY_URL.to_string())
+    std::env::var("RELAY_URL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            option_env!("RELAY_URL")
+                .filter(|s| !s.trim().is_empty())
+                .map(String::from)
+        })
+        .unwrap_or_else(|| DEFAULT_RELAY_URL.to_string())
 }
 
 // =============================================================================
@@ -90,19 +98,17 @@ pub async fn relay_share(
         .await
         .map_err(|e| {
             eprintln!("Relay connection error: {}", e);
-            "Unable to connect to sharing relay service. Please check your network connection.".to_string()
+            "Unable to connect to sharing relay service. Please check your network connection."
+                .to_string()
         })?;
 
     let status = response.status();
 
     if status.is_success() {
-        response
-            .json::<RelayShareResponse>()
-            .await
-            .map_err(|e| {
-                eprintln!("Invalid relay response: {}", e);
-                "Invalid response received from sharing relay service".to_string()
-            })
+        response.json::<RelayShareResponse>().await.map_err(|e| {
+            eprintln!("Invalid relay response: {}", e);
+            "Invalid response received from sharing relay service".to_string()
+        })
     } else {
         let error = response
             .json::<RelayErrorResponse>()
@@ -120,9 +126,7 @@ pub struct RelayReceiveRequest {
 
 /// Fetches an encrypted share from the relay service by token.
 /// Uses POST to avoid exposing the token in URL/logs (M1 security fix).
-pub async fn relay_receive(
-    share_token: &str,
-) -> Result<RelayReceiveResponse, String> {
+pub async fn relay_receive(share_token: &str) -> Result<RelayReceiveResponse, String> {
     let base_url = relay_base_url();
     let url = format!("{}/api/relay/receive", base_url);
 
@@ -144,19 +148,17 @@ pub async fn relay_receive(
         .await
         .map_err(|e| {
             eprintln!("Relay connection error: {}", e);
-            "Unable to connect to sharing relay service. Please check your network connection.".to_string()
+            "Unable to connect to sharing relay service. Please check your network connection."
+                .to_string()
         })?;
 
     let status = response.status();
 
     if status.is_success() {
-        response
-            .json::<RelayReceiveResponse>()
-            .await
-            .map_err(|e| {
-                eprintln!("Invalid relay response: {}", e);
-                "Invalid response received from sharing relay service".to_string()
-            })
+        response.json::<RelayReceiveResponse>().await.map_err(|e| {
+            eprintln!("Invalid relay response: {}", e);
+            "Invalid response received from sharing relay service".to_string()
+        })
     } else if status.as_u16() == 404 {
         Err("Share token expired or not found".to_string())
     } else if status.as_u16() == 410 {
@@ -198,16 +200,19 @@ pub async fn share_encrypted_payload(
     let base_url = relay_base_url();
     let share_url = format!("{}/s/{}", base_url, result.share_token);
 
-    Ok((result.share_token, share_url, result.revoke_token, result.expires_at))
+    Ok((
+        result.share_token,
+        share_url,
+        result.revoke_token,
+        result.expires_at,
+    ))
 }
 
 /// Fetches and decrypts a shared payload from the relay.
 ///
 /// 1. GETs ciphertext + encrypted_key from relay
 /// 2. Returns both to the caller (frontend handles decryption with private key)
-pub async fn fetch_shared_payload(
-    share_token: &str,
-) -> Result<(String, String), String> {
+pub async fn fetch_shared_payload(share_token: &str) -> Result<(String, String), String> {
     let result = relay_receive(share_token).await?;
     Ok((result.ciphertext, result.encrypted_key))
 }
@@ -245,7 +250,8 @@ pub async fn revoke_shared_payload(
         .await
         .map_err(|e| {
             eprintln!("Relay connection error: {}", e);
-            "Unable to connect to sharing relay service. Please check your network connection.".to_string()
+            "Unable to connect to sharing relay service. Please check your network connection."
+                .to_string()
         })?;
 
     let status = response.status();

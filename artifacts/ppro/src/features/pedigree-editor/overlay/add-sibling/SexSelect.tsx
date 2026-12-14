@@ -1,6 +1,6 @@
+import { Square, Circle, Diamond, Baby, Triangle, Check } from "lucide-react";
 import { useState } from "react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Square, Circle, Diamond, Baby, Triangle, Check } from "lucide-react";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface SexSelectProps {
@@ -13,10 +13,26 @@ export function SexSelect({ value, onChange }: SexSelectProps) {
 
   const options = [
     { value: "male" as const, label: "Male", icon: <Square className="w-3.5 h-3.5 text-sky-500 stroke-[2.5px]" /> },
-    { value: "female" as const, label: "Female", icon: <Circle className="w-3.5 h-3.5 text-pink-500 stroke-[2.5px]" /> },
-    { value: "unknown" as const, label: "Unknown", icon: <Diamond className="w-3.5 h-3.5 text-slate-500 stroke-[2.5px]" /> },
-    { value: "pregnancy" as const, label: "Pregnancy", icon: <Baby className="w-3.5 h-3.5 text-emerald-500 stroke-[2px]" /> },
-    { value: "sab" as const, label: "Spontaneous Abortion (SAB)", icon: <Triangle className="w-3.5 h-3.5 text-amber-500 stroke-[2px]" /> },
+    {
+      value: "female" as const,
+      label: "Female",
+      icon: <Circle className="w-3.5 h-3.5 text-pink-500 stroke-[2.5px]" />,
+    },
+    {
+      value: "unknown" as const,
+      label: "Unknown",
+      icon: <Diamond className="w-3.5 h-3.5 text-slate-500 stroke-[2.5px]" />,
+    },
+    {
+      value: "pregnancy" as const,
+      label: "Pregnancy",
+      icon: <Baby className="w-3.5 h-3.5 text-emerald-500 stroke-[2px]" />,
+    },
+    {
+      value: "sab" as const,
+      label: "Spontaneous Abortion (SAB)",
+      icon: <Triangle className="w-3.5 h-3.5 text-amber-500 stroke-[2px]" />,
+    },
   ];
 
   const selected = options.find((opt) => opt.value === value) || options[2]!;
@@ -43,7 +59,11 @@ export function SexSelect({ value, onChange }: SexSelectProps) {
           </svg>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[120px] p-1 text-[11px] bg-popover border border-border shadow-md rounded-lg" align="start" sideOffset={4}>
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] min-w-[120px] p-1 text-[11px] bg-popover border border-border shadow-md rounded-lg"
+        align="start"
+        sideOffset={4}
+      >
         {options.map((opt) => (
           <button
             key={opt.value}
@@ -62,9 +82,7 @@ export function SexSelect({ value, onChange }: SexSelectProps) {
               {opt.icon}
               <span>{opt.label}</span>
             </div>
-            {value === opt.value && (
-              <Check className="w-3.5 h-3.5 text-primary shrink-0" />
-            )}
+            {value === opt.value && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
           </button>
         ))}
       </PopoverContent>

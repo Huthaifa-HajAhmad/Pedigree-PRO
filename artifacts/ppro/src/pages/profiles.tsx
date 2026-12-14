@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
 import { useListProfiles, useCreateProfile, useUpdateProfile, useDeleteProfile } from "@workspace/api-client-react";
 import { UserCircle, Copy, Check, Shield, KeyRound, Pencil, Save, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 function truncate(str: string, len: number) {
   return str.length > len ? str.slice(0, len) + "…" : str;
@@ -47,22 +47,21 @@ export default function Profiles() {
 
   const handleSave = () => {
     if (!profile) return;
-    updateProfile.mutate({
-      id: profile.id,
-      display_name: draftName.trim() || profile.display_name,
-      role_label: draftRole.trim() || profile.role_label,
-    }, {
-      onSuccess: () => setEditing(false),
-    });
+    updateProfile.mutate(
+      {
+        id: profile.id,
+        display_name: draftName.trim() || profile.display_name,
+        role_label: draftRole.trim() || profile.role_label,
+      },
+      {
+        onSuccess: () => setEditing(false),
+      },
+    );
   };
 
   return (
     <section className="p-6">
-      <PageHeader
-        icon={UserCircle}
-        title="My Profile"
-        subtitle="Your profile details and sharing key"
-      />
+      <PageHeader icon={UserCircle} title="My Profile" subtitle="Your profile details and sharing key" />
 
       {isLoading ? (
         <div className="border border-border rounded-lg bg-card p-6 space-y-6">
@@ -229,18 +228,21 @@ export default function Profiles() {
                 Created
               </label>
               <p className="text-xs text-muted-foreground">
-                {new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+                {new Date(profile.created_at).toLocaleDateString(undefined, {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
               </p>
             </div>
           </div>
 
           {/* Danger Zone */}
           <div className="border-t border-border px-6 py-5 bg-destructive/5 dark:bg-destructive/10">
-            <h3 className="text-xs font-bold text-destructive uppercase tracking-wider mb-1">
-              Danger Zone
-            </h3>
+            <h3 className="text-xs font-bold text-destructive uppercase tracking-wider mb-1">Danger Zone</h3>
             <p className="text-xs text-muted-foreground mb-4">
-              Permanently delete this profile and its associated encryption keys. You will lose access to all pedigrees encrypted with this profile.
+              Permanently delete this profile and its associated encryption keys. You will lose access to all pedigrees
+              encrypted with this profile.
             </p>
             <Button
               variant="destructive"
@@ -271,7 +273,7 @@ export default function Profiles() {
               },
               onError: () => {
                 setDeleteConfirmOpen(false);
-              }
+              },
             });
           }}
           onCancel={() => setDeleteConfirmOpen(false)}

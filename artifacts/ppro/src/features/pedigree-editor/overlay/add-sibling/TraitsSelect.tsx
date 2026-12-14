@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Check } from "lucide-react";
+import { useState } from "react";
 import { SiblingEntry, renderMiniTraitIcon } from "./types";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 
 export interface TraitsSelectProps {
   sibling: SiblingEntry;
@@ -61,7 +61,11 @@ export function TraitsSelect({ sibling, onChange }: TraitsSelectProps) {
           </svg>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[160px] p-1 text-[11px] bg-popover border border-border shadow-md rounded-lg space-y-0.5" align="start" sideOffset={4}>
+      <PopoverContent
+        className="w-[160px] p-1 text-[11px] bg-popover border border-border shadow-md rounded-lg space-y-0.5"
+        align="start"
+        sideOffset={4}
+      >
         {traits.map((t) => {
           const isActive = !!sibling[t.key];
           return (
@@ -83,9 +87,7 @@ export function TraitsSelect({ sibling, onChange }: TraitsSelectProps) {
                 </span>
                 <span>{t.label}</span>
               </div>
-              {isActive && (
-                <Check className="w-3.5 h-3.5 text-primary shrink-0" />
-              )}
+              {isActive && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
             </button>
           );
         })}

@@ -211,12 +211,7 @@ pub fn import_legacy_database(
 
         let enriched_subject = format!("{} [by {}]", a.subject, actor_name);
 
-        import_common::log_activity(
-            &conn,
-            &a.action,
-            &enriched_subject,
-            Some(&migration_pk),
-        )?;
+        import_common::log_activity(&conn, &a.action, &enriched_subject, Some(&migration_pk))?;
     }
 
     // ── Step 8: Log the migration itself ────────────────────────

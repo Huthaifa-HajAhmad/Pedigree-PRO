@@ -33,15 +33,16 @@
 
 /* Font family CSS variables for runtime switching */
 :root {
-  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-plus-jakarta: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-manrope: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+  --font-plus-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-manrope: "Manrope", system-ui, -apple-system, sans-serif;
   --app-font-sans: var(--font-inter);
-  --app-font-serif: 'Inter', system-ui, sans-serif;
-  --app-font-mono: 'JetBrains Mono', monospace;
+  --app-font-serif: "Inter", system-ui, sans-serif;
+  --app-font-mono: "JetBrains Mono", monospace;
 }
 
-html, body {
+html,
+body {
   touch-action: pan-x pan-y;
   -ms-touch-action: pan-x pan-y;
   overscroll-behavior: none;
@@ -253,14 +254,33 @@ input[type="color"]::-moz-color-swatch {
 /* Skeuomorphic Paper Planner Design */
 .skeuo-page {
   background-color: #ffffff !important;
-  background-image: 
-    radial-gradient(rgba(0, 0, 0, 0.015) 1px, transparent 0),
-    radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.0015) 0px, rgba(0, 0, 0, 0.0015) 2px, transparent 2px, transparent 10px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.0015) 0px, rgba(0, 0, 0, 0.0015) 2px, transparent 2px, transparent 10px) !important;
-  background-size: 8px 8px, 8px 8px, 12px 12px, 12px 12px !important;
-  background-position: 0 0, 4px 4px, 0 0, 0 0 !important;
-  box-shadow: 
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.015) 1px, transparent 0), radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.0015) 0px,
+      rgba(0, 0, 0, 0.0015) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.0015) 0px,
+      rgba(0, 0, 0, 0.0015) 2px,
+      transparent 2px,
+      transparent 10px
+    ) !important;
+  background-size:
+    8px 8px,
+    8px 8px,
+    12px 12px,
+    12px 12px !important;
+  background-position:
+    0 0,
+    4px 4px,
+    0 0,
+    0 0 !important;
+  box-shadow:
     0 10px 20px -5px rgba(0, 0, 0, 0.08),
     0 5px 10px -3px rgba(0, 0, 0, 0.04),
     inset 0 0 30px rgba(0, 0, 0, 0.02) !important;
@@ -268,14 +288,35 @@ input[type="color"]::-moz-color-swatch {
 
 .skeuo-tab-active {
   background-color: #ffffff !important;
-  background-image: 
-    radial-gradient(rgba(0, 0, 0, 0.015) 1px, transparent 0),
-    radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.0015) 0px, rgba(0, 0, 0, 0.0015) 2px, transparent 2px, transparent 10px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.0015) 0px, rgba(0, 0, 0, 0.0015) 2px, transparent 2px, transparent 10px),
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.015) 1px, transparent 0), radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.0015) 0px,
+      rgba(0, 0, 0, 0.0015) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.0015) 0px,
+      rgba(0, 0, 0, 0.0015) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
     linear-gradient(to bottom, #ffffff, #f7f7f7) !important;
-  background-size: 8px 8px, 8px 8px, 12px 12px, 12px 12px, 100% 100% !important;
-  background-position: 0 0, 4px 4px, 0 0, 0 0, 0 0 !important;
+  background-size:
+    8px 8px,
+    8px 8px,
+    12px 12px,
+    12px 12px,
+    100% 100% !important;
+  background-position:
+    0 0,
+    4px 4px,
+    0 0,
+    0 0,
+    0 0 !important;
   border-top: 1px solid rgba(0, 0, 0, 0.12) !important;
   border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
   border-right: 1px solid rgba(0, 0, 0, 0.12) !important;
@@ -285,16 +326,27 @@ input[type="color"]::-moz-color-swatch {
   border-top-left-radius: 8px !important;
   border-top-right-radius: 8px !important;
   color: #1a1a1a !important;
-  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.08), 0 -2px 4px -1px rgba(0, 0, 0, 0.04) !important;
+  box-shadow:
+    0 -4px 6px -1px rgba(0, 0, 0, 0.08),
+    0 -2px 4px -1px rgba(0, 0, 0, 0.04) !important;
 }
 
 .skeuo-tab-inactive {
   background-color: #fafafa !important;
-  background-image: 
+  background-image:
     radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.001) 0px, rgba(0, 0, 0, 0.001) 2px, transparent 2px, transparent 10px),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.001) 0px,
+      rgba(0, 0, 0, 0.001) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
     linear-gradient(to bottom, #fafafa, #ebebeb) !important;
-  background-size: 8px 8px, 12px 12px, 100% 100% !important;
+  background-size:
+    8px 8px,
+    12px 12px,
+    100% 100% !important;
   border-top: 1px solid rgba(0, 0, 0, 0.12) !important;
   border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
   border-right: 1px solid rgba(0, 0, 0, 0.12) !important;
@@ -304,15 +356,22 @@ input[type="color"]::-moz-color-swatch {
   border-top-left-radius: 8px !important;
   border-top-right-radius: 8px !important;
   color: rgba(0, 0, 0, 0.5) !important;
-  box-shadow: inset 0 -3px 5px -2px rgba(0, 0, 0, 0.08), 0 -1px 2px rgba(0, 0, 0, 0.03) !important;
+  box-shadow:
+    inset 0 -3px 5px -2px rgba(0, 0, 0, 0.08),
+    0 -1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
 .skeuo-tab-inactive:hover {
   background-color: #ffffff !important;
-  background-image: 
+  background-image:
     radial-gradient(rgba(0, 0, 0, 0.01) 1px, transparent 0),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.001) 0px, rgba(0, 0, 0, 0.001) 2px, transparent 2px, transparent 10px),
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.001) 0px,
+      rgba(0, 0, 0, 0.001) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
     linear-gradient(to bottom, #ffffff, #f0f0f0) !important;
   color: rgba(0, 0, 0, 0.7) !important;
 }
-

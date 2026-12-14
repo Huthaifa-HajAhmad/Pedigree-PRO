@@ -1,7 +1,13 @@
-import type { CanvasData, PedigreeNode, PedigreeEdge, PedigreeAnnotation, DragState } from "@/features/pedigree-editor/canvas/types";
-import type { ValidationResult } from "@/lib/validate-pedigree";
-import type { InheritanceMode } from "@/lib/risk-calculator";
 import type { PedigreeVersion, LocalProfile } from "@workspace/api-client-react";
+import type {
+  CanvasData,
+  PedigreeNode,
+  PedigreeEdge,
+  PedigreeAnnotation,
+  DragState,
+} from "@/features/pedigree-editor/canvas/types";
+import type { InheritanceMode } from "@/lib/risk-calculator";
+import type { ValidationResult } from "@/lib/validate-pedigree";
 
 export interface PedigreeEditorState {
   canvas: CanvasData;
@@ -30,7 +36,14 @@ export interface PedigreeEditorState {
   liveLayout: boolean;
   showLegend: boolean;
   selectedAnnotationId: string | null;
-  annDragging: { annId: string; startSVG: { x: number; y: number }; initOffset: { x: number; y: number }; hasMoved: boolean; labelBelowHeight: number; stackIndex: number } | null;
+  annDragging: {
+    annId: string;
+    startSVG: { x: number; y: number };
+    initOffset: { x: number; y: number };
+    hasMoved: boolean;
+    labelBelowHeight: number;
+    stackIndex: number;
+  } | null;
   showTemplates: boolean;
   riskMode: InheritanceMode;
   showRiskCalc: boolean;
@@ -143,7 +156,6 @@ export type PedigreeEditorAction =
   | { type: "UPDATE_CANVAS"; updater: (prev: CanvasData) => CanvasData; pushHistory?: boolean }
   | { type: "UNDO" }
   | { type: "REDO" }
-  | { type: "PUSH_DRAFT"; canvas: CanvasData }
   | { type: "REMOVE_EDGES"; edgeIds: string[] }
   | { type: "ENTER_PREVIEW"; canvas: CanvasData; versionId: number | null }
   | { type: "EXIT_PREVIEW" }
@@ -170,7 +182,13 @@ export interface PedigreeEditorOps {
   addFreeAnnotation: (x: number, y: number) => void;
   updateAnnotation: (annId: string, updates: Partial<PedigreeAnnotation>) => void;
   deleteAnnotation: (annId: string) => void;
-  runAutoLayout: (resetPins: boolean, isManual?: boolean, selectedOnly?: boolean, skipFit?: boolean, spacingOverrides?: { nodeGap?: number; genGrid?: number }) => void;
+  runAutoLayout: (
+    resetPins: boolean,
+    isManual?: boolean,
+    selectedOnly?: boolean,
+    skipFit?: boolean,
+    spacingOverrides?: { nodeGap?: number; genGrid?: number },
+  ) => void;
   bakeEmptyLabels: () => void;
   bakeAllLabels: () => void;
   openConfirm: (title: string, message: string, onConfirm: () => void, variant?: "default" | "destructive") => void;
@@ -194,7 +212,21 @@ export interface PedigreeEditorOps {
   createCoupleEdge: (sourceId: string, targetId: string) => void;
   createCoupleAndChild: (maleId: string, femaleId: string) => void;
   createParentsForGroup: (nodeIds: string[]) => void;
-  addSiblings: (sourceId: string, siblings: Array<{ id: string; type: PedigreeNode["type"]; dob: string; affected?: boolean; carrier?: boolean; deceased?: boolean; proband?: boolean; condition?: string; notes?: string; isSource?: boolean }>) => void;
+  addSiblings: (
+    sourceId: string,
+    siblings: Array<{
+      id: string;
+      type: PedigreeNode["type"];
+      dob: string;
+      affected?: boolean;
+      carrier?: boolean;
+      deceased?: boolean;
+      proband?: boolean;
+      condition?: string;
+      notes?: string;
+      isSource?: boolean;
+    }>,
+  ) => void;
   markAsTwins: (nodeIds: string[], twinType: "m" | "d") => void;
   unmarkTwins: (nodeIds: string[]) => void;
   removeEdges: (edgeIds: string[]) => void;
@@ -232,7 +264,9 @@ export interface PedigreeEditorContextValue {
   ops: PedigreeEditorOps;
   memo: PedigreeEditorMemo;
   refs: PedigreeEditorRefs;
-  pedigree: { id: number; title: string; canvas_data?: string | null; patient_id?: number | null; notes?: string | null } | undefined;
+  pedigree:
+    | { id: number; title: string; canvas_data?: string | null; patient_id?: number | null; notes?: string | null }
+    | undefined;
   versions: PedigreeVersion[] | undefined;
   versionsLoading: boolean;
   saveVersionPending: boolean;
@@ -254,5 +288,11 @@ export interface PedigreeEditorRefs {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   draftKeyRef: React.MutableRefObject<string>;
   draftEnabledRef: React.MutableRefObject<boolean>;
-  pendingAnnDragRef: React.MutableRefObject<{ annId: string; startSVG: { x: number; y: number }; initOffset: { x: number; y: number }; labelBelowHeight: number; stackIndex: number } | null>;
+  pendingAnnDragRef: React.MutableRefObject<{
+    annId: string;
+    startSVG: { x: number; y: number };
+    initOffset: { x: number; y: number };
+    labelBelowHeight: number;
+    stackIndex: number;
+  } | null>;
 }

@@ -1,9 +1,9 @@
-import React from "react";
 import { GripVertical, Trash2, Square, Circle, Diamond, Triangle } from "lucide-react";
-import { DatePicker } from "@/components/ui/date-picker";
+import React from "react";
 import { SexSelect } from "./SexSelect";
 import { TraitsSelect } from "./TraitsSelect";
 import { SiblingEntry, renderMiniTraitIcon } from "./types";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export interface SiblingCardListProps {
   siblings: SiblingEntry[];
@@ -81,7 +81,9 @@ export function SiblingCardList({
 
             {/* Sex Option */}
             <div className="space-y-1 shrink-0 w-full sm:w-[120px]">
-              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">Sex</label>
+              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">
+                Sex
+              </label>
               {isSource ? (
                 <div className="w-full h-8 flex items-center gap-2 px-2.5 rounded-lg border border-border bg-muted/30 text-[11px] font-medium text-muted-foreground/80 cursor-not-allowed">
                   {sb.type === "male" ? (
@@ -96,16 +98,15 @@ export function SiblingCardList({
                   <span className="capitalize">{sb.type}</span>
                 </div>
               ) : (
-                <SexSelect
-                  value={sb.type}
-                  onChange={(val) => updateSibling(idx, { type: val })}
-                />
+                <SexSelect value={sb.type} onChange={(val) => updateSibling(idx, { type: val })} />
               )}
             </div>
 
             {/* DOB Picker */}
             <div className="space-y-1 shrink-0 w-full sm:w-[120px]">
-              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">Date of Birth</label>
+              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">
+                Date of Birth
+              </label>
               {isSource ? (
                 <div className="w-full h-8 flex items-center px-2.5 rounded-lg border border-border bg-muted/30 text-[11px] font-medium text-muted-foreground/80 cursor-not-allowed">
                   {sb.dob ? sb.dob : <span className="italic text-muted-foreground/40">Not specified</span>}
@@ -123,7 +124,9 @@ export function SiblingCardList({
 
             {/* Traits checkboxes */}
             <div className="space-y-1 shrink-0 w-full sm:w-[160px]">
-              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">Traits</label>
+              <label className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest block whitespace-nowrap">
+                Traits
+              </label>
               {isSource ? (
                 <div className="w-full h-8 flex items-center gap-1.5 px-2.5 rounded-lg border border-border bg-muted/30 text-[11px] font-medium text-muted-foreground/80 cursor-not-allowed overflow-x-auto">
                   {(() => {
@@ -137,7 +140,10 @@ export function SiblingCardList({
                     return (
                       <div className="flex items-center gap-1">
                         {active.map((t) => (
-                          <span key={t.key} className="inline-flex items-center gap-1 bg-primary/5 text-primary/70 border border-primary/10 px-1 py-0.5 rounded text-[9px] font-bold">
+                          <span
+                            key={t.key}
+                            className="inline-flex items-center gap-1 bg-primary/5 text-primary/70 border border-primary/10 px-1 py-0.5 rounded text-[9px] font-bold"
+                          >
                             {renderMiniTraitIcon(sb.type, t.key as any, 10)}
                             <span>{t.label}</span>
                           </span>
@@ -147,10 +153,7 @@ export function SiblingCardList({
                   })()}
                 </div>
               ) : (
-                <TraitsSelect
-                  sibling={sb}
-                  onChange={(patch) => updateSibling(idx, patch)}
-                />
+                <TraitsSelect sibling={sb} onChange={(patch) => updateSibling(idx, patch)} />
               )}
             </div>
           </div>

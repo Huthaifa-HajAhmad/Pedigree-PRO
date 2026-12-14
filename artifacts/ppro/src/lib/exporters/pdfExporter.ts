@@ -1,8 +1,8 @@
-import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
 import { computeLegendItems } from "./legend";
 import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
 
 export function drawShadedCircleInPdf(doc: any, lx: number, LYc: number, LS: number, style: string): void {
   const r = LS / 2;
@@ -24,10 +24,13 @@ export function drawShadedCircleInPdf(doc: any, lx: number, LYc: number, LS: num
       const a1 = startAngle + i * angleStep;
       const a2 = a1 + angleStep;
       doc.triangle(
-        cx, cy,
-        cx + r * Math.cos(a1), cy + r * Math.sin(a1),
-        cx + r * Math.cos(a2), cy + r * Math.sin(a2),
-        "F"
+        cx,
+        cy,
+        cx + r * Math.cos(a1),
+        cy + r * Math.sin(a1),
+        cx + r * Math.cos(a2),
+        cy + r * Math.sin(a2),
+        "F",
       );
     }
   };
@@ -77,7 +80,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   const doc = new jsPDF({ orientation: usePortrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const PW = usePortrait ? 210 : 297;
   const PH = usePortrait ? 297 : 210;
-  const M  = 12;
+  const M = 12;
   const CW = PW - 2 * M;
 
   const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -121,20 +124,28 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
 
   doc.line(cardX + 25, cardY, cardX + 25, cardY + cardH);
 
-  doc.setTextColor(100, 116, 139); doc.setFont("helvetica", "normal"); doc.setFontSize(5.5);
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(5.5);
   doc.text("FAMILY ID", cardX + 3, cardY + 4.5);
-  doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
   doc.text(info.title, cardX + 3, cardY + 9.5);
 
-  doc.setTextColor(100, 116, 139); doc.setFont("helvetica", "normal"); doc.setFontSize(5.5);
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(5.5);
   doc.text("PRINT DATE", cardX + 28, cardY + 4.5);
-  doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
   doc.text(today, cardX + 28, cardY + 9.5);
 
   // ── Legend ──────────────────────────────────────────────────────────────
   const LEGEND_H = 13;
   const LEGEND_Y = PH - LEGEND_H - 10;
-  
+
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.35);
@@ -158,7 +169,18 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
     } else if (item.shape === "diamond" || item.shape === "pregnancy") {
       const dc = lx + LS / 2;
-      doc.lines([[LS / 2, LS / 2], [-LS / 2, LS / 2], [-LS / 2, -LS / 2]], dc, LYc - LS / 2, [1, 1], "FD", true);
+      doc.lines(
+        [
+          [LS / 2, LS / 2],
+          [-LS / 2, LS / 2],
+          [-LS / 2, -LS / 2],
+        ],
+        dc,
+        LYc - LS / 2,
+        [1, 1],
+        "FD",
+        true,
+      );
     } else if (item.shape === "sab") {
       doc.setFillColor(100, 116, 139);
       const tx = lx + LS / 2;
@@ -188,13 +210,8 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
       doc.setFillColor(30, 41, 59);
       doc.setLineWidth(0.45);
       doc.line(lx, LYc + 1.5, lx + 2.2, LYc - 0.7);
-      doc.triangle(
-        lx + 3.0, LYc - 1.5,
-        lx + 1.2, LYc - 1.5,
-        lx + 3.0, LYc + 0.3,
-        "FD"
-      );
-      
+      doc.triangle(lx + 3.0, LYc - 1.5, lx + 1.2, LYc - 1.5, lx + 3.0, LYc + 0.3, "FD");
+
       doc.setTextColor(71, 85, 105);
       doc.text(item.label, lx + LS + 2, LYc + 1.2);
       lx += LS + doc.getTextWidth(item.label) + 8;

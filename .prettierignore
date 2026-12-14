@@ -1,0 +1,17 @@
+pnpm-lock.yaml
+**/dist/**
+**/node_modules/**
+**/coverage/**
+**/playwright-report/**
+**/test-results/**
+**/.wrangler/**
+lib/browser-backend/src/migrations.generated.ts
+artifacts/ppro/src-tauri/target/**
+artifacts/ppro/src-tauri/database/target/**
+artifacts/ppro/src-tauri/database/native/**
+artifacts/ppro/src-tauri/database/vendor/**
+artifacts/ppro/src-tauri/gen/**
+.kilo/**
+.agents/**
+.claude/**
+context (don't push)/**

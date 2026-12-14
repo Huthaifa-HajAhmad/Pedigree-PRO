@@ -1,5 +1,5 @@
-import type { ThemeId } from "@/lib/theme";
 import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { ThemeId } from "@/lib/theme";
 
 export interface PedigreeNode {
   id: string;
@@ -32,17 +32,47 @@ export interface PedigreeNode {
   stillbirth?: boolean;
 }
 
-export interface PedigreeEdge {
+export type CoupleEdgeType = "couple" | "consanguinity" | "divorced" | "separated";
+
+export interface CoupleEdge {
   id: string;
-  type: "couple" | "parent-child" | "consanguinity" | "divorced" | "separated";
+  type: CoupleEdgeType;
+  sourceId: string;
+  targetId: string;
+  inverted?: boolean;
+  twinGroup?: never;
+  twinType?: never;
+}
+
+export interface ParentChildEdge {
+  id: string;
+  type: "parent-child";
   sourceId: string;
   targetId: string;
   twinGroup?: string;
   twinType?: "m" | "d";
-  inverted?: boolean;
+  inverted?: never;
 }
 
-export type CoupleEdgeType = "couple" | "consanguinity" | "divorced" | "separated";
+export type PedigreeEdge = CoupleEdge | ParentChildEdge;
+
+export interface RawPedigreeEdge {
+  id?: unknown;
+  type?: unknown;
+  sourceId?: unknown;
+  targetId?: unknown;
+  twinGroup?: unknown;
+  twinType?: unknown;
+  inverted?: unknown;
+}
+
+export function isCoupleEdge(edge: PedigreeEdge): edge is CoupleEdge {
+  return edge.type !== "parent-child";
+}
+
+export function isParentChildEdge(edge: PedigreeEdge): edge is ParentChildEdge {
+  return edge.type === "parent-child";
+}
 
 export interface PedigreeAnnotation {
   id: string;
@@ -81,6 +111,20 @@ export const NODE_SIZE = 44;
 export const NODE_GAP = NODE_SIZE * 2.2;
 export const GEN_GRID = 120;
 
-export const ANNOTATION_COLORS = ["#FFFFFF", "#1F2937", "#6475F7", "#FACC15", "#FF4040", "#60A5FA", "#E879F9", "#FB923C"] as const;
-export const ANNOTATION_SIZES = [{ label: "S", value: 10 }, { label: "M", value: 12 }, { label: "L", value: 14 }, { label: "XL", value: 16 }] as const;
+export const ANNOTATION_COLORS = [
+  "#FFFFFF",
+  "#1F2937",
+  "#6475F7",
+  "#FACC15",
+  "#FF4040",
+  "#60A5FA",
+  "#E879F9",
+  "#FB923C",
+] as const;
+export const ANNOTATION_SIZES = [
+  { label: "S", value: 10 },
+  { label: "M", value: 12 },
+  { label: "L", value: 14 },
+  { label: "XL", value: 16 },
+] as const;
 export const ANNOTATION_POSITIONS = ["above", "below", "left", "right"] as const;

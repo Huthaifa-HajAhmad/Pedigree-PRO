@@ -1,5 +1,5 @@
-import { getModuleCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
+import { getModuleCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { ROW_TOLERANCE, buildAdjacency } from "@/lib/layout-engine";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
 
@@ -16,7 +16,7 @@ export function getIntermediateNodes(
   n1: PedigreeNode,
   n2: PedigreeNode,
   allNodes: PedigreeNode[],
-  renderOffsets?: Map<string, number>
+  renderOffsets?: Map<string, number>,
 ): PedigreeNode[] {
   const y1 = n1.y + (renderOffsets?.get(n1.id) ?? 0);
   const y2 = n2.y + (renderOffsets?.get(n2.id) ?? 0);
@@ -43,7 +43,14 @@ export function getIntermediateNodes(
 export function computeLabelBelowHeight(
   node: PedigreeNode,
   autoLabel?: string,
-  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number; autoLabelFontSize?: number; showAge?: boolean; ageFontSize?: number }
+  config?: {
+    showGenotypes: boolean;
+    genotypeFontSize: number;
+    genotypeOffset: number;
+    autoLabelFontSize?: number;
+    showAge?: boolean;
+    ageFontSize?: number;
+  },
 ): number {
   const cfg = config || getModuleCanvasConfig();
   const autoLabelFontSize = cfg.autoLabelFontSize ?? 12;
@@ -63,11 +70,9 @@ export function computeLabelBelowHeight(
     h = h > 0 ? h + 11 : 14;
   }
   if (cfg.showGenotypes) {
-    const genotypes = [
-      node.genotype,
-      node.genotype2,
-      ...(node.additionalGenotypes || [])
-    ].filter((g): g is string => typeof g === "string" && g !== "");
+    const genotypes = [node.genotype, node.genotype2, ...(node.additionalGenotypes || [])].filter(
+      (g): g is string => typeof g === "string" && g !== "",
+    );
 
     genotypes.forEach((g, idx) => {
       if (idx === 0) {
@@ -91,7 +96,7 @@ export function computeAnnotationMaxBottom(
   showAutoLabels: boolean,
   autoLabels?: Map<string, string>,
   parentOffsets?: Map<string, number>,
-  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number }
+  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number },
 ): number {
   let maxBottom = -Infinity;
   const parentBelowMap = new Map<string, PedigreeAnnotation[]>();
@@ -133,7 +138,7 @@ export function computeRelationDropY(
   renderOffsets?: Map<string, number>,
   showAutoLabels: boolean = false,
   autoLabels?: Map<string, string>,
-  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number }
+  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number },
 ): number {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const parentIds = [n1.id, n2.id];
@@ -147,7 +152,7 @@ export function computeRelationDropY(
     showAutoLabels,
     autoLabels,
     renderOffsets,
-    config
+    config,
   );
 
   let maxNodeBottom = -Infinity;
@@ -170,7 +175,7 @@ export function computeEdgeLoopTrack(
   edgeId: string,
   allEdges: PedigreeEdge[],
   nodes: PedigreeNode[],
-  renderOffsets?: Map<string, number>
+  renderOffsets?: Map<string, number>,
 ): number {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const targetEdge = allEdges.find((e) => e.id === edgeId);
@@ -197,13 +202,15 @@ export function computeEdgeLoopTrack(
   });
 
   // Map to intervals and sort
-  const loopIntervals = rowLoopEdges.map((e) => {
-    const sNode = nodeMap.get(e.sourceId)!;
-    const tNode = nodeMap.get(e.targetId)!;
-    const minX = Math.min(sNode.x, tNode.x);
-    const maxX = Math.max(sNode.x, tNode.x);
-    return { edgeId: e.id, minX, maxX };
-  }).sort((a, b) => b.minX - a.minX || (a.maxX - a.minX) - (b.maxX - b.minX));
+  const loopIntervals = rowLoopEdges
+    .map((e) => {
+      const sNode = nodeMap.get(e.sourceId)!;
+      const tNode = nodeMap.get(e.targetId)!;
+      const minX = Math.min(sNode.x, tNode.x);
+      const maxX = Math.max(sNode.x, tNode.x);
+      return { edgeId: e.id, minX, maxX };
+    })
+    .sort((a, b) => b.minX - a.minX || a.maxX - a.minX - (b.maxX - b.minX));
 
   // Greedily assign tracks
   const trackMap = new Map<string, number>();
@@ -240,7 +247,7 @@ export function computeMaxLoopTrackOnRow(
   rowY: number,
   allEdges: PedigreeEdge[],
   nodes: PedigreeNode[],
-  renderOffsets?: Map<string, number>
+  renderOffsets?: Map<string, number>,
 ): number {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
 
@@ -283,7 +290,7 @@ export function computeCrossingXCoordinates(
   S: number = 44,
   showAutoLabels: boolean = false,
   autoLabels?: Map<string, string>,
-  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number }
+  config?: { showGenotypes: boolean; genotypeFontSize: number; genotypeOffset: number },
 ): number[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const crossXs: number[] = [];
@@ -324,7 +331,7 @@ export function computeCrossingXCoordinates(
       renderOffsets,
       showAutoLabels,
       autoLabels,
-      config
+      config,
     );
     const otherTrack = computeEdgeLoopTrack(other.id, allEdges, nodes, renderOffsets);
     const otherYDrop = otherBaseY + otherTrack * 8;
@@ -378,11 +385,13 @@ export function computeCrossingXCoordinates(
       false,
       undefined,
       renderOffsets,
-      config
+      config,
     );
 
     let maxNodeBottom = -Infinity;
-    for (const n of [...parentIds.map((id) => nodeMap.get(id)), ...intermediateNodeIds].filter(Boolean) as PedigreeNode[]) {
+    for (const n of [...parentIds.map((id) => nodeMap.get(id)), ...intermediateNodeIds].filter(
+      Boolean,
+    ) as PedigreeNode[]) {
       const nOff = renderOffsets?.get(n.id) ?? 0;
       const autoLabel = showAutoLabels ? autoLabels?.get(n.id) : undefined;
       const bottom = n.y + nOff + S / 2 + computeLabelBelowHeight(n, autoLabel, config);
@@ -396,11 +405,11 @@ export function computeCrossingXCoordinates(
       allEdges,
       nodes,
       renderOffsets,
-      renderOffsets
+      renderOffsets,
     );
     const barY = Math.max(
       childTopY - 30 - sibTrack * 12,
-      maxBottom + 22 + maxTrackIndex * 8 + (maxSibTrack - sibTrack) * 12
+      maxBottom + 22 + maxTrackIndex * 8 + (maxSibTrack - sibTrack) * 12,
     );
 
     let midX = 0;
@@ -414,17 +423,13 @@ export function computeCrossingXCoordinates(
 
       const coupleEdge = allEdges.find(
         (e) =>
-          (e.type === "couple" ||
-            e.type === "consanguinity" ||
-            e.type === "divorced" ||
-            e.type === "separated") &&
+          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
           parentIds.includes(e.sourceId) &&
-          parentIds.includes(e.targetId)
+          parentIds.includes(e.targetId),
       );
       const hasInter = getIntermediateNodes(p1, p2, nodes, renderOffsets).length > 0;
-      const trackIndex = coupleEdge && hasInter
-        ? computeEdgeLoopTrack(coupleEdge.id, allEdges, nodes, renderOffsets)
-        : 0;
+      const trackIndex =
+        coupleEdge && hasInter ? computeEdgeLoopTrack(coupleEdge.id, allEdges, nodes, renderOffsets) : 0;
       coupleY = hasInter
         ? maxBottom + 12 + trackIndex * 8
         : (p1.y + (renderOffsets?.get(p1.id) ?? 0) + p2.y + (renderOffsets?.get(p2.id) ?? 0)) / 2;
@@ -484,7 +489,15 @@ export function computeVerticalCrossingYCoordinates(
 
     // Compute the Y of this loop's horizontal segment
     const baseY = computeRelationDropY(
-      sNode, tNode, intermediates, nodes, [], S, renderOffsets, showAutoLabels, autoLabels
+      sNode,
+      tNode,
+      intermediates,
+      nodes,
+      [],
+      S,
+      renderOffsets,
+      showAutoLabels,
+      autoLabels,
     );
     const trackIndex = computeEdgeLoopTrack(e.id, allEdges, nodes, renderOffsets);
     const yDrop = baseY + trackIndex * 8;
@@ -506,8 +519,8 @@ export function computeVerticalCrossingYCoordinates(
   const families = groupFamiliesByParents(childParents);
 
   for (const f of families) {
-    const familyParents = f.parentIds.map(id => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
-    const familyChildren = f.childIds.map(id => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+    const familyParents = f.parentIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+    const familyChildren = f.childIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
     if (familyParents.length === 0 || familyChildren.length === 0) continue;
 
     // Calculate maxBottom for parents of this sibling group
@@ -543,7 +556,7 @@ export function computeVerticalCrossingYCoordinates(
           S,
           showAutoLabels,
           autoLabels,
-          renderOffsets
+          renderOffsets,
         )
       : -Infinity;
 
@@ -559,12 +572,12 @@ export function computeVerticalCrossingYCoordinates(
       allEdges,
       nodes,
       renderOffsets,
-      renderOffsets
+      renderOffsets,
     );
-    
+
     const barY = Math.max(
       childTopY - 30 - sibTrack * 12,
-      maxBottom + 22 + maxTrackIndex * 8 + (maxSibTrack - sibTrack) * 12
+      maxBottom + 22 + maxTrackIndex * 8 + (maxSibTrack - sibTrack) * 12,
     );
 
     // Calculate horizontal span and check crossings
@@ -619,7 +632,7 @@ export function computeVerticalCrossingYCoordinates(
     // Is there a stepped line crossing?
     const childCenter = (minChildX + maxChildX) / 2;
     const isStepped = midParentX < minChildX || midParentX > maxChildX;
-    
+
     if (isStepped) {
       const stepY = barY - 15;
       const stepLeft = Math.min(midParentX, childCenter);
@@ -669,10 +682,12 @@ export function computeSibshipGroupTrackAndMax(
   }
 
   const familyList = groupFamiliesByParents(childParentsRow);
-  const families = new Map(familyList.map(fam => {
-    const key = [...fam.parentIds].sort().join("|");
-    return [key, fam];
-  }));
+  const families = new Map(
+    familyList.map((fam) => {
+      const key = [...fam.parentIds].sort().join("|");
+      return [key, fam];
+    }),
+  );
 
   if (families.size <= 1) return { track: 0, maxTrack: 0 };
 
@@ -715,11 +730,9 @@ export function computeSibshipGroupTrackAndMax(
     }
     const allBarXs = [...nonTwinXs, ...twinDropMidXs];
     const pIds = fam.parentIds;
-    const parents = pIds.map(id => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+    const parents = pIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
     if (parents.length > 0) {
-      const parentCenter = parents.length === 2
-        ? (parents[0]!.x + parents[1]!.x) / 2
-        : parents[0]!.x;
+      const parentCenter = parents.length === 2 ? (parents[0]!.x + parents[1]!.x) / 2 : parents[0]!.x;
       allBarXs.push(parentCenter);
     }
     if (allBarXs.length === 0) continue;
@@ -729,8 +742,7 @@ export function computeSibshipGroupTrackAndMax(
     intervals.push({ key, minX, maxX });
   }
 
-
-  intervals.sort((a, b) => a.minX - b.minX || (a.maxX - a.minX) - (b.maxX - b.minX));
+  intervals.sort((a, b) => a.minX - b.minX || a.maxX - a.minX - (b.maxX - b.minX));
 
   // 3. Greedily assign Y-track indices
   const trackMap = new Map<string, number>();

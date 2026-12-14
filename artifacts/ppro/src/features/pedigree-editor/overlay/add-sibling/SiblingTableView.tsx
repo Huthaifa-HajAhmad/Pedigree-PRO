@@ -1,9 +1,9 @@
-import React from "react";
 import { GripVertical, Trash2, Square, Circle, Diamond, Triangle } from "lucide-react";
-import { DatePicker } from "@/components/ui/date-picker";
+import React from "react";
 import { SexSelect } from "./SexSelect";
 import { TraitsSelect } from "./TraitsSelect";
 import { SiblingEntry, renderMiniTraitIcon } from "./types";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export interface SiblingTableViewProps {
   siblings: SiblingEntry[];
@@ -37,11 +37,21 @@ export function SiblingTableView({
       <table className="w-full text-xs border-collapse">
         <thead>
           <tr className="border-b border-border/60 bg-muted/20 sticky top-0 z-10 text-left">
-            <th className="w-14 px-2 py-2.5 text-center text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">Order</th>
-            <th className="w-10 px-2 py-2.5 text-center text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">#</th>
-            <th className="w-[140px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">Sex</th>
-            <th className="w-[150px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">Date of Birth</th>
-            <th className="w-[180px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">Traits</th>
+            <th className="w-14 px-2 py-2.5 text-center text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">
+              Order
+            </th>
+            <th className="w-10 px-2 py-2.5 text-center text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">
+              #
+            </th>
+            <th className="w-[140px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">
+              Sex
+            </th>
+            <th className="w-[150px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">
+              Date of Birth
+            </th>
+            <th className="w-[180px] px-2 py-2.5 text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold">
+              Traits
+            </th>
             <th className="w-10 px-2 py-2.5 text-center text-[9px] uppercase tracking-widest text-muted-foreground/75 font-bold"></th>
           </tr>
         </thead>
@@ -62,8 +72,8 @@ export function SiblingTableView({
                   isSource
                     ? "bg-primary/5 dark:bg-primary/10 hover:bg-primary/10"
                     : idx % 2 === 0
-                    ? "bg-transparent"
-                    : "bg-muted/5 hover:bg-accent/10"
+                      ? "bg-transparent"
+                      : "bg-muted/5 hover:bg-accent/10"
                 } ${draggedIdx === idx ? "opacity-40 bg-accent/20" : ""}`}
               >
                 {/* Drag Handle */}
@@ -81,13 +91,9 @@ export function SiblingTableView({
                 {/* # */}
                 <td className="px-2 py-2.5 text-center">
                   {isSource ? (
-                    <span className="text-[10px] font-extrabold text-primary tracking-wide uppercase">
-                      Current
-                    </span>
+                    <span className="text-[10px] font-extrabold text-primary tracking-wide uppercase">Current</span>
                   ) : (
-                    <span className="text-[11px] font-bold text-muted-foreground/60 tabular-nums">
-                      {sibNum}
-                    </span>
+                    <span className="text-[11px] font-bold text-muted-foreground/60 tabular-nums">{sibNum}</span>
                   )}
                 </td>
 
@@ -107,10 +113,7 @@ export function SiblingTableView({
                       <span className="capitalize">{sb.type}</span>
                     </div>
                   ) : (
-                    <SexSelect
-                      value={sb.type}
-                      onChange={(val) => updateSibling(idx, { type: val })}
-                    />
+                    <SexSelect value={sb.type} onChange={(val) => updateSibling(idx, { type: val })} />
                   )}
                 </td>
 
@@ -147,7 +150,10 @@ export function SiblingTableView({
                         return (
                           <div className="flex items-center gap-1">
                             {active.map((t) => (
-                              <span key={t.key} className="inline-flex items-center gap-1 bg-primary/5 text-primary/70 border border-primary/10 px-1 py-0.5 rounded text-[9px] font-bold">
+                              <span
+                                key={t.key}
+                                className="inline-flex items-center gap-1 bg-primary/5 text-primary/70 border border-primary/10 px-1 py-0.5 rounded text-[9px] font-bold"
+                              >
                                 {renderMiniTraitIcon(sb.type, t.key as any, 10)}
                                 <span>{t.label}</span>
                               </span>
@@ -157,10 +163,7 @@ export function SiblingTableView({
                       })()}
                     </div>
                   ) : (
-                    <TraitsSelect
-                      sibling={sb}
-                      onChange={(patch) => updateSibling(idx, patch)}
-                    />
+                    <TraitsSelect sibling={sb} onChange={(patch) => updateSibling(idx, patch)} />
                   )}
                 </td>
 

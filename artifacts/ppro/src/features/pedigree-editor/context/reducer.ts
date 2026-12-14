@@ -6,12 +6,12 @@ function getAncestors(nodeId: string, edges: PedigreeEdge[]): Set<string> {
   const ancestors = new Set<string>();
   const queue = [nodeId];
   const visited = new Set<string>();
-  
+
   while (queue.length > 0) {
     const curr = queue.shift()!;
     if (visited.has(curr)) continue;
     visited.add(curr);
-    
+
     // Find parent-child edges where curr is the child
     for (const e of edges) {
       if (e.type === "parent-child" && e.targetId === curr) {
@@ -54,7 +54,7 @@ export function autoDetectConsanguinity(nodes: PedigreeNode[], edges: PedigreeEd
 }
 
 export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: PedigreeEdge[]): PedigreeEdge[] {
-  const nodeMap = new Map(nodes.map(n => [n.id, n]));
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   return edges.map((e) => {
     if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
       const n1 = nodeMap.get(e.sourceId);
@@ -74,10 +74,7 @@ export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: Pedigree
   });
 }
 
-export function pedigreeEditorReducer(
-  state: PedigreeEditorState,
-  action: PedigreeEditorAction,
-): PedigreeEditorState {
+export function pedigreeEditorReducer(state: PedigreeEditorState, action: PedigreeEditorAction): PedigreeEditorState {
   switch (action.type) {
     case "SET_STATE":
       return { ...state, ...action.patch };
@@ -125,7 +122,7 @@ export function pedigreeEditorReducer(
       const prev = state.canvas;
       const next = action.updater(prev);
       const pushHistory = action.pushHistory !== false;
-      
+
       const withInverted = autoDetectInvertedCouples(next.nodes, next.edges);
       const updatedEdges = autoDetectConsanguinity(next.nodes, withInverted);
       const nextWithInverted = { ...next, edges: updatedEdges };

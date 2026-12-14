@@ -42,9 +42,7 @@ export async function generateEd25519Keypair(): Promise<{
  * @param privateKeyBase64url Base64url-encoded 32-byte Ed25519 private key
  * @returns Base64url-encoded 32-byte Ed25519 public key
  */
-export async function getPublicKeyFromPrivate(
-  privateKeyBase64url: string
-): Promise<string> {
+export async function getPublicKeyFromPrivate(privateKeyBase64url: string): Promise<string> {
   const privateKeyBytes = base64urlToBytes(privateKeyBase64url);
   const publicKeyBytes = await getPublicKey(privateKeyBytes);
   return bytesToBase64url(publicKeyBytes);
@@ -60,10 +58,7 @@ export async function getPublicKeyFromPrivate(
  * @param privateKeyBase64url Base64url-encoded 32-byte Ed25519 private key
  * @returns Base64url-encoded 64-byte Ed25519 signature
  */
-export async function signData(
-  data: string | object,
-  privateKeyBase64url: string
-): Promise<string> {
+export async function signData(data: string | object, privateKeyBase64url: string): Promise<string> {
   const message = typeof data === "string" ? data : JSON.stringify(data);
   const messageBytes = new TextEncoder().encode(message);
   const privateKeyBytes = base64urlToBytes(privateKeyBase64url);
@@ -81,7 +76,7 @@ export async function signData(
 export async function verifySignature(
   data: string | object,
   signatureBase64url: string,
-  publicKeyBase64url: string
+  publicKeyBase64url: string,
 ): Promise<boolean> {
   try {
     const message = typeof data === "string" ? data : JSON.stringify(data);
@@ -135,23 +130,20 @@ export function generateSymmetricKey(): Uint8Array {
  * @param key 32-byte symmetric key (AES-256)
  * @returns { ciphertext: base64url string, nonce: base64url string (24 bytes, first 12 used as IV) }
  */
-export async function encryptAesGcm(
-  data: string,
-  key: Uint8Array
-): Promise<{ ciphertext: string; nonce: string }> {
+export async function encryptAesGcm(data: string, key: Uint8Array): Promise<{ ciphertext: string; nonce: string }> {
   const nonce = crypto.getRandomValues(new Uint8Array(24)); // XChaCha20 nonce
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
     new Uint8Array(key),
     { name: "AES-GCM" }, // Fallback to AES-GCM; XChaCha20 not in Web Crypto yet
     false,
-    ["encrypt"]
+    ["encrypt"],
   );
   const dataBytes = new TextEncoder().encode(data);
   const encrypted = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: nonce.slice(0, 12) }, // AES-GCM uses 12-byte IV
     cryptoKey,
-    dataBytes
+    dataBytes,
   );
   return {
     ciphertext: bytesToBase64url(new Uint8Array(encrypted)),
@@ -169,21 +161,15 @@ export async function encryptAesGcm(
 export async function decryptAesGcm(
   ciphertextBase64url: string,
   nonceBase64url: string,
-  key: Uint8Array
+  key: Uint8Array,
 ): Promise<string> {
   const nonce = base64urlToBytes(nonceBase64url);
   const ciphertext = base64urlToBytes(ciphertextBase64url);
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    new Uint8Array(key),
-    { name: "AES-GCM" },
-    false,
-    ["decrypt"]
-  );
+  const cryptoKey = await crypto.subtle.importKey("raw", new Uint8Array(key), { name: "AES-GCM" }, false, ["decrypt"]);
   const decrypted = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: new Uint8Array(nonce.slice(0, 12)) },
     cryptoKey,
-    new Uint8Array(ciphertext)
+    new Uint8Array(ciphertext),
   );
   return new TextDecoder().decode(decrypted);
 }
@@ -215,10 +201,7 @@ export async function decryptAesGcm(
  * @param recipientPublicKeyBase64url Recipient's Ed25519 public key (base64url-encoded 32 bytes)
  * @returns JSON string of the encrypted envelope
  */
-export async function sodiumSealBox(
-  data: string,
-  recipientPublicKeyBase64url: string
-): Promise<string> {
+export async function sodiumSealBox(data: string, recipientPublicKeyBase64url: string): Promise<string> {
   const { ed25519, x25519 } = await importSealBoxDeps();
   const ed25519PkBytes = base64urlToBytes(recipientPublicKeyBase64url);
 
@@ -252,7 +235,7 @@ export async function sodiumSealBox(
  */
 export async function sodiumOpenSealedBox(
   sealedCiphertext: string,
-  recipientPrivateKeyBase64url: string
+  recipientPrivateKeyBase64url: string,
 ): Promise<string> {
   const { ed25519, x25519 } = await importSealBoxDeps();
   const ed25519SkBytes = base64urlToBytes(recipientPrivateKeyBase64url);
@@ -292,23 +275,14 @@ function ensureArrayBuffer(data: Uint8Array): ArrayBuffer {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
 }
 
-async function deriveSealboxKey(
-  ephemeralPk: Uint8Array,
-  sharedSecret: Uint8Array
-): Promise<Uint8Array> {
+async function deriveSealboxKey(ephemeralPk: Uint8Array, sharedSecret: Uint8Array): Promise<Uint8Array> {
   const salt = ephemeralPk;
   const info = new TextEncoder().encode("PedigreePro-SealBox-v2");
 
   const prk = await crypto.subtle.sign(
     "HMAC",
-    await crypto.subtle.importKey(
-      "raw",
-      ensureArrayBuffer(salt),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    ),
-    ensureArrayBuffer(sharedSecret)
+    await crypto.subtle.importKey("raw", ensureArrayBuffer(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+    ensureArrayBuffer(sharedSecret),
   );
 
   const hmacKey = await crypto.subtle.importKey("raw", prk, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -362,20 +336,12 @@ export async function deriveKeyFromPassphrase(
   passphrase: string,
   salt?: string,
   iterations: number = 256_000,
-  keyLengthBytes: number = 32
+  keyLengthBytes: number = 32,
 ): Promise<{ derivedKey: string; salt: string }> {
-  const saltBytes = salt
-    ? base64urlToBytes(salt)
-    : crypto.getRandomValues(new Uint8Array(32));
+  const saltBytes = salt ? base64urlToBytes(salt) : crypto.getRandomValues(new Uint8Array(32));
 
   const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(passphrase),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveBits"]);
 
   const derivedBits = await crypto.subtle.deriveBits(
     {
@@ -385,7 +351,7 @@ export async function deriveKeyFromPassphrase(
       hash: "SHA-512",
     },
     keyMaterial,
-    keyLengthBytes * 8
+    keyLengthBytes * 8,
   );
 
   return {

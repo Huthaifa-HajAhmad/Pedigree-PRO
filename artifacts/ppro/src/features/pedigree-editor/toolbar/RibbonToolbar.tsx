@@ -1,23 +1,20 @@
+import { ArrowLeft, Settings } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Settings } from "lucide-react";
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
-import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
-
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { NodeGroup } from "@/features/pedigree-editor/toolbar/groups/NodeGroup";
-import { ConnectGroup } from "@/features/pedigree-editor/toolbar/groups/ConnectGroup";
-import { EditGroup } from "@/features/pedigree-editor/toolbar/groups/EditGroup";
-import { ViewGroup } from "@/features/pedigree-editor/toolbar/groups/ViewGroup";
+import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { ArrangeGroup } from "@/features/pedigree-editor/toolbar/groups/ArrangeGroup";
 import { ClinicalGroup } from "@/features/pedigree-editor/toolbar/groups/ClinicalGroup";
+import { ConnectGroup } from "@/features/pedigree-editor/toolbar/groups/ConnectGroup";
+import { EditGroup } from "@/features/pedigree-editor/toolbar/groups/EditGroup";
 import { FileGroup } from "@/features/pedigree-editor/toolbar/groups/FileGroup";
-import { ShareGroup } from "@/features/pedigree-editor/toolbar/groups/ShareGroup";
 import { HelpGroup } from "@/features/pedigree-editor/toolbar/groups/HelpGroup";
+import { NodeGroup } from "@/features/pedigree-editor/toolbar/groups/NodeGroup";
+import { ShareGroup } from "@/features/pedigree-editor/toolbar/groups/ShareGroup";
+import { ViewGroup } from "@/features/pedigree-editor/toolbar/groups/ViewGroup";
 import { useToolbarLayout } from "@/features/pedigree-editor/toolbar/hooks/useToolbarLayout";
-
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-
 import { TemplateOption } from "@/features/pedigree-editor/utils/templates";
 
 interface ValidationSummary {
@@ -114,7 +111,12 @@ export interface RibbonToolbarProps {
 
 export function RibbonToolbar(props: RibbonToolbarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; onConfirm: () => void; confirmLabel?: string } | null>(null);
+  const [confirmProps, setConfirmProps] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    confirmLabel?: string;
+  } | null>(null);
   const { mode } = useToolbarLayout();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showLeftFade, setShowLeftFade] = useState(false);
@@ -133,7 +135,10 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => { el.removeEventListener("scroll", update); ro.disconnect(); };
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
   }, []);
 
   const openConfirm = (title: string, message: string, onConfirm: () => void, confirmLabel?: string) => {
@@ -168,7 +173,8 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
         {/* Nav */}
         <div className="flex items-center px-2 border-r border-border flex-shrink-0 self-stretch">
           <Link href="/pedigrees">
-            <button type="button"
+            <button
+              type="button"
               data-testid="button-back"
               title="Back to pedigrees"
               aria-label="Back to pedigrees"
@@ -188,54 +194,106 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
           runAutoLayout={props.runAutoLayout}
         />
         <ConnectGroup
-          linkMode={props.linkMode} setLinkMode={props.setLinkMode} setLinkSource={props.setLinkSource}
-          selectedIds={props.selectedIds} canvasNodes={props.canvasNodes} canvasEdges={props.canvasEdges}
+          linkMode={props.linkMode}
+          setLinkMode={props.setLinkMode}
+          setLinkSource={props.setLinkSource}
+          selectedIds={props.selectedIds}
+          canvasNodes={props.canvasNodes}
+          canvasEdges={props.canvasEdges}
           createConsanguinityEdge={props.createConsanguinityEdge}
           createCoupleEdge={props.createCoupleEdge}
-          twinSelectMode={props.twinSelectMode} twinCandidateIds={props.twinCandidateIds}
-          toggleTwinSelectMode={props.toggleTwinSelectMode} clearTwinCandidates={props.clearTwinCandidates}
+          twinSelectMode={props.twinSelectMode}
+          twinCandidateIds={props.twinCandidateIds}
+          toggleTwinSelectMode={props.toggleTwinSelectMode}
+          clearTwinCandidates={props.clearTwinCandidates}
           markAsTwins={props.markAsTwins}
           labelHidden={hideLabels}
         />
-        <EditGroup undo={props.undo} redo={props.redo} deleteSelected={props.deleteSelected}
-          historyLength={props.historyLength} futureLength={props.futureLength}
-          selectedCount={props.selectedCount} anySelected={props.anySelected} labelHidden={hideLabels} />
-        <ViewGroup viewBox={props.viewBox} setViewBox={props.setViewBox}
-          snapEnabled={props.snapEnabled} setSnapEnabled={props.setSnapEnabled}
-          showGrid={props.showGrid} setShowGrid={props.setShowGrid}
-          showMinimap={props.showMinimap} setShowMinimap={props.setShowMinimap}
-          fitToScreen={props.fitToScreen} W={props.W} H={props.H}
-          canvasNodesLength={props.canvasNodes.length} labelHidden={hideLabels || compactSecondaries} />
-        <ArrangeGroup showLayoutMenu={props.showLayoutMenu} setShowLayoutMenu={props.setShowLayoutMenu}
-          showLabelsMenu={props.showLabelsMenu} setShowLabelsMenu={props.setShowLabelsMenu}
-          liveLayout={props.liveLayout} setLiveLayout={props.setLiveLayout}
-          showAutoLabels={props.showAutoLabels} setShowAutoLabels={props.setShowAutoLabels}
-          runAutoLayout={props.runAutoLayout} bakeEmptyLabels={props.bakeEmptyLabels}
-          bakeAllLabels={props.bakeAllLabels} updateCanvas={props.updateCanvas}
-          canvasNodesLength={props.canvasNodes.length} labelHidden={hideLabels || compactSecondaries} />
-        <ClinicalGroup showTemplates={props.showTemplates} setShowTemplates={props.setShowTemplates}
-          showRiskPanel={props.showRiskPanel} setShowRiskPanel={props.setShowRiskPanel}
-          showValidation={props.showValidation} setShowValidation={props.setShowValidation}
-          showLegend={props.showLegend} setShowLegend={props.setShowLegend}
-          validation={props.validation} templates={props.templates}
-          buildTemplate={props.buildTemplate} updateCanvas={props.updateCanvas}
-          canvasNodes={props.canvasNodes} canvasEdges={props.canvasEdges} openConfirm={openConfirm} labelHidden={hideLabels || compactSecondaries}
+        <EditGroup
+          undo={props.undo}
+          redo={props.redo}
+          deleteSelected={props.deleteSelected}
+          historyLength={props.historyLength}
+          futureLength={props.futureLength}
+          selectedCount={props.selectedCount}
+          anySelected={props.anySelected}
+          labelHidden={hideLabels}
+        />
+        <ViewGroup
+          viewBox={props.viewBox}
+          setViewBox={props.setViewBox}
+          snapEnabled={props.snapEnabled}
+          setSnapEnabled={props.setSnapEnabled}
+          showGrid={props.showGrid}
+          setShowGrid={props.setShowGrid}
+          showMinimap={props.showMinimap}
+          setShowMinimap={props.setShowMinimap}
+          fitToScreen={props.fitToScreen}
+          W={props.W}
+          H={props.H}
+          canvasNodesLength={props.canvasNodes.length}
+          labelHidden={hideLabels || compactSecondaries}
+        />
+        <ArrangeGroup
+          showLayoutMenu={props.showLayoutMenu}
+          setShowLayoutMenu={props.setShowLayoutMenu}
+          showLabelsMenu={props.showLabelsMenu}
+          setShowLabelsMenu={props.setShowLabelsMenu}
+          liveLayout={props.liveLayout}
+          setLiveLayout={props.setLiveLayout}
+          showAutoLabels={props.showAutoLabels}
+          setShowAutoLabels={props.setShowAutoLabels}
+          runAutoLayout={props.runAutoLayout}
+          bakeEmptyLabels={props.bakeEmptyLabels}
+          bakeAllLabels={props.bakeAllLabels}
+          updateCanvas={props.updateCanvas}
+          canvasNodesLength={props.canvasNodes.length}
+          labelHidden={hideLabels || compactSecondaries}
+        />
+        <ClinicalGroup
+          showTemplates={props.showTemplates}
+          setShowTemplates={props.setShowTemplates}
+          showRiskPanel={props.showRiskPanel}
+          setShowRiskPanel={props.setShowRiskPanel}
+          showValidation={props.showValidation}
+          setShowValidation={props.setShowValidation}
+          showLegend={props.showLegend}
+          setShowLegend={props.setShowLegend}
+          validation={props.validation}
+          templates={props.templates}
+          buildTemplate={props.buildTemplate}
+          updateCanvas={props.updateCanvas}
+          canvasNodes={props.canvasNodes}
+          canvasEdges={props.canvasEdges}
+          openConfirm={openConfirm}
+          labelHidden={hideLabels || compactSecondaries}
           onClearSelection={props.clearSelection}
-          runAutoLayout={props.runAutoLayout} />
+          runAutoLayout={props.runAutoLayout}
+        />
 
-        <FileGroup handleSaveVersion={props.handleSaveVersion}
-          showSaveModal={props.showSaveModal} setShowSaveModal={props.setShowSaveModal}
-          sessionLabel={props.sessionLabel} setSessionLabel={props.setSessionLabel}
-          commitSaveVersion={props.commitSaveVersion} saveVersion={props.saveVersion}
-          showVersions={props.showVersions} setShowVersions={props.setShowVersions}
-          canvasNodesLength={props.canvasNodes.length} canvasEdgesLength={props.canvasEdges.length}
-          pedigreeTitle={props.pedigreeTitle} onDeletePedigree={props.onDeletePedigree}
-          labelHidden={hideLabels || compactSecondaries} />
+        <FileGroup
+          handleSaveVersion={props.handleSaveVersion}
+          showSaveModal={props.showSaveModal}
+          setShowSaveModal={props.setShowSaveModal}
+          sessionLabel={props.sessionLabel}
+          setSessionLabel={props.setSessionLabel}
+          commitSaveVersion={props.commitSaveVersion}
+          saveVersion={props.saveVersion}
+          showVersions={props.showVersions}
+          setShowVersions={props.setShowVersions}
+          canvasNodesLength={props.canvasNodes.length}
+          canvasEdgesLength={props.canvasEdges.length}
+          pedigreeTitle={props.pedigreeTitle}
+          onDeletePedigree={props.onDeletePedigree}
+          labelHidden={hideLabels || compactSecondaries}
+        />
 
         <div className="w-px self-stretch bg-border mx-1 flex-shrink-0" />
 
-        <ShareGroup setShowShareModal={props.setShowShareModal}
-          showExportMenu={props.showExportMenu} setShowExportMenu={props.setShowExportMenu}
+        <ShareGroup
+          setShowShareModal={props.setShowShareModal}
+          showExportMenu={props.showExportMenu}
+          setShowExportMenu={props.setShowExportMenu}
           exportingFormat={props.exportingFormat}
           handleExportReport={props.handleExportReport}
           handleExportPDF={props.handleExportPDF}
@@ -248,7 +306,8 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
           pedigreeTitle={props.pedigreeTitle}
           canvasNodes={props.canvasNodes}
           canvasEdges={props.canvasEdges}
-          labelHidden={hideLabels || compactSecondaries} />
+          labelHidden={hideLabels || compactSecondaries}
+        />
 
         <div className="w-px self-stretch bg-border mx-1 flex-shrink-0" />
 
@@ -261,7 +320,9 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
             aria-label="Canvas settings"
             aria-pressed={props.showSettings}
             className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
-              props.showSettings ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              props.showSettings
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
             <Settings className="w-5 h-5" />
@@ -282,7 +343,10 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
           message={confirmProps.message}
           variant="destructive"
           confirmLabel={confirmProps.confirmLabel ?? "Replace"}
-          onConfirm={() => { setConfirmOpen(false); confirmProps.onConfirm(); }}
+          onConfirm={() => {
+            setConfirmOpen(false);
+            confirmProps.onConfirm();
+          }}
           onCancel={() => setConfirmOpen(false)}
         />
       )}

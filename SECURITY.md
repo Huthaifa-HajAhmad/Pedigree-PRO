@@ -8,9 +8,9 @@ The security and privacy of clinical pedigree data is central to the design of *
 
 Security updates are provided for the current active release line:
 
-| Version | Supported |
-| :--- | :--- |
-| `1.3.x` | :white_check_mark: Active Support |
+| Version   | Supported                             |
+| :-------- | :------------------------------------ |
+| `1.3.x`   | :white_check_mark: Active Support     |
 | `< 1.3.0` | :x: Unsupported (Upgrade Recommended) |
 
 ---
@@ -20,20 +20,23 @@ Security updates are provided for the current active release line:
 If you discover a security vulnerability, cryptographic weakness, or privacy issue, please **do not open a public GitHub issue**.
 
 ### Preferred Reporting Method
+
 Please submit a confidential report using **[GitHub Private Security Advisories](https://github.com/Huthaifa-HajAhmad/Pedigree-PRO/security/advisories/new)**.
 
 Alternatively, contact the lead maintainer directly via GitHub at [@Huthaifa-HajAhmad](https://github.com/Huthaifa-HajAhmad).
 
 ### What to Include
-* Description of the vulnerability.
-* Steps to reproduce or proof-of-concept exploit payload.
-* Impact assessment (e.g. key extraction, memory corruption, unauthenticated relay leak).
-* Operating environment (Tauri Desktop OS or Browser runtime).
+
+- Description of the vulnerability.
+- Steps to reproduce or proof-of-concept exploit payload.
+- Impact assessment (e.g. key extraction, memory corruption, unauthenticated relay leak).
+- Operating environment (Tauri Desktop OS or Browser runtime).
 
 ### Response SLA
-* **Initial Acknowledgement:** Within 48 hours.
-* **Assessment & Triage:** Within 5 business days.
-* **Fix & Coordinated Disclosure:** We will work collaboratively with the reporter on a timeline before releasing a patch and CVE advisory.
+
+- **Initial Acknowledgement:** Within 48 hours.
+- **Assessment & Triage:** Within 5 business days.
+- **Fix & Coordinated Disclosure:** We will work collaboratively with the reporter on a timeline before releasing a patch and CVE advisory.
 
 ---
 

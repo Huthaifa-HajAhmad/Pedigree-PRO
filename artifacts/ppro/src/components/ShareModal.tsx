@@ -1,13 +1,145 @@
+import {
+  useSharePedigree,
+  useListProfiles,
+  encryptDraft,
+  decryptDraft,
+  isTauriRuntime,
+} from "@workspace/api-client-react";
+import {
+  Link2,
+  Copy,
+  Check,
+  ExternalLink,
+  Shield,
+  ShieldAlert,
+  Key,
+  AlertTriangle,
+  Mail,
+  Loader2,
+  Clock,
+  Info,
+  ShieldX,
+} from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
-import { useSharePedigree, useListProfiles } from "@workspace/api-client-react";
-import { Link2, Copy, Check, ExternalLink, Shield, ShieldAlert, Key, AlertTriangle, Mail, Loader2, Clock, Info, ShieldX } from "lucide-react";
+import { PedigreeSummaryPanel } from "@/components/shared/PedigreeSummaryPanel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { PedigreeSummaryPanel } from "@/components/shared/PedigreeSummaryPanel";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { safeGetItem, safeSetItem, safeRemoveItem } from "@/lib/safe-local-storage";
 
 function isTauriDesktop(): boolean {
-  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+  return isTauriRuntime();
+}
+
+interface ActiveShareRecord {
+  token: string;
+  shareUrl: string;
+  revokeToken?: string;
+  expiresAt?: string;
+}
+
+/** Bumped when the on-disk shape of the active-share record changes. */
+const ACTIVE_SHARE_VERSION = 2;
+
+function removeActiveShare(key: string): void {
+  safeRemoveItem(key);
+}
+
+/**
+ * Persists the active share so the clinician can revoke it after a reload.
+ *
+ * The share URL carries the symmetric decryption key in its `#…` fragment, and
+ * the revoke token authorises deletion, so neither is ever written to
+ * `localStorage` in plaintext. Both are sealed with the device-bound draft key
+ * (IndexedDB + AES-GCM); only the opaque share token and the expiry stay clear.
+ */
+async function saveActiveShare(key: string, share: ActiveShareRecord): Promise<void> {
+  try {
+    const sealed = await encryptDraft(
+      JSON.stringify({ shareUrl: share.shareUrl, revokeToken: share.revokeToken ?? null }),
+    );
+    safeSetItem(
+      key,
+      JSON.stringify({
+        v: ACTIVE_SHARE_VERSION,
+        token: share.token,
+        expiresAt: share.expiresAt ?? null,
+        sealed,
+      }),
+    );
+  } catch {
+    // No device-bound key (or storage disabled): keep the share in memory for
+    // this session only rather than writing a secret to disk.
+  }
+}
+
+async function loadActiveShare(key: string): Promise<ActiveShareRecord | null> {
+  const raw = safeGetItem(key);
+  if (!raw) return null;
+
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    removeActiveShare(key);
+    return null;
+  }
+  if (!parsed) {
+    removeActiveShare(key);
+    return null;
+  }
+
+  const expiresAt = typeof parsed.expiresAt === "string" ? parsed.expiresAt : undefined;
+  if (expiresAt) {
+    const expiryMs = new Date(expiresAt).getTime();
+    if (Number.isFinite(expiryMs) && Date.now() >= expiryMs) {
+      removeActiveShare(key);
+      return null;
+    }
+  }
+
+  // v1 records kept the whole URL — key fragment included — in plaintext.
+  // Upgrade them in place: re-seal, then continue with the same session.
+  if (typeof parsed.v !== "number") {
+    if (typeof parsed.token !== "string" || typeof parsed.shareUrl !== "string") {
+      removeActiveShare(key);
+      return null;
+    }
+    const legacy: ActiveShareRecord = {
+      token: parsed.token,
+      shareUrl: parsed.shareUrl,
+      revokeToken: typeof parsed.revokeToken === "string" ? parsed.revokeToken : undefined,
+      expiresAt,
+    };
+    await saveActiveShare(key, legacy);
+    return legacy;
+  }
+
+  if (typeof parsed.token !== "string" || typeof parsed.sealed !== "string") {
+    removeActiveShare(key);
+    return null;
+  }
+
+  try {
+    const inner = JSON.parse(await decryptDraft(parsed.sealed)) as {
+      shareUrl?: unknown;
+      revokeToken?: unknown;
+    };
+    if (typeof inner.shareUrl !== "string") {
+      removeActiveShare(key);
+      return null;
+    }
+    return {
+      token: parsed.token,
+      shareUrl: inner.shareUrl,
+      revokeToken: typeof inner.revokeToken === "string" ? inner.revokeToken : undefined,
+      expiresAt,
+    };
+  } catch {
+    // Device-bound key is gone (IndexedDB cleared): the URL cannot be recovered.
+    removeActiveShare(key);
+    return null;
+  }
 }
 
 interface ShareModalProps {
@@ -29,7 +161,12 @@ export function ShareModal({
 }: ShareModalProps) {
   const [relayCopied, setRelayCopied] = useState(false);
   const [recipientKey, setRecipientKey] = useState("");
-  const [shareData, setShareData] = useState<{ token: string; shareUrl: string; revokeToken?: string; expiresAt?: string } | null>(null);
+  const [shareData, setShareData] = useState<{
+    token: string;
+    shareUrl: string;
+    revokeToken?: string;
+    expiresAt?: string;
+  } | null>(null);
   const [myKeyCopied, setMyKeyCopied] = useState(false);
   const [generateCooldown, setGenerateCooldown] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
@@ -40,28 +177,16 @@ export function ShareModal({
 
   // Restore active unexpired share from local storage on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(ACTIVE_SHARE_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed.token === "string" && typeof parsed.shareUrl === "string") {
-          const expiresAt = parsed.expiresAt ? new Date(parsed.expiresAt).getTime() : 0;
-          if (expiresAt === 0 || Date.now() < expiresAt) {
-            setShareData({
-              token: parsed.token,
-              shareUrl: parsed.shareUrl,
-              revokeToken: parsed.revokeToken,
-              expiresAt: parsed.expiresAt,
-            });
-          } else {
-            localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-          }
-        }
-      }
-    } catch {
-      // Ignore storage read errors
-    }
-  }, [pedigreeId, ACTIVE_SHARE_STORAGE_KEY]);
+    let cancelled = false;
+    void (async () => {
+      const restored = await loadActiveShare(ACTIVE_SHARE_STORAGE_KEY);
+      if (cancelled || !restored) return;
+      setShareData(restored);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ACTIVE_SHARE_STORAGE_KEY]);
 
   const shareMutation = useSharePedigree();
   const { data: profiles } = useListProfiles();
@@ -70,10 +195,17 @@ export function ShareModal({
   const isEncrypted = !!recipientKey.trim();
   const PUBLIC_APP_URL = import.meta.env.VITE_PUBLIC_APP_URL ?? "https://pedigree-pro.pages.dev";
 
-  const formattedDate = useMemo(() => new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }), []);
+  const formattedDate = useMemo(
+    () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+    [],
+  );
   const expiryDate = useMemo(() => {
     if (shareData?.expiresAt) {
-      return new Date(shareData.expiresAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      return new Date(shareData.expiresAt).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
     }
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -93,17 +225,19 @@ export function ShareModal({
       { pedigreeId, recipientKey: key },
       {
         onSuccess: (data: { share_token: string; share_url?: string; revoke_token?: string; expires_at?: string }) => {
-          const shareUrl = data.share_url || (
-            isTauriDesktop()
+          const shareUrl =
+            data.share_url ||
+            (isTauriDesktop()
               ? `${PUBLIC_APP_URL}/share/${data.share_token}`
-              : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/share/${data.share_token}`
-          );
+              : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/share/${data.share_token}`);
           // Prefer authoritative server expiration timestamp; fallback to +7 days for offline shares
-          const expiresAt = data.expires_at || (() => {
-            const d = new Date();
-            d.setDate(d.getDate() + 7);
-            return d.toISOString();
-          })();
+          const expiresAt =
+            data.expires_at ||
+            (() => {
+              const d = new Date();
+              d.setDate(d.getDate() + 7);
+              return d.toISOString();
+            })();
           // Note: Storing under ppro:active_share:${pedigreeId} preserves the most recent active
           // share for this pedigree so the clinician can return and revoke it within the TTL window.
           const activeShare = {
@@ -112,16 +246,12 @@ export function ShareModal({
             revokeToken: data.revoke_token,
             expiresAt,
           };
-          try {
-            localStorage.setItem(ACTIVE_SHARE_STORAGE_KEY, JSON.stringify(activeShare));
-          } catch {
-            // Storage quota exceeded or disabled
-          }
+          void saveActiveShare(ACTIVE_SHARE_STORAGE_KEY, activeShare);
           setShareData(activeShare);
           setRevokeSuccess(false);
           setRevokeError(null);
         },
-      }
+      },
     );
   };
 
@@ -171,11 +301,7 @@ export function ShareModal({
     try {
       const { relayRevoke } = await import("@workspace/api-client-react");
       await relayRevoke(shareData.token, shareData.revokeToken);
-      try {
-        localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-      } catch {
-        // Storage cleanup
-      }
+      removeActiveShare(ACTIVE_SHARE_STORAGE_KEY);
       setShareData(null);
       setRevokeSuccess(true);
     } catch (err) {
@@ -193,7 +319,6 @@ export function ShareModal({
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
       <DialogContent className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col md:flex-row h-[80vh] md:h-[580px] max-h-[90vh]">
-        
         {/* Left Side: Summary Card */}
         <PedigreeSummaryPanel
           title={pedigreeTitle}
@@ -214,7 +339,9 @@ export function ShareModal({
             </div>
 
             <div className="space-y-4">
-              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium border ${isEncrypted ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400" : "border-amber-500/30 bg-amber-500/5 text-amber-600 dark:text-amber-400"}`}>
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium border ${isEncrypted ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400" : "border-amber-500/30 bg-amber-500/5 text-amber-600 dark:text-amber-400"}`}
+              >
                 {isEncrypted ? <Shield className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
                 {securityLabel}
               </div>
@@ -222,7 +349,10 @@ export function ShareModal({
               {!shareData ? (
                 <div className="space-y-4">
                   <div>
-                    <label htmlFor="share-recipient-key" className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                    <label
+                      htmlFor="share-recipient-key"
+                      className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5"
+                    >
                       <Key className="w-3 h-3 inline mr-1" />
                       Recipient Key (optional)
                     </label>
@@ -234,7 +364,8 @@ export function ShareModal({
                       className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                     />
                     <p className="text-[9px] text-muted-foreground mt-1">
-                      Leave blank for open share link. Adding a recipient key encrypts the data client-side before upload.
+                      Leave blank for open share link. Adding a recipient key encrypts the data client-side before
+                      upload.
                     </p>
 
                     {/* Your Sharing Key — copy public key helper */}
@@ -252,14 +383,20 @@ export function ShareModal({
                                 await navigator.clipboard.writeText(profiles[0]!.public_key);
                                 setMyKeyCopied(true);
                                 setTimeout(() => setMyKeyCopied(false), 2000);
-                              } catch { /* clipboard not available */ }
+                              } catch {
+                                /* clipboard not available */
+                              }
                             }}
                             className="flex items-center gap-1 text-[10px] font-medium text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors px-1.5 py-0.5 rounded hover:bg-sky-500/10"
                           >
                             {myKeyCopied ? (
-                              <><Check className="w-3 h-3" /> Copied!</>
+                              <>
+                                <Check className="w-3 h-3" /> Copied!
+                              </>
                             ) : (
-                              <><Copy className="w-3 h-3" /> Copy</>
+                              <>
+                                <Copy className="w-3 h-3" /> Copy
+                              </>
                             )}
                           </button>
                         </div>
@@ -305,7 +442,9 @@ export function ShareModal({
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 p-3 bg-muted border border-border rounded-lg font-mono text-xs">
                     <Link2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                    <span className="flex-1 truncate text-primary" title={shareData.shareUrl}>{shareData.shareUrl}</span>
+                    <span className="flex-1 truncate text-primary" title={shareData.shareUrl}>
+                      {shareData.shareUrl}
+                    </span>
                   </div>
 
                   {/* Share Link Expiry Indicator */}
@@ -348,9 +487,7 @@ export function ShareModal({
                       variant="link"
                       size="sm"
                       onClick={() => {
-                        try {
-                          localStorage.removeItem(ACTIVE_SHARE_STORAGE_KEY);
-                        } catch {}
+                        removeActiveShare(ACTIVE_SHARE_STORAGE_KEY);
                         setShareData(null);
                         setRecipientKey("");
                       }}
@@ -378,7 +515,8 @@ export function ShareModal({
                     </div>
                     <ul className="space-y-1.5 list-disc pl-3">
                       <li>
-                        <strong>Zero-Knowledge Relay:</strong> The relay server only sees end-to-end encrypted ciphertext. It never possesses private keys and cannot view clinical data.
+                        <strong>Zero-Knowledge Relay:</strong> The relay server only sees end-to-end encrypted
+                        ciphertext. It never possesses private keys and cannot view clinical data.
                       </li>
                       <li>
                         <strong>Email:</strong> Automatically composes an email draft in your local system mail client.
@@ -387,7 +525,8 @@ export function ShareModal({
                         <strong>Preview:</strong> Open the share URL in a new tab to verify what the recipient will see.
                       </li>
                       <li>
-                        <strong>Revoke:</strong> Instantly deletes the encrypted payload from the relay service, invalidating the sharing link immediately.
+                        <strong>Revoke:</strong> Instantly deletes the encrypted payload from the relay service,
+                        invalidating the sharing link immediately.
                       </li>
                     </ul>
                   </div>
@@ -409,17 +548,11 @@ export function ShareModal({
           </div>
 
           <div className="mt-6 flex justify-end border-t border-border/40 pt-4 flex-shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Close
             </Button>
           </div>
         </div>
-
       </DialogContent>
     </Dialog>
   );

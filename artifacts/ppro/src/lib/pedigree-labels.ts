@@ -16,8 +16,16 @@
 // The function never mutates the input; it returns a new Map<nodeId, label>.
 
 // Minimal node/edge shape — keeps this module free of canvas-page imports.
-interface LabelNode { id: string; x: number; y: number; }
-interface LabelEdge { type: string; sourceId: string; targetId: string; }
+interface LabelNode {
+  id: string;
+  x: number;
+  y: number;
+}
+interface LabelEdge {
+  type: string;
+  sourceId: string;
+  targetId: string;
+}
 
 // ── Roman-numeral converter ───────────────────────────────────────────────────
 export function toRoman(n: number): string {
@@ -30,7 +38,10 @@ export function toRoman(n: number): string {
     const v = vals[i];
     const s = syms[i];
     if (v === undefined || s === undefined) break;
-    while (rem >= v) { result += s; rem -= v; }
+    while (rem >= v) {
+      result += s;
+      rem -= v;
+    }
   }
   return result;
 }
@@ -48,10 +59,7 @@ export function romanToInt(s: string): number {
 }
 
 // ── Main export ───────────────────────────────────────────────────────────────
-export function computeAutoLabels(
-  nodes: LabelNode[],
-  edges: LabelEdge[],
-): Map<string, string> {
+export function computeAutoLabels(nodes: LabelNode[], edges: LabelEdge[]): Map<string, string> {
   if (nodes.length === 0) return new Map();
 
   // 1. Build adjacency list of the graph (ignoring edge types/direction, treating as undirected)
@@ -79,7 +87,7 @@ export function computeAutoLabels(
       while (head < queue.length) {
         const curr = queue[head]!;
         head++;
-        const currNode = nodes.find(node => node.id === curr);
+        const currNode = nodes.find((node) => node.id === curr);
         if (currNode) comp.push(currNode);
 
         for (const neighbor of adj.get(curr) || []) {
@@ -95,8 +103,8 @@ export function computeAutoLabels(
 
   // 3. Sort components by their leftmost node's X coordinate
   components.sort((a, b) => {
-    const minA = Math.min(...a.map(n => n.x));
-    const minB = Math.min(...b.map(n => n.x));
+    const minA = Math.min(...a.map((n) => n.x));
+    const minB = Math.min(...b.map((n) => n.x));
     return minA - minB;
   });
 
@@ -108,7 +116,7 @@ export function computeAutoLabels(
     const bands: number[] = [];
     const sortedByY = [...comp].sort((a, b) => a.y - b.y);
     for (const n of sortedByY) {
-      if (!bands.some(y => Math.abs(y - n.y) < TOLERANCE)) {
+      if (!bands.some((y) => Math.abs(y - n.y) < TOLERANCE)) {
         bands.push(n.y);
       }
     }
@@ -116,7 +124,7 @@ export function computeAutoLabels(
 
     const groups = new Map<number, LabelNode[]>();
     for (const node of comp) {
-      const normGen = bands.findIndex(y => Math.abs(y - node.y) < TOLERANCE);
+      const normGen = bands.findIndex((y) => Math.abs(y - node.y) < TOLERANCE);
       const genKey = normGen < 0 ? 0 : normGen;
       (groups.get(genKey) ?? (groups.set(genKey, []), groups.get(genKey)!)).push(node);
     }

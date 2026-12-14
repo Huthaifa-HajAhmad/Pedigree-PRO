@@ -1,7 +1,8 @@
+import { encryptDraft, decryptDraft } from "@workspace/api-client-react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
-import { encryptDraft, decryptDraft } from "@workspace/browser-backend";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
+import { safeGetItem, safeSetItem, safeRemoveItem } from "@/lib/safe-local-storage";
 
 export interface UsePedigreeDraftParams {
   id: number;
@@ -21,7 +22,9 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   const encryptedDraftRef = useRef<string>("");
 
   // Keep draftKeyRef in sync
-  useEffect(() => { draftKeyRef.current = `ppro_draft_${id}`; }, [id]);
+  useEffect(() => {
+    draftKeyRef.current = `ppro_draft_${id}`;
+  }, [id]);
 
   // Reset draft refs when navigating between pedigrees
   useEffect(() => {
@@ -37,10 +40,10 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   useEffect(() => {
     if (!pedigreeData || draftCheckedRef.current) return;
     draftCheckedRef.current = true;
-    
+
     const checkDraft = async () => {
       try {
-        const raw = localStorage.getItem(draftKey);
+        const raw = safeGetItem(draftKey);
         if (raw) {
           let decrypted: string;
           let wasLegacyPlaintext = false;
@@ -57,17 +60,36 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
             }
           }
 
-          const parsed = JSON.parse(decrypted) as { canvas?: CanvasData; nodes?: any[]; edges?: any[]; at?: number; timestamp?: number };
-          const canvasObj = parsed.canvas ?? (parsed.nodes ? { nodes: parsed.nodes, edges: parsed.edges ?? [], annotations: [] } : null);
+          const parsed = JSON.parse(decrypted) as {
+            canvas?: CanvasData;
+            nodes?: any[];
+            edges?: any[];
+            at?: number;
+            timestamp?: number;
+          };
+          const canvasObj =
+            parsed.canvas ??
+            (parsed.nodes ? { nodes: parsed.nodes, edges: parsed.edges ?? [], annotations: [] } : null);
           const draftTime = parsed.at ?? parsed.timestamp ?? 0;
-          const serverAt = new Date((pedigreeData as unknown as { updatedAt: string }).updatedAt).getTime();
+          const pedRecord = pedigreeData as unknown as {
+            updated_at?: string;
+            updatedAt?: string;
+          };
+          const rawServerTs = pedRecord.updated_at ?? pedRecord.updatedAt;
+          let serverAt = 0;
+          if (typeof rawServerTs === "string" && rawServerTs.trim().length > 0) {
+            const trimmedTs = rawServerTs.trim();
+            const isoTs = trimmedTs.includes("T") ? trimmedTs : `${trimmedTs.replace(" ", "T")}Z`;
+            const parsedMs = Date.parse(isoTs);
+            serverAt = Number.isFinite(parsedMs) ? parsedMs : 0;
+          }
           if (canvasObj && draftTime > serverAt + 3000 && (canvasObj.nodes?.length ?? 0) > 0) {
             const sanitized = parseCanvas(JSON.stringify(canvasObj));
             setDraftData(sanitized);
             setShowDraftBanner(true);
             if (wasLegacyPlaintext) {
               const enc = await encryptDraft(JSON.stringify({ canvas: sanitized, at: draftTime }));
-              localStorage.setItem(draftKey, enc);
+              safeSetItem(draftKey, enc);
             }
             return;
           }
@@ -77,7 +99,7 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
       }
       draftEnabledRef.current = true;
     };
-    
+
     checkDraft();
   }, [pedigreeData, draftKey]);
 
@@ -91,7 +113,7 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
           lastSerializedRef.current = payload;
           const enc = await encryptDraft(payload);
           encryptedDraftRef.current = enc;
-          localStorage.setItem(draftKeyRef.current, enc);
+          safeSetItem(draftKeyRef.current, enc);
         }
       } catch (err) {
         console.error("Auto-save draft failed:", err);
@@ -105,38 +127,41 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   useEffect(() => {
     const handleUnload = () => {
       if (!draftEnabledRef.current || !encryptedDraftRef.current) return;
-      try {
-        localStorage.setItem(draftKeyRef.current, encryptedDraftRef.current);
-      } catch {}
+      safeSetItem(draftKeyRef.current, encryptedDraftRef.current);
     };
     window.addEventListener("beforeunload", handleUnload);
     return () => {
       window.removeEventListener("beforeunload", handleUnload);
       // Attempt final save on unmount
       if (draftEnabledRef.current && encryptedDraftRef.current) {
-        try {
-          localStorage.setItem(draftKeyRef.current, encryptedDraftRef.current);
-        } catch {}
+        safeSetItem(draftKeyRef.current, encryptedDraftRef.current);
       }
     };
   }, [draftKeyRef]);
 
   const clearDraft = useCallback(() => {
-    try { localStorage.removeItem(draftKeyRef.current); } catch {}
+    safeRemoveItem(draftKeyRef.current);
     lastSerializedRef.current = "";
     encryptedDraftRef.current = "";
   }, [draftKeyRef]);
 
-  const handleRestoreDraft = useCallback((setCanvas: (c: CanvasData) => void, setHistory: (h: CanvasData[]) => void, setFuture: (f: CanvasData[]) => void) => {
-    if (draftData) {
-      setCanvas(draftData);
-      setHistory([]);
-      setFuture([]);
-    }
-    setShowDraftBanner(false);
-    setDraftData(null);
-    draftEnabledRef.current = true;
-  }, [draftData]);
+  const handleRestoreDraft = useCallback(
+    (
+      setCanvas: (c: CanvasData) => void,
+      setHistory: (h: CanvasData[]) => void,
+      setFuture: (f: CanvasData[]) => void,
+    ) => {
+      if (draftData) {
+        setCanvas(draftData);
+        setHistory([]);
+        setFuture([]);
+      }
+      setShowDraftBanner(false);
+      setDraftData(null);
+      draftEnabledRef.current = true;
+    },
+    [draftData],
+  );
 
   const handleDismissDraft = useCallback(() => {
     clearDraft();

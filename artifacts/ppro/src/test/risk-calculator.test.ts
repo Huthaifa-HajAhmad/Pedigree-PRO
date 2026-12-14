@@ -5,7 +5,11 @@ function makeNode(id: string, type: "male" | "female" | "unknown", affected = fa
   return { id, type, affected, carrier, label };
 }
 
-function makeEdge(sourceId: string, targetId: string, type: "couple" | "parent-child" | "consanguinity" = "parent-child") {
+function makeEdge(
+  sourceId: string,
+  targetId: string,
+  type: "couple" | "parent-child" | "consanguinity" = "parent-child",
+) {
   return { type, sourceId, targetId };
 }
 
@@ -16,14 +20,11 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
       makeNode("father", "male", true),
       makeNode("mother", "female", false),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "AD");
     expect(result.confidence).toBe("strong");
-    
+
     const childRisk = result.entries.find((e) => e.label.includes("child"));
     const siblingRisk = result.entries.find((e) => e.label.includes("sibling"));
 
@@ -37,10 +38,7 @@ describe("Risk Calculator - Autosomal Dominant (AD)", () => {
       makeNode("father", "male", true),
       makeNode("mother", "female", false),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "AD");
     expect(result.confidence).toBe("strong");
@@ -139,10 +137,7 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
       makeNode("father", "male", false, true),
       makeNode("mother", "female", false, true),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "AR");
     expect(result.confidence).toBe("strong");
@@ -232,10 +227,86 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
 
     const result = computeRisk(nodes, edges, "index", "AR");
     const affectedRisk = result.entries.find((e) => e.label.includes("individual is affected"));
+    const carrierRisk = result.entries.find((e) => e.label.includes("individual is a carrier"));
 
-    // F = 1/16 = 0.0625 for first cousins
-    // Risk = Pc^2 * 0.25 + F * Pc/2 = 0.02^2 * 0.25 + 0.0625 * 0.01 = 0.0001 + 0.000625 = 0.000725
-    expect(affectedRisk?.value).toBeCloseTo(0.000725, 6);
+    // F = 1/16 = 0.0625 for first cousins; Pc = 0.02 => q = (1 - sqrt(0.96)) / 2 ~= 0.01010205
+    // P(aa) = q^2*(1-F) + q*F ~= 0.00072705; P(Aa) = 2pq*(1-F) = 0.02 * 0.9375 = 0.01875
+    expect(affectedRisk?.value).toBeCloseTo(0.00072705, 6);
+    expect(carrierRisk?.value).toBeCloseTo(0.01875, 6);
+    expect(carrierRisk!.value).toBeLessThan(POP_CARRIER);
+  });
+
+  it("does not discard affected risk when one parent is obligate carrier and other has 2/3 sibling risk", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false, true), // confirmed carrier (1.0)
+      makeNode("mother", "female", false),
+      makeNode("m_gf", "male", false),
+      makeNode("m_gm", "female", false),
+      makeNode("m_uncle", "male", true), // affected brother of mother -> mother has 2/3 carrier risk
+    ];
+    const edges = [
+      makeEdge("m_gf", "mother"),
+      makeEdge("m_gm", "mother"),
+      makeEdge("m_gf", "m_uncle"),
+      makeEdge("m_gm", "m_uncle"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AR");
+    const affectedRisk = result.entries.find((e) => e.label.includes("individual is affected"));
+    const carrierRisk = result.entries.find((e) => e.label.includes("individual is a carrier"));
+    expect(affectedRisk?.value).toBeCloseTo(1 / 6, 6);
+    expect(carrierRisk?.value).toBeCloseTo(0.6, 6);
+  });
+
+  it("computes elevated offspring risk for a confirmed carrier married to a first cousin", () => {
+    const nodes = [
+      makeNode("index", "male", false, true),
+      makeNode("partner", "female", false),
+      makeNode("gp1", "male", false),
+      makeNode("gp2", "female", false),
+      makeNode("u1", "male", false),
+      makeNode("u2", "female", false),
+    ];
+    const edges = [
+      makeEdge("gp1", "u1"),
+      makeEdge("gp2", "u1"),
+      makeEdge("gp1", "u2"),
+      makeEdge("gp2", "u2"),
+      makeEdge("u1", "index"),
+      makeEdge("u2", "partner"),
+      makeEdge("index", "partner", "couple"),
+    ];
+
+    const result = computeRisk(nodes, edges, "index", "AR");
+    const childAffected = result.entries.find((e) => e.label.includes("child") && e.label.includes("affected"));
+    // F = 1/16; P(partner carrier | IBD + pop) = 2*(1/16) + (14/16)*0.02 = 0.1425; child affected = 0.25 * 0.1425
+    expect(childAffected?.value).toBeCloseTo(0.25 * (2 / 16 + (14 / 16) * POP_CARRIER), 6);
+  });
+
+  it("keeps all risk probabilities bounded in [0, 1] even at extreme carrier rates", () => {
+    const nodes = [
+      makeNode("index", "unknown", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false),
+      makeNode("gp1", "male", false),
+      makeNode("gp2", "female", false),
+    ];
+    const edges = [
+      makeEdge("gp1", "father"),
+      makeEdge("gp2", "father"),
+      makeEdge("gp1", "mother"),
+      makeEdge("gp2", "mother"),
+      makeEdge("father", "index"),
+      makeEdge("mother", "index"),
+    ];
+    const result = computeRisk(nodes, edges, "index", "AR", 0.5);
+    for (const item of result.entries) {
+      expect(item.value).toBeGreaterThanOrEqual(0);
+      expect(item.value).toBeLessThanOrEqual(1);
+    }
   });
 
   it("supports custom carrier rates", () => {
@@ -283,10 +354,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
       makeNode("father", "male", false),
       makeNode("mother", "female", false, true),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "XLR");
     expect(result.confidence).toBe("strong");
@@ -361,10 +429,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
       makeNode("father", "male", true),
       makeNode("mother", "female", false, true),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "XLR");
     expect(result.confidence).toBe("strong");
@@ -382,10 +447,7 @@ describe("Risk Calculator - X-Linked Recessive (XLR)", () => {
       makeNode("father", "male", false),
       makeNode("mother", "female", false, true),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "XLR");
     const combinedRisk = result.entries.find((e) => e.label === "Risk child is carrier or affected");
@@ -425,10 +487,7 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
       makeNode("father", "male", true),
       makeNode("mother", "female", true),
     ];
-    const edges = [
-      makeEdge("father", "index"),
-      makeEdge("mother", "index"),
-    ];
+    const edges = [makeEdge("father", "index"), makeEdge("mother", "index")];
 
     const result = computeRisk(nodes, edges, "index", "XLD");
     const affectedRisk = result.entries.find((e) => e.label === "Risk individual is affected");

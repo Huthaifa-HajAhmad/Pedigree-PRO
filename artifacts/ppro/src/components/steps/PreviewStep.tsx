@@ -16,7 +16,19 @@ interface PreviewStepProps {
   patients?: Array<{ id: number; first_name: string; last_name: string }> | null;
 }
 
-export function PreviewStep({ importMode, filename, title, setTitle, patientId, setPatientId, result, error, onBack, onImport, patients }: PreviewStepProps) {
+export function PreviewStep({
+  importMode,
+  filename,
+  title,
+  setTitle,
+  patientId,
+  setPatientId,
+  result,
+  error,
+  onBack,
+  onImport,
+  patients,
+}: PreviewStepProps) {
   const isPPro = importMode === "ppro";
   const subtitle = isPPro
     ? "Pedigree PRO native export — cryptographic provenance verified"
@@ -53,15 +65,40 @@ export function PreviewStep({ importMode, filename, title, setTitle, patientId, 
             </div>
           )}
         </div>
-        <button type="button" aria-label="Remove file" onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
+        <button
+          type="button"
+          aria-label="Remove file"
+          onClick={onBack}
+          className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
 
+      {result.droppedSummary && (
+        <div
+          data-testid="import-dropped-summary"
+          className="border border-destructive/30 bg-destructive/10 rounded p-3 space-y-1"
+        >
+          <div className="flex items-center gap-2 text-destructive text-xs font-semibold uppercase tracking-wider">
+            <AlertTriangle className="w-3.5 h-3.5" /> Invalid structure excluded
+          </div>
+          <div className="text-xs text-destructive/90">
+            Excluded{" "}
+            {result.droppedSummary.droppedNodeLabels.length > 0
+              ? `${result.droppedSummary.droppedNodeLabels.length} individual(s) (${result.droppedSummary.droppedNodeLabels.slice(0, 6).join(", ")}${result.droppedSummary.droppedNodeLabels.length > 6 ? ", ..." : ""})`
+              : "0 individuals"}{" "}
+            and {result.droppedSummary.droppedEdgeCount} relationship edge(s) that violated pedigree integrity rules.
+            Review the warnings below before importing.
+          </div>
+        </div>
+      )}
+
       {result.warnings.length > 0 && (
         <div className="border border-amber-500/20 bg-amber-500/5 dark:bg-amber-500/10 dark:border-amber-500/30 rounded p-3 space-y-1">
           <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 text-xs font-semibold uppercase tracking-wider sticky top-0 pb-1">
-            <AlertTriangle className="w-3.5 h-3.5" /> {result.warnings.length} warning{result.warnings.length !== 1 ? "s" : ""}
+            <AlertTriangle className="w-3.5 h-3.5" /> {result.warnings.length} warning
+            {result.warnings.length !== 1 ? "s" : ""}
           </div>
           <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
             {result.warnings.map((w, i) => (
@@ -74,22 +111,57 @@ export function PreviewStep({ importMode, filename, title, setTitle, patientId, 
       )}
 
       <div>
-        <label htmlFor={`import-title-${importMode}`} className="text-xs text-muted-foreground uppercase tracking-wider block mb-1">Pedigree Title</label>
-        <input id={`import-title-${importMode}`} data-testid="input-import-title" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-muted border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors" />
+        <label
+          htmlFor={`import-title-${importMode}`}
+          className="text-xs text-muted-foreground uppercase tracking-wider block mb-1"
+        >
+          Pedigree Title
+        </label>
+        <input
+          id={`import-title-${importMode}`}
+          data-testid="input-import-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full bg-muted border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors"
+        />
       </div>
       <div>
-        <label htmlFor={`import-patient-${importMode}`} className="text-xs text-muted-foreground uppercase tracking-wider block mb-1">Link to Patient (optional)</label>
-        <select id={`import-patient-${importMode}`} data-testid="select-import-patient" value={patientId} onChange={(e) => setPatientId(e.target.value)} className="w-full bg-muted border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors text-foreground">
+        <label
+          htmlFor={`import-patient-${importMode}`}
+          className="text-xs text-muted-foreground uppercase tracking-wider block mb-1"
+        >
+          Link to Patient (optional)
+        </label>
+        <select
+          id={`import-patient-${importMode}`}
+          data-testid="select-import-patient"
+          value={patientId}
+          onChange={(e) => setPatientId(e.target.value)}
+          className="w-full bg-muted border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors text-foreground"
+        >
           <option value="">No patient</option>
-          {patients?.map((p) => <option key={p.id} value={String(p.id)}>{p.last_name}, {p.first_name}</option>)}
+          {patients?.map((p) => (
+            <option key={p.id} value={String(p.id)}>
+              {p.last_name}, {p.first_name}
+            </option>
+          ))}
         </select>
       </div>
 
-      {error && <div className="flex items-start gap-2 text-destructive bg-destructive/10 border border-destructive/30 rounded p-3 text-xs"><AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" /><span>{error}</span></div>}
+      {error && (
+        <div className="flex items-start gap-2 text-destructive bg-destructive/10 border border-destructive/30 rounded p-3 text-xs">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
 
       <div className="flex gap-3">
-        <Button variant="outline" onClick={onBack} className="flex-1">Back</Button>
-        <Button data-testid="button-confirm-import" onClick={onImport} disabled={!title.trim()} className="flex-1">Import & Open Editor</Button>
+        <Button variant="outline" onClick={onBack} className="flex-1">
+          Back
+        </Button>
+        <Button data-testid="button-confirm-import" onClick={onImport} disabled={!title.trim()} className="flex-1">
+          Import & Open Editor
+        </Button>
       </div>
     </div>
   );

@@ -1,10 +1,24 @@
+import {
+  LayoutTemplate,
+  TrendingUp,
+  AlertTriangle,
+  ShieldCheck,
+  BookOpen,
+  Clock,
+  Plus,
+  Trash2,
+  ArrowLeft,
+} from "lucide-react";
 import { useState, useMemo } from "react";
-import { LayoutTemplate, TrendingUp, AlertTriangle, ShieldCheck, BookOpen, Clock, Plus, Trash2, ArrowLeft } from "lucide-react";
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import {
+  TemplateOption,
+  saveCustomTemplate,
+  deleteCustomTemplate,
+  getTemplateOptions,
+} from "@/features/pedigree-editor/utils/templates";
 import { useDraggable } from "@/hooks/use-draggable";
-
-import { TemplateOption, saveCustomTemplate, deleteCustomTemplate, getTemplateOptions } from "@/features/pedigree-editor/utils/templates";
 
 interface ValidationSummary {
   errorCount: number;
@@ -24,8 +38,8 @@ interface ClinicalGroupProps {
   templates: readonly TemplateOption[];
   buildTemplate: (key: string) => CanvasData;
   updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
-  canvasNodes: any[];
-  canvasEdges: any[];
+  canvasNodes: PedigreeNode[];
+  canvasEdges: PedigreeEdge[];
   openConfirm: (title: string, message: string, onConfirm: () => void, confirmLabel?: string) => void;
   labelHidden?: boolean;
   onClearSelection?: () => void;
@@ -50,7 +64,7 @@ const getTemplateSvg = (key: string) => {
   const strokeNormal = "hsl(var(--foreground) / 0.55)";
   const strokeLineColor = "hsl(var(--foreground) / 0.4)";
   const fillCard = "hsl(var(--card))";
-  
+
   const affectedStroke = "hsl(var(--primary))";
   const affectedFill = "hsl(var(--primary))";
   const carrierDotColor = "hsl(var(--primary))";
@@ -59,11 +73,50 @@ const getTemplateSvg = (key: string) => {
     return (
       <svg {...commonSvgProps}>
         {shadowDef}
-        <rect x="15" y="10" width="70" height="40" rx="4" stroke={strokeNormal} strokeDasharray="3 2" fill="none" strokeWidth="1.2" />
-        <path d="M 35 30 L 50 30 L 65 30 M 50 20 L 50 30 M 35 30 L 35 40 M 65 30 L 65 40" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
-        <rect x="45" y="15" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="35" cy="40" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <polygon points="65,35 70,40 65,45 60,40" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="15"
+          y="10"
+          width="70"
+          height="40"
+          rx="4"
+          stroke={strokeNormal}
+          strokeDasharray="3 2"
+          fill="none"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M 35 30 L 50 30 L 65 30 M 50 20 L 50 30 M 35 30 L 35 40 M 65 30 L 65 40"
+          stroke={strokeLineColor}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <rect
+          x="45"
+          y="15"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="35"
+          cy="40"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <polygon
+          points="65,35 70,40 65,45 60,40"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -74,10 +127,40 @@ const getTemplateSvg = (key: string) => {
         {shadowDef}
         <line x1="37" y1="18" x2="65" y2="18" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
         <line x1="51" y1="18" x2="51" y2="35" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
-        <rect x="25" y="12" width="12" height="12" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="71" cy="18" r="6" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <polygon points="51,35 57,41 51,47 45,41" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <path d="M33 53 L43 43 M39 43 L45 41 L43 47" stroke={affectedStroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <rect
+          x="25"
+          y="12"
+          width="12"
+          height="12"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="71"
+          cy="18"
+          r="6"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <polygon
+          points="51,35 57,41 51,47 45,41"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <path
+          d="M33 53 L43 43 M39 43 L45 41 L43 47"
+          stroke={affectedStroke}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   }
@@ -92,16 +175,82 @@ const getTemplateSvg = (key: string) => {
         <line x1="25" y1="26" x2="79" y2="26" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="52" y1="26" x2="52" y2="40" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="10" y="8" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="28" cy="12" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="72" y="8" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="90" cy="12" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="10"
+          y="8"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="28"
+          cy="12"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="72"
+          y="8"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="90"
+          cy="12"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="17" y="22" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="83" cy="26" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="17"
+          y="22"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="83"
+          cy="26"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="52,40 57,45 52,50 47,45" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <path d="M37 55 L45 47 M41 47 L47 45 L45 51" stroke={affectedStroke} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <polygon
+          points="52,40 57,45 52,50 47,45"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <path
+          d="M37 55 L45 47 M41 47 L47 45 L45 51"
+          stroke={affectedStroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   }
@@ -116,12 +265,54 @@ const getTemplateSvg = (key: string) => {
         <line x1="52.5" y1="26" x2="52.5" y2="36" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
         <line x1="80" y1="26" x2="80" y2="36" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
 
-        <rect x="34" y="10" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="15" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="34"
+          y="10"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="15"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="20" y="36" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <polygon points="52.5,36 57.5,41 52.5,46 47.5,41" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="80" cy="41" r="5" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="20"
+          y="36"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <polygon
+          points="52.5,36 57.5,41 52.5,46 47.5,41"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="80"
+          cy="41"
+          r="5"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -133,9 +324,33 @@ const getTemplateSvg = (key: string) => {
         <line x1="37" y1="20" x2="65" y2="20" stroke={affectedStroke} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="51" y1="20" x2="51" y2="35" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
 
-        <rect x="25" y="12" width="12" height="12" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="71" cy="18" r="6" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <polygon points="51,35 57,41 51,47 45,41" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="25"
+          y="12"
+          width="12"
+          height="12"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="71"
+          cy="18"
+          r="6"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <polygon
+          points="51,35 57,41 51,47 45,41"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -149,27 +364,105 @@ const getTemplateSvg = (key: string) => {
         <line x1="34" y1="18" x2="34" y2="24" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="70" y1="18" x2="70" y2="24" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="42" y="5" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="58" cy="9" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="42"
+          y="5"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="58"
+          cy="9"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
         <line x1="20" y1="28" x2="30" y2="28" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="25" y1="28" x2="25" y2="36" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="74" y1="28" x2="84" y2="28" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="79" y1="28" x2="79" y2="36" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <circle cx="16" cy="28" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="30" y="24" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="70" cy="28" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="84" y="24" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <circle
+          cx="16"
+          cy="28"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="30"
+          y="24"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="70"
+          cy="28"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="84"
+          y="24"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
         <line x1="29" y1="38" x2="71" y2="38" stroke={affectedStroke} strokeWidth="1.0" strokeLinecap="round" />
         <line x1="29" y1="42" x2="71" y2="42" stroke={affectedStroke} strokeWidth="1.0" strokeLinecap="round" />
         <line x1="50" y1="42" x2="50" y2="50" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="21" y="36" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="75" cy="40" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="21"
+          y="36"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="75"
+          cy="40"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="50,50 54,54 50,58 46,54" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="50,50 54,54 50,58 46,54"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -189,15 +482,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -216,18 +569,78 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="34" cy="10" r="1.2" fill={carrierDotColor} />
 
-        <circle cx="50" cy="10" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <circle cx="66" cy="42" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -246,16 +659,80 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="50" cy="10" r="1.2" fill={carrierDotColor} />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="34" y="38" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="34"
+          y="38"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="66" cy="42" r="1.2" fill={carrierDotColor} />
       </svg>
     );
@@ -275,15 +752,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -302,15 +839,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -329,15 +926,79 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="34" y="38" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="34"
+          y="38"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -356,15 +1017,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -383,15 +1104,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -410,15 +1191,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -437,18 +1278,78 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="50" cy="10" r="1.2" fill={carrierDotColor} />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="42" cy="24" r="1.2" fill={carrierDotColor} />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="62" cy="24" r="1.2" fill={carrierDotColor} />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
         <circle cx="66" cy="42" r="1.2" fill={carrierDotColor} />
       </svg>
     );
@@ -464,12 +1365,54 @@ const getTemplateSvg = (key: string) => {
         <line x1="52.5" y1="28" x2="52.5" y2="38" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
         <line x1="80" y1="28" x2="80" y2="38" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
 
-        <rect x="34" y="12" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="17" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="34"
+          y="12"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="17"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="20" y="38" width="10" height="10" rx="1.5" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <polygon points="52.5,38 57.5,43 52.5,48 47.5,43" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="80" cy="43" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="20"
+          y="38"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <polygon
+          points="52.5,38 57.5,43 52.5,48 47.5,43"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="80"
+          cy="43"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -488,15 +1431,75 @@ const getTemplateSvg = (key: string) => {
         <line x1="38" y1="34" x2="38" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
         <line x1="66" y1="34" x2="66" y2="38" stroke={strokeLineColor} strokeWidth="1.2" strokeLinecap="round" />
 
-        <rect x="30" y="6" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="50" cy="10" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="30"
+          y="6"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="50"
+          cy="10"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="18" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="42" cy="24" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <rect x="58" y="20" width="8" height="8" rx="1" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <rect
+          x="18"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="42"
+          cy="24"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="58"
+          y="20"
+          width="8"
+          height="8"
+          rx="1"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
 
-        <polygon points="38,38 42,42 38,46 34,42" stroke={affectedStroke} fill={affectedFill} strokeWidth="1.2" filter="url(#thumb-shadow)" />
-        <circle cx="66" cy="42" r="4" stroke={strokeNormal} fill={fillCard} strokeWidth="1.2" filter="url(#thumb-shadow)" />
+        <polygon
+          points="38,38 42,42 38,46 34,42"
+          stroke={affectedStroke}
+          fill={affectedFill}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="66"
+          cy="42"
+          r="4"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.2"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
@@ -514,29 +1517,94 @@ const getTemplateSvg = (key: string) => {
         <line x1="52.5" y1="24" x2="65" y2="40" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
         <line x1="52.5" y1="24" x2="80" y2="40" stroke={strokeLineColor} strokeWidth="1.5" strokeLinecap="round" />
 
-        <rect x="32" y="8" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="68" cy="13" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="32"
+          y="8"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="68"
+          cy="13"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
 
-        <rect x="25" y="40" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <rect x="43" y="40" width="10" height="10" rx="1.5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <rect
+          x="25"
+          y="40"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <rect
+          x="43"
+          y="40"
+          width="10"
+          height="10"
+          rx="1.5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
 
-        <circle cx="65" cy="45" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
-        <circle cx="80" cy="45" r="5" stroke={strokeNormal} fill={fillCard} strokeWidth="1.5" filter="url(#thumb-shadow)" />
+        <circle
+          cx="65"
+          cy="45"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
+        <circle
+          cx="80"
+          cy="45"
+          r="5"
+          stroke={strokeNormal}
+          fill={fillCard}
+          strokeWidth="1.5"
+          filter="url(#thumb-shadow)"
+        />
       </svg>
     );
   }
   return null;
 };
 
-
 export function ClinicalGroup({
-  showTemplates, setShowTemplates, showRiskPanel, setShowRiskPanel,
-  showValidation, setShowValidation, showLegend, setShowLegend,
-  validation, templates, buildTemplate, updateCanvas, canvasNodes, canvasEdges, openConfirm, labelHidden = false,
+  showTemplates,
+  setShowTemplates,
+  showRiskPanel,
+  setShowRiskPanel,
+  showValidation,
+  setShowValidation,
+  showLegend,
+  setShowLegend,
+  validation,
+  templates,
+  buildTemplate,
+  updateCanvas,
+  canvasNodes,
+  canvasEdges,
+  openConfirm,
+  labelHidden = false,
   onClearSelection,
   runAutoLayout,
 }: ClinicalGroupProps) {
-
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [selectedTemplateKey, setSelectedTemplateKey] = useState<string | null>(null);
   const [customTemplatesCount, setCustomTemplatesCount] = useState(0);
@@ -595,15 +1663,15 @@ export function ClinicalGroup({
     const minTemplateX = tplData.nodes.reduce((min, n) => Math.min(min, n.x), Infinity);
     const shiftX = (canvasNodes.length > 0 ? maxX : 0) + 150 - (minTemplateX !== Infinity ? minTemplateX : 0);
 
-    const shiftedNodes = tplData.nodes.map(n => ({
+    const shiftedNodes = tplData.nodes.map((n) => ({
       ...n,
-      x: Math.round(n.x + shiftX)
+      x: Math.round(n.x + shiftX),
     }));
 
     updateCanvas((prev) => ({
       nodes: [...prev.nodes, ...shiftedNodes],
       edges: [...prev.edges, ...tplData.edges],
-      annotations: [...(prev.annotations || []), ...(tplData.annotations || [])]
+      annotations: [...(prev.annotations || []), ...(tplData.annotations || [])],
     }));
 
     setShowTemplates(false);
@@ -621,7 +1689,9 @@ export function ClinicalGroup({
         <button
           type="button"
           data-testid="button-templates"
-          onClick={() => { setShowTemplates(true); }}
+          onClick={() => {
+            setShowTemplates(true);
+          }}
           title="Pedigree templates"
           aria-label="Pedigree templates"
           aria-expanded={showTemplates}
@@ -655,15 +1725,22 @@ export function ClinicalGroup({
           aria-label="Pedigree validation"
           aria-pressed={showValidation}
           className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
-            showValidation ? "bg-primary/10 text-primary"
-            : validation.errorCount > 0 ? "text-destructive bg-destructive/10"
-            : validation.warningCount > 0 ? "text-orange-400 bg-orange-400/10"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            showValidation
+              ? "bg-primary/10 text-primary"
+              : validation.errorCount > 0
+                ? "text-destructive bg-destructive/10"
+                : validation.warningCount > 0
+                  ? "text-orange-400 bg-orange-400/10"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
           }`}
         >
           {validation.errorCount > 0 ? <AlertTriangle className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
           <span>
-            {validation.errorCount > 0 ? `${validation.errorCount} Err` : validation.warningCount > 0 ? `${validation.warningCount} Warn` : "Valid"}
+            {validation.errorCount > 0
+              ? `${validation.errorCount} Err`
+              : validation.warningCount > 0
+                ? `${validation.warningCount} Warn`
+                : "Valid"}
           </span>
         </button>
         <button
@@ -675,9 +1752,11 @@ export function ClinicalGroup({
           disabled={canvasNodesLength === 0}
           aria-pressed={showLegend}
           className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${
-            canvasNodesLength === 0 ? "opacity-30 cursor-not-allowed"
-            : showLegend ? "bg-primary/10 text-primary"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            canvasNodesLength === 0
+              ? "opacity-30 cursor-not-allowed"
+              : showLegend
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
           }`}
         >
           <BookOpen className="w-5 h-5" />
@@ -686,24 +1765,23 @@ export function ClinicalGroup({
 
         {/* Template Gallery Dialog */}
         <Dialog open={showTemplates} onOpenChange={handleCloseDialog}>
-          <DialogContent 
+          <DialogContent
             className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col md:flex-row h-[80vh] md:h-[580px] max-h-[90vh]"
-            style={{ 
-              left: `calc(50% + ${position.x}px)`, 
-              top: `calc(50% + ${position.y}px)` 
+            style={{
+              left: `calc(50% + ${position.x}px)`,
+              top: `calc(50% + ${position.y}px)`,
             }}
           >
-            
             {/* Left Side: Sidebar navigation OR Append choices */}
             <div className="w-full md:w-[280px] bg-slate-50/50 dark:bg-slate-950/40 p-5 flex flex-col justify-between border-r border-slate-200 dark:border-slate-800/60 shrink-0 overflow-y-auto">
               {selectedTemplateKey === null ? (
                 // Category list view
                 <div className="space-y-6">
                   <div onPointerDown={onPointerDown} className="cursor-move pt-2 -mt-2">
-                    <h3 className="text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest">Pedigree Starter Kit</h3>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
-                      Template Library
-                    </h2>
+                    <h3 className="text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest">
+                      Pedigree Starter Kit
+                    </h3>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">Template Library</h2>
                   </div>
 
                   <nav className="space-y-1" aria-label="Template categories">
@@ -727,7 +1805,8 @@ export function ClinicalGroup({
                   <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-[10px] leading-relaxed text-amber-600 dark:text-amber-400 flex items-start gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
                     <div>
-                      Select a pedigree layout to load. If your canvas contains existing elements, you can insert it side-by-side or perform a clean replace.
+                      Select a pedigree layout to load. If your canvas contains existing elements, you can insert it
+                      side-by-side or perform a clean replace.
                     </div>
                   </div>
 
@@ -747,7 +1826,9 @@ export function ClinicalGroup({
                       </button>
                     ) : (
                       <div className="space-y-3 p-3 bg-slate-500/5 border border-border/50 rounded-lg text-left">
-                        <h4 className="text-[10px] font-bold text-foreground uppercase tracking-wider">New Custom Template</h4>
+                        <h4 className="text-[10px] font-bold text-foreground uppercase tracking-wider">
+                          New Custom Template
+                        </h4>
                         <div className="space-y-2">
                           <input
                             type="text"
@@ -776,8 +1857,12 @@ export function ClinicalGroup({
                             type="button"
                             disabled={!newTemplateName.trim()}
                             onClick={() => {
-                              saveCustomTemplate(newTemplateName.trim(), newTemplateDesc.trim() || "Custom user template", { nodes: canvasNodes, edges: canvasEdges, annotations: [] });
-                              setCustomTemplatesCount(prev => prev + 1);
+                              saveCustomTemplate(
+                                newTemplateName.trim(),
+                                newTemplateDesc.trim() || "Custom user template",
+                                { nodes: canvasNodes, edges: canvasEdges, annotations: [] },
+                              );
+                              setCustomTemplatesCount((prev) => prev + 1);
                               setActiveCategory("custom");
                               setShowSaveForm(false);
                             }}
@@ -801,10 +1886,10 @@ export function ClinicalGroup({
                     >
                       <ArrowLeft className="w-3 h-3" /> Back
                     </button>
-                    <h3 className="text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest">Action Required</h3>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
-                      Insert Template
-                    </h2>
+                    <h3 className="text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest">
+                      Action Required
+                    </h3>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">Insert Template</h2>
                   </div>
 
                   <div className="space-y-3">
@@ -814,7 +1899,7 @@ export function ClinicalGroup({
                         openConfirm(
                           "Replace Pedigree",
                           "Are you sure you want to delete all current nodes and replace the canvas with this template?",
-                          () => handleLoadReplace(selectedTemplateKey)
+                          () => handleLoadReplace(selectedTemplateKey),
                         );
                       }}
                       className="w-full flex items-start gap-3 p-3 rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-600 dark:text-red-400 text-left transition-colors"
@@ -844,7 +1929,8 @@ export function ClinicalGroup({
                   </div>
 
                   <div className="text-[10px] text-muted-foreground leading-normal bg-accent/20 p-2.5 rounded">
-                    Once added side-by-side, you can connect nodes between the two families using the standard linking tools.
+                    Once added side-by-side, you can connect nodes between the two families using the standard linking
+                    tools.
                   </div>
                 </div>
               )}
@@ -859,7 +1945,7 @@ export function ClinicalGroup({
               <div className="space-y-6">
                 <div>
                   <DialogTitle className="text-lg font-bold text-foreground">
-                    {categories.find(c => c.id === activeCategory)?.label ?? "Starter Templates"}
+                    {categories.find((c) => c.id === activeCategory)?.label ?? "Starter Templates"}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                     Select a pedigree baseline layout to populate your canvas environment.
@@ -887,9 +1973,7 @@ export function ClinicalGroup({
                           <h5 className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
                             {tpl.name}
                           </h5>
-                          <p className="text-[10px] text-muted-foreground leading-normal mt-0.5">
-                            {tpl.desc}
-                          </p>
+                          <p className="text-[10px] text-muted-foreground leading-normal mt-0.5">{tpl.desc}</p>
                         </div>
                       </button>
                       {tpl.key.startsWith("custom_") && (
@@ -904,9 +1988,9 @@ export function ClinicalGroup({
                               "Are you sure you want to permanently delete this custom template?",
                               () => {
                                 deleteCustomTemplate(tpl.key);
-                                setCustomTemplatesCount(prev => prev + 1);
+                                setCustomTemplatesCount((prev) => prev + 1);
                               },
-                              "Delete"
+                              "Delete",
                             );
                           }}
                           className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-600 hover:text-white border border-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -929,13 +2013,14 @@ export function ClinicalGroup({
                 </button>
               </div>
             </div>
-
           </DialogContent>
         </Dialog>
-
-
       </div>
-      {!labelHidden && <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">Clinical</div>}
+      {!labelHidden && (
+        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
+          Clinical
+        </div>
+      )}
     </div>
   );
 }

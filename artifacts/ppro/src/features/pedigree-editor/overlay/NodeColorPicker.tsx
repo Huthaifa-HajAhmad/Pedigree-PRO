@@ -1,6 +1,6 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import { X } from "lucide-react";
 
 const PRESET_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#1f2937"];
 
@@ -35,9 +35,15 @@ export function NodeColorPicker({
     setPos({ x, y });
   }, [node.x, node.y, svgRef]);
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") { e.preventDefault(); onClose(); }
-  }, [onClose]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    },
+    [onClose],
+  );
 
   useEffect(() => {
     document.addEventListener("keydown", handleKeyDown);
@@ -64,7 +70,12 @@ export function NodeColorPicker({
     >
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-foreground">Node Color</span>
-        <button type="button" onClick={onClose} className="p-0.5 rounded hover:bg-accent transition-colors" aria-label="Close">
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-0.5 rounded hover:bg-accent transition-colors"
+          aria-label="Close"
+        >
           <X className="w-3.5 h-3.5 text-muted-foreground" />
         </button>
       </div>
@@ -75,7 +86,11 @@ export function NodeColorPicker({
             type="button"
             onClick={() => onSetColor(node.id, c)}
             className="w-7 h-7 rounded-full border border-border/50 flex-shrink-0 transition-transform hover:scale-110"
-            style={{ background: c, outline: node.color === c ? "2px solid hsl(var(--primary))" : "2px solid transparent", outlineOffset: 1 }}
+            style={{
+              background: c,
+              outline: node.color === c ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+              outlineOffset: 1,
+            }}
             title={c}
           />
         ))}
@@ -103,7 +118,10 @@ export function NodeColorPicker({
       {node.color && (
         <button
           type="button"
-          onClick={() => { onSetColor(node.id, undefined); onClose(); }}
+          onClick={() => {
+            onSetColor(node.id, undefined);
+            onClose();
+          }}
           className="w-full text-left px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-1 border-t border-border pt-1.5"
         >
           Reset to default

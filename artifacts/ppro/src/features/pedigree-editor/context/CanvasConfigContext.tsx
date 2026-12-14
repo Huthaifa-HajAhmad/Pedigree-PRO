@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState, createElement, useRef, useMemo } from "react";
-import { NODE_SIZE as DEFAULT_NODE_SIZE, NODE_GAP as DEFAULT_NODE_GAP, GEN_GRID as DEFAULT_GEN_GRID } from "@/features/pedigree-editor/canvas/types";
+import {
+  NODE_SIZE as DEFAULT_NODE_SIZE,
+  NODE_GAP as DEFAULT_NODE_GAP,
+  GEN_GRID as DEFAULT_GEN_GRID,
+} from "@/features/pedigree-editor/canvas/types";
+import { safeGetItem, safeSetItem } from "@/lib/safe-local-storage";
 
 export interface CanvasConfig {
   nodeSize: number;
@@ -57,7 +62,7 @@ export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
   annFontFamily: "Inter, sans-serif",
   annBold: true,
   annUppercase: false,
-  gridOpacity: 0.10,
+  gridOpacity: 0.1,
   genotypeMutantColor: "#EF4444",
   genotypeWildtypeColor: "#4B5563",
   genotypeSeparatorColor: "#9CA3AF",
@@ -77,7 +82,7 @@ export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
   twinGapMono: DEFAULT_NODE_SIZE * 0.55,
   twinGapDizygotic: DEFAULT_NODE_SIZE * 0.8,
   coupleSpacing: DEFAULT_NODE_GAP,
-  hSpacing: Math.round(DEFAULT_NODE_GAP * 110 / 96.8),
+  hSpacing: Math.round((DEFAULT_NODE_GAP * 110) / 96.8),
   crossingMinimizationSweeps: 15,
   edgeArcRadius: 6,
   showEdgeBridges: true,
@@ -87,7 +92,7 @@ const STORAGE_KEY = "ppro_canvas_config";
 
 export function getStoredConfig(): Partial<CanvasConfig> {
   try {
-    const v = localStorage.getItem(STORAGE_KEY);
+    const v = safeGetItem(STORAGE_KEY);
     if (v) {
       const parsed = JSON.parse(v);
       if (parsed && typeof parsed === "object") {
@@ -111,7 +116,7 @@ export function getStoredConfig(): Partial<CanvasConfig> {
 }
 
 export function saveConfig(cfg: CanvasConfig) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+  safeSetItem(STORAGE_KEY, JSON.stringify(cfg));
 }
 
 let _moduleConfig: CanvasConfig = { ...DEFAULT_CANVAS_CONFIG, ...getStoredConfig() };
@@ -162,11 +167,7 @@ export function CanvasConfigProvider({ children }: { children: React.ReactNode }
     _moduleConfig = next;
   };
 
-  return createElement(
-    CanvasConfigContext.Provider,
-    { value: { config, updateConfig } },
-    children,
-  );
+  return createElement(CanvasConfigContext.Provider, { value: { config, updateConfig } }, children);
 }
 
 export function useCanvasConfig() {
@@ -202,14 +203,13 @@ export function CanvasConfigOverrideProvider({
     };
   }, [mergedConfig, parentCtx.config]);
 
-  const value = useMemo(() => ({
-    config: mergedConfig,
-    updateConfig: onUpdateConfig,
-  }), [mergedConfig, onUpdateConfig]);
-
-  return createElement(
-    CanvasConfigContext.Provider,
-    { value },
-    children,
+  const value = useMemo(
+    () => ({
+      config: mergedConfig,
+      updateConfig: onUpdateConfig,
+    }),
+    [mergedConfig, onUpdateConfig],
   );
+
+  return createElement(CanvasConfigContext.Provider, { value }, children);
 }

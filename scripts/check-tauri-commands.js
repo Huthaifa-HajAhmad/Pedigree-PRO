@@ -2,7 +2,7 @@
 
 /**
  * CI Guard Script: Enforces rename_all = "snake_case" on every Tauri command
- * 
+ *
  * Pedigree PRO uses snake_case IPC conventions across both Browser and Tauri modes.
  * Omitting rename_all = "snake_case" defaults Tauri to camelCase and silently
  * breaks desktop IPC.

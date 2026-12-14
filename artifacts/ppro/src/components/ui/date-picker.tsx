@@ -1,10 +1,10 @@
-import * as React from "react";
 import { format, parse, isValid, startOfMonth, endOfYear, startOfYear } from "date-fns";
 import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import * as React from "react";
 import { DayPicker, useDayPicker, MonthCaption } from "react-day-picker";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface DatePickerProps {
   value: string;
@@ -26,10 +26,7 @@ function CustomMonthCaption(props: React.ComponentProps<typeof MonthCaption>) {
   return (
     <div
       {...divProps}
-      className={cn(
-        "flex items-center justify-between gap-2 px-3 pt-3 pb-2 border-b border-border",
-        className
-      )}
+      className={cn("flex items-center justify-between gap-2 px-3 pt-3 pb-2 border-b border-border", className)}
     >
       <button
         type="button"
@@ -41,9 +38,7 @@ function CustomMonthCaption(props: React.ComponentProps<typeof MonthCaption>) {
         <ChevronLeft className="h-4 w-4" />
       </button>
 
-      <div className="flex items-center gap-1 text-xs min-w-0">
-        {children}
-      </div>
+      <div className="flex items-center gap-1 text-xs min-w-0">{children}</div>
 
       <button
         type="button"
@@ -85,7 +80,7 @@ function DatePicker({
         setOpen(false);
       }
     },
-    [onChange]
+    [onChange],
   );
 
   const displayValue = React.useMemo(() => {
@@ -95,7 +90,7 @@ function DatePicker({
   }, [value]);
 
   const startMonth = React.useMemo(() => startOfYear(new Date(1900, 0, 1)), []);
-  const endMonth = React.useMemo(() => maxDate ? startOfMonth(maxDate) : endOfYear(new Date()), [maxDate]);
+  const endMonth = React.useMemo(() => (maxDate ? startOfMonth(maxDate) : endOfYear(new Date())), [maxDate]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -112,20 +107,14 @@ function DatePicker({
             "hover:bg-accent/50 focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus:border-muted-foreground/45 focus-visible:border-muted-foreground/45",
             "disabled:cursor-not-allowed disabled:opacity-50",
             !value && "text-muted-foreground",
-            className
+            className,
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 shrink-0 text-muted-foreground/60" />
-          {displayValue || (
-            <span className="text-muted-foreground">{placeholder}</span>
-          )}
+          {displayValue || <span className="text-muted-foreground">{placeholder}</span>}
         </button>
       </PopoverTrigger>
-      <PopoverContent
-        className="w-auto min-w-0 p-0 shadow-lg overflow-hidden"
-        align="start"
-        sideOffset={4}
-      >
+      <PopoverContent className="w-auto min-w-0 p-0 shadow-lg overflow-hidden" align="start" sideOffset={4}>
         <DayPicker
           mode="single"
           selected={selectedDate}
@@ -145,20 +134,15 @@ function DatePicker({
             month_caption: "",
             caption_label: "sr-only",
             dropdowns: "flex items-center gap-1 text-xs",
-            dropdown: "bg-popover border border-border rounded-sm px-1 py-0.5 text-xs min-w-0 max-w-[95px] focus:outline-none focus:ring-1 focus:ring-ring",
+            dropdown:
+              "bg-popover border border-border rounded-sm px-1 py-0.5 text-xs min-w-0 max-w-[95px] focus:outline-none focus:ring-1 focus:ring-ring",
             dropdown_root: "relative inline-flex",
             month_grid: "mt-3 border-collapse table-fixed self-center",
             weekdays: "flex mt-1",
             weekday: "text-muted-foreground rounded-md w-9 font-normal text-[10px]",
             week: "flex w-full mt-1",
-            day: cn(
-              "relative p-0 text-center text-sm focus-within:relative focus-within:z-20",
-              "h-8 w-9"
-            ),
-            day_button: cn(
-              buttonVariants({ variant: "ghost" }),
-              "h-8 w-9 p-0 font-normal aria-selected:opacity-100"
-            ),
+            day: cn("relative p-0 text-center text-sm focus-within:relative focus-within:z-20", "h-8 w-9"),
+            day_button: cn(buttonVariants({ variant: "ghost" }), "h-8 w-9 p-0 font-normal aria-selected:opacity-100"),
             selected:
               "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-md",
             today: "rounded-md border border-primary/30 text-primary",

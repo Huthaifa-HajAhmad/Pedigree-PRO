@@ -1,16 +1,50 @@
-import { useState, useRef, useEffect } from "react";
-import { Palette, Type, Ruler, Check, RotateCcw, PanelTop, ShieldCheck, Lock, Info, Trash2, Download, Upload, KeyRound, Database, RefreshCw, AlertTriangle, History, Undo2 } from "lucide-react";
-import { THEMES, COLOR_PALETTES, useTheme, applyTheme } from "@/lib/theme";
-import { FONT_OPTIONS, useFont } from "@/lib/font";
-import { PanelSection } from "@/components/shared/panels/PanelSection";
-import { useCanvasConfig, DEFAULT_CANVAS_CONFIG } from "@/features/pedigree-editor/context/CanvasConfigContext";
-import { secureDisposalWithConfirmation } from "@/lib/secure-disposal";
-import { backupDatabase, restoreDatabase, getSafetySnapshots, restoreSafetySnapshot, rotateEncryptionKey, detectApiMode, type SafetySnapshot } from "@workspace/api-client-react";
-import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import {
+  backupDatabase,
+  restoreDatabase,
+  getSafetySnapshots,
+  restoreSafetySnapshot,
+  rotateEncryptionKey,
+  detectApiMode,
+  type SafetySnapshot,
+} from "@workspace/api-client-react";
+import {
+  Palette,
+  Type,
+  Ruler,
+  Check,
+  RotateCcw,
+  PanelTop,
+  ShieldCheck,
+  Lock,
+  Info,
+  Trash2,
+  Download,
+  Upload,
+  KeyRound,
+  Database,
+  RefreshCw,
+  AlertTriangle,
+  History,
+  Undo2,
+} from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useCanvasConfig, DEFAULT_CANVAS_CONFIG } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import { useToast } from "@/hooks/use-toast";
+import { FONT_OPTIONS, useFont } from "@/lib/font";
+import { secureDisposalWithConfirmation } from "@/lib/secure-disposal";
+import { THEMES, COLOR_PALETTES, useTheme, applyTheme } from "@/lib/theme";
 
 const TABS = [
   { id: "appearance", label: "Appearance", icon: Palette },
@@ -74,7 +108,9 @@ function AppearanceTab() {
 
         {/* Color Palette Selector */}
         <div className="mt-4 pt-4 border-t border-border/50">
-          <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-2.5">Accent Color</label>
+          <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-2.5">
+            Accent Color
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             {COLOR_PALETTES.map((palette) => {
               const isActive = colorPalette === palette.id;
@@ -87,7 +123,9 @@ function AppearanceTab() {
                   className="w-7 h-7 rounded-full transition-all hover:scale-110 flex items-center justify-center cursor-pointer"
                   style={{
                     backgroundColor: palette.hex,
-                    boxShadow: isActive ? `0 0 0 2px hsl(var(--background)), 0 0 0 4px ${palette.hex}` : `0 0 0 1px ${palette.hex}40`,
+                    boxShadow: isActive
+                      ? `0 0 0 2px hsl(var(--background)), 0 0 0 4px ${palette.hex}`
+                      : `0 0 0 1px ${palette.hex}40`,
                   }}
                 >
                   {isActive && <Check className="w-3.5 h-3.5 text-white" />}
@@ -118,8 +156,8 @@ function AppearanceTab() {
                       f.id === "inter"
                         ? "'Inter', sans-serif"
                         : f.id === "plus-jakarta"
-                        ? "'Plus Jakarta Sans', sans-serif"
-                        : "'Manrope', sans-serif",
+                          ? "'Plus Jakarta Sans', sans-serif"
+                          : "'Manrope', sans-serif",
                   }}
                 >
                   Aa
@@ -168,24 +206,37 @@ function CanvasTab() {
               className="w-full accent-primary h-1.5"
             />
             <div className="flex justify-between text-[10px] text-muted-foreground/50 mt-0.5">
-              <span>28</span><span>64</span>
+              <span>28</span>
+              <span>64</span>
             </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Node Border Color</div>
             <div className="flex items-center gap-2">
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => updateConfig("nodeStrokeColor", "#000000")}
                 className="w-7 h-7 rounded-full border border-border/50 flex-shrink-0 transition-all hover:scale-110"
-                style={{ background: "#000000", outline: (!config.nodeStrokeColor || config.nodeStrokeColor === "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent", outlineOffset: 2 }}
+                style={{
+                  background: "#000000",
+                  outline:
+                    !config.nodeStrokeColor || config.nodeStrokeColor === "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
+                  outlineOffset: 2,
+                }}
                 aria-label="Black node border color"
                 title="Black"
               />
-              <label className="relative w-7 h-7 rounded-full overflow-hidden flex-shrink-0 transition-all hover:scale-110 cursor-pointer"
+              <label
+                className="relative w-7 h-7 rounded-full overflow-hidden flex-shrink-0 transition-all hover:scale-110 cursor-pointer"
                 style={{
                   boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
                   background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline: config.nodeStrokeColor && config.nodeStrokeColor !== "#000000" ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    config.nodeStrokeColor && config.nodeStrokeColor !== "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 title="Custom color"
@@ -221,24 +272,37 @@ function CanvasTab() {
               className="w-full accent-primary h-1.5"
             />
             <div className="flex justify-between text-[10px] text-muted-foreground/50 mt-0.5">
-              <span>0.5</span><span>4</span>
+              <span>0.5</span>
+              <span>4</span>
             </div>
           </div>
-            <div>
+          <div>
             <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Edge Color</div>
             <div className="flex items-center gap-2">
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => updateConfig("edgeColor", "#000000")}
                 className="w-7 h-7 rounded-full border border-border/50 flex-shrink-0 transition-all hover:scale-110"
-                style={{ background: "#000000", outline: (!config.edgeColor || config.edgeColor === "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent", outlineOffset: 2 }}
+                style={{
+                  background: "#000000",
+                  outline:
+                    !config.edgeColor || config.edgeColor === "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
+                  outlineOffset: 2,
+                }}
                 aria-label="Black edge color"
                 title="Black"
               />
-              <label className="relative w-7 h-7 rounded-full overflow-hidden flex-shrink-0 transition-all hover:scale-110 cursor-pointer"
+              <label
+                className="relative w-7 h-7 rounded-full overflow-hidden flex-shrink-0 transition-all hover:scale-110 cursor-pointer"
                 style={{
                   boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
                   background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline: config.edgeColor && config.edgeColor !== "#000000" ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    config.edgeColor && config.edgeColor !== "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 title="Custom color"
@@ -265,13 +329,20 @@ function CanvasTab() {
               <span className="text-xs font-mono text-foreground">{config.annFontSize ?? 12}px</span>
             </div>
             <div className="flex gap-1">
-              {[{ l: "S", v: 10 }, { l: "M", v: 12 }, { l: "L", v: 14 }, { l: "XL", v: 16 }].map((s) => (
+              {[
+                { l: "S", v: 10 },
+                { l: "M", v: 12 },
+                { l: "L", v: 14 },
+                { l: "XL", v: 16 },
+              ].map((s) => (
                 <button
                   type="button"
                   key={s.v}
                   onClick={() => updateConfig("annFontSize", s.v)}
                   className={`flex-1 py-1 rounded text-xs border transition-all ${
-                    (config.annFontSize ?? 12) === s.v ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary"
+                    (config.annFontSize ?? 12) === s.v
+                      ? "border-primary text-primary bg-primary/10"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                 >
                   {s.l}
@@ -282,19 +353,21 @@ function CanvasTab() {
           <div>
             <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Font Family</div>
             <div className="grid grid-cols-2 gap-1">
-{([
-                 { id: "Inter, sans-serif", label: "Inter" },
-                 { id: "Arial, sans-serif", label: "Arial" },
-                 { id: "Calibri, sans-serif", label: "Calibri" },
-                 { id: "JetBrains Mono, monospace", label: "Mono" },
-               ]).map((f) => (
-                 <button
-                   type="button"
-                   key={f.id}
-                   onClick={() => updateConfig("annFontFamily", f.id)}
-                   className={`py-1 rounded text-xs border transition-all ${
-                    (config.annFontFamily ?? "Inter, sans-serif") === f.id ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary"
-                   }`}
+              {[
+                { id: "Inter, sans-serif", label: "Inter" },
+                { id: "Arial, sans-serif", label: "Arial" },
+                { id: "Calibri, sans-serif", label: "Calibri" },
+                { id: "JetBrains Mono, monospace", label: "Mono" },
+              ].map((f) => (
+                <button
+                  type="button"
+                  key={f.id}
+                  onClick={() => updateConfig("annFontFamily", f.id)}
+                  className={`py-1 rounded text-xs border transition-all ${
+                    (config.annFontFamily ?? "Inter, sans-serif") === f.id
+                      ? "border-primary text-primary bg-primary/10"
+                      : "border-border text-muted-foreground hover:border-primary"
+                  }`}
                   style={{ fontFamily: f.id }}
                 >
                   {f.label}
@@ -309,7 +382,9 @@ function CanvasTab() {
                 type="button"
                 onClick={() => updateConfig("annBold", !(config.annBold ?? true))}
                 className={`flex-1 py-1 rounded text-xs border transition-all ${
-                  (config.annBold ?? true) ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary"
+                  (config.annBold ?? true)
+                    ? "border-primary text-primary bg-primary/10"
+                    : "border-border text-muted-foreground hover:border-primary"
                 }`}
                 style={{ fontWeight: (config.annBold ?? true) ? 600 : 400 }}
               >
@@ -319,7 +394,9 @@ function CanvasTab() {
                 type="button"
                 onClick={() => updateConfig("annUppercase", !(config.annUppercase ?? false))}
                 className={`flex-1 py-1 rounded text-xs border transition-all ${
-                  (config.annUppercase ?? false) ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary"
+                  (config.annUppercase ?? false)
+                    ? "border-primary text-primary bg-primary/10"
+                    : "border-border text-muted-foreground hover:border-primary"
                 }`}
                 style={{ textTransform: (config.annUppercase ?? false) ? "uppercase" : "none" }}
               >
@@ -336,7 +413,9 @@ function CanvasTab() {
                   key={p}
                   onClick={() => updateConfig("annDefaultPos", p)}
                   className={`py-1 rounded text-xs border capitalize transition-all ${
-                    (config.annDefaultPos ?? "below") === p ? "border-primary text-primary bg-primary/10" : "border-border text-muted-foreground hover:border-primary"
+                    (config.annDefaultPos ?? "below") === p
+                      ? "border-primary text-primary bg-primary/10"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                 >
                   {p.charAt(0).toUpperCase() + p.slice(1)}
@@ -388,7 +467,8 @@ function ToolbarTab() {
               className="w-full accent-primary h-1.5"
             />
             <div className="flex justify-between text-[10px] text-muted-foreground/50 mt-0.5">
-              <span>72px</span><span>140px</span>
+              <span>72px</span>
+              <span>140px</span>
             </div>
           </div>
         </div>
@@ -411,7 +491,8 @@ function SecurityTab() {
       <PanelSection title="Data Encryption at Rest" icon={<Lock className="w-3.5 h-3.5" />}>
         <div className="space-y-4 text-sm text-foreground">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Pedigree PRO is designed as a serverless clinical pedigree editor. All patient data, family trees, and annotations remain strictly on your local device.
+            Pedigree PRO is designed as a serverless clinical pedigree editor. All patient data, family trees, and
+            annotations remain strictly on your local device.
           </p>
 
           <div className="grid grid-cols-2 gap-4 mt-2">
@@ -420,7 +501,8 @@ function SecurityTab() {
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Browser Mode (sql.js)
               </span>
               <span className="text-[11px] text-muted-foreground leading-relaxed">
-                Database blob is encrypted with AES-256-GCM before writing to IndexedDB. Private profile keys are isolated in IndexedDB.
+                Database blob is encrypted with AES-256-GCM before writing to IndexedDB. Private profile keys are
+                isolated in IndexedDB.
               </span>
             </div>
             <div className="p-3 rounded-lg border border-border bg-card/40 flex flex-col space-y-1.5">
@@ -428,7 +510,8 @@ function SecurityTab() {
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Desktop Mode (Tauri)
               </span>
               <span className="text-[11px] text-muted-foreground leading-relaxed">
-                Database file is protected via SQLCipher. Master keys are securely stored in your operating system's native credential keychain.
+                Database file is protected via SQLCipher. Master keys are securely stored in your operating system's
+                native credential keychain.
               </span>
             </div>
           </div>
@@ -444,28 +527,41 @@ function SecurityTab() {
             <div className="space-y-1">
               <span className="text-xs font-semibold block text-amber-500">Security Architecture Note</span>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                In browser standalone mode, database blobs, autosaved drafts, and exported backups are encrypted with AES-256-GCM within your local browser storage partition. To enable seamless single-session workflows without a login server, wrapping keys are stored in IndexedDB.
+                In browser standalone mode, database blobs, autosaved drafts, and exported backups are encrypted with
+                AES-256-GCM within your local browser storage partition. To enable seamless single-session workflows
+                without a login server, wrapping keys are stored in IndexedDB.
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-lg border border-primary/20 bg-primary/5 flex flex-col space-y-2">
-            <span className="text-xs font-semibold text-primary">Clinical Workstations & HIPAA Compliance Recommendation</span>
+            <span className="text-xs font-semibold text-primary">
+              Clinical Workstations & HIPAA Compliance Recommendation
+            </span>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              For clinical environments and multi-user workstations, we recommend running the native <strong>Pedigree PRO Desktop App</strong> (Tauri), which leverages native SQLCipher database encryption paired with your operating system's hardware-backed credential keychain (Windows Credential Manager / macOS Keychain / Linux Secret Service).
+              For clinical environments and multi-user workstations, we recommend running the native{" "}
+              <strong>Pedigree PRO Desktop App</strong> (Tauri), which leverages native SQLCipher database encryption
+              paired with your operating system's hardware-backed credential keychain (Windows Credential Manager /
+              macOS Keychain / Linux Secret Service).
             </p>
           </div>
         </div>
       </PanelSection>
 
-      <PanelSection title="Data Erasure & Right-to-Erasure (GDPR / HIPAA)" icon={<Trash2 className="w-3.5 h-3.5 text-destructive" />}>
+      <PanelSection
+        title="Data Erasure & Right-to-Erasure (GDPR / HIPAA)"
+        icon={<Trash2 className="w-3.5 h-3.5 text-destructive" />}
+      >
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Permanently destroy all clinical records, patients, pedigrees, saved templates, and cryptographic profile keys stored on this device.
+            Permanently destroy all clinical records, patients, pedigrees, saved templates, and cryptographic profile
+            keys stored on this device.
           </p>
           <button
             type="button"
-            onClick={() => secureDisposalWithConfirmation()}
+            onClick={() => {
+              void secureDisposalWithConfirmation();
+            }}
             className="px-3.5 py-2 text-xs font-medium text-destructive-foreground bg-destructive hover:bg-destructive/90 rounded-md transition-colors flex items-center gap-2"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -657,10 +753,14 @@ function DatabaseBackupSection() {
 
   return (
     <>
-      <PanelSection title="Database Backup & Disaster Recovery" icon={<Database className="w-3.5 h-3.5 text-primary" />}>
+      <PanelSection
+        title="Database Backup & Disaster Recovery"
+        icon={<Database className="w-3.5 h-3.5 text-primary" />}
+      >
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Create portable encrypted snapshots of your complete clinic database, restore previous backups, or rotate local storage keys.
+            Create portable encrypted snapshots of your complete clinic database, restore previous backups, or rotate
+            local storage keys.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -802,13 +902,12 @@ function DatabaseBackupSection() {
               <Download className="w-4 h-4 text-primary" /> Export Portable Database Backup
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Set a passphrase to encrypt your backup with PBKDF2 + AES-256-GCM. You will need this passphrase to restore your records on another machine.
+              Set a passphrase to encrypt your backup with PBKDF2 + AES-256-GCM. You will need this passphrase to
+              restore your records on another machine.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <label className="text-xs font-medium text-foreground">
-              Backup Passphrase (recommended)
-            </label>
+            <label className="text-xs font-medium text-foreground">Backup Passphrase (recommended)</label>
             <Input
               type="password"
               placeholder="Enter passphrase or leave empty for device key"
@@ -836,13 +935,12 @@ function DatabaseBackupSection() {
               <Upload className="w-4 h-4 text-primary" /> Enter Backup Passphrase
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              This backup envelope is protected with passphrase-derived PBKDF2 encryption. Enter the passphrase used during export.
+              This backup envelope is protected with passphrase-derived PBKDF2 encryption. Enter the passphrase used
+              during export.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <label className="text-xs font-medium text-foreground">
-              Passphrase
-            </label>
+            <label className="text-xs font-medium text-foreground">Passphrase</label>
             <Input
               type="password"
               placeholder="Enter backup passphrase"
@@ -862,7 +960,14 @@ function DatabaseBackupSection() {
             </p>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" size="sm" onClick={() => { setRestorePassphraseModalOpen(false); setPendingRestoreData(null); }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setRestorePassphraseModalOpen(false);
+                setPendingRestoreData(null);
+              }}
+            >
               Cancel
             </Button>
             <Button
@@ -884,18 +989,15 @@ function DatabaseBackupSection() {
               <AlertTriangle className="w-4 h-4 text-amber-500" /> Confirm Database Restore
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Are you sure you want to restore the database? This action will overwrite your current patient records, pedigrees, and version history.
+              Are you sure you want to restore the database? This action will overwrite your current patient records,
+              pedigrees, and version history.
             </DialogDescription>
           </DialogHeader>
           <div className="p-3 rounded-lg border border-border bg-card/50 text-[11px] text-muted-foreground space-y-1">
             <span className="font-semibold text-foreground block">Safety Snapshot Protection</span>
-            <p>
-              A pre-restore backup snapshot will be preserved automatically before any changes are applied.
-            </p>
+            <p>A pre-restore backup snapshot will be preserved automatically before any changes are applied.</p>
             {pendingDesktopPath && (
-              <p className="truncate font-mono text-[10px] text-primary pt-1">
-                Source: {pendingDesktopPath}
-              </p>
+              <p className="truncate font-mono text-[10px] text-primary pt-1">Source: {pendingDesktopPath}</p>
             )}
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -942,7 +1044,10 @@ function DatabaseBackupSection() {
             <div className="p-3 rounded-lg border border-border bg-card/50 text-[11px] text-muted-foreground space-y-1">
               <span className="font-semibold text-foreground block">Snapshot Details</span>
               <p>
-                Recorded: <span className="font-medium text-foreground">{new Date(selectedSnapshot.created_at).toLocaleString()}</span>
+                Recorded:{" "}
+                <span className="font-medium text-foreground">
+                  {new Date(selectedSnapshot.created_at).toLocaleString()}
+                </span>
               </p>
             </div>
           )}
@@ -969,7 +1074,8 @@ function DatabaseBackupSection() {
               <AlertTriangle className="w-4 h-4 text-amber-500" /> Rotate Encryption Key
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              This will re-encrypt your local database at rest with a newly generated cryptographic key. Existing records will remain intact.
+              This will re-encrypt your local database at rest with a newly generated cryptographic key. Existing
+              records will remain intact.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -991,7 +1097,10 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-full">
-      <nav className="w-56 flex-shrink-0 border-r border-border p-3 flex flex-col" style={{ background: "hsl(var(--sidebar))" }}>
+      <nav
+        className="w-56 flex-shrink-0 border-r border-border p-3 flex flex-col"
+        style={{ background: "hsl(var(--sidebar))" }}
+      >
         <div className="px-3 py-2 mb-2">
           <h1 className="text-sm font-semibold">Settings</h1>
           <p className="text-xs text-muted-foreground mt-0.5">Customize your workspace</p>
@@ -1011,7 +1120,6 @@ export default function SettingsPage() {
             {label}
           </button>
         ))}
-
       </nav>
 
       <div className="flex-1 overflow-y-auto">

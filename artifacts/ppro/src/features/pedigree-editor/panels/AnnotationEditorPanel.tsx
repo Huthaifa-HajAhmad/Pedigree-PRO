@@ -1,10 +1,17 @@
-import type { PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
-import { ANNOTATION_COLORS, ANNOTATION_SIZES, ANNOTATION_POSITIONS } from "@/features/pedigree-editor/canvas/types";
 import { ArrowUp, ArrowDown, Trash2, Eye, EyeOff } from "lucide-react";
 import React from "react";
+import type { PedigreeAnnotation } from "@/features/pedigree-editor/canvas/types";
+import { ANNOTATION_COLORS, ANNOTATION_SIZES, ANNOTATION_POSITIONS } from "@/features/pedigree-editor/canvas/types";
 
 export function AnnotationEditorPanel({
-  annotation, isSelected, onSelect, onUpdate, onDelete, onReorder, isFirst = false, isLast = false,
+  annotation,
+  isSelected,
+  onSelect,
+  onUpdate,
+  onDelete,
+  onReorder,
+  isFirst = false,
+  isLast = false,
 }: {
   annotation: PedigreeAnnotation;
   isSelected: boolean;
@@ -18,9 +25,7 @@ export function AnnotationEditorPanel({
   return (
     <div
       className={`flex flex-col gap-2.5 p-2.5 border rounded-lg transition-all duration-200 ${
-        isSelected
-          ? "border-primary bg-primary/5 shadow-xs"
-          : "border-border hover:border-muted-foreground/30"
+        isSelected ? "border-primary bg-primary/5 shadow-xs" : "border-border hover:border-muted-foreground/30"
       }`}
     >
       {/* Header Row */}
@@ -188,7 +193,9 @@ export function AnnotationEditorPanel({
                 className="relative w-5.5 h-5.5 rounded-full overflow-hidden flex-shrink-0 transition-transform hover:scale-110 cursor-pointer border border-border/50"
                 style={{
                   background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline: !ANNOTATION_COLORS.includes(annotation.color as any) ? "2px solid hsl(var(--primary))" : "none",
+                  outline: !ANNOTATION_COLORS.includes(annotation.color as any)
+                    ? "2px solid hsl(var(--primary))"
+                    : "none",
                   outlineOffset: 1,
                 }}
                 title="Custom color"

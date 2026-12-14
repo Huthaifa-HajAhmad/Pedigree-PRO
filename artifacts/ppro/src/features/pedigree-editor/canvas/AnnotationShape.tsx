@@ -15,16 +15,25 @@ export function getAnnotationBaseOffset(
   const slotX = stackIndex * (boxW + stackGap);
 
   const baseOffsets: Record<string, { dx: number; dy: number }> = {
-    above: { dx: -boxW / 2,           dy: -(nodeSize / 2 + boxH + 4) - slot },
-    below: { dx: -boxW / 2,           dy:  (nodeSize / 2 + labelBelowHeight + 4) + slot },
-    left:  { dx: -(nodeSize / 2 + boxW + 4) - slotX, dy: -boxH / 2 },
-    right: { dx:  (nodeSize / 2 + 4) + slotX,        dy: -boxH / 2 },
+    above: { dx: -boxW / 2, dy: -(nodeSize / 2 + boxH + 4) - slot },
+    below: { dx: -boxW / 2, dy: nodeSize / 2 + labelBelowHeight + 4 + slot },
+    left: { dx: -(nodeSize / 2 + boxW + 4) - slotX, dy: -boxH / 2 },
+    right: { dx: nodeSize / 2 + 4 + slotX, dy: -boxH / 2 },
   };
   return baseOffsets[position] ?? baseOffsets.above ?? { dx: 0, dy: 0 };
 }
 
 export function AnnotationShape({
-  ann, nodeX, nodeY, isSelected, stackIndex = 0, onClick, onDragStart, onDoubleClick, snapPreview, labelBelowHeight,
+  ann,
+  nodeX,
+  nodeY,
+  isSelected,
+  stackIndex = 0,
+  onClick,
+  onDragStart,
+  onDoubleClick,
+  snapPreview,
+  labelBelowHeight,
 }: {
   ann: PedigreeAnnotation;
   nodeX: number;
@@ -38,14 +47,14 @@ export function AnnotationShape({
   labelBelowHeight?: number;
 }) {
   const cfg = useCanvasConfig();
-  const S   = cfg.config.nodeSize;
-  const fs  = ann.fontSize;
+  const S = cfg.config.nodeSize;
+  const fs = ann.fontSize;
   const charW = fs * 0.62;
   const textW = Math.max(24, ann.text.length * charW);
-  const padX  = 7;
-  const padY  = 4;
-  const boxW  = textW + padX * 2;
-  const boxH  = fs + padY * 2;
+  const padX = 7;
+  const padY = 4;
+  const boxW = textW + padX * 2;
+  const boxH = fs + padY * 2;
 
   const isFree = !ann.nodeId;
   const offset = isFree
@@ -68,31 +77,66 @@ export function AnnotationShape({
   return (
     <g
       id={`ann-element-${ann.id}`}
-      onClick={(e) => { e.stopPropagation(); onClick(); }}
-      onMouseDown={(e) => { e.stopPropagation(); onDragStart(e); }}
-      onDoubleClick={(e) => { e.stopPropagation(); onDoubleClick?.(); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      onMouseDown={(e) => {
+        e.stopPropagation();
+        onDragStart(e);
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onDoubleClick?.();
+      }}
       style={{ cursor: isSelected ? "grabbing" : "grab" }}
     >
       {snapPreview && (
-        <rect x={nodeX + snapPreview.dx} y={nodeY + snapPreview.dy} width={boxW} height={boxH} rx={3}
-          fill="none" stroke={ann.color} strokeWidth={0.8} strokeDasharray="4 3" opacity={0.4} />
+        <rect
+          x={nodeX + snapPreview.dx}
+          y={nodeY + snapPreview.dy}
+          width={boxW}
+          height={boxH}
+          rx={3}
+          fill="none"
+          stroke={ann.color}
+          strokeWidth={0.8}
+          strokeDasharray="4 3"
+          opacity={0.4}
+        />
       )}
-      {isSelected && !isFree && <line x1={lx1} y1={ly1} x2={nodeX} y2={nodeY} stroke={`${ann.color}45`} strokeWidth={1} strokeDasharray="3 2" />}
-      <rect x={bx} y={by} width={boxW} height={boxH} rx={3}
-        fill="transparent" stroke="none" />
+      {isSelected && !isFree && (
+        <line x1={lx1} y1={ly1} x2={nodeX} y2={nodeY} stroke={`${ann.color}45`} strokeWidth={1} strokeDasharray="3 2" />
+      )}
+      <rect x={bx} y={by} width={boxW} height={boxH} rx={3} fill="transparent" stroke="none" />
       {isSelected && (
-        <rect x={bx - 1} y={by - 1} width={boxW + 2} height={boxH + 2} rx={4}
-          fill="none" stroke={ann.color} strokeWidth={0.8} strokeDasharray="3 2" opacity={0.6} />
+        <rect
+          x={bx - 1}
+          y={by - 1}
+          width={boxW + 2}
+          height={boxH + 2}
+          rx={4}
+          fill="none"
+          stroke={ann.color}
+          strokeWidth={0.8}
+          strokeDasharray="3 2"
+          opacity={0.6}
+        />
       )}
-      <text x={bx + padX} y={by + padY + fs * 0.78} fontSize={fs} fill={ann.color}
+      <text
+        x={bx + padX}
+        y={by + padY + fs * 0.78}
+        fontSize={fs}
+        fill={ann.color}
         style={{
           fontFamily: cfg.config.annFontFamily,
           userSelect: "none",
           pointerEvents: "none",
           fontWeight: isBold ? 600 : 400,
           fontStyle: isItalic ? "italic" : "normal",
-          textTransform: isUppercase ? "uppercase" : "none"
-        }}>
+          textTransform: isUppercase ? "uppercase" : "none",
+        }}
+      >
         {isUppercase ? ann.text.toUpperCase() : ann.text}
       </text>
     </g>

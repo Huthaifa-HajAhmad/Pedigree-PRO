@@ -1,1 +1,0 @@
-export { PedigreeCanvasBody } from "./PedigreeCanvasBody";

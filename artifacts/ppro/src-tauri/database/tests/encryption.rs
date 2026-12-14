@@ -146,6 +146,7 @@ fn applies_all_application_migrations_and_enforces_foreign_keys() {
         include_str!("../../../../../lib/db/migrations/004_share_log.sql"),
         include_str!("../../../../../lib/db/migrations/005_share_links.sql"),
         include_str!("../../../../../lib/db/migrations/006_nodes_couple_counts.sql"),
+        include_str!("../../../../../lib/db/migrations/007_patients_clinician_key_index.sql"),
     ] {
         db.execute_batch(sql).unwrap();
     }

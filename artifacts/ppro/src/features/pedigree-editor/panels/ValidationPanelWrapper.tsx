@@ -1,7 +1,7 @@
 import { AlertTriangle, ShieldCheck } from "lucide-react";
-import { ValidationIssueRow } from "@/features/pedigree-editor/panels/ValidationPanel";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { ValidationIssueRow } from "@/features/pedigree-editor/panels/ValidationPanel";
 import type { ValidationResult } from "@/lib/validate-pedigree";
 
 export interface ValidationPanelWrapperProps {
@@ -28,9 +28,11 @@ export function ValidationPanelWrapper({
     <PanelShell
       title="Validation"
       icon={
-        hasIssues
-          ? <AlertTriangle className={`w-3.5 h-3.5 ${hasErrors ? "text-red-400" : "text-yellow-400"}`} />
-          : <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+        hasIssues ? (
+          <AlertTriangle className={`w-3.5 h-3.5 ${hasErrors ? "text-red-400" : "text-yellow-400"}`} />
+        ) : (
+          <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+        )
       }
       width="w-full"
       disableScroll={true}
@@ -39,18 +41,14 @@ export function ValidationPanelWrapper({
         hasIssues ? (
           <span
             className={`text-xs font-medium ${
-              hasErrors
-                ? "text-red-400"
-                : validation.warningCount > 0
-                ? "text-yellow-400"
-                : "text-primary"
+              hasErrors ? "text-red-400" : validation.warningCount > 0 ? "text-yellow-400" : "text-primary"
             }`}
           >
             {hasErrors
               ? `${validation.errorCount} err, ${validation.warningCount} warn`
               : validation.warningCount > 0
-              ? `${validation.warningCount} warn`
-              : null}
+                ? `${validation.warningCount} warn`
+                : null}
           </span>
         ) : undefined
       }

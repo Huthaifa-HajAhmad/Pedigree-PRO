@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
 import { Link2, GitBranch, GitMerge, MoreHorizontal } from "lucide-react";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { useState, useEffect } from "react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 interface ConnectGroupProps {
   linkMode: "couple" | "parent-child" | "consanguinity" | null;
@@ -21,9 +21,20 @@ interface ConnectGroupProps {
 }
 
 export function ConnectGroup({
-  linkMode, setLinkMode, setLinkSource, selectedIds, canvasNodes, canvasEdges,
-  createConsanguinityEdge, createCoupleEdge, twinSelectMode, twinCandidateIds, toggleTwinSelectMode,
-  markAsTwins, clearTwinCandidates, labelHidden = false,
+  linkMode,
+  setLinkMode,
+  setLinkSource,
+  selectedIds,
+  canvasNodes,
+  canvasEdges,
+  createConsanguinityEdge,
+  createCoupleEdge,
+  twinSelectMode,
+  twinCandidateIds,
+  toggleTwinSelectMode,
+  markAsTwins,
+  clearTwinCandidates,
+  labelHidden = false,
 }: ConnectGroupProps) {
   const [showTwinDropdown, setShowTwinDropdown] = useState(false);
   const [showMoreDropdown, setShowMoreDropdown] = useState(false);
@@ -32,7 +43,8 @@ export function ConnectGroup({
     e.stopPropagation();
     if (selectedIds.size === 2) {
       const ids = [...selectedIds];
-      const idA = ids[0]!, idB = ids[1]!;
+      const idA = ids[0]!,
+        idB = ids[1]!;
       const nA = canvasNodes.find((n) => n.id === idA);
       const nB = canvasNodes.find((n) => n.id === idB);
       if (nA && nB && ((nA.type === "male" && nB.type === "female") || (nA.type === "female" && nB.type === "male"))) {
@@ -139,13 +151,25 @@ export function ConnectGroup({
               type="button"
               data-testid="button-twin"
               onClick={handleTwinClick}
-              title={twinSelectMode ? `Twin select mode — ${twinCandidateIds.size} nodes selected` : "Mark twins — select 2+ siblings or enter twin select mode"}
+              title={
+                twinSelectMode
+                  ? `Twin select mode — ${twinCandidateIds.size} nodes selected`
+                  : "Mark twins — select 2+ siblings or enter twin select mode"
+              }
               aria-label="Mark twins"
               aria-pressed={twinSelectMode}
               className={`flex flex-col items-center gap-0.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${twinSelectMode || showTwinDropdown ? "bg-amber-500/10 text-amber-500" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               <div className="relative w-6 h-6">
-                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <circle cx="7.8" cy="7.8" r="3.84" />
                   <path d="M7.8 12 v5.4 M5.4 16.2 h4.8" />
                   <circle cx="16.2" cy="7.8" r="3.84" />
@@ -166,11 +190,27 @@ export function ConnectGroup({
             className="w-48 p-0 bg-popover border border-border shadow-lg rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">Twin type</div>
-            <button type="button" onClick={(e) => { e.stopPropagation(); handlePickTwin("m"); }} className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs hover:bg-accent transition-colors text-left">
+            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">
+              Twin type
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePickTwin("m");
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs hover:bg-accent transition-colors text-left"
+            >
               <span className="font-medium">Identical twins (MZ)</span>
             </button>
-            <button type="button" onClick={(e) => { e.stopPropagation(); handlePickTwin("d"); }} className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs hover:bg-accent transition-colors text-left border-t border-border">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePickTwin("d");
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs hover:bg-accent transition-colors text-left border-t border-border"
+            >
               <span className="font-medium">Fraternal twins (DZ)</span>
             </button>
           </PopoverContent>
@@ -180,7 +220,10 @@ export function ConnectGroup({
           <PopoverTrigger asChild>
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setShowMoreDropdown((v) => !v); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowMoreDropdown((v) => !v);
+              }}
               title="More connection types"
               aria-label="More connection types"
               className={`flex flex-col items-center gap-1.5 min-w-[44px] min-h-[44px] py-1 rounded text-[11px] leading-tight font-medium transition-colors ${showMoreDropdown ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
@@ -196,7 +239,9 @@ export function ConnectGroup({
             sideOffset={4}
             className="w-44 p-0 bg-popover border border-border shadow-lg rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
           >
-            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">More connections</div>
+            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">
+              More connections
+            </div>
             <button
               type="button"
               data-testid="button-link-couple"
@@ -204,22 +249,37 @@ export function ConnectGroup({
               className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-accent transition-colors text-left ${linkMode === "couple" ? "text-primary bg-primary/5" : ""}`}
             >
               <Link2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-              <div><div className="font-medium">Couple</div><div className="text-xs text-muted-foreground">Click two nodes</div></div>
+              <div>
+                <div className="font-medium">Couple</div>
+                <div className="text-xs text-muted-foreground">Click two nodes</div>
+              </div>
             </button>
             <button
               type="button"
               data-testid="button-link-child"
-              onClick={(e) => { e.stopPropagation(); setLinkMode(linkMode === "parent-child" ? null : "parent-child"); setLinkSource(null); setShowMoreDropdown(false); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLinkMode(linkMode === "parent-child" ? null : "parent-child");
+                setLinkSource(null);
+                setShowMoreDropdown(false);
+              }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-accent transition-colors text-left border-t border-border ${linkMode === "parent-child" ? "text-primary bg-primary/5" : ""}`}
             >
               <GitBranch className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-              <div><div className="font-medium">Parent-Child</div><div className="text-xs text-muted-foreground">Click parent then child</div></div>
+              <div>
+                <div className="font-medium">Parent-Child</div>
+                <div className="text-xs text-muted-foreground">Click parent then child</div>
+              </div>
             </button>
           </PopoverContent>
         </Popover>
       </div>
 
-      {!labelHidden && <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">Connect</div>}
+      {!labelHidden && (
+        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
+          Connect
+        </div>
+      )}
     </div>
   );
 }

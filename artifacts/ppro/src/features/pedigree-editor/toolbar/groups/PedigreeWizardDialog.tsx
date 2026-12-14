@@ -1,15 +1,14 @@
-import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { computeAutoLayout } from "@/lib/auto-layout";
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
-
-import type { PedigreeWizardDialogProps, PedigreeWizardConfig } from "./wizard/types";
-import { generateWizardPedigree } from "./wizard/generator";
+import { useState, useEffect } from "react";
 import { PedigreePreview } from "./wizard/PedigreePreview";
 import { WizardPlacementConfirm } from "./wizard/WizardPlacementConfirm";
 import { WizardSteps } from "./wizard/WizardSteps";
+import { generateWizardPedigree } from "./wizard/generator";
+import type { PedigreeWizardDialogProps, PedigreeWizardConfig } from "./wizard/types";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { computeAutoLayout } from "@/lib/auto-layout";
 
 export { generateWizardPedigree } from "./wizard/generator";
 export type { PedigreeWizardConfig } from "./wizard/types";
@@ -73,7 +72,7 @@ export function PedigreeWizardDialog({
     if (open) {
       setStep(1);
       setShowPlacementConfirm(false);
-      
+
       setGenerations(3);
       setIncludePaternal(true);
       setPaternalUncles(0);
@@ -117,9 +116,22 @@ export function PedigreeWizardDialog({
     if (affectedSonsCount > sons) setAffectedSonsCount(sons);
     if (affectedDaughtersCount > daughters) setAffectedDaughtersCount(daughters);
   }, [
-    brothers, sisters, paternalUncles, paternalAunts, maternalUncles, maternalAunts, sons, daughters,
-    affectedBrothersCount, affectedSistersCount, affectedPaternalUnclesCount, affectedPaternalAuntsCount,
-    affectedMaternalUnclesCount, affectedMaternalAuntsCount, affectedSonsCount, affectedDaughtersCount
+    brothers,
+    sisters,
+    paternalUncles,
+    paternalAunts,
+    maternalUncles,
+    maternalAunts,
+    sons,
+    daughters,
+    affectedBrothersCount,
+    affectedSistersCount,
+    affectedPaternalUnclesCount,
+    affectedPaternalAuntsCount,
+    affectedMaternalUnclesCount,
+    affectedMaternalAuntsCount,
+    affectedSonsCount,
+    affectedDaughtersCount,
   ]);
 
   const currentConfig: PedigreeWizardConfig = {
@@ -151,7 +163,7 @@ export function PedigreeWizardDialog({
     affectedMaternalUnclesCount,
     affectedMaternalAuntsCount,
     affectedSonsCount,
-    affectedDaughtersCount
+    affectedDaughtersCount,
   };
 
   const handleGenerate = (mode: "replace" | "append") => {
@@ -196,7 +208,7 @@ export function PedigreeWizardDialog({
         () => {
           updateCanvas((prev) => runLayoutAndCommit(prev));
           onClose();
-        }
+        },
       );
     } else {
       updateCanvas((prev) => runLayoutAndCommit(prev));
@@ -207,7 +219,6 @@ export function PedigreeWizardDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl md:max-w-6xl p-0 overflow-hidden bg-background border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-[85vh] md:h-[620px] max-h-[95vh] animate-in fade-in zoom-in-95 duration-200">
-        
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-border bg-slate-50/50 dark:bg-slate-900/40 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -216,7 +227,9 @@ export function PedigreeWizardDialog({
             </div>
             <div>
               <DialogTitle className="text-md font-bold text-foreground">Pedigree Auto-Builder Wizard</DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">Configure family parameters to construct a structured pedigree instantly.</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Configure family parameters to construct a structured pedigree instantly.
+              </DialogDescription>
             </div>
           </div>
         </div>
@@ -229,11 +242,7 @@ export function PedigreeWizardDialog({
                 <div
                   key={s}
                   className={`h-1.5 rounded-full flex-1 transition-all duration-300 ${
-                    s === step
-                      ? "bg-primary"
-                      : s < step
-                      ? "bg-primary/40"
-                      : "bg-muted-foreground/20"
+                    s === step ? "bg-primary" : s < step ? "bg-primary/40" : "bg-muted-foreground/20"
                   }`}
                 />
               ))}
@@ -264,35 +273,64 @@ export function PedigreeWizardDialog({
                 step={step}
                 setStep={setStep}
                 config={{
-                  generations, setGenerations,
-                  includePaternal, setIncludePaternal,
-                  paternalUncles, setPaternalUncles,
-                  paternalAunts, setPaternalAunts,
-                  includeMaternal, setIncludeMaternal,
-                  maternalUncles, setMaternalUncles,
-                  maternalAunts, setMaternalAunts,
-                  probandSex, setProbandSex,
-                  probandAffected, setProbandAffected,
-                  brothers, setBrothers,
-                  sisters, setSisters,
-                  hasPartner, setHasPartner,
-                  partnerSex, setPartnerSex,
-                  sons, setSons,
-                  daughters, setDaughters,
-                  affectedFather, setAffectedFather,
-                  affectedMother, setAffectedMother,
-                  affectedPaternalGF, setAffectedPaternalGF,
-                  affectedPaternalGM, setAffectedPaternalGM,
-                  affectedMaternalGF, setAffectedMaternalGF,
-                  affectedMaternalGM, setAffectedMaternalGM,
-                  affectedBrothersCount, setAffectedBrothersCount,
-                  affectedSistersCount, setAffectedSistersCount,
-                  affectedPaternalUnclesCount, setAffectedPaternalUnclesCount,
-                  affectedPaternalAuntsCount, setAffectedPaternalAuntsCount,
-                  affectedMaternalUnclesCount, setAffectedMaternalUnclesCount,
-                  affectedMaternalAuntsCount, setAffectedMaternalAuntsCount,
-                  affectedSonsCount, setAffectedSonsCount,
-                  affectedDaughtersCount, setAffectedDaughtersCount,
+                  generations,
+                  setGenerations,
+                  includePaternal,
+                  setIncludePaternal,
+                  paternalUncles,
+                  setPaternalUncles,
+                  paternalAunts,
+                  setPaternalAunts,
+                  includeMaternal,
+                  setIncludeMaternal,
+                  maternalUncles,
+                  setMaternalUncles,
+                  maternalAunts,
+                  setMaternalAunts,
+                  probandSex,
+                  setProbandSex,
+                  probandAffected,
+                  setProbandAffected,
+                  brothers,
+                  setBrothers,
+                  sisters,
+                  setSisters,
+                  hasPartner,
+                  setHasPartner,
+                  partnerSex,
+                  setPartnerSex,
+                  sons,
+                  setSons,
+                  daughters,
+                  setDaughters,
+                  affectedFather,
+                  setAffectedFather,
+                  affectedMother,
+                  setAffectedMother,
+                  affectedPaternalGF,
+                  setAffectedPaternalGF,
+                  affectedPaternalGM,
+                  setAffectedPaternalGM,
+                  affectedMaternalGF,
+                  setAffectedMaternalGF,
+                  affectedMaternalGM,
+                  setAffectedMaternalGM,
+                  affectedBrothersCount,
+                  setAffectedBrothersCount,
+                  affectedSistersCount,
+                  setAffectedSistersCount,
+                  affectedPaternalUnclesCount,
+                  setAffectedPaternalUnclesCount,
+                  affectedPaternalAuntsCount,
+                  setAffectedPaternalAuntsCount,
+                  affectedMaternalUnclesCount,
+                  setAffectedMaternalUnclesCount,
+                  affectedMaternalAuntsCount,
+                  setAffectedMaternalAuntsCount,
+                  affectedSonsCount,
+                  setAffectedSonsCount,
+                  affectedDaughtersCount,
+                  setAffectedDaughtersCount,
                 }}
               />
 
@@ -360,7 +398,6 @@ export function PedigreeWizardDialog({
             </>
           )}
         </div>
-
       </DialogContent>
     </Dialog>
   );

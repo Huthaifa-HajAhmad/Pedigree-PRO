@@ -52,6 +52,16 @@ pub struct Patient {
     pub updated_at: String,
 }
 
+/// Distinguishes an omitted JSON key (`None`) from an explicit JSON `null` (`Some(None)`)
+/// so partial-update DTOs preserve omitted nullable columns while still allowing explicit clears.
+fn deserialize_double_option<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Deserialize::deserialize(deserializer).map(Some)
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PatientInput {
     pub first_name: String,
@@ -61,6 +71,22 @@ pub struct PatientInput {
     pub ethnicity: Option<String>,
     pub referral_reason: Option<String>,
     pub clinician_key: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct UpdatePatientInput {
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub date_of_birth: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub sex: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub ethnicity: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub referral_reason: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub clinician_key: Option<Option<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -111,6 +137,20 @@ pub struct PedigreeInput {
     /// Ed25519 signature over (canvas_hash || created_at), computed by the frontend
     /// using the creator's private key from the OS keychain.
     pub creator_signature: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct UpdatePedigreeInput {
+    pub title: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub patient_id: Option<Option<i64>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub canvas_data: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub notes: Option<Option<String>>,
+    pub creator_key: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_double_option")]
+    pub creator_signature: Option<Option<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -194,8 +234,12 @@ pub struct ProfileKeyEntry {
 const PROFILE_KEY_SERVICE: &str = "org.pedigreepro.app.profiles";
 
 fn get_profile_keyring_entry(profile_id: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(PROFILE_KEY_SERVICE, &format!("profile_{}", profile_id))
-        .map_err(|e| format!("Failed to access OS keychain for profile {}: {}", profile_id, e))
+    keyring::Entry::new(PROFILE_KEY_SERVICE, &format!("profile_{}", profile_id)).map_err(|e| {
+        format!(
+            "Failed to access OS keychain for profile {}: {}",
+            profile_id, e
+        )
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -209,9 +253,12 @@ pub fn store_profile_key(profile_id: String, private_key: String) -> Result<(), 
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_profile_key(profile_id: String) -> Result<String, String> {
     let entry = get_profile_keyring_entry(&profile_id)?;
-    entry
-        .get_password()
-        .map_err(|e| format!("Failed to retrieve profile private key from OS keychain: {}", e))
+    entry.get_password().map_err(|e| {
+        format!(
+            "Failed to retrieve profile private key from OS keychain: {}",
+            e
+        )
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -249,10 +296,7 @@ pub fn list_profile_keys(state: State<AppState>) -> Result<Vec<ProfileKeyEntry>,
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn create_profile(
-    state: State<AppState>,
-    input: ProfileInput,
-) -> Result<Profile, String> {
+pub fn create_profile(state: State<AppState>, input: ProfileInput) -> Result<Profile, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     let id = uuid::Uuid::new_v4().to_string();
     let (public_key, private_key) = signatures::generate_keypair();
@@ -430,24 +474,6 @@ pub fn update_profile(
     Ok(profile)
 }
 
-#[tauri::command(rename_all = "snake_case")]
-pub fn export_profile(
-    _state: State<AppState>,
-    _profile_id: String,
-    _passphrase: String,
-) -> Result<String, String> {
-    Err("Profile export not yet implemented".to_string())
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub fn import_profile(
-    _state: State<AppState>,
-    _encrypted_blob: String,
-    _passphrase: String,
-) -> Result<Profile, String> {
-    Err("Profile import not yet implemented".to_string())
-}
-
 // =============================================================================
 // Patient Commands
 // =============================================================================
@@ -471,7 +497,9 @@ pub fn list_patients(
          FROM patients ORDER BY last_name, first_name"
     };
 
-    let mut stmt = db.prepare(query).map_err(|e| format!("Query error: {}", e))?;
+    let mut stmt = db
+        .prepare(query)
+        .map_err(|e| format!("Query error: {}", e))?;
 
     let patients: Vec<Patient> = if let Some(ref s) = search {
         let pattern = format!("%{}%", s);
@@ -503,10 +531,7 @@ pub fn get_patient(state: State<AppState>, id: i64) -> Result<Patient, String> {
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn create_patient(
-    state: State<AppState>,
-    input: PatientInput,
-) -> Result<Patient, String> {
+pub fn create_patient(state: State<AppState>, input: PatientInput) -> Result<Patient, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
 
     db.execute(
@@ -534,27 +559,49 @@ pub fn create_patient(
 pub fn update_patient(
     state: State<AppState>,
     id: i64,
-    input: PatientInput,
+    input: UpdatePatientInput,
 ) -> Result<Patient, String> {
-    let db = state.db.lock().map_err(|e| e.to_string())?;
-    db.execute(
+    let mut db = state.db.lock().map_err(|e| e.to_string())?;
+    let tx = db.transaction().map_err(|e| e.to_string())?;
+
+    let existing = tx
+        .query_row(
+            "SELECT id, first_name, last_name, date_of_birth, sex, ethnicity, referral_reason,
+                    clinician_key, created_at, updated_at
+             FROM patients WHERE id = ?1",
+            params![id],
+            map_patient,
+        )
+        .map_err(|e| format!("Patient not found: {}", e))?;
+
+    let first_name = input.first_name.unwrap_or(existing.first_name);
+    let last_name = input.last_name.unwrap_or(existing.last_name);
+    let date_of_birth = input.date_of_birth.unwrap_or(existing.date_of_birth);
+    let sex = input.sex.unwrap_or(existing.sex);
+    let ethnicity = input.ethnicity.unwrap_or(existing.ethnicity);
+    let referral_reason = input.referral_reason.unwrap_or(existing.referral_reason);
+    let clinician_key = input.clinician_key.unwrap_or(existing.clinician_key);
+
+    tx.execute(
         "UPDATE patients SET first_name = ?1, last_name = ?2, date_of_birth = ?3,
          sex = ?4, ethnicity = ?5, referral_reason = ?6, clinician_key = ?7,
          updated_at = datetime('now')
          WHERE id = ?8",
         params![
-            input.first_name,
-            input.last_name,
-            input.date_of_birth,
-            input.sex,
-            input.ethnicity,
-            input.referral_reason,
-            input.clinician_key,
+            first_name,
+            last_name,
+            date_of_birth,
+            sex,
+            ethnicity,
+            referral_reason,
+            clinician_key,
             id,
         ],
     )
     .map_err(|e| format!("Failed to update patient: {}", e))?;
 
+    tx.commit()
+        .map_err(|e| format!("Failed to commit transaction: {}", e))?;
     drop(db);
     get_patient(state, id)
 }
@@ -565,7 +612,10 @@ pub fn delete_patient(state: State<AppState>, id: i64) -> Result<(), String> {
     let tx = db.transaction().map_err(|e| e.to_string())?;
 
     // CASCADE UNLINK
-    let _ = tx.execute("UPDATE pedigrees SET patient_id = NULL WHERE patient_id = ?1", params![id]);
+    let _ = tx.execute(
+        "UPDATE pedigrees SET patient_id = NULL WHERE patient_id = ?1",
+        params![id],
+    );
 
     let affected = tx
         .execute("DELETE FROM patients WHERE id = ?1", params![id])
@@ -575,7 +625,8 @@ pub fn delete_patient(state: State<AppState>, id: i64) -> Result<(), String> {
         return Err("Patient not found".to_string());
     }
 
-    tx.commit().map_err(|e| format!("Failed to commit transaction: {}", e))?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit transaction: {}", e))?;
     Ok(())
 }
 
@@ -613,7 +664,9 @@ pub fn list_pedigrees(
     }
     sql.push_str(" GROUP BY p.id ORDER BY p.updated_at DESC");
 
-    let mut stmt = db.prepare(&sql).map_err(|e| format!("Query error: {}", e))?;
+    let mut stmt = db
+        .prepare(&sql)
+        .map_err(|e| format!("Query error: {}", e))?;
 
     let rows: Vec<SummaryRow> = if let Some(pid) = patient_id {
         let pattern = search.map(|s| format!("%{}%", s)).unwrap_or_default();
@@ -665,10 +718,7 @@ pub fn get_pedigree(state: State<AppState>, id: i64) -> Result<Pedigree, String>
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn create_pedigree(
-    state: State<AppState>,
-    input: PedigreeInput,
-) -> Result<Pedigree, String> {
+pub fn create_pedigree(state: State<AppState>, input: PedigreeInput) -> Result<Pedigree, String> {
     if input.canvas_data.as_ref().map_or(0, |d| d.len()) > 15 * 1024 * 1024 {
         return Err("Canvas data exceeds maximum permitted payload size of 15MB".to_string());
     }
@@ -705,7 +755,8 @@ pub fn create_pedigree(
         params![pedigree_subj, input.creator_key],
     );
 
-    tx.commit().map_err(|e| format!("Failed to commit transaction: {}", e))?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit transaction: {}", e))?;
     drop(db);
     get_pedigree(state, id)
 }
@@ -714,29 +765,54 @@ pub fn create_pedigree(
 pub fn update_pedigree(
     state: State<AppState>,
     id: i64,
-    input: PedigreeInput,
+    input: UpdatePedigreeInput,
 ) -> Result<Pedigree, String> {
-    if input.canvas_data.as_ref().map_or(0, |d| d.len()) > 15 * 1024 * 1024 {
-        return Err("Canvas data exceeds maximum permitted payload size of 15MB".to_string());
-    }
     let mut db = state.db.lock().map_err(|e| e.to_string())?;
     let tx = db.transaction().map_err(|e| e.to_string())?;
 
-    let canvas_hash = input
-        .canvas_data
+    let existing = tx
+        .query_row(
+            "SELECT id, title, patient_id, canvas_data, canvas_hash, notes,
+                    creator_key, creator_signature, created_at, updated_at
+             FROM pedigrees WHERE id = ?1",
+            params![id],
+            map_pedigree,
+        )
+        .map_err(|e| format!("Pedigree not found: {}", e))?;
+
+    let title = input.title.unwrap_or(existing.title);
+    let patient_id = input.patient_id.unwrap_or(existing.patient_id);
+    let canvas_changed = match &input.canvas_data {
+        Some(next_canvas) => next_canvas != &existing.canvas_data,
+        None => false,
+    };
+    let canvas_data = input.canvas_data.unwrap_or(existing.canvas_data);
+    if canvas_data.as_ref().map_or(0, |d| d.len()) > 15 * 1024 * 1024 {
+        return Err("Canvas data exceeds maximum permitted payload size of 15MB".to_string());
+    }
+    let notes = input.notes.unwrap_or(existing.notes);
+    let creator_key = input.creator_key.or(existing.creator_key);
+    let creator_signature = match input.creator_signature {
+        Some(sig) => sig,
+        None if canvas_changed => None,
+        None => existing.creator_signature,
+    };
+    let canvas_hash = canvas_data
         .as_ref()
         .map(|d| signatures::hash_sha256(d.as_bytes()));
 
     tx.execute(
         "UPDATE pedigrees SET title = ?1, patient_id = ?2, canvas_data = ?3, canvas_hash = ?4,
-         notes = ?5, updated_at = datetime('now')
-         WHERE id = ?6",
+         notes = ?5, creator_key = ?6, creator_signature = ?7, updated_at = datetime('now')
+         WHERE id = ?8",
         params![
-            input.title,
-            input.patient_id,
-            input.canvas_data,
+            title,
+            patient_id,
+            canvas_data,
             canvas_hash,
-            input.notes,
+            notes,
+            creator_key,
+            creator_signature,
             id,
         ],
     )
@@ -746,10 +822,11 @@ pub fn update_pedigree(
     let _ = tx.execute(
         "INSERT INTO activity_log (action, subject, actor_key, timestamp)
          VALUES ('updated', ?1, ?2, datetime('now'))",
-        params![pedigree_subj, input.creator_key],
+        params![pedigree_subj, creator_key],
     );
 
-    tx.commit().map_err(|e| format!("Failed to commit transaction: {}", e))?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit transaction: {}", e))?;
     drop(db);
     get_pedigree(state, id)
 }
@@ -760,9 +837,18 @@ pub fn delete_pedigree(state: State<AppState>, id: i64) -> Result<(), String> {
     let tx = db.transaction().map_err(|e| e.to_string())?;
 
     // CASCADE DELETES
-    let _ = tx.execute("DELETE FROM pedigree_versions WHERE pedigree_id = ?1", params![id]);
-    let _ = tx.execute("DELETE FROM pedigree_node_annotations WHERE pedigree_id = ?1", params![id]);
-    let _ = tx.execute("DELETE FROM pedigree_phenotypes WHERE pedigree_id = ?1", params![id]);
+    let _ = tx.execute(
+        "DELETE FROM pedigree_versions WHERE pedigree_id = ?1",
+        params![id],
+    );
+    let _ = tx.execute(
+        "DELETE FROM pedigree_node_annotations WHERE pedigree_id = ?1",
+        params![id],
+    );
+    let _ = tx.execute(
+        "DELETE FROM pedigree_phenotypes WHERE pedigree_id = ?1",
+        params![id],
+    );
 
     let affected = tx
         .execute("DELETE FROM pedigrees WHERE id = ?1", params![id])
@@ -779,7 +865,8 @@ pub fn delete_pedigree(state: State<AppState>, id: i64) -> Result<(), String> {
         params![pedigree_subj],
     );
 
-    tx.commit().map_err(|e| format!("Failed to commit transaction: {}", e))?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit transaction: {}", e))?;
     Ok(())
 }
 
@@ -788,7 +875,10 @@ pub fn delete_pedigree(state: State<AppState>, id: i64) -> Result<(), String> {
 // =============================================================================
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn list_versions(state: State<AppState>, pedigree_id: i64) -> Result<Vec<PedigreeVersion>, String> {
+pub fn list_versions(
+    state: State<AppState>,
+    pedigree_id: i64,
+) -> Result<Vec<PedigreeVersion>, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
     let mut stmt = db
         .prepare(
@@ -849,7 +939,11 @@ pub fn save_version(
 
     let nodes_count = serde_json::from_str::<serde_json::Value>(&input.canvas_data)
         .ok()
-        .and_then(|v| v.get("nodes").and_then(|n| n.as_array()).map(|a| a.len() as i64))
+        .and_then(|v| {
+            v.get("nodes")
+                .and_then(|n| n.as_array())
+                .map(|a| a.len() as i64)
+        })
         .unwrap_or(0);
     let couple_count = serde_json::from_str::<serde_json::Value>(&input.canvas_data)
         .ok()
@@ -1048,8 +1142,7 @@ pub fn clear_activity_log(state: State<AppState>) -> Result<(), String> {
 pub fn get_preferences(state: State<AppState>) -> Result<Preferences, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
 
-    let device_id = db::read_device_id_from_db(&db)
-        .unwrap_or_else(|| "unknown-device".to_string());
+    let device_id = db::read_device_id_from_db(&db).unwrap_or_else(|| "unknown-device".to_string());
 
     db.query_row(
         "SELECT device_id, theme, updated_at FROM app_preferences WHERE device_id = ?1",
@@ -1064,13 +1157,13 @@ pub fn get_preferences(state: State<AppState>) -> Result<Preferences, String> {
     )
     .or_else(|_| {
         let _ = db.execute(
-             "INSERT OR IGNORE INTO app_preferences (device_id, theme, updated_at)
+            "INSERT OR IGNORE INTO app_preferences (device_id, theme, updated_at)
               VALUES (?1, 'clinical', datetime('now'))",
-             params![device_id],
-         );
-         Ok(Preferences {
-             device_id: device_id.to_string(),
-             theme: "clinical".to_string(),
+            params![device_id],
+        );
+        Ok(Preferences {
+            device_id: device_id.to_string(),
+            theme: "clinical".to_string(),
             updated_at: chrono::Utc::now().to_rfc3339(),
         })
     })
@@ -1079,8 +1172,7 @@ pub fn get_preferences(state: State<AppState>) -> Result<Preferences, String> {
 #[tauri::command(rename_all = "snake_case")]
 pub fn save_preferences(state: State<AppState>, theme: String) -> Result<Preferences, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    let device_id = db::read_device_id_from_db(&db)
-        .unwrap_or_else(|| "unknown-device".to_string());
+    let device_id = db::read_device_id_from_db(&db).unwrap_or_else(|| "unknown-device".to_string());
 
     db.execute(
         "INSERT INTO app_preferences (device_id, theme, updated_at)
@@ -1104,7 +1196,8 @@ pub async fn share_pedigree(
     pedigree_id: i64,
     _recipient_key: String,
 ) -> Result<String, String> {
-    let ppro_json = crate::export::export_pedigree_ppro_inner(&state.db, pedigree_id, &_recipient_key)?;
+    let ppro_json =
+        crate::export::export_pedigree_ppro_inner(&state.db, pedigree_id, &_recipient_key)?;
     Ok(ppro_json)
 }
 
@@ -1125,19 +1218,16 @@ pub async fn relay_share(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn relay_receive(
-    share_token: String,
-) -> Result<RelayPayload, String> {
-    let (ciphertext, encrypted_key) =
-        crate::relay::fetch_shared_payload(&share_token).await?;
-    Ok(RelayPayload { ciphertext, encrypted_key })
+pub async fn relay_receive(share_token: String) -> Result<RelayPayload, String> {
+    let (ciphertext, encrypted_key) = crate::relay::fetch_shared_payload(&share_token).await?;
+    Ok(RelayPayload {
+        ciphertext,
+        encrypted_key,
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn relay_revoke(
-    share_token: String,
-    revoke_token: Option<String>,
-) -> Result<(), String> {
+pub async fn relay_revoke(share_token: String, revoke_token: Option<String>) -> Result<(), String> {
     crate::relay::revoke_shared_payload(&share_token, revoke_token.as_deref()).await
 }
 
@@ -1146,9 +1236,11 @@ pub async fn import_shared(
     share_token: String,
     _importer_key: Option<String>,
 ) -> Result<RelayPayload, String> {
-    let (ciphertext, encrypted_key) =
-        crate::relay::fetch_shared_payload(&share_token).await?;
-    Ok(RelayPayload { ciphertext, encrypted_key })
+    let (ciphertext, encrypted_key) = crate::relay::fetch_shared_payload(&share_token).await?;
+    Ok(RelayPayload {
+        ciphertext,
+        encrypted_key,
+    })
 }
 
 // =============================================================================
@@ -1174,15 +1266,42 @@ pub fn backup_database(app: tauri::AppHandle, state: State<AppState>) -> Result<
 /// Restores the database from a backup file.
 /// Creates a safety backup of the current database before overwriting.
 #[tauri::command(rename_all = "snake_case")]
-pub fn restore_database(app: tauri::AppHandle, state: State<AppState>, backup_path: String) -> Result<(), String> {
+pub fn restore_database(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+    backup_path: String,
+) -> Result<(), String> {
     let mut db = state.db.lock().map_err(|e| e.to_string())?;
     let _ = db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
     // Swap with an in-memory connection to release any OS file locks on data.db before file overwrite
     *db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
-    crate::db::restore_database(&app, &backup_path)?;
-    let new_conn = crate::db::init_db(&app)?;
-    *db = new_conn;
-    Ok(())
+
+    if let Err(restore_err) = crate::db::restore_database(&app, &backup_path) {
+        // The swap above left the app holding an empty in-memory database. Without
+        // reopening the on-disk one the session would keep running against a blank
+        // DB and the next auto-save could overwrite the user's real data.
+        match crate::db::init_db(&app) {
+            Ok(previous) => *db = previous,
+            Err(reopen_err) => {
+                return Err(format!(
+                    "{} (additionally, the existing database could not be reopened: {} — restart the app)",
+                    restore_err, reopen_err
+                ));
+            }
+        }
+        return Err(restore_err);
+    }
+
+    match crate::db::init_db(&app) {
+        Ok(new_conn) => {
+            *db = new_conn;
+            Ok(())
+        }
+        Err(e) => Err(format!(
+            "Restore completed but the database could not be reopened: {} — restart the app",
+            e
+        )),
+    }
 }
 
 /// Retrieves list of available pre-restore safety snapshots.
@@ -1193,7 +1312,11 @@ pub fn get_safety_snapshots(app: tauri::AppHandle) -> Result<Vec<SafetySnapshot>
 
 /// Restores database from a specific pre-restore safety snapshot.
 #[tauri::command(rename_all = "snake_case")]
-pub fn restore_safety_snapshot(app: tauri::AppHandle, state: State<AppState>, snapshot_id: String) -> Result<(), String> {
+pub fn restore_safety_snapshot(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+    snapshot_id: String,
+) -> Result<(), String> {
     restore_database(app, state, snapshot_id)
 }
 
@@ -1266,8 +1389,7 @@ pub fn import_pedigree_native(
     let ppro_json = std::fs::read_to_string(&path)
         .map_err(|e| format!("Failed to read file '{}': {}", path, e))?;
 
-    let new_id =
-        crate::import_native::import_pedigree_ppro(&state.db, &ppro_json, &importer_key)?;
+    let new_id = crate::import_native::import_pedigree_ppro(&state.db, &ppro_json, &importer_key)?;
 
     get_pedigree(state, new_id)
 }
@@ -1311,9 +1433,12 @@ pub fn import_pedigree_legacy(
 
 pub(crate) fn validate_import_path(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
     use std::path::PathBuf;
-    let canonical = PathBuf::from(path).canonicalize()
+    let canonical = PathBuf::from(path)
+        .canonicalize()
         .map_err(|e| format!("Invalid path '{}': {}", path, e))?;
-    let app_data = app.path().app_data_dir()
+    let app_data = app
+        .path()
+        .app_data_dir()
         .map_err(|e| format!("Cannot resolve app data dir: {}", e))?;
 
     let mut allowed_dirs = vec![app_data];
@@ -1335,7 +1460,10 @@ pub(crate) fn validate_import_path(app: &tauri::AppHandle, path: &str) -> Result
         }
     });
     if !is_allowed {
-        return Err(format!("Access denied: path '{}' is outside allowed directories", path));
+        return Err(format!(
+            "Access denied: path '{}' is outside allowed directories",
+            path
+        ));
     }
     Ok(())
 }
@@ -1392,4 +1520,34 @@ pub fn disable_zoom(window: tauri::WebviewWindow) -> Result<(), String> {
     crate::configure_webview_zoom(&window);
     Ok(())
 }
-
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_update_dtos_distinguish_omitted_vs_explicit_null() {
+        let rename_only: UpdatePedigreeInput =
+            serde_json::from_str(r#"{"title": "Renamed Tree"}"#).expect("rename-only JSON parses");
+        assert_eq!(rename_only.title.as_deref(), Some("Renamed Tree"));
+        assert_eq!(rename_only.patient_id, None);
+        assert_eq!(rename_only.canvas_data, None);
+        assert_eq!(rename_only.notes, None);
+        assert_eq!(rename_only.creator_key, None);
+        assert_eq!(rename_only.creator_signature, None);
+
+        let clear_patient: UpdatePedigreeInput =
+            serde_json::from_str(r#"{"patient_id": null, "notes": "Updated note"}"#)
+                .expect("explicit-null JSON parses");
+        assert_eq!(clear_patient.patient_id, Some(None));
+        assert_eq!(clear_patient.notes, Some(Some("Updated note".to_string())));
+
+        let patient_partial: UpdatePatientInput =
+            serde_json::from_str(r#"{"first_name": "Ada", "ethnicity": null}"#)
+                .expect("partial patient JSON parses");
+        assert_eq!(patient_partial.first_name.as_deref(), Some("Ada"));
+        assert_eq!(patient_partial.last_name, None);
+        assert_eq!(patient_partial.ethnicity, Some(None));
+        assert_eq!(patient_partial.date_of_birth, None);
+    }
+}

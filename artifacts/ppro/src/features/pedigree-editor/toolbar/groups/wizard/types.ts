@@ -1,10 +1,10 @@
-import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface PedigreeWizardDialogProps {
   open: boolean;
   onClose: () => void;
   updateCanvas: (updater: (prev: CanvasData) => CanvasData) => void;
-  canvasNodes: any[];
+  canvasNodes: PedigreeNode[];
   openConfirm: (title: string, message: string, onConfirm: () => void) => void;
   runAutoLayout: (respectPinned: boolean, isManual?: boolean, selectedOnly?: boolean) => void;
 }

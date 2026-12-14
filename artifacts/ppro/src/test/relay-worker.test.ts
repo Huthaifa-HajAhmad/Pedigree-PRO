@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import relayWorker, { generate128BitToken } from "../../../../services/relay/src/index";
+import relayWorker, { generate128BitToken, type KVNamespace } from "../../../../services/relay/src/index";
 
 class MockKV {
   private store = new Map<string, { value: string; expiration?: number }>();
@@ -59,7 +59,7 @@ describe("Zero-Knowledge Relay Worker", () => {
     expect(shareRes.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(shareRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
 
-    const shareBody = (await shareRes.json()) as { share_token: string; expires_at: string };
+    const shareBody = (await shareRes.json()) as { share_token: string; revoke_token?: string; expires_at: string };
     expect(shareBody.share_token).toBeDefined();
     expect(shareBody.share_token.length).toBe(22);
 
@@ -124,5 +124,51 @@ describe("Zero-Knowledge Relay Worker", () => {
     });
     const res = await relayWorker.fetch(req, env);
     expect(res.status).toBe(413);
+  });
+
+  it("rejects malformed JSON and invalid ttl_hours payloads with 400", async () => {
+    const kv = new MockKV();
+    const env = { RELAY_KV: kv as unknown as KVNamespace };
+
+    const malformedReq = new Request("https://relay.pedigreepro.test/api/relay/share", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{not-json",
+    });
+    expect((await relayWorker.fetch(malformedReq, env)).status).toBe(400);
+
+    for (const badTtl of ["invalid", "5", {}, -1, 0]) {
+      const badReq = new Request("https://relay.pedigreepro.test/api/relay/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ciphertext: "abc", ttl_hours: badTtl }),
+      });
+      expect((await relayWorker.fetch(badReq, env)).status).toBe(400);
+    }
+
+    const badEncKeyReq = new Request("https://relay.pedigreepro.test/api/relay/share", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ciphertext: "abc", encrypted_key: 123 }),
+    });
+    expect((await relayWorker.fetch(badEncKeyReq, env)).status).toBe(400);
+  });
+
+  it("uses configurable APP_ORIGIN on /s/:token landing links", async () => {
+    const kv = new MockKV();
+    const env = { RELAY_KV: kv as unknown as KVNamespace, APP_ORIGIN: "https://genetics.clinic.org/" };
+
+    const shareReq = new Request("https://relay.pedigreepro.test/api/relay/share", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ciphertext: "abc" }),
+    });
+    const { share_token } = (await (await relayWorker.fetch(shareReq, env)).json()) as { share_token: string };
+
+    const landingReq = new Request(`https://relay.pedigreepro.test/s/${share_token}`, { method: "GET" });
+    const landingRes = await relayWorker.fetch(landingReq, env);
+    expect(landingRes.status).toBe(200);
+    const html = await landingRes.text();
+    expect(html).toContain(`https://genetics.clinic.org/share/${share_token}`);
   });
 });

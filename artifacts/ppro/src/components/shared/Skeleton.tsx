@@ -6,7 +6,11 @@ export function TableSkeleton({ rows = 5, cols = 6 }: { rows?: number; cols?: nu
   return (
     <div className="divide-y divide-border">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="grid gap-4 px-4 py-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        <div
+          key={i}
+          className="grid gap-4 px-4 py-4"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        >
           {Array.from({ length: cols }).map((__, j) => (
             <Skeleton key={j} className="h-3" />
           ))}

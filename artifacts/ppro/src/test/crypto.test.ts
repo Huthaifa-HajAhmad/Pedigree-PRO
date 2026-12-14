@@ -1,11 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
-import {
-  computeHash, generateEd25519Keypair, signData, verifySignature,
-  encryptAesGcm, decryptAesGcm, deriveKeyFromPassphrase,
-  getPublicKeyFromPrivate, generateSymmetricKey,
-  sodiumSealBox, sodiumOpenSealedBox,
-} from "@workspace/crypto";
 import { storeProfilePrivateKey, getProfilePrivateKey, listProfilePrivateKeys } from "@workspace/browser-backend";
+import {
+  computeHash,
+  generateEd25519Keypair,
+  signData,
+  verifySignature,
+  encryptAesGcm,
+  decryptAesGcm,
+  deriveKeyFromPassphrase,
+  getPublicKeyFromPrivate,
+  generateSymmetricKey,
+  sodiumSealBox,
+  sodiumOpenSealedBox,
+} from "@workspace/crypto";
+import { describe, it, expect } from "vitest";
 
 const mockStore = new Map<string, any>();
 
@@ -41,15 +48,15 @@ const dbMock: any = {
               if (tx.oncomplete) tx.oncomplete();
             }, 0);
             return req;
-          }
+          },
         };
         store.transaction = tx;
         return store;
-      }
+      },
     };
     return tx;
   },
-  createObjectStore: () => {}
+  createObjectStore: () => {},
 };
 
 (globalThis as any).indexedDB = {
@@ -61,7 +68,7 @@ const dbMock: any = {
       if (requestMock.onsuccess) requestMock.onsuccess();
     }, 0);
     return requestMock;
-  }
+  },
 };
 
 describe("computeHash (SHA-256)", () => {
@@ -250,20 +257,20 @@ describe("Profile private key storage encryption", () => {
   it("stores private keys encrypted and recovers them successfully", async () => {
     const profileId = "profile-123";
     const privateKey = "my-super-secret-private-key";
-    
+
     await storeProfilePrivateKey(profileId, privateKey);
-    
+
     // The stored value should not be the plaintext key
     const rawVal = mockStore.get(`ppro:profile_private_key:${profileId}`);
     expect(rawVal).toBeDefined();
     expect(typeof rawVal).not.toBe("string");
     expect(rawVal.ciphertext).toBeDefined();
     expect(rawVal.iv).toBeDefined();
-    
+
     // Retrieval should return the plaintext key
     const decrypted = await getProfilePrivateKey(profileId);
     expect(decrypted).toBe(privateKey);
-    
+
     // Listing keys should also return the decrypted key
     const keys = await listProfilePrivateKeys();
     expect(keys).toContainEqual({ profileId, privateKey });
@@ -272,14 +279,14 @@ describe("Profile private key storage encryption", () => {
   it("retains backwards compatibility with legacy plaintext keys", async () => {
     const profileId = "legacy-profile";
     const plaintextKey = "legacy-plaintext-private-key";
-    
+
     // Manually insert legacy plaintext key into the mock store
     mockStore.set(`ppro:profile_private_key:${profileId}`, plaintextKey);
-    
+
     // Retrieval should fall back to the legacy string value
     const decrypted = await getProfilePrivateKey(profileId);
     expect(decrypted).toBe(plaintextKey);
-    
+
     // Listing keys should include the legacy entry
     const keys = await listProfilePrivateKeys();
     expect(keys).toContainEqual({ profileId, privateKey: plaintextKey });

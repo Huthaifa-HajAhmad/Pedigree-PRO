@@ -1,22 +1,26 @@
 import { LayoutNode, EdgeSubset, buildAdjacency } from "./layout-shared";
 
 function lineSegmentsCross(
-  ax: number, ay: number, bx: number, by: number,
-  cx: number, cy: number, dx: number, dy: number
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
 ): boolean {
   const ccw = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => {
     return (ry - py) * (qx - px) > (qy - py) * (rx - px);
   };
-  return ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
-         ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy);
+  return (
+    ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
+    ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy)
+  );
 }
 
-function countIncidentCrossings(
-  nodes: LayoutNode[],
-  edges: EdgeSubset[],
-  dynamicNodeIds: Set<string>
-): number {
-  const nodeMap = new Map(nodes.map(n => [n.id, n]));
+function countIncidentCrossings(nodes: LayoutNode[], edges: EdgeSubset[], dynamicNodeIds: Set<string>): number {
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const dynamicSegments: { ax: number; ay: number; bx: number; by: number }[] = [];
   const staticSegments: { ax: number; ay: number; bx: number; by: number }[] = [];
 
@@ -74,13 +78,13 @@ export function minimizeCrossings<T extends LayoutNode>(
   edges: EdgeSubset[],
   genIndexOf?: Map<string, number>,
   excludeIds?: Set<string>,
-  maxSweeps = 15
+  maxSweeps = 15,
 ): T[] {
   if (!genIndexOf) return nodes;
 
   const adj = buildAdjacency(nodes, edges);
-  const result = nodes.map(n => ({ ...n }));
-  const resultNodeMap = new Map(result.map(n => [n.id, n]));
+  const result = nodes.map((n) => ({ ...n }));
+  const resultNodeMap = new Map(result.map((n) => [n.id, n]));
 
   const getResultCrossings = (dynamicNodeIds: Set<string>) => {
     return countIncidentCrossings(result, edges, dynamicNodeIds);
@@ -153,25 +157,25 @@ export function minimizeCrossings<T extends LayoutNode>(
         const c1 = clusters[i]!;
         const c2 = clusters[i + 1]!;
 
-        const hasPinned = c1.some(n => n.pinned || activeExclude.has(n.id)) ||
-                          c2.some(n => n.pinned || activeExclude.has(n.id));
+        const hasPinned =
+          c1.some((n) => n.pinned || activeExclude.has(n.id)) || c2.some((n) => n.pinned || activeExclude.has(n.id));
         if (hasPinned) continue;
 
         const dynamicNodeIds = new Set<string>();
-        c1.forEach(n => dynamicNodeIds.add(n.id));
-        c2.forEach(n => dynamicNodeIds.add(n.id));
+        c1.forEach((n) => dynamicNodeIds.add(n.id));
+        c2.forEach((n) => dynamicNodeIds.add(n.id));
 
         const initialCrossings = getResultCrossings(dynamicNodeIds);
 
-        const c1Xs = c1.map(n => n.x);
-        const c2Xs = c2.map(n => n.x);
+        const c1Xs = c1.map((n) => n.x);
+        const c2Xs = c2.map((n) => n.x);
         const minX1 = Math.min(...c1Xs);
         const maxX1 = Math.max(...c1Xs);
         const minX2 = Math.min(...c2Xs);
         const maxX2 = Math.max(...c2Xs);
 
-        const c1Offsets = c1.map(n => n.x - minX1);
-        const c2Offsets = c2.map(n => n.x - minX2);
+        const c1Offsets = c1.map((n) => n.x - minX1);
+        const c2Offsets = c2.map((n) => n.x - minX2);
 
         const totalWidth2 = maxX2 - minX2;
         const gap = minX2 - maxX1;
@@ -179,8 +183,12 @@ export function minimizeCrossings<T extends LayoutNode>(
         const newMinX2 = minX1;
         const newMinX1 = minX1 + totalWidth2 + gap;
 
-        c1.forEach((n, idx) => { n.x = newMinX1 + c1Offsets[idx]!; });
-        c2.forEach((n, idx) => { n.x = newMinX2 + c2Offsets[idx]!; });
+        c1.forEach((n, idx) => {
+          n.x = newMinX1 + c1Offsets[idx]!;
+        });
+        c2.forEach((n, idx) => {
+          n.x = newMinX2 + c2Offsets[idx]!;
+        });
 
         const swappedCrossings = getResultCrossings(dynamicNodeIds);
 
@@ -189,8 +197,12 @@ export function minimizeCrossings<T extends LayoutNode>(
           clusters[i + 1] = c1;
           changed = true;
         } else {
-          c1.forEach((n, idx) => { n.x = minX1 + c1Offsets[idx]!; });
-          c2.forEach((n, idx) => { n.x = minX2 + c2Offsets[idx]!; });
+          c1.forEach((n, idx) => {
+            n.x = minX1 + c1Offsets[idx]!;
+          });
+          c2.forEach((n, idx) => {
+            n.x = minX2 + c2Offsets[idx]!;
+          });
         }
       }
     }

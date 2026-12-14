@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import axe from "axe-core";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { Dna } from "lucide-react";
+import { describe, it, expect } from "vitest";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { Button } from "@/components/ui/button";
 
 const themes = ["obsidian", "clinical", "midnight", "amber", "rose", "arctic", "daylight", "warm"] as const;
 
@@ -22,7 +22,7 @@ describe("Theme a11y", () => {
       const { container } = render(
         <ThemeWrapper theme={theme}>
           <Button>Click me</Button>
-        </ThemeWrapper>
+        </ThemeWrapper>,
       );
       await checkA11y(container);
     });
@@ -31,7 +31,7 @@ describe("Theme a11y", () => {
       const { container } = render(
         <ThemeWrapper theme={theme}>
           <Button variant="destructive">Delete</Button>
-        </ThemeWrapper>
+        </ThemeWrapper>,
       );
       await checkA11y(container);
     });
@@ -40,7 +40,7 @@ describe("Theme a11y", () => {
       const { container } = render(
         <ThemeWrapper theme={theme}>
           <EmptyState icon={Dna} title="No items" description="Nothing here." />
-        </ThemeWrapper>
+        </ThemeWrapper>,
       );
       await checkA11y(container);
     });

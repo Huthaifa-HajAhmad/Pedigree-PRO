@@ -54,7 +54,9 @@ export function NodeQuadrantShadingSection({
               selectedQuad === "q2" ? "ring-2 ring-primary ring-offset-1 z-10 scale-105" : "border-border/45"
             }`}
             style={{
-              backgroundColor: q2 ? (singleSelected.colorQ2 || singleSelected.color || "hsl(var(--primary))") : "transparent",
+              backgroundColor: q2
+                ? singleSelected.colorQ2 || singleSelected.color || "hsl(var(--primary))"
+                : "transparent",
             }}
             title="Q2 (Top-Left) — Click to select"
           />
@@ -66,7 +68,9 @@ export function NodeQuadrantShadingSection({
               selectedQuad === "q1" ? "ring-2 ring-primary ring-offset-1 z-10 scale-105" : "border-border/45"
             }`}
             style={{
-              backgroundColor: q1 ? (singleSelected.colorQ1 || singleSelected.color || "hsl(var(--primary))") : "transparent",
+              backgroundColor: q1
+                ? singleSelected.colorQ1 || singleSelected.color || "hsl(var(--primary))"
+                : "transparent",
             }}
             title="Q1 (Top-Right) — Click to select"
           />
@@ -78,7 +82,9 @@ export function NodeQuadrantShadingSection({
               selectedQuad === "q3" ? "ring-2 ring-primary ring-offset-1 z-10 scale-105" : "border-border/45"
             }`}
             style={{
-              backgroundColor: q3 ? (singleSelected.colorQ3 || singleSelected.color || "hsl(var(--primary))") : "transparent",
+              backgroundColor: q3
+                ? singleSelected.colorQ3 || singleSelected.color || "hsl(var(--primary))"
+                : "transparent",
             }}
             title="Q3 (Bottom-Left) — Click to select"
           />
@@ -90,7 +96,9 @@ export function NodeQuadrantShadingSection({
               selectedQuad === "q4" ? "ring-2 ring-primary ring-offset-1 z-10 scale-105" : "border-border/45"
             }`}
             style={{
-              backgroundColor: q4 ? (singleSelected.colorQ4 || singleSelected.color || "hsl(var(--primary))") : "transparent",
+              backgroundColor: q4
+                ? singleSelected.colorQ4 || singleSelected.color || "hsl(var(--primary))"
+                : "transparent",
             }}
             title="Q4 (Bottom-Right) — Click to select"
           />
@@ -101,9 +109,7 @@ export function NodeQuadrantShadingSection({
           <span className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground">
             Selected Segment
           </span>
-          <span className="text-xs font-bold text-foreground truncate">
-            {activeQ.label}
-          </span>
+          <span className="text-xs font-bold text-foreground truncate">{activeQ.label}</span>
           <label className="flex items-center gap-1.5 mt-1 text-[11px] text-muted-foreground select-none cursor-pointer">
             <input
               type="checkbox"
@@ -154,7 +160,13 @@ export function NodeQuadrantShadingSection({
               className="relative w-4 h-4 rounded-full overflow-hidden flex-shrink-0 transition-transform hover:scale-110 cursor-pointer border border-border/30"
               style={{
                 background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                outline: (singleSelected[activeQ.colorField] && !["#ffb3b3", "#ffd9b3", "#ffffb3", "#c1f0c1", "#b3d9ff", "#d9b3ff", "#ffb3d9", "#e2e8f0"].includes(singleSelected[activeQ.colorField] as string)) ? "2px solid hsl(var(--primary))" : "none",
+                outline:
+                  singleSelected[activeQ.colorField] &&
+                  !["#ffb3b3", "#ffd9b3", "#ffffb3", "#c1f0c1", "#b3d9ff", "#d9b3ff", "#ffb3d9", "#e2e8f0"].includes(
+                    singleSelected[activeQ.colorField] as string,
+                  )
+                    ? "2px solid hsl(var(--primary))"
+                    : "none",
                 outlineOffset: 1,
               }}
               title="Custom quadrant color"

@@ -6,17 +6,17 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "dev": "vite --config vite.config.ts --host 0.0.0.0",
+    "dev": "vite --config vite.config.ts --host 127.0.0.1",
+    "dev:lan": "vite --config vite.config.ts --host 0.0.0.0 --port 4173",
     "build": "vite build --config vite.config.ts",
-    "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "serve": "vite preview --config vite.config.ts --host 127.0.0.1",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:watch": "vitest",
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@esbuild/win32-x64": "^0.28.2",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/manrope": "^5.3.0",

@@ -5,10 +5,13 @@
   "compatibility_date": "2025-01-01",
   "workers_dev": true,
   "preview_urls": false,
+  "vars": {
+    "APP_ORIGIN": "https://pedigree-pro.pages.dev",
+  },
   "kv_namespaces": [
     {
       "binding": "RELAY_KV",
-      "id": "26dda6c2741043fcbbe1ce2188001748"
-    }
-  ]
+      "id": "26dda6c2741043fcbbe1ce2188001748",
+    },
+  ],
 }

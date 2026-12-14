@@ -31,78 +31,64 @@ export interface CreateProfileInput {
 }
 
 export function listProfiles(): Promise<LocalProfile[]> {
-  return apiCall<LocalProfile[]>("list_profiles");
+  return apiCall("list_profiles");
 }
 
 export async function createProfile(input: CreateProfileInput): Promise<LocalProfile> {
   const mode = detectApiMode();
   if (mode === "browser") {
     const { generateEd25519Keypair } = await import("@workspace/crypto");
-    const { storeProfilePrivateKey } = await import("@workspace/browser-backend");
     const { publicKey, privateKey } = await generateEd25519Keypair();
-    const result = await apiCall<LocalProfile>("create_profile", {
+    const result = await apiCall("create_profile", {
       ...input,
       public_key: publicKey,
-    } as unknown as Record<string, unknown>);
+    });
     // Store private key in IndexedDB for browser mode (no OS keychain)
-    await storeProfilePrivateKey(result.id, privateKey);
+    await apiCall("store_profile_key", {
+      profile_id: result.id,
+      private_key: privateKey,
+    });
     return result;
   }
   // Tauri mode: backend generates keypair, stores private key in OS Keychain, returns profile
-  const result = await apiCall<LocalProfile>(
-    "create_profile",
-    { input } as unknown as Record<string, unknown>
-  );
-  return result;
+  return apiCall("create_profile", { input });
 }
 
 export function switchProfile(profileId: string): Promise<LocalProfile> {
-  return apiCall<LocalProfile>("switch_profile", { profile_id: profileId });
+  return apiCall("switch_profile", { profile_id: profileId });
 }
 
 export function deleteProfile(profileId: string): Promise<void> {
-  return apiCall<void>("delete_profile", { profile_id: profileId });
+  return apiCall("delete_profile", { profile_id: profileId });
 }
 
 export function updateProfile(input: { id: string; display_name: string; role_label: string }): Promise<LocalProfile> {
-  return apiCall<LocalProfile>("update_profile", input as unknown as Record<string, unknown>);
+  return apiCall("update_profile", input);
 }
 
 export async function storeProfilePrivateKey(profileId: string, privateKey: string): Promise<void> {
-  const mode = detectApiMode();
-  if (mode === "tauri") {
-    return apiCall<void>("store_profile_key", { profile_id: profileId, private_key: privateKey });
-  }
-  const { storeProfilePrivateKey: browserStore } = await import("@workspace/browser-backend");
-  return browserStore(profileId, privateKey);
+  return apiCall("store_profile_key", { profile_id: profileId, private_key: privateKey });
 }
 
 export async function getProfilePrivateKey(profileId: string): Promise<string | null> {
-  const mode = detectApiMode();
-  if (mode === "tauri") {
-    try {
-      return await apiCall<string>("get_profile_key", { profile_id: profileId });
-    } catch {
-      return null;
-    }
+  try {
+    return await apiCall("get_profile_key", { profile_id: profileId });
+  } catch {
+    return null;
   }
-  const { getProfilePrivateKey: browserGet } = await import("@workspace/browser-backend");
-  const key = await browserGet(profileId);
-  return key ?? null;
+}
+
+export async function deleteProfilePrivateKey(profileId: string): Promise<void> {
+  return apiCall("delete_profile_key", { profile_id: profileId });
 }
 
 export async function listProfilePrivateKeys(): Promise<{ profileId: string; privateKey: string }[]> {
-  const mode = detectApiMode();
-  if (mode === "tauri") {
-    try {
-      const keys = await apiCall<{ profile_id: string; private_key: string }[]>("list_profile_keys");
-      return keys.map((k) => ({ profileId: k.profile_id, privateKey: k.private_key }));
-    } catch {
-      return [];
-    }
+  try {
+    const keys = await apiCall("list_profile_keys");
+    return keys.map((k) => ({ profileId: k.profile_id, privateKey: k.private_key }));
+  } catch {
+    return [];
   }
-  const { listProfilePrivateKeys: browserList } = await import("@workspace/browser-backend");
-  return browserList();
 }
 
 // =============================================================================
@@ -133,27 +119,27 @@ export interface CreatePatientInput {
 }
 
 export function listPatients(search?: string): Promise<Patient[]> {
-  return apiCall<Patient[]>("list_patients", search ? { search } : undefined);
+  return apiCall("list_patients", search ? { search } : undefined);
 }
 
 export function getPatient(id: number): Promise<Patient> {
-  return apiCall<Patient>("get_patient", { id });
+  return apiCall("get_patient", { id });
 }
 
 export function createPatient(input: CreatePatientInput): Promise<Patient> {
   const mode = detectApiMode();
   if (mode === "tauri") {
-    return apiCall<Patient>("create_patient", { input } as unknown as Record<string, unknown>);
+    return apiCall("create_patient", { input });
   }
-  return apiCall<Patient>("create_patient", input as unknown as Record<string, unknown>);
+  return apiCall("create_patient", input);
 }
 
 export function updatePatient(id: number, input: Partial<CreatePatientInput>): Promise<Patient> {
-  return apiCall<Patient>("update_patient", { id, input } as unknown as Record<string, unknown>);
+  return apiCall("update_patient", { id, input });
 }
 
 export function deletePatient(id: number): Promise<void> {
-  return apiCall<void>("delete_patient", { id });
+  return apiCall("delete_patient", { id });
 }
 
 // =============================================================================
@@ -195,30 +181,30 @@ export interface CreatePedigreeInput {
 }
 
 export function listPedigrees(patientId?: number, search?: string): Promise<PedigreeSummary[]> {
-  return apiCall<PedigreeSummary[]>("list_pedigrees", {
+  return apiCall("list_pedigrees", {
     patient_id: patientId,
     search,
   });
 }
 
 export function getPedigree(id: number): Promise<Pedigree> {
-  return apiCall<Pedigree>("get_pedigree", { id });
+  return apiCall("get_pedigree", { id });
 }
 
 export function createPedigree(input: CreatePedigreeInput): Promise<Pedigree> {
   const mode = detectApiMode();
   if (mode === "tauri") {
-    return apiCall<Pedigree>("create_pedigree", { input } as unknown as Record<string, unknown>);
+    return apiCall("create_pedigree", { input });
   }
-  return apiCall<Pedigree>("create_pedigree", input as unknown as Record<string, unknown>);
+  return apiCall("create_pedigree", input);
 }
 
 export function updatePedigree(id: number, input: Partial<CreatePedigreeInput>): Promise<Pedigree> {
-  return apiCall<Pedigree>("update_pedigree", { id, input } as unknown as Record<string, unknown>);
+  return apiCall("update_pedigree", { id, input });
 }
 
 export function deletePedigree(id: number): Promise<void> {
-  return apiCall<void>("delete_pedigree", { id });
+  return apiCall("delete_pedigree", { id });
 }
 
 // =============================================================================
@@ -250,19 +236,19 @@ export interface SaveVersionInput {
 }
 
 export function listVersions(pedigreeId: number): Promise<PedigreeVersion[]> {
-  return apiCall<PedigreeVersion[]>("list_versions", { pedigree_id: pedigreeId });
+  return apiCall("list_versions", { pedigree_id: pedigreeId });
 }
 
 export function saveVersion(pedigreeId: number, input: SaveVersionInput): Promise<PedigreeVersion> {
-  return apiCall<PedigreeVersion>("save_version", { pedigree_id: pedigreeId, input } as unknown as Record<string, unknown>);
+  return apiCall("save_version", { pedigree_id: pedigreeId, input });
 }
 
 export function restoreVersion(pedigreeId: number, versionId: number): Promise<Pedigree> {
-  return apiCall<Pedigree>("restore_version", { pedigree_id: pedigreeId, version_id: versionId });
+  return apiCall("restore_version", { pedigree_id: pedigreeId, version_id: versionId });
 }
 
 export function deleteVersion(pedigreeId: number, versionId: number): Promise<{ deleted: boolean }> {
-  return apiCall<{ deleted: boolean }>("delete_version", { pedigree_id: pedigreeId, version_id: versionId });
+  return apiCall("delete_version", { pedigree_id: pedigreeId, version_id: versionId });
 }
 
 // =============================================================================
@@ -286,15 +272,15 @@ export interface ActivityItem {
 }
 
 export function getDashboardStats(): Promise<DashboardStats> {
-  return apiCall<DashboardStats>("get_dashboard_stats");
+  return apiCall("get_dashboard_stats");
 }
 
 export function getRecentActivity(limit?: number): Promise<ActivityItem[]> {
-  return apiCall<ActivityItem[]>("get_recent_activity", limit ? { limit } : undefined);
+  return apiCall("get_recent_activity", limit ? { limit } : undefined);
 }
 
 export function clearActivityLog(): Promise<void> {
-  return apiCall<void>("clear_activity_log");
+  return apiCall("clear_activity_log");
 }
 
 // =============================================================================
@@ -308,11 +294,11 @@ export interface Preferences {
 }
 
 export function getPreferences(): Promise<Preferences> {
-  return apiCall<Preferences>("get_preferences");
+  return apiCall("get_preferences");
 }
 
 export function savePreferences(theme: string): Promise<Preferences> {
-  return apiCall<Preferences>("save_preferences", { theme });
+  return apiCall("save_preferences", { theme });
 }
 
 // =============================================================================
@@ -326,16 +312,24 @@ export interface ShareResult {
   expires_at?: string;
 }
 
-export function sharePedigree(pedigreeId: number, recipientKey: string): Promise<ShareResult> {
-  return apiCall<ShareResult>("share_pedigree", { pedigree_id: pedigreeId, recipient_key: recipientKey });
+export async function sharePedigree(pedigreeId: number, recipientKey: string): Promise<ShareResult> {
+  const res = await apiCall("share_pedigree", { pedigree_id: pedigreeId, recipient_key: recipientKey });
+  if (typeof res === "string") {
+    throw new Error("Tauri share_pedigree returns raw JSON; use useSharePedigree.");
+  }
+  return res;
 }
 
-export function importShared(shareToken: string, importerKey?: string): Promise<RelayPayload> {
-  return apiCall<RelayPayload>("import_shared", { share_token: shareToken, importer_key: importerKey });
+export async function importShared(shareToken: string, importerKey?: string): Promise<RelayPayload> {
+  const res = await apiCall("import_shared", { share_token: shareToken, importer_key: importerKey });
+  if ("ciphertext" in res) {
+    return res;
+  }
+  throw new Error("Browser import_shared returns Pedigree directly.");
 }
 
 export function importPedigreeFromJson(jsonContent: string, importerKey: string): Promise<Pedigree> {
-  return apiCall<Pedigree>("import_pedigree_from_json", { json_content: jsonContent, importer_key: importerKey });
+  return apiCall("import_pedigree_from_json", { json_content: jsonContent, importer_key: importerKey });
 }
 
 // =============================================================================
@@ -361,19 +355,19 @@ export interface RelayPayload {
 }
 
 export function relayShare(ciphertext: string, encryptedKey: string, ttlHours?: number): Promise<ShareResult> {
-  return apiCall<ShareResult>("relay_share", { ciphertext, encrypted_key: encryptedKey, ttl_hours: ttlHours });
+  return apiCall("relay_share", { ciphertext, encrypted_key: encryptedKey, ttl_hours: ttlHours });
 }
 
 export function relayReceive(shareToken: string): Promise<RelayPayload> {
-  return apiCall<RelayPayload>("relay_receive", { share_token: shareToken });
+  return apiCall("relay_receive", { share_token: shareToken });
 }
 
 export function relayRevoke(shareToken: string, revokeToken?: string): Promise<void> {
-  return apiCall<void>("relay_revoke", { share_token: shareToken, revoke_token: revokeToken });
+  return apiCall("relay_revoke", { share_token: shareToken, revoke_token: revokeToken });
 }
 
 export function exportPedigreePpro(pedigreeId: number, exporterKey: string): Promise<string> {
-  return apiCall<string>("export_pedigree_ppro", { pedigree_id: pedigreeId, exporter_key: exporterKey });
+  return apiCall("export_pedigree_ppro", { pedigree_id: pedigreeId, exporter_key: exporterKey });
 }
 
 /**
@@ -384,7 +378,7 @@ export function exportPedigreePpro(pedigreeId: number, exporterKey: string): Pro
  * @param importerKey The importer's Ed25519 public key
  */
 export function importPedigreeNative(path: string, importerKey: string): Promise<Pedigree> {
-  return apiCall<Pedigree>("import_pedigree_native", { path, importer_key: importerKey });
+  return apiCall("import_pedigree_native", { path, importer_key: importerKey });
 }
 
 /**
@@ -395,7 +389,7 @@ export function importPedigreeNative(path: string, importerKey: string): Promise
  * @returns Summary with counts of all imported records and the migration profile key
  */
 export function importPedigreeLegacy(path: string): Promise<LegacyImportSummary> {
-  return apiCall<LegacyImportSummary>("import_pedigree_legacy", { path });
+  return apiCall("import_pedigree_legacy", { path });
 }
 
 // =============================================================================
@@ -409,9 +403,9 @@ export function importPedigreeLegacy(path: string): Promise<LegacyImportSummary>
 export function backupDatabase(passphrase?: string): Promise<string> {
   const mode = detectApiMode();
   if (mode === "browser") {
-    return apiCall<string>("backup_database", { passphrase });
+    return apiCall("backup_database", { passphrase });
   }
-  return apiCall<string>("backup_database");
+  return apiCall("backup_database");
 }
 
 /**
@@ -422,9 +416,9 @@ export function backupDatabase(passphrase?: string): Promise<string> {
 export function restoreDatabase(backupPathOrData: string, passphrase?: string): Promise<void> {
   const mode = detectApiMode();
   if (mode === "browser") {
-    return apiCall<void>("restore_database", { backup_data: backupPathOrData, passphrase });
+    return apiCall("restore_database", { backup_data: backupPathOrData, passphrase });
   }
-  return apiCall<void>("restore_database", { backup_path: backupPathOrData });
+  return apiCall("restore_database", { backup_path: backupPathOrData });
 }
 
 /**
@@ -432,7 +426,7 @@ export function restoreDatabase(backupPathOrData: string, passphrase?: string): 
  * Generates a new master secret, re-encrypts the database, and stores the new key.
  */
 export function rotateEncryptionKey(): Promise<void> {
-  return apiCall<void>("rotate_key");
+  return apiCall("rotate_key");
 }
 
 export interface SafetySnapshot {
@@ -444,12 +438,54 @@ export interface SafetySnapshot {
  * Retrieves the available pre-restore safety snapshots.
  */
 export function getSafetySnapshots(): Promise<SafetySnapshot[]> {
-  return apiCall<SafetySnapshot[]>("get_safety_snapshots");
+  return apiCall("get_safety_snapshots");
 }
 
 /**
  * Restores the database from a designated pre-restore safety snapshot.
  */
 export function restoreSafetySnapshot(snapshotId: string): Promise<void> {
-  return apiCall<void>("restore_safety_snapshot", { snapshot_id: snapshotId });
+  return apiCall("restore_safety_snapshot", { snapshot_id: snapshotId });
 }
+
+/**
+ * Permanently wipes all local database data, backups, and profile keys via the active backend.
+ */
+export function wipeAllData(): Promise<void> {
+  return apiCall("wipe_all_data");
+}
+
+/**
+ * Stops browser auto-save timers before erasing IndexedDB stores. No-op in Tauri mode.
+ */
+export async function stopBrowserAutoSave(): Promise<void> {
+  if (detectApiMode() !== "browser") return;
+  const { stopAutoSave } = await import("@workspace/browser-backend");
+  stopAutoSave();
+}
+
+/**
+ * Configures native webview zoom controls (no-op in browser mode).
+ */
+export function disableZoom(): Promise<void> {
+  return apiCall("disable_zoom");
+}
+
+/**
+ * Encrypts a local draft payload using the device-bound AES-GCM draft key in IndexedDB.
+ */
+export async function encryptDraft(payload: string): Promise<string> {
+  const { encryptDraft: backendEncryptDraft } = await import("@workspace/browser-backend");
+  return backendEncryptDraft(payload);
+}
+
+/**
+ * Decrypts a local draft payload sealed with the device-bound AES-GCM draft key.
+ */
+export async function decryptDraft(encrypted: string): Promise<string> {
+  const { decryptDraft: backendDecryptDraft } = await import("@workspace/browser-backend");
+  return backendDecryptDraft(encrypted);
+}
+
+export { validatePproExport } from "@workspace/browser-backend";
+export type { PproExport } from "@workspace/browser-backend";

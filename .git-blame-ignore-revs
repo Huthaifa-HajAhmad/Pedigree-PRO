@@ -1,0 +1,9 @@
+# Bulk formatting & lint-autofix revisions to ignore in `git blame`.
+# Configure locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# After committing the bulk Prettier / ESLint formatting sweep commit,
+# append its 40-character commit SHA on its own line below.
+
+# style: apply workspace-wide Prettier and ESLint import-order formatting
+b27f2901a94ff0af7ad4d24d9634d22b09d30ab4

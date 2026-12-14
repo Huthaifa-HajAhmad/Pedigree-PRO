@@ -1,7 +1,6 @@
-import { useRef, useState, useCallback, useEffect } from "react";
 import { ChevronDown, Plus, X, Pencil, Trash2 } from "lucide-react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { TabPickerPopover } from "@/features/pedigree-editor/panels/TabPickerPopover";
-
 
 interface TabEntry {
   id: number;
@@ -98,7 +97,10 @@ export function TabBar({
       <div className="relative flex-1 min-w-0 overflow-visible">
         {/* Left fade */}
         {canScrollLeft && (
-          <div className="absolute left-0 top-0 bottom-0 w-6 z-10 pointer-events-none" style={{ background: "linear-gradient(to right, rgba(0,0,0,0.05), transparent)" }} />
+          <div
+            className="absolute left-0 top-0 bottom-0 w-6 z-10 pointer-events-none"
+            style={{ background: "linear-gradient(to right, rgba(0,0,0,0.05), transparent)" }}
+          />
         )}
 
         <div
@@ -111,9 +113,7 @@ export function TabBar({
             const isActive = tab.id === currentId;
             const isDropTarget = dropIndex !== null && idx === dropIndex;
             const isRenaming = renamingId === tab.id;
-            const showUnsavedDot = !isRenaming && (
-              (isActive && saveStatus === "idle" && tabs.length > 1)
-            );
+            const showUnsavedDot = !isRenaming && isActive && saveStatus === "idle" && tabs.length > 1;
             return (
               <div
                 key={tab.id}
@@ -178,7 +178,10 @@ export function TabBar({
               >
                 {/* Unsaved indicator dot */}
                 {showUnsavedDot && (
-                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 opacity-70" style={{ background: "hsl(var(--primary))" }} />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0 opacity-70"
+                    style={{ background: "hsl(var(--primary))" }}
+                  />
                 )}
 
                 {/* Tab title or rename input */}
@@ -210,9 +213,10 @@ export function TabBar({
                   className={`
                     flex-shrink-0 w-4 h-4 flex items-center justify-center rounded-full
                     transition-all duration-100
-                    ${isActive
-                      ? "text-orange-950/60 hover:text-orange-950 hover:bg-black/5"
-                      : "opacity-0 group-hover:opacity-60 hover:!opacity-100 text-gray-700/60 hover:text-gray-900 hover:bg-black/10"
+                    ${
+                      isActive
+                        ? "text-orange-950/60 hover:text-orange-950 hover:bg-black/5"
+                        : "opacity-0 group-hover:opacity-60 hover:!opacity-100 text-gray-700/60 hover:text-gray-900 hover:bg-black/10"
                     }
                     focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-primary/60
                   `}
@@ -257,7 +261,10 @@ export function TabBar({
 
         {/* Right fade */}
         {canScrollRight && (
-          <div className="absolute right-0 top-0 bottom-0 w-6 z-10 pointer-events-none" style={{ background: "linear-gradient(to left, rgba(0,0,0,0.05), transparent)" }} />
+          <div
+            className="absolute right-0 top-0 bottom-0 w-6 z-10 pointer-events-none"
+            style={{ background: "linear-gradient(to left, rgba(0,0,0,0.05), transparent)" }}
+          />
         )}
       </div>
 
@@ -290,19 +297,36 @@ export function TabBar({
 
       {tabCtxMenu && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setTabCtxMenu(null)} onContextMenu={(e) => { e.preventDefault(); setTabCtxMenu(null); }} />
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setTabCtxMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setTabCtxMenu(null);
+            }}
+          />
           <div
             className="fixed z-50 min-w-[160px] border border-border rounded-md shadow-xl py-1"
             style={{ background: "hsl(var(--popover))", left: tabCtxMenu.x, top: tabCtxMenu.y }}
           >
-            <button type="button"
+            <button
+              type="button"
               className="w-full text-left px-3 py-1.5 text-xs hover:bg-accent transition-colors flex items-center gap-2"
-              onClick={() => { startRename(tabCtxMenu.tab); setTabCtxMenu(null); }}>
+              onClick={() => {
+                startRename(tabCtxMenu.tab);
+                setTabCtxMenu(null);
+              }}
+            >
               <Pencil className="w-3 h-3" /> Rename
             </button>
-            <button type="button"
+            <button
+              type="button"
               className="w-full text-left px-3 py-1.5 text-xs hover:bg-accent transition-colors flex items-center gap-2 text-red-400 hover:text-red-300"
-              onClick={() => { onDeletePedigree(tabCtxMenu.tab.id, tabCtxMenu.tab.title); setTabCtxMenu(null); }}>
+              onClick={() => {
+                onDeletePedigree(tabCtxMenu.tab.id, tabCtxMenu.tab.title);
+                setTabCtxMenu(null);
+              }}
+            >
               <Trash2 className="w-3 h-3" /> Delete Pedigree
             </button>
           </div>

@@ -20,8 +20,10 @@ export function NodeGeometrySection() {
           <div className="space-y-1 border-b border-border/35 pb-4 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Node Size</span>
-                {(config.nodeSize !== DEFAULT_CANVAS_CONFIG.nodeSize) && (
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                  Node Size
+                </span>
+                {config.nodeSize !== DEFAULT_CANVAS_CONFIG.nodeSize && (
                   <button
                     type="button"
                     onClick={() => {
@@ -60,8 +62,10 @@ export function NodeGeometrySection() {
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Carrier Dot Size</span>
-                {(config.carrierDotRadius !== DEFAULT_CANVAS_CONFIG.carrierDotRadius) && (
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                  Carrier Dot Size
+                </span>
+                {config.carrierDotRadius !== DEFAULT_CANVAS_CONFIG.carrierDotRadius && (
                   <button
                     type="button"
                     onClick={() => updateConfig({ carrierDotRadius: DEFAULT_CANVAS_CONFIG.carrierDotRadius })}
@@ -87,7 +91,9 @@ export function NodeGeometrySection() {
 
           {/* Node Border Color */}
           <div className="space-y-2.5 pt-1.5 pb-1">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">Node Border Color</span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
+              Node Border Color
+            </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -95,7 +101,10 @@ export function NodeGeometrySection() {
                 className="w-6 h-6 rounded-full border border-border/50 flex-shrink-0 transition-all hover:scale-110"
                 style={{
                   background: "#000000",
-                  outline: (!config.nodeStrokeColor || config.nodeStrokeColor === "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    !config.nodeStrokeColor || config.nodeStrokeColor === "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 aria-label="Black node border color"
@@ -106,7 +115,10 @@ export function NodeGeometrySection() {
                 style={{
                   boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
                   background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline: (config.nodeStrokeColor && config.nodeStrokeColor !== "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    config.nodeStrokeColor && config.nodeStrokeColor !== "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 title="Custom color"
@@ -132,8 +144,10 @@ export function NodeGeometrySection() {
           <div className="space-y-1 border-b border-border/35 pb-4 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Edge Width</span>
-                {(config.edgeWidthNormal !== DEFAULT_CANVAS_CONFIG.edgeWidthNormal) && (
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                  Edge Width
+                </span>
+                {config.edgeWidthNormal !== DEFAULT_CANVAS_CONFIG.edgeWidthNormal && (
                   <button
                     type="button"
                     onClick={() => updateConfig({ edgeWidthNormal: DEFAULT_CANVAS_CONFIG.edgeWidthNormal })}
@@ -159,7 +173,9 @@ export function NodeGeometrySection() {
 
           {/* Edge Color */}
           <div className="space-y-2.5 pt-1.5 pb-1">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">Edge Color</span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
+              Edge Color
+            </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -167,7 +183,10 @@ export function NodeGeometrySection() {
                 className="w-6 h-6 rounded-full border border-border/50 flex-shrink-0 transition-all hover:scale-110"
                 style={{
                   background: "#000000",
-                  outline: (!config.edgeColor || config.edgeColor === "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    !config.edgeColor || config.edgeColor === "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 aria-label="Black edge color"
@@ -178,7 +197,10 @@ export function NodeGeometrySection() {
                 style={{
                   boxShadow: "0 0 0 1px hsl(var(--border)/0.3)",
                   background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
-                  outline: (config.edgeColor && config.edgeColor !== "#000000") ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  outline:
+                    config.edgeColor && config.edgeColor !== "#000000"
+                      ? "2px solid hsl(var(--primary))"
+                      : "2px solid transparent",
                   outlineOffset: 2,
                 }}
                 title="Custom color"

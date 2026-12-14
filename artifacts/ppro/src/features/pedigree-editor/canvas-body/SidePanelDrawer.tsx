@@ -1,10 +1,17 @@
 import React from "react";
+import type {
+  CanvasData,
+  PedigreeAnnotation,
+  PedigreeEdge,
+  PedigreeNode,
+} from "@/features/pedigree-editor/canvas/types";
 import { PropertiesPanel } from "@/features/pedigree-editor/panels/PropertiesPanel";
 import { RiskPanelSidebar } from "@/features/pedigree-editor/panels/RiskCalculatorPanel";
-import { VersionHistoryPanel } from "@/features/pedigree-editor/panels/VersionHistoryPanel";
-import { ValidationPanelWrapper } from "@/features/pedigree-editor/panels/ValidationPanelWrapper";
 import { SettingsPanel } from "@/features/pedigree-editor/panels/SettingsPanel";
-import type { PedigreeNode, PedigreeEdge, PedigreeAnnotation, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { ValidationPanelWrapper } from "@/features/pedigree-editor/panels/ValidationPanelWrapper";
+import { VersionHistoryPanel } from "@/features/pedigree-editor/panels/VersionHistoryPanel";
+import type { InheritanceMode } from "@/lib/risk-calculator";
+import type { ValidationResult } from "@/lib/validate-pedigree";
 
 export function SidePanelDrawer({
   sidePanelWidth,
@@ -83,10 +90,10 @@ export function SidePanelDrawer({
   onCreateParentsForGroup?: (nodeIds: string[]) => void;
   onCloseSettings: () => void;
   canvas: CanvasData;
-  riskMode: any;
-  onRiskModeChange: (mode: any) => void;
+  riskMode: InheritanceMode;
+  onRiskModeChange: (mode: InheritanceMode) => void;
   onCloseRiskPanel: () => void;
-  validation: any;
+  validation: ValidationResult;
   expandedIssueId: string | null;
   onToggleIssue: (id: string) => void;
   onFocusIssue: (nodeIds: string[]) => void;
@@ -137,9 +144,7 @@ export function SidePanelDrawer({
           />
         )}
 
-        {showSettings && (
-          <SettingsPanel onClose={onCloseSettings} />
-        )}
+        {showSettings && <SettingsPanel onClose={onCloseSettings} />}
 
         {showRiskPanel && (
           <RiskPanelSidebar
@@ -162,9 +167,7 @@ export function SidePanelDrawer({
           />
         )}
 
-        {showVersions && (
-          <VersionHistoryPanel onClose={onCloseVersions} />
-        )}
+        {showVersions && <VersionHistoryPanel onClose={onCloseVersions} />}
       </div>
     </div>
   );

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { generateWizardPedigree, type PedigreeWizardConfig } from "@/features/pedigree-editor/toolbar/groups/PedigreeWizardDialog";
+import {
+  generateWizardPedigree,
+  type PedigreeWizardConfig,
+} from "@/features/pedigree-editor/toolbar/groups/PedigreeWizardDialog";
 
 describe("Pedigree Auto-Builder Wizard Generator", () => {
   it("generates a simple 2-generation nuclear family with 1 sibling, spouse, and 1 child", () => {
@@ -47,17 +50,17 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
     // Total = 6 nodes.
     expect(nodes.length).toBe(6);
 
-    const proband = nodes.find(n => n.id === "test_proband");
+    const proband = nodes.find((n) => n.id === "test_proband");
     expect(proband).toBeDefined();
     expect(proband?.type).toBe("male");
     expect(proband?.affected).toBe(true);
     expect(proband?.proband).toBe(true);
 
-    const son = nodes.find(n => n.id === "test_son_1");
+    const son = nodes.find((n) => n.id === "test_son_1");
     expect(son).toBeDefined();
     expect(son?.affected).toBe(true);
 
-    const brother = nodes.find(n => n.id === "test_brother_1");
+    const brother = nodes.find((n) => n.id === "test_brother_1");
     expect(brother).toBeDefined();
     expect(brother?.affected).toBe(false);
 
@@ -70,10 +73,12 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
     // Total = 8 edges
     expect(edges.length).toBe(8);
 
-    const coupleEdge = edges.find(e => e.type === "couple" && e.sourceId === "test_father" && e.targetId === "test_mother");
+    const coupleEdge = edges.find(
+      (e) => e.type === "couple" && e.sourceId === "test_father" && e.targetId === "test_mother",
+    );
     expect(coupleEdge).toBeDefined();
 
-    const parentChildEdges = edges.filter(e => e.type === "parent-child");
+    const parentChildEdges = edges.filter((e) => e.type === "parent-child");
     expect(parentChildEdges.length).toBe(6);
   });
 
@@ -110,7 +115,7 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
       affectedDaughtersCount: 0,
     };
 
-    const { nodes, edges } = generateWizardPedigree(config, "test3_");
+    const { nodes } = generateWizardPedigree(config, "test3_");
 
     // Nodes list:
     // - Proband (1)
@@ -124,40 +129,40 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
     expect(nodes.length).toBe(15);
 
     // Verify affected status
-    expect(nodes.find(n => n.id === "test3_father")?.affected).toBe(true);
-    expect(nodes.find(n => n.id === "test3_mother")?.affected).toBe(false);
-    expect(nodes.find(n => n.id === "test3_pgf")?.affected).toBe(true);
-    expect(nodes.find(n => n.id === "test3_mgm")?.affected).toBe(true);
+    expect(nodes.find((n) => n.id === "test3_father")?.affected).toBe(true);
+    expect(nodes.find((n) => n.id === "test3_mother")?.affected).toBe(false);
+    expect(nodes.find((n) => n.id === "test3_pgf")?.affected).toBe(true);
+    expect(nodes.find((n) => n.id === "test3_mgm")?.affected).toBe(true);
 
     // 1 affected sister
-    const sistersNodes = nodes.filter(n => n.id.startsWith("test3_sister_"));
-    expect(sistersNodes.filter(s => s.affected).length).toBe(1);
+    const sistersNodes = nodes.filter((n) => n.id.startsWith("test3_sister_"));
+    expect(sistersNodes.filter((s) => s.affected).length).toBe(1);
 
     // 1 affected paternal uncle
-    const patUnclesNodes = nodes.filter(n => n.id.startsWith("test3_pat_uncle_"));
-    expect(patUnclesNodes.filter(u => u.affected).length).toBe(1);
+    const patUnclesNodes = nodes.filter((n) => n.id.startsWith("test3_pat_uncle_"));
+    expect(patUnclesNodes.filter((u) => u.affected).length).toBe(1);
 
     // 1 affected maternal aunt
-    const matAuntsNodes = nodes.filter(n => n.id.startsWith("test3_mat_aunt_"));
-    expect(matAuntsNodes.filter(a => a.affected).length).toBe(1);
+    const matAuntsNodes = nodes.filter((n) => n.id.startsWith("test3_mat_aunt_"));
+    expect(matAuntsNodes.filter((a) => a.affected).length).toBe(1);
   });
 
   it("resolves parent-child keys correctly when IDs contain underscores", () => {
     const nodes = [
       { id: "prev_proband", type: "male" as const },
       { id: "prev_father", type: "male" as const },
-      { id: "prev_mother", type: "female" as const }
+      { id: "prev_mother", type: "female" as const },
     ];
     const edges = [
       { id: "prev_e_1", type: "parent-child" as const, sourceId: "prev_father", targetId: "prev_proband" },
-      { id: "prev_e_2", type: "parent-child" as const, sourceId: "prev_mother", targetId: "prev_proband" }
+      { id: "prev_e_2", type: "parent-child" as const, sourceId: "prev_mother", targetId: "prev_proband" },
     ];
 
     const parentToChildren = new Map<string, string[]>();
     for (const node of nodes) {
-      const pEdges = edges.filter(e => e.type === "parent-child" && e.targetId === node.id);
+      const pEdges = edges.filter((e) => e.type === "parent-child" && e.targetId === node.id);
       if (pEdges.length > 0) {
-        const pIds = pEdges.map(e => e.sourceId).sort();
+        const pIds = pEdges.map((e) => e.sourceId).sort();
         const pKey = pIds.join("|");
         if (!parentToChildren.has(pKey)) {
           parentToChildren.set(pKey, []);
@@ -178,4 +183,3 @@ describe("Pedigree Auto-Builder Wizard Generator", () => {
     expect(parentIds.length).toBe(2);
   });
 });
-

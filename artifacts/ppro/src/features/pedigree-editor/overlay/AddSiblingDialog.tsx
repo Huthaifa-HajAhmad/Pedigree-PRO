@@ -1,19 +1,12 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { Users, Square, Circle, Diamond, Info, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
-import { SiblingEntry, makeSibling, sexSummary, traitsSummary } from "./add-sibling/types";
-import { SiblingPreviewSVG } from "./add-sibling/SiblingPreviewSVG";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { SiblingCardList } from "./add-sibling/SiblingCardList";
+import { SiblingPreviewSVG } from "./add-sibling/SiblingPreviewSVG";
 import { SiblingTableView } from "./add-sibling/SiblingTableView";
+import { SiblingEntry, makeSibling, sexSummary, traitsSummary } from "./add-sibling/types";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface AddSiblingDialogProps {
   sourceNode: PedigreeNode;
@@ -23,7 +16,7 @@ export interface AddSiblingDialogProps {
 }
 
 export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }: AddSiblingDialogProps) {
-  const sameAsSource = (sourceNode.type === "sab" || sourceNode.type === "pregnancy") ? "unknown" : sourceNode.type;
+  const sameAsSource = sourceNode.type === "sab" || sourceNode.type === "pregnancy" ? "unknown" : sourceNode.type;
   const displayName = sourceNode.label || autoLabel || sourceNode.notes?.slice(0, 20) || sourceNode.type;
 
   const parseDobTime = (dob?: string): number => {
@@ -55,26 +48,32 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [hasManuallyReordered, setHasManuallyReordered] = useState(false);
 
-  const handleAddSibling = useCallback((types: Array<PedigreeNode["type"]>) => {
-    setSiblings((prev) => {
-      const newSibs = types.map(makeSibling);
-      const next = [...prev, ...newSibs];
-      if (!hasManuallyReordered) {
-        return [...next].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
-      }
-      return next;
-    });
-  }, [hasManuallyReordered]);
+  const handleAddSibling = useCallback(
+    (types: Array<PedigreeNode["type"]>) => {
+      setSiblings((prev) => {
+        const newSibs = types.map(makeSibling);
+        const next = [...prev, ...newSibs];
+        if (!hasManuallyReordered) {
+          return [...next].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
+        }
+        return next;
+      });
+    },
+    [hasManuallyReordered],
+  );
 
-  const updateSibling = useCallback((idx: number, patch: Partial<SiblingEntry>) => {
-    setSiblings((prev) => {
-      const updated = prev.map((s, i) => i === idx ? { ...s, ...patch } : s);
-      if (!hasManuallyReordered && patch.dob !== undefined) {
-        return [...updated].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
-      }
-      return updated;
-    });
-  }, [hasManuallyReordered]);
+  const updateSibling = useCallback(
+    (idx: number, patch: Partial<SiblingEntry>) => {
+      setSiblings((prev) => {
+        const updated = prev.map((s, i) => (i === idx ? { ...s, ...patch } : s));
+        if (!hasManuallyReordered && patch.dob !== undefined) {
+          return [...updated].sort((a, b) => parseDobTime(a.dob) - parseDobTime(b.dob));
+        }
+        return updated;
+      });
+    },
+    [hasManuallyReordered],
+  );
 
   const deleteSibling = useCallback((idx: number) => {
     setSiblings((prev) => prev.filter((s, i) => i !== idx && !s.isSource));
@@ -126,7 +125,12 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
   }, [siblings.length]);
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onCancel(); }}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
       <DialogContent
         className="border border-slate-200 dark:border-slate-800 max-w-5xl p-0 overflow-hidden bg-background/95 backdrop-blur-lg shadow-2xl flex flex-col lg:flex-row h-[90vh] lg:h-[550px] max-h-[90vh]"
         onKeyDown={handleKeyDown}
@@ -142,7 +146,8 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
                 Add Siblings
               </DialogTitle>
               <DialogDescription className="text-[11px] text-muted-foreground mt-1.5 leading-normal">
-                Adding to <span className="font-semibold text-foreground">{displayName}</span>. Siblings will share parents.
+                Adding to <span className="font-semibold text-foreground">{displayName}</span>. Siblings will share
+                parents.
               </DialogDescription>
             </div>
 
@@ -152,7 +157,9 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
             {/* Dynamic Sibling Details List */}
             {newSiblings.length > 0 && (
               <div className="space-y-1.5 max-h-[220px] overflow-y-auto pl-4 pr-6 py-3.5 bg-muted/10 border border-border/40 p-2.5 rounded-lg shadow-inner">
-                <span className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-widest block mb-1">Staged Siblings</span>
+                <span className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-widest block mb-1">
+                  Staged Siblings
+                </span>
                 <div className="space-y-1">
                   {newSiblings.map((sb, idx) => {
                     const sexLabel = sb.type === "male" ? "Male" : sb.type === "female" ? "Female" : "Unknown";
@@ -163,9 +170,14 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
                       sb.proband && "Proband",
                     ].filter(Boolean);
                     return (
-                      <div key={sb.id} className="flex items-center justify-between text-[11px] py-1 border-b border-border/20 last:border-0 leading-tight">
+                      <div
+                        key={sb.id}
+                        className="flex items-center justify-between text-[11px] py-1 border-b border-border/20 last:border-0 leading-tight"
+                      >
                         <div className="flex items-center gap-1.5 text-foreground font-semibold">
-                          <span className="w-3.5 h-3.5 rounded bg-muted flex items-center justify-center text-[9px] font-mono font-bold text-muted-foreground">#{idx + 1}</span>
+                          <span className="w-3.5 h-3.5 rounded bg-muted flex items-center justify-center text-[9px] font-mono font-bold text-muted-foreground">
+                            #{idx + 1}
+                          </span>
                           <span>{sexLabel}</span>
                         </div>
                         <div className="text-right">
@@ -195,7 +207,9 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
         <div className="flex-1 flex flex-col justify-between min-w-0">
           {/* Preset Actions Header */}
           <div className="px-5 py-4 border-b border-border/60 bg-muted/10 lg:border-l lg:border-border/60">
-            <h4 className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">Quick Add Sibling</h4>
+            <h4 className="text-[9px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">
+              Quick Add Sibling
+            </h4>
             <div className="inline-flex items-center rounded-lg border border-border bg-background overflow-hidden shadow-xs">
               <Button
                 type="button"
@@ -292,7 +306,8 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
               <div className="px-5 py-2 border-t border-border bg-muted/20 flex items-center justify-between text-[10px] text-muted-foreground uppercase tracking-widest font-semibold shrink-0">
                 <div className="flex items-center gap-2">
                   <Info className="w-3.5 h-3.5 text-muted-foreground/60" />
-                  <span className="tabular-nums font-bold text-foreground">{count}</span> staged sibling{count > 1 ? "s" : ""}
+                  <span className="tabular-nums font-bold text-foreground">{count}</span> staged sibling
+                  {count > 1 ? "s" : ""}
                   <span className="text-border mx-1.5">|</span>
                   <span className="font-bold text-foreground">{sexSummary(newSiblings)}</span>
                   {traitsSummary(newSiblings) && (
@@ -316,20 +331,10 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
             )}
 
             <DialogFooter className="px-5 py-4 border-t border-border/60 flex items-center justify-end gap-2 bg-muted/10 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onCancel}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={onCancel}>
                 Cancel
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onConfirm(siblings)}
-                disabled={count === 0}
-              >
+              <Button type="button" size="sm" onClick={() => onConfirm(siblings)} disabled={count === 0}>
                 Add {count} Sibling{count > 1 ? "s" : ""}
               </Button>
             </DialogFooter>
