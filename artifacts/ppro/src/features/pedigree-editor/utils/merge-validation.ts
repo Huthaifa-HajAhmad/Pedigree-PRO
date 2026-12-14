@@ -47,12 +47,40 @@ function areCouplePartners(edges: readonly PedigreeEdge[], aId: string, bId: str
   );
 }
 
-function isPregnancyOrSab(node: PedigreeNode): boolean {
-  return node.type === "pregnancy" || node.type === "sab" || Boolean(node.stillbirth);
+function isPregOrSabType(node: PedigreeNode): boolean {
+  return node.type === "pregnancy" || node.type === "sab";
 }
 
 function isBiologicalParent(edges: readonly PedigreeEdge[], nodeId: string): boolean {
   return edges.some((e) => e.type === "parent-child" && e.sourceId === nodeId);
+}
+
+function checkVitalStatusGuards(
+  edges: readonly PedigreeEdge[],
+  dup: PedigreeNode,
+  target: PedigreeNode,
+): MergeValidationResult | null {
+  const dupPregSab = isPregOrSabType(dup);
+  const targetPregSab = isPregOrSabType(target);
+  if (dupPregSab && targetPregSab && dup.type !== target.type) {
+    return { valid: false, reason: "Cannot merge a pregnancy with a miscarriage (SAB)." };
+  }
+  if (dupPregSab !== targetPregSab) {
+    return { valid: false, reason: "Cannot merge a pregnancy or miscarriage with a born person." };
+  }
+  const mergesStillbirthWithLiving =
+    (Boolean(dup.stillbirth) && !target.deceased && !target.stillbirth) ||
+    (Boolean(target.stillbirth) && !dup.deceased && !dup.stillbirth);
+  if (mergesStillbirthWithLiving) {
+    return { valid: false, reason: "Cannot merge a stillbirth with a living person." };
+  }
+  const mergesStillbirthWithParent =
+    (Boolean(dup.stillbirth) && isBiologicalParent(edges, target.id)) ||
+    (Boolean(target.stillbirth) && isBiologicalParent(edges, dup.id));
+  if (mergesStillbirthWithParent) {
+    return { valid: false, reason: "Cannot merge a stillbirth with a biological parent." };
+  }
+  return null;
 }
 
 function hasConflictingSexes(dup: PedigreeNode, target: PedigreeNode): boolean {
@@ -93,13 +121,7 @@ function checkDirectMergeGuards(
   if (hasConflictingSexes(dup, target)) {
     return { valid: false, reason: "Cannot merge people with conflicting biological sexes (male and female)." };
   }
-  const mergesPregWithParent =
-    (isPregnancyOrSab(dup) && isBiologicalParent(canvas.edges, target.id)) ||
-    (isPregnancyOrSab(target) && isBiologicalParent(canvas.edges, dup.id));
-  if (mergesPregWithParent) {
-    return { valid: false, reason: "Cannot merge a pregnancy or SAB node with a biological parent." };
-  }
-  return null;
+  return checkVitalStatusGuards(canvas.edges, dup, target);
 }
 
 /**

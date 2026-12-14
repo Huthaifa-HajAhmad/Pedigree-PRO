@@ -1,5 +1,6 @@
 import type {
   CanvasData,
+  CoupleEdgeType,
   NodeInterviewMeta,
   PedigreeEdge,
   PedigreeFeature,
@@ -40,22 +41,24 @@ function resolveUnknownFlag(
   return Boolean(targetVal || dupVal);
 }
 
+function hasKnownAffectedStatus(node: PedigreeNode): boolean {
+  return node.affected === true || node.interview?.statusUnknown === false;
+}
+
+function resolveMergedStatusUnknown(target: PedigreeNode, dup: PedigreeNode): boolean | undefined {
+  if (hasKnownAffectedStatus(target) || hasKnownAffectedStatus(dup)) return false;
+  if (target.interview?.statusUnknown === true || dup.interview?.statusUnknown === true) return true;
+  return undefined;
+}
+
 function mergeInterviewMeta(
   target: PedigreeNode,
   dup: PedigreeNode,
   hasKnownFeatures: boolean,
   hasKnownAge: boolean,
+  survivorHasParents: boolean,
 ): NodeInterviewMeta {
-  const targetKnownStatus =
-    Boolean(target.affected) || (!target.isPlaceholder && target.interview?.statusUnknown !== true);
-  const dupKnownStatus = Boolean(dup.affected) || (!dup.isPlaceholder && dup.interview?.statusUnknown !== true);
-  const statusUnknown = resolveUnknownFlag(
-    targetKnownStatus || dupKnownStatus,
-    target.interview?.statusUnknown,
-    dup.interview?.statusUnknown,
-    target.isPlaceholder,
-    dup.isPlaceholder,
-  );
+  const statusUnknown = resolveMergedStatusUnknown(target, dup);
   const ageUnknown = resolveUnknownFlag(
     hasKnownAge,
     target.interview?.ageUnknown,
@@ -71,23 +74,53 @@ function mergeInterviewMeta(
     dup.isPlaceholder,
   );
 
-  return {
+  const meta: NodeInterviewMeta = {
     ...dup.interview,
     ...target.interview,
-    statusUnknown,
     ageUnknown,
     featuresUnknown,
   };
+  if (statusUnknown === undefined) {
+    delete meta.statusUnknown;
+  } else {
+    meta.statusUnknown = statusUnknown;
+  }
+  if (survivorHasParents) {
+    delete meta.parentsUnknown;
+  }
+  return meta;
+}
+
+function mergeAdditionalGenotypes(target: PedigreeNode, dup: PedigreeNode): string[] | undefined {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const g of [...(target.additionalGenotypes ?? []), ...(dup.additionalGenotypes ?? [])]) {
+    if (!seen.has(g)) {
+      seen.add(g);
+      merged.push(g);
+    }
+  }
+  return merged.length > 0 ? merged : undefined;
+}
+
+function mergeAffectedLevel(target: PedigreeNode, dup: PedigreeNode): number | undefined {
+  const fromAffected = [target, dup]
+    .filter((n) => n.affected && n.affectedLevel !== undefined)
+    .map((n) => n.affectedLevel!);
+  if (fromAffected.length > 0) return Math.max(...fromAffected);
+  if (target.affected || dup.affected) return undefined;
+  const fallback = [target.affectedLevel, dup.affectedLevel].filter((v): v is number => v !== undefined);
+  return fallback.length > 0 ? Math.max(...fallback) : undefined;
 }
 
 function mergeVisualAndGeneticFields(target: PedigreeNode, dup: PedigreeNode): Partial<PedigreeNode> {
   return {
-    affectedLevel: target.affectedLevel !== undefined ? target.affectedLevel : dup.affectedLevel,
+    affectedLevel: mergeAffectedLevel(target, dup),
     insideText: pickString(target.insideText, dup.insideText),
     shading: pickString(target.shading, dup.shading),
     genotype: pickString(target.genotype, dup.genotype),
     genotype2: pickString(target.genotype2, dup.genotype2),
-    additionalGenotypes: target.additionalGenotypes?.length ? target.additionalGenotypes : dup.additionalGenotypes,
+    additionalGenotypes: mergeAdditionalGenotypes(target, dup),
     color: pickString(target.color, dup.color),
     color2: pickString(target.color2, dup.color2),
     colorQ1: pickString(target.colorQ1, dup.colorQ1),
@@ -116,7 +149,7 @@ function mergeBooleanFlags(target: PedigreeNode, dup: PedigreeNode): Partial<Ped
   };
 }
 
-function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode): PedigreeNode {
+function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode, survivorHasParents: boolean): PedigreeNode {
   const mergedFeatures = unionFeatures(target, dup);
   const mergedCondition =
     mergedFeatures.length > 0 ? syncConditionSummary(mergedFeatures) : pickString(target.condition, dup.condition);
@@ -139,6 +172,7 @@ function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode): PedigreeNod
       dup,
       mergedFeatures.length > 0 || Boolean(mergedCondition),
       Boolean(mergedAge?.trim() || mergedDob?.trim()),
+      survivorHasParents,
     ),
   };
 }
@@ -169,6 +203,13 @@ function appendParentChildEdge(
   }
 }
 
+const COUPLE_TYPE_RANK: Record<CoupleEdgeType, number> = {
+  couple: 0,
+  divorced: 1,
+  separated: 1,
+  consanguinity: 2,
+};
+
 function appendCoupleEdge(
   out: PedigreeEdge[],
   coupleIdx: Map<string, number>,
@@ -183,8 +224,9 @@ function appendCoupleEdge(
     out.push({ ...raw, sourceId, targetId });
     return;
   }
-  if (raw.type === "consanguinity") {
-    out[existingAt] = { ...out[existingAt]!, type: "consanguinity" } as PedigreeEdge;
+  const existing = out[existingAt]!;
+  if (existing.type !== "parent-child" && COUPLE_TYPE_RANK[raw.type] > COUPLE_TYPE_RANK[existing.type]) {
+    out[existingAt] = { ...existing, type: raw.type };
   }
 }
 
@@ -210,10 +252,11 @@ function rewriteAndDeduplicateEdges(edges: readonly PedigreeEdge[], dupId: strin
 /** Combines `duplicateId` into `targetId` across nodes, edges, and annotations without relayout. */
 export function buildMergedCanvas(canvas: CanvasData, duplicateId: string, targetId: string): CanvasData {
   const dup = canvas.nodes.find((n) => n.id === duplicateId)!;
+  const nextEdges = rewriteAndDeduplicateEdges(canvas.edges, duplicateId, targetId);
+  const survivorHasParents = nextEdges.some((e) => e.type === "parent-child" && e.targetId === targetId);
   const remainingNodes = canvas.nodes
     .filter((n) => n.id !== duplicateId)
-    .map((n) => (n.id === targetId ? mergeNodeMetadata(n, dup) : n));
-  const nextEdges = rewriteAndDeduplicateEdges(canvas.edges, duplicateId, targetId);
+    .map((n) => (n.id === targetId ? mergeNodeMetadata(n, dup, survivorHasParents) : n));
   const nextAnnotations = canvas.annotations.map((a) => (a.nodeId === duplicateId ? { ...a, nodeId: targetId } : a));
   return { ...canvas, nodes: remainingNodes, edges: nextEdges, annotations: nextAnnotations };
 }

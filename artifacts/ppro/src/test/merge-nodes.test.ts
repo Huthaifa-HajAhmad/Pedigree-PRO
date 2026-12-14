@@ -226,7 +226,7 @@ describe("Same person atomic node merge (Task 8.2)", () => {
           genotype: "+/-",
           color: "#112233",
           features: [{ id: "ft1", text: "Ataxia" }],
-          interview: { ageUnknown: true }, // stale flag alongside known age, plus known status & features
+          interview: { statusUnknown: false, ageUnknown: true }, // explicit known status, stale ageUnknown, plus known features
         }),
         mkNode("dup", "male", {
           x: 400,
@@ -300,5 +300,145 @@ describe("Same person atomic node merge (Task 8.2)", () => {
     const spouseNode = merged.nodes.find((n) => n.id === "spouse")!;
     expect(spouseNode.y).toBeCloseTo(240, 1);
     expect(twinANode.y).toBeGreaterThan(survivor.y + 40);
+  });
+
+  it("merges statusUnknown using explicit flags and affected status", () => {
+    const mergePair = (tOpts: Partial<PedigreeNode>, dOpts: Partial<PedigreeNode>) => {
+      const c: CanvasData = {
+        nodes: [mkNode("target", "male", { x: 100, ...tOpts }), mkNode("dup", "male", { x: 250, ...dOpts })],
+        edges: [],
+        annotations: [],
+      };
+      return mergeNodes(c, "dup", "target").nodes.find((n) => n.id === "target")!;
+    };
+
+    expect(mergePair({}, {}).interview?.statusUnknown).toBeUndefined();
+    expect(mergePair({}, { interview: { statusUnknown: true } }).interview?.statusUnknown).toBe(true);
+    expect(mergePair({ interview: { statusUnknown: true } }, {}).interview?.statusUnknown).toBe(true);
+    expect(mergePair({ affected: true }, { interview: { statusUnknown: true } }).interview?.statusUnknown).toBe(false);
+    expect(
+      mergePair({ interview: { statusUnknown: true } }, { interview: { statusUnknown: false } }).interview
+        ?.statusUnknown,
+    ).toBe(false);
+  });
+
+  it("blocks pregnancy/SAB merges with born people or each other, and blocks stillbirth into living person", () => {
+    const canvas: CanvasData = {
+      nodes: [
+        mkNode("preg1", "pregnancy", { x: 100 }),
+        mkNode("preg2", "pregnancy", { x: 150 }),
+        mkNode("sab1", "sab", { x: 200 }),
+        mkNode("sab2", "sab", { x: 250 }),
+        mkNode("m", "male", { x: 300 }),
+        mkNode("f", "female", { x: 350 }),
+        mkNode("u", "unknown", { x: 400 }),
+        mkNode("sb", "male", { x: 450, deceased: true, stillbirth: true }),
+        mkNode("dec", "male", { x: 500, deceased: true }),
+      ],
+      edges: [],
+      annotations: [],
+    };
+
+    for (const bornId of ["m", "f", "u"]) {
+      const pRes = validateNodeMerge(canvas, "preg1", bornId);
+      expect(pRes.valid).toBe(false);
+      expect(pRes.reason).toMatch(/pregnancy|miscarriage|born/i);
+
+      const sRes = validateNodeMerge(canvas, "sab1", bornId);
+      expect(sRes.valid).toBe(false);
+      expect(sRes.reason).toMatch(/pregnancy|miscarriage|born/i);
+    }
+
+    const psRes = validateNodeMerge(canvas, "preg1", "sab1");
+    expect(psRes.valid).toBe(false);
+    expect(psRes.reason).toMatch(/pregnancy|miscarriage|sab/i);
+
+    const sbLiving1 = validateNodeMerge(canvas, "sb", "m");
+    expect(sbLiving1.valid).toBe(false);
+    expect(sbLiving1.reason).toMatch(/stillbirth|living/i);
+
+    const sbLiving2 = validateNodeMerge(canvas, "m", "sb");
+    expect(sbLiving2.valid).toBe(false);
+    expect(sbLiving2.reason).toMatch(/stillbirth|living/i);
+
+    expect(validateNodeMerge(canvas, "preg1", "preg2").valid).toBe(true);
+    expect(validateNodeMerge(canvas, "sab1", "sab2").valid).toBe(true);
+    expect(validateNodeMerge(canvas, "sb", "dec").valid).toBe(true);
+  });
+
+  it("unions additionalGenotypes, picks affectedLevel from affected node, clears parentsUnknown, and keeps specific couple edge", () => {
+    const canvas: CanvasData = {
+      nodes: [
+        mkNode("gf", "male", { x: 100, y: 0 }),
+        mkNode("gm", "female", { x: 200, y: 0 }),
+        mkNode("target", "male", {
+          x: 150,
+          y: 120,
+          affected: false,
+          affectedLevel: 3,
+          additionalGenotypes: ["BRCA1+", "BRCA2+"],
+          interview: { parentsUnknown: true },
+        }),
+        mkNode("dup", "male", {
+          x: 350,
+          y: 120,
+          affected: true,
+          affectedLevel: 1,
+          additionalGenotypes: ["BRCA2+", "TP53+"],
+        }),
+        mkNode("sp", "female", { x: 450, y: 120 }),
+      ],
+      edges: [
+        { id: "c_gp", type: "couple", sourceId: "gf", targetId: "gm" },
+        { id: "pc1", type: "parent-child", sourceId: "gf", targetId: "dup" },
+        { id: "pc2", type: "parent-child", sourceId: "gm", targetId: "dup" },
+        { id: "c_t", type: "couple", sourceId: "target", targetId: "sp" },
+        { id: "c_d", type: "divorced", sourceId: "dup", targetId: "sp" },
+      ],
+      annotations: [],
+    };
+
+    const merged = mergeNodes(canvas, "dup", "target");
+    const survivor = merged.nodes.find((n) => n.id === "target")!;
+    expect(survivor.additionalGenotypes).toEqual(["BRCA1+", "BRCA2+", "TP53+"]);
+    expect(survivor.affectedLevel).toBe(1);
+    expect(survivor.interview?.parentsUnknown).toBeUndefined();
+
+    const spEdges = merged.edges.filter(
+      (e) =>
+        e.type !== "parent-child" &&
+        ((e.sourceId === "target" && e.targetId === "sp") || (e.sourceId === "sp" && e.targetId === "target")),
+    );
+    expect(spEdges).toHaveLength(1);
+    expect(spEdges[0]?.type).toBe("divorced");
+
+    // When both are affected, larger affectedLevel wins; separated beats couple; consanguinity beats divorced
+    const bothAffCanvas: CanvasData = {
+      nodes: [
+        mkNode("t2", "male", { x: 100, affected: true, affectedLevel: 1, interview: { parentsUnknown: true } }),
+        mkNode("d2", "male", { x: 250, affected: true, affectedLevel: 3 }),
+        mkNode("p2", "female", { x: 350 }),
+      ],
+      edges: [
+        { id: "e_sep", type: "separated", sourceId: "t2", targetId: "p2" },
+        { id: "e_cpl", type: "couple", sourceId: "d2", targetId: "p2" },
+      ],
+      annotations: [],
+    };
+    const merged2 = mergeNodes(bothAffCanvas, "d2", "t2");
+    const s2 = merged2.nodes.find((n) => n.id === "t2")!;
+    expect(s2.affectedLevel).toBe(3);
+    expect(s2.interview?.parentsUnknown).toBe(true);
+    expect(merged2.edges.find((e) => e.type !== "parent-child")?.type).toBe("separated");
+
+    const consCanvas: CanvasData = {
+      ...bothAffCanvas,
+      edges: [
+        { id: "e_div", type: "divorced", sourceId: "t2", targetId: "p2" },
+        { id: "e_con", type: "consanguinity", sourceId: "d2", targetId: "p2" },
+      ],
+    };
+    const merged3 = mergeNodes(consCanvas, "d2", "t2");
+    expect(merged3.edges.find((e) => e.type !== "parent-child")?.type).toBe("consanguinity");
   });
 });
