@@ -182,4 +182,76 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.keyDown(btn, { key: "y", ctrlKey: true });
     expect(onRedo).toHaveBeenCalledTimes(1);
   });
+
+  it("adds free-text features, syncs condition & family chips, toggles chips on another node, sets onsetAge, and expands More", () => {
+    function FeaturesHarness() {
+      const [canvas, setCanvas] = useState<CanvasData>(() => seedBaseFamily().canvas);
+      const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(["proband"]));
+      const proband = canvas.nodes.find((n) => n.id === "proband")!;
+      return (
+        <div>
+          <span data-testid="proband-condition">{proband.condition ?? ""}</span>
+          <span data-testid="proband-onset">{proband.features?.[0]?.onsetAge ?? ""}</span>
+          <span data-testid="mother-features">
+            {canvas.nodes
+              .find((n) => n.id === "mother")
+              ?.features?.map((f) => f.text)
+              .join(",") ?? ""}
+          </span>
+          <FamilyInterviewPanel
+            open
+            mode="listen"
+            width={360}
+            onResizeMouseDown={vi.fn()}
+            onModeChange={vi.fn()}
+            onClose={vi.fn()}
+            onOpenAdvanced={vi.fn()}
+            selectedCount={selectedIds.size}
+            canvas={canvas}
+            nodes={canvas.nodes}
+            selectedIds={selectedIds}
+            onSelectNode={(id) => setSelectedIds(new Set([id]))}
+            onUpdateCanvas={(updater) => setCanvas((prev) => updater(prev))}
+            onUpdateNode={(nodeId, updater) =>
+              setCanvas((prev) => ({
+                ...prev,
+                nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+              }))
+            }
+          />
+        </div>
+      );
+    }
+
+    render(<FeaturesHarness />);
+
+    const input = screen.getByPlaceholderText(/\+ Add feature/i);
+    fireEvent.change(input, { target: { value: "Sensorineural hearing loss" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(screen.getByTestId("proband-condition").textContent).toBe("Sensorineural hearing loss");
+
+    // Set onsetAge via onset keypad popover
+    fireEvent.click(screen.getByTestId("button-onset-trigger-0"));
+    fireEvent.click(screen.getByRole("button", { name: "1" }));
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    expect(screen.getByTestId("proband-onset").textContent).toBe("12");
+
+    // Switch to Mother and tap reusable family chip in one tap
+    fireEvent.click(screen.getByTestId("family-row-mother"));
+    fireEvent.click(screen.getByTestId("chip-family-feature-0"));
+    expect(screen.getByTestId("mother-features").textContent).toBe("Sensorineural hearing loss");
+
+    // Tap again to toggle off
+    fireEvent.click(screen.getByTestId("chip-family-feature-0"));
+    expect(screen.getByTestId("mother-features").textContent).toBe("");
+
+    // Expand More section
+    expect(screen.queryByLabelText(/Clinical notes/i)).toBeNull();
+    fireEvent.click(screen.getByTestId("button-more-details"));
+    expect(screen.getByLabelText(/Clinical notes/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Carrier/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Adopted/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Stillbirth/i })).toBeTruthy();
+  });
 });

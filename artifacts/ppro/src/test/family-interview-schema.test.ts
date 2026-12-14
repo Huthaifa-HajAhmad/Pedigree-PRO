@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
+import { getNodeFeatures, syncConditionSummary } from "@/features/pedigree-editor/utils/features";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 
 describe("Family interview schema in parseCanvas", () => {
@@ -173,5 +173,18 @@ describe("getNodeFeatures", () => {
     expect(getNodeFeatures({ features: [], condition: "Marfan syndrome" })).toEqual([]);
     expect(getNodeFeatures({ condition: "   " })).toEqual([]);
     expect(getNodeFeatures({})).toEqual([]);
+  });
+});
+
+describe("syncConditionSummary", () => {
+  it("writes a concise comma-joined summary string or undefined when empty", () => {
+    expect(syncConditionSummary([])).toBeUndefined();
+    expect(syncConditionSummary(undefined)).toBeUndefined();
+    expect(
+      syncConditionSummary([
+        { id: "1", text: "Hearing loss" },
+        { id: "2", text: "Retinitis pigmentosa" },
+      ]),
+    ).toBe("Hearing loss, Retinitis pigmentosa");
   });
 });

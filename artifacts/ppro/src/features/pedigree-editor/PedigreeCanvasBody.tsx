@@ -731,6 +731,9 @@ export function PedigreeCanvasBody() {
           });
         }}
         onUpdateNode={ops.interviewUpdateNode}
+        onUpdateCanvas={updateCanvas}
+        onMarkAsTwins={markAsTwins}
+        onUnmarkTwins={unmarkTwins}
         onAddSibling={ops.interviewAddSibling}
         onAddChild={ops.interviewAddChild}
         onAddPartner={ops.interviewAddPartner}

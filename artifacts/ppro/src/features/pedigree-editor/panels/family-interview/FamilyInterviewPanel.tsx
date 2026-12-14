@@ -60,6 +60,9 @@ export interface FamilyInterviewPanelProps {
   selectedIds?: Set<string>;
   onSelectNode?: (nodeId: string) => void;
   onUpdateNode?: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  onUpdateCanvas?: (updater: (prev: CanvasData) => CanvasData) => void;
+  onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
+  onUnmarkTwins?: (nodeIds: string[]) => void;
   onAddSibling?: (sourceId: string, sex: "female" | "male") => void;
   onAddChild?: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
   onAddPartner?: (sourceId: string) => void;
@@ -92,6 +95,20 @@ function countParents(canvas: CanvasData, nodeId: string): number {
   return canvas.edges.filter((e) => e.type === "parent-child" && e.targetId === nodeId).length;
 }
 
+function getSiblingsForNode(canvas: CanvasData, nodeId: string): PedigreeNode[] {
+  const parentIds = canvas.edges
+    .filter((e) => e.type === "parent-child" && e.targetId === nodeId)
+    .map((e) => e.sourceId);
+  if (parentIds.length === 0) return [];
+  const sibIds = new Set<string>();
+  for (const e of canvas.edges) {
+    if (e.type === "parent-child" && parentIds.includes(e.sourceId) && e.targetId !== nodeId) {
+      sibIds.add(e.targetId);
+    }
+  }
+  return canvas.nodes.filter((n) => sibIds.has(n.id));
+}
+
 export function FamilyInterviewPanel({
   open,
   mode,
@@ -107,6 +124,9 @@ export function FamilyInterviewPanel({
   selectedIds,
   onSelectNode,
   onUpdateNode,
+  onUpdateCanvas,
+  onMarkAsTwins,
+  onUnmarkTwins,
   onAddSibling,
   onAddChild,
   onAddPartner,
@@ -251,13 +271,18 @@ export function FamilyInterviewPanel({
                       autoLabel={autoLabels?.get(node.id)}
                       expanded={Boolean(selectedIds?.has(node.id))}
                       partners={canvas ? getPartnersForNode(canvas, node.id) : []}
+                      siblings={canvas ? getSiblingsForNode(canvas, node.id) : []}
                       parentCount={canvas ? countParents(canvas, node.id) : 0}
+                      familyFeatureChips={canvas?.familyFeatureChips ?? []}
                       rowRef={(el) => {
                         if (el) rowRefs.current.set(node.id, el);
                         else rowRefs.current.delete(node.id);
                       }}
                       onSelect={(id) => onSelectNode?.(id)}
                       onUpdateNode={(id, updater) => onUpdateNode?.(id, updater)}
+                      onUpdateCanvas={onUpdateCanvas}
+                      onMarkAsTwins={onMarkAsTwins}
+                      onUnmarkTwins={onUnmarkTwins}
                       onAddSibling={(id, sex) => onAddSibling?.(id, sex)}
                       onAddChild={(id, sex, pid) => onAddChild?.(id, sex, pid)}
                       onAddPartner={(id) => onAddPartner?.(id)}

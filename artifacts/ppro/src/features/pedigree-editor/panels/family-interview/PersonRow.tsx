@@ -1,9 +1,11 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { formatAgeLabel } from "@/lib/ageFormatting";
 import { AgeKeypadPopover } from "./AgeKeypadPopover";
+import { FeatureChipsEditor, type FamilyFeatureChip } from "./FeatureChipsEditor";
+import { MoreDetailsSection } from "./MoreDetailsSection";
 
 export interface PersonRowProps {
   node: PedigreeNode;
@@ -11,10 +13,15 @@ export interface PersonRowProps {
   autoLabel?: string;
   expanded: boolean;
   partners: PedigreeNode[];
+  siblings?: PedigreeNode[];
   parentCount: number;
+  familyFeatureChips?: FamilyFeatureChip[];
   rowRef?: (el: HTMLDivElement | null) => void;
   onSelect: (nodeId: string) => void;
   onUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  onUpdateCanvas?: (updater: (prev: CanvasData) => CanvasData) => void;
+  onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
+  onUnmarkTwins?: (nodeIds: string[]) => void;
   onAddSibling: (sourceId: string, sex: "female" | "male") => void;
   onAddChild: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
   onAddPartner: (sourceId: string) => void;
@@ -66,10 +73,15 @@ export function PersonRow({
   autoLabel,
   expanded,
   partners,
+  siblings = [],
   parentCount,
+  familyFeatureChips = [],
   rowRef,
   onSelect,
   onUpdateNode,
+  onUpdateCanvas,
+  onMarkAsTwins,
+  onUnmarkTwins,
   onAddSibling,
   onAddChild,
   onAddPartner,
@@ -314,9 +326,24 @@ export function PersonRow({
             }
           />
 
-          {featuresSlot}
+          {featuresSlot ?? (
+            <FeatureChipsEditor
+              node={node}
+              familyFeatureChips={familyFeatureChips}
+              onUpdateNode={onUpdateNode}
+              onUpdateCanvas={onUpdateCanvas}
+            />
+          )}
 
-          {moreSlot}
+          {moreSlot ?? (
+            <MoreDetailsSection
+              node={node}
+              siblings={siblings}
+              onUpdateNode={onUpdateNode}
+              onMarkAsTwins={onMarkAsTwins}
+              onUnmarkTwins={onUnmarkTwins}
+            />
+          )}
 
           <button
             type="button"

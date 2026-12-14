@@ -14,3 +14,14 @@ export function getNodeFeatures(node: Pick<PedigreeNode, "features" | "condition
   }
   return [];
 }
+
+/**
+ * Produces a concise comma-joined condition summary from structured features
+ * (or `undefined` when empty) for legacy canvas/legend/report compatibility.
+ */
+export function syncConditionSummary(features?: readonly PedigreeFeature[]): string | undefined {
+  if (!features || features.length === 0) return undefined;
+  const parts = features.map((f) => f.text.trim()).filter(Boolean);
+  if (parts.length === 0) return undefined;
+  return parts.join(", ");
+}

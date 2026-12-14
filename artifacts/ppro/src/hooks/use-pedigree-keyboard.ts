@@ -138,7 +138,8 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
       }
 
       if (e.code === "Space") {
-        if (activeEl?.closest('[data-family-panel="true"]') || target?.closest('[data-family-panel="true"]')) {
+        const targetEl = target instanceof Element ? target : null;
+        if (activeEl?.closest?.('[data-family-panel="true"]') || targetEl?.closest('[data-family-panel="true"]')) {
           return;
         }
         e.preventDefault();
@@ -194,7 +195,8 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         return;
       }
 
-      if (activeEl?.closest('[data-family-panel="true"]') || target?.closest('[data-family-panel="true"]')) {
+      const targetEl = target instanceof Element ? target : null;
+      if (activeEl?.closest?.('[data-family-panel="true"]') || targetEl?.closest('[data-family-panel="true"]')) {
         return;
       }
 
