@@ -140,12 +140,14 @@ export function FamilyInterviewPanel({
       className="absolute left-0 top-0 bottom-0 z-30 flex h-full select-none"
       style={{ width: isOverlay ? "min(85vw, 360px)" : `${width}px` }}
       onTouchStart={(e) => {
+        if (!isOverlay) return;
         const t = e.touches[0];
         if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
       }}
       onTouchEnd={(e) => {
         const start = touchStartRef.current;
         touchStartRef.current = null;
+        if (!isOverlay) return;
         const t = e.changedTouches[0];
         if (!start || !t) return;
         const dx = t.clientX - start.x;

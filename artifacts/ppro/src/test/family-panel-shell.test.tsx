@@ -168,4 +168,26 @@ describe("Family panel shell & ephemeral state (Task 4.1)", () => {
     fireEvent.touchEnd(aside, { changedTouches: [{ clientX: 160, clientY: 205 }] });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("ignores horizontal swipe-left touch gesture when docked (isOverlay is false)", () => {
+    const onClose = vi.fn();
+    render(
+      <FamilyInterviewPanel
+        open
+        mode="listen"
+        width={360}
+        isOverlay={false}
+        onResizeMouseDown={vi.fn()}
+        onModeChange={vi.fn()}
+        onClose={onClose}
+        onOpenAdvanced={vi.fn()}
+        selectedCount={0}
+      />,
+    );
+
+    const aside = document.querySelector('[data-family-panel="true"]')!;
+    fireEvent.touchStart(aside, { touches: [{ clientX: 280, clientY: 200 }] });
+    fireEvent.touchEnd(aside, { changedTouches: [{ clientX: 140, clientY: 202 }] });
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

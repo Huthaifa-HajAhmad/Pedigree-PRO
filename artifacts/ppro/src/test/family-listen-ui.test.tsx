@@ -15,11 +15,15 @@ function KeyboardHarness({
   onUndo,
   onRedo,
   onSpaceHeld,
+  onCopySelectedNodes,
+  onPasteNodes,
 }: {
   onAddNode: (t: PedigreeNode["type"]) => void;
   onUndo: () => void;
   onRedo: () => void;
   onSpaceHeld: Dispatch<SetStateAction<boolean>>;
+  onCopySelectedNodes?: () => void;
+  onPasteNodes?: () => void;
 }) {
   usePedigreeKeyboard({
     deleteSelected: vi.fn(),
@@ -56,13 +60,20 @@ function KeyboardHarness({
     W: 1400,
     H: 900,
     isPreviewMode: false,
+    copySelectedNodes: onCopySelectedNodes,
+    pasteNodes: onPasteNodes,
   });
 
   return (
-    <div data-family-panel="true">
-      <button type="button" data-testid="inside-panel-btn">
-        Inside Panel
+    <div>
+      <button type="button" data-testid="outside-panel-btn">
+        Outside Panel
       </button>
+      <div data-family-panel="true">
+        <button type="button" data-testid="inside-panel-btn">
+          Inside Panel
+        </button>
+      </div>
     </div>
   );
 }
@@ -283,6 +294,48 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
 
     fireEvent.keyDown(btn, { key: "y", ctrlKey: true });
     expect(onRedo).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips Ctrl/Cmd+C, V, X canvas shortcuts inside [data-family-panel='true'] while running them outside", () => {
+    const onCopy = vi.fn();
+    const onPaste = vi.fn();
+    const onUndo = vi.fn();
+
+    render(
+      <KeyboardHarness
+        onAddNode={vi.fn()}
+        onUndo={onUndo}
+        onRedo={vi.fn()}
+        onSpaceHeld={vi.fn()}
+        onCopySelectedNodes={onCopy}
+        onPasteNodes={onPaste}
+      />,
+    );
+
+    const insideBtn = screen.getByTestId("inside-panel-btn");
+    insideBtn.focus();
+
+    for (const key of ["c", "v", "x"]) {
+      const ev = new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true });
+      insideBtn.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(false);
+    }
+    expect(onCopy).not.toHaveBeenCalled();
+    expect(onPaste).not.toHaveBeenCalled();
+
+    // Ctrl+Z still works from inside the panel
+    const undoEv = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    insideBtn.dispatchEvent(undoEv);
+    expect(undoEv.defaultPrevented).toBe(true);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+
+    // Outside the panel, Ctrl+C / Ctrl+V trigger node copy/paste
+    const outsideBtn = screen.getByTestId("outside-panel-btn");
+    outsideBtn.focus();
+    fireEvent.keyDown(outsideBtn, { key: "c", ctrlKey: true });
+    fireEvent.keyDown(outsideBtn, { key: "v", ctrlKey: true });
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(onPaste).toHaveBeenCalledTimes(1);
   });
 
   it("adds free-text features, syncs condition & family chips, toggles chips on another node, sets onsetAge, and expands More", () => {

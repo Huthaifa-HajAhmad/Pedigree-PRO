@@ -137,29 +137,13 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         }
       }
 
-      if (e.code === "Space") {
-        const targetEl = target instanceof Element ? target : null;
-        if (activeEl?.closest?.('[data-family-panel="true"]') || targetEl?.closest('[data-family-panel="true"]')) {
-          return;
-        }
-        e.preventDefault();
-        k.spaceHeldRef.current = true;
-        k.setSpaceHeld(true);
-        return;
-      }
+      const targetEl = target instanceof Element ? target : null;
+      const isInFamilyPanel = Boolean(
+        activeEl?.closest?.('[data-family-panel="true"]') || targetEl?.closest('[data-family-panel="true"]'),
+      );
 
       if (e.metaKey || e.ctrlKey) {
         const keyLower = e.key.toLowerCase();
-        if (keyLower === "c") {
-          e.preventDefault();
-          k.copySelectedNodes?.();
-          return;
-        }
-        if (keyLower === "v") {
-          e.preventDefault();
-          k.pasteNodes?.();
-          return;
-        }
         if (keyLower === "z" && !e.shiftKey) {
           e.preventDefault();
           k.undo();
@@ -168,6 +152,19 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         if ((keyLower === "z" && e.shiftKey) || keyLower === "y") {
           e.preventDefault();
           k.redo();
+          return;
+        }
+        if (isInFamilyPanel) {
+          return;
+        }
+        if (keyLower === "c") {
+          e.preventDefault();
+          k.copySelectedNodes?.();
+          return;
+        }
+        if (keyLower === "v") {
+          e.preventDefault();
+          k.pasteNodes?.();
           return;
         }
         if (e.key === "=" || e.key === "+") {
@@ -195,8 +192,14 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         return;
       }
 
-      const targetEl = target instanceof Element ? target : null;
-      if (activeEl?.closest?.('[data-family-panel="true"]') || targetEl?.closest('[data-family-panel="true"]')) {
+      if (isInFamilyPanel) {
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        k.spaceHeldRef.current = true;
+        k.setSpaceHeld(true);
         return;
       }
 
