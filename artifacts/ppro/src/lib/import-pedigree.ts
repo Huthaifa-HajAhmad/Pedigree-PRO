@@ -172,18 +172,11 @@ function toCanvasData(
   }
 
   const validation = validatePedigree({ nodes, edges });
-  const errorEdgeIds = new Set<string>(
-    validation.issues.filter((i) => i.severity === "error").flatMap((i) => i.edgeIds || []),
-  );
-  const errorNodeIds = new Set<string>(
-    validation.issues.filter((i) => i.severity === "error").flatMap((i) => i.nodeIds || []),
-  );
-
   if (validation.issues.length > 0 && warnings) {
     for (const issue of validation.issues) {
       if (issue.severity === "error") {
-        const hasDroppedEdges = issue.edgeIds && issue.edgeIds.some((id) => errorEdgeIds.has(id));
-        const hasDroppedNodes = issue.nodeIds && issue.nodeIds.some((id) => errorNodeIds.has(id));
+        const hasDroppedEdges = issue.edgeIds && issue.edgeIds.some((id) => validation.invalidEdgeIds.has(id));
+        const hasDroppedNodes = issue.nodeIds && issue.nodeIds.some((id) => validation.invalidNodeIds.has(id));
         if (hasDroppedEdges && hasDroppedNodes) {
           warnings.push(`Dropped invalid structure: ${issue.message}. ${issue.detail ?? ""}`);
         } else if (hasDroppedEdges) {
@@ -199,8 +192,7 @@ function toCanvasData(
     }
   }
 
-  // Only strip edges from error-severity issues so clinical warnings never drop couples on import.
-  const cleanEdges = edges.filter((e) => !errorEdgeIds.has(e.id));
+  const cleanEdges = edges.filter((e) => !validation.invalidEdgeIds.has(e.id));
 
   // Determine originally connected nodes
   const originalConnectedNodeIds = new Set<string>();
@@ -215,6 +207,11 @@ function toCanvasData(
     cleanConnectedNodeIds.add(e.sourceId);
     cleanConnectedNodeIds.add(e.targetId);
   }
+
+  // Errors that should cause node drops
+  const errorNodeIds = new Set<string>(
+    validation.issues.filter((i) => i.severity === "error").flatMap((i) => i.nodeIds || []),
+  );
 
   const cleanNodes = nodes.filter((n) => {
     // Drop nodes associated with validation errors
