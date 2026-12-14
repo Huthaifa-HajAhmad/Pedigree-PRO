@@ -3,7 +3,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import {
   analyzeCoupleLineage,
-  applyCoupleRelationship,
+  analyzePartnerSide,
+  tryApplyCoupleRelationship,
   type CoupleRelationshipKind,
   type CoupleRelationshipOptions,
 } from "@/features/pedigree-editor/utils/consanguinity-builder";
@@ -23,52 +24,187 @@ const RELATIONSHIP_CHOICES: Array<{ kind: CoupleRelationshipKind; label: string 
   { kind: "not_sure", label: "Not sure" },
 ];
 
-export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas }: RelationshipModalPopoverProps) {
+function ChoiceList({ onPick }: { onPick: (kind: CoupleRelationshipKind) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-semibold text-foreground">Couple relationship</div>
+      {RELATIONSHIP_CHOICES.map((c) => (
+        <button
+          key={c.kind}
+          type="button"
+          onClick={() => onPick(c.kind)}
+          className="min-h-[44px] w-full px-3 rounded-md border border-border bg-card text-xs font-medium text-left hover:bg-accent"
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function OlderGenPrompt({
+  node,
+  partner,
+  onPick,
+}: {
+  node: PedigreeNode;
+  partner: PedigreeNode;
+  onPick: (olderId: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-semibold text-foreground">Who is the older generation?</div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onPick(node.id)}
+          className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+        >
+          {node.label || "This person"}
+        </button>
+        <button
+          type="button"
+          onClick={() => onPick(partner.id)}
+          className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+        >
+          {partner.label || "Partner"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SidePrompt({ onPick }: { onPick: (side: "maternal" | "paternal") => void }) {
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-semibold text-foreground">Through which side?</div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onPick("maternal")}
+          className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+        >
+          Mother&apos;s side
+        </button>
+        <button
+          type="button"
+          onClick={() => onPick("paternal")}
+          className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+        >
+          Father&apos;s side
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PopoverStepBody({
+  pendingKind,
+  olderPartnerId,
+  node,
+  partner,
+  onPickChoice,
+  onPickOlder,
+  onPickSide,
+}: {
+  pendingKind: CoupleRelationshipKind | null;
+  olderPartnerId: string | undefined;
+  node: PedigreeNode;
+  partner: PedigreeNode;
+  onPickChoice: (kind: CoupleRelationshipKind) => void;
+  onPickOlder: (olderId: string) => void;
+  onPickSide: (side: "maternal" | "paternal") => void;
+}) {
+  if (!pendingKind) return <ChoiceList onPick={onPickChoice} />;
+  if (pendingKind === "uncle_niece" && !olderPartnerId) {
+    return <OlderGenPrompt node={node} partner={partner} onPick={onPickOlder} />;
+  }
+  return <SidePrompt onPick={onPickSide} />;
+}
+
+function useRelationshipModal(
+  canvas: CanvasData,
+  nodeId: string,
+  partnerId: string,
+  onUpdateCanvas: (updater: (prev: CanvasData) => CanvasData) => void,
+) {
   const [open, setOpen] = useState(false);
   const [pendingKind, setPendingKind] = useState<CoupleRelationshipKind | null>(null);
-  const [selectedSide, setSelectedSide] = useState<"maternal" | "paternal" | undefined>(undefined);
-
-  const analysis = analyzeCoupleLineage(canvas, node.id, partner.id);
+  const [olderPartnerId, setOlderPartnerId] = useState<string | undefined>(undefined);
+  const [errorReason, setErrorReason] = useState<string | null>(null);
+  const analysis = analyzeCoupleLineage(canvas, nodeId, partnerId);
 
   const commit = (kind: CoupleRelationshipKind, opts: CoupleRelationshipOptions = {}) => {
-    onUpdateCanvas((prev) => applyCoupleRelationship(prev, node.id, partner.id, kind, opts));
+    const preview = tryApplyCoupleRelationship(canvas, nodeId, partnerId, kind, opts);
+    if (!preview.ok) {
+      setErrorReason(preview.reason);
+      setPendingKind(null);
+      setOlderPartnerId(undefined);
+      return;
+    }
+    onUpdateCanvas((prev) => tryApplyCoupleRelationship(prev, nodeId, partnerId, kind, opts).canvas);
     setPendingKind(null);
-    setSelectedSide(undefined);
+    setOlderPartnerId(undefined);
+    setErrorReason(null);
     setOpen(false);
   };
 
-  const handleChoice = (kind: CoupleRelationshipKind) => {
-    if (kind === "not_sure" || kind === "double_first_cousins") {
-      commit(kind);
-      return;
+  const handleOlderSelected = (chosenOlderId: string, setPending = false) => {
+    const youngerId = chosenOlderId === nodeId ? partnerId : nodeId;
+    const sideInfo = analyzePartnerSide(canvas, youngerId);
+    if (sideInfo.unambiguous && sideInfo.side) {
+      return commit("uncle_niece", { olderPartnerId: chosenOlderId, side: sideInfo.side });
     }
-    if (kind === "uncle_niece") {
-      if (analysis.needsSideFollowUp || analysis.needsOlderGenFollowUp) {
-        setPendingKind(kind);
-        setSelectedSide(analysis.inferredSide);
-        return;
-      }
-      commit(kind);
-      return;
-    }
-    if (analysis.needsSideFollowUp) {
-      setPendingKind(kind);
-      return;
-    }
-    commit(kind);
+    setOlderPartnerId(chosenOlderId);
+    if (setPending) setPendingKind("uncle_niece");
   };
 
+  const handleChoice = (kind: CoupleRelationshipKind) => {
+    setErrorReason(null);
+    if (kind === "not_sure" || kind === "double_first_cousins") return commit(kind);
+    if (kind !== "uncle_niece") return analysis.needsSideFollowUp ? setPendingKind(kind) : commit(kind);
+    if (!analysis.needsOlderGenFollowUp && analysis.inferredOlderPartnerId) {
+      return handleOlderSelected(analysis.inferredOlderPartnerId, true);
+    }
+    setOlderPartnerId(undefined);
+    setPendingKind("uncle_niece");
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setPendingKind(null);
+      setOlderPartnerId(undefined);
+      setErrorReason(null);
+    }
+  };
+
+  return {
+    open,
+    pendingKind,
+    olderPartnerId,
+    errorReason,
+    handleOpenChange,
+    handleChoice,
+    handleOlderSelected,
+    commit,
+  };
+}
+
+export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas }: RelationshipModalPopoverProps) {
+  const {
+    open,
+    pendingKind,
+    olderPartnerId,
+    errorReason,
+    handleOpenChange,
+    handleChoice,
+    handleOlderSelected,
+    commit,
+  } = useRelationshipModal(canvas, node.id, partner.id, onUpdateCanvas);
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) {
-          setPendingKind(null);
-          setSelectedSide(undefined);
-        }
-      }}
-    >
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -79,73 +215,23 @@ export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3 space-y-2" onKeyDown={(e) => e.stopPropagation()}>
-        {!pendingKind ? (
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-foreground">Couple relationship</div>
-            {RELATIONSHIP_CHOICES.map((c) => (
-              <button
-                key={c.kind}
-                type="button"
-                onClick={() => handleChoice(c.kind)}
-                className="min-h-[44px] w-full px-3 rounded-md border border-border bg-card text-xs font-medium text-left hover:bg-accent"
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {analysis.needsSideFollowUp && !selectedSide ? (
-              <>
-                <div className="text-xs font-semibold text-foreground">Through which side?</div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pendingKind === "uncle_niece" && analysis.needsOlderGenFollowUp
-                        ? setSelectedSide("maternal")
-                        : commit(pendingKind, { side: "maternal" })
-                    }
-                    className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-                  >
-                    Mother&apos;s side
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pendingKind === "uncle_niece" && analysis.needsOlderGenFollowUp
-                        ? setSelectedSide("paternal")
-                        : commit(pendingKind, { side: "paternal" })
-                    }
-                    className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-                  >
-                    Father&apos;s side
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="text-xs font-semibold text-foreground">Who is the older generation?</div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => commit(pendingKind, { side: selectedSide, olderPartnerId: node.id })}
-                    className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-                  >
-                    {node.label || "This person"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => commit(pendingKind, { side: selectedSide, olderPartnerId: partner.id })}
-                    className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-                  >
-                    {partner.label || "Partner"}
-                  </button>
-                </div>
-              </>
-            )}
+        {errorReason && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs text-destructive"
+          >
+            {errorReason}
           </div>
         )}
+        <PopoverStepBody
+          pendingKind={pendingKind}
+          olderPartnerId={olderPartnerId}
+          node={node}
+          partner={partner}
+          onPickChoice={handleChoice}
+          onPickOlder={(id) => handleOlderSelected(id)}
+          onPickSide={(side) => commit(pendingKind!, { ...(olderPartnerId ? { olderPartnerId } : {}), side })}
+        />
       </PopoverContent>
     </Popover>
   );

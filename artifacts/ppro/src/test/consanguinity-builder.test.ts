@@ -2,8 +2,16 @@ import { describe, it, expect } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { autoDetectConsanguinity } from "@/features/pedigree-editor/context/reducer";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
-import { analyzeCoupleLineage, applyCoupleRelationship } from "@/features/pedigree-editor/utils/consanguinity-builder";
-import { addInterviewChild, addInterviewPartner } from "@/features/pedigree-editor/utils/interview-mutations";
+import {
+  analyzeCoupleLineage,
+  applyCoupleRelationship,
+  tryApplyCoupleRelationship,
+} from "@/features/pedigree-editor/utils/consanguinity-builder";
+import {
+  addInterviewChild,
+  addInterviewParents,
+  addInterviewPartner,
+} from "@/features/pedigree-editor/utils/interview-mutations";
 import { calculateInbreeding } from "@/lib/inbreeding";
 import { validatePedigree } from "@/lib/validate-pedigree";
 
@@ -36,8 +44,8 @@ describe("Consanguinity branch builder (Task 8.1)", () => {
     const withPartnerFull = addInterviewPartner(fullBase, probandId);
     const fullAnalysis = analyzeCoupleLineage(withPartnerFull.canvas, probandId, withPartnerFull.createdId);
     expect(fullAnalysis.needsSideFollowUp).toBe(true);
-    expect(fullAnalysis.needsOlderGenFollowUp).toBe(false);
-    expect(fullAnalysis.inferredOlderPartnerId).toBe(withPartnerFull.createdId);
+    expect(fullAnalysis.needsOlderGenFollowUp).toBe(true);
+    expect(fullAnalysis.inferredOlderPartnerId).toBeUndefined();
 
     const matOnlyBase = stripPaternalGrandparents(fullBase);
     const withPartnerMat = addInterviewPartner(matOnlyBase, probandId);
@@ -133,5 +141,163 @@ describe("Consanguinity branch builder (Task 8.1)", () => {
       annotations: [],
     };
     expect(analyzeCoupleLineage(founders, "a", "b").needsOlderGenFollowUp).toBe(true);
+  });
+
+  it("links uncle-niece on seeded mother + father and replaces placeholder parents cleanly when confirmed ancestors exist", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const res = tryApplyCoupleRelationship(base, "mother", "father", "uncle_niece", {
+      olderPartnerId: "father",
+      side: "maternal",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(validatePedigree(res.canvas).errorCount).toBe(0);
+    const f = calculateInbreeding(res.canvas.nodes, res.canvas.edges);
+    expect(f.find((r) => r.nodeId === probandId)?.fValue).toBeCloseTo(0.125, 6);
+
+    // When mgm already has confirmed parents, father's placeholder parents (pgf, pgm) are replaced & removed
+    const withConfirmedMgmParents = addInterviewParents(base, "mgm");
+    const replaced = tryApplyCoupleRelationship(withConfirmedMgmParents.canvas, "mother", "father", "uncle_niece", {
+      olderPartnerId: "father",
+      side: "maternal",
+    });
+    expect(replaced.ok).toBe(true);
+    expect(validatePedigree(replaced.canvas).errorCount).toBe(0);
+    expect(replaced.canvas.nodes.filter((n) => n.id === "pgf" || n.id === "pgm")).toHaveLength(0);
+    const f2 = calculateInbreeding(replaced.canvas.nodes, replaced.canvas.edges);
+    expect(f2.find((r) => r.nodeId === probandId)?.fValue).toBeCloseTo(0.125, 6);
+  });
+
+  it("handles first cousins then double first cousins without creating a sibling_marriage error", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+
+    const afterFc = applyCoupleRelationship(p.canvas, probandId, p.createdId, "first_cousins", { side: "paternal" });
+    expect(validatePedigree(afterFc).errorCount).toBe(0);
+
+    const afterDfc = tryApplyCoupleRelationship(afterFc, probandId, p.createdId, "double_first_cousins");
+    expect(afterDfc.ok).toBe(true);
+    expect(validatePedigree(afterDfc.canvas).errorCount).toBe(0);
+
+    const child = addInterviewChild(afterDfc.canvas, probandId, "male");
+    const f = calculateInbreeding(child.canvas.nodes, child.canvas.edges);
+    expect(f.find((r) => r.nodeId === child.createdId)?.fValue).toBeCloseTo(0.125, 6);
+  });
+
+  it("reuses confirmed parents on the other partner or blocks with a clear reason when incompatible", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+    // Give partner confirmed parents and confirmed maternal grandparents
+    const pParents = addInterviewParents(p.canvas, p.createdId);
+    const pMomId = pParents.createdIds.find((id) => pParents.canvas.nodes.find((n) => n.id === id)?.type === "female")!;
+    const pMatGp = addInterviewParents(pParents.canvas, pMomId);
+
+    // Proband still has placeholder maternal grandparents: reuse partner's confirmed grandparents cleanly
+    const fcReused = tryApplyCoupleRelationship(pMatGp.canvas, probandId, p.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(fcReused.ok).toBe(true);
+    expect(validatePedigree(fcReused.canvas).errorCount).toBe(0);
+    const fcChild = addInterviewChild(fcReused.canvas, probandId, "female");
+    const fcF = calculateInbreeding(fcChild.canvas.nodes, fcChild.canvas.edges);
+    expect(fcF.find((r) => r.nodeId === fcChild.createdId)?.fValue).toBeCloseTo(0.0625, 6);
+
+    // Now confirm BOTH proband's maternal grandparents AND both sides of partner's grandparents with distinct nodes -> must block
+    const pDadId = pParents.createdIds.find((id) => id !== pMomId)!;
+    const pPatGp = addInterviewParents(pMatGp.canvas, pDadId);
+    const withConfirmedMaternalGp: CanvasData = {
+      ...pPatGp.canvas,
+      nodes: pPatGp.canvas.nodes.map((n) =>
+        n.id === "mgf" || n.id === "mgm" || n.id === "mother" ? { ...n, isPlaceholder: false } : n,
+      ),
+    };
+    const blocked = tryApplyCoupleRelationship(withConfirmedMaternalGp, probandId, p.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) {
+      expect(blocked.reason.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("infers older generation only from connected shared-ancestor depth and prefers existing grandparents in second_cousins", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+
+    // Connected shared-ancestor depth: after uncle_niece, shared ancestor depth differs -> infers older partner
+    const un = applyCoupleRelationship(p.canvas, probandId, p.createdId, "uncle_niece", {
+      olderPartnerId: p.createdId,
+      side: "maternal",
+    });
+    const unAnalysis = analyzeCoupleLineage(un, probandId, p.createdId);
+    expect(unAnalysis.needsOlderGenFollowUp).toBe(false);
+    expect(unAnalysis.inferredOlderPartnerId).toBe(p.createdId);
+
+    // second_cousins prefers whichever grandparent already has parents (mgf, not hardcoded mgm)
+    const withMgfParents = addInterviewParents(p.canvas, "mgf");
+    const nodeCountBefore = withMgfParents.canvas.nodes.length;
+    const sc = tryApplyCoupleRelationship(withMgfParents.canvas, probandId, p.createdId, "second_cousins", {
+      side: "maternal",
+    });
+    expect(sc.ok).toBe(true);
+    expect(validatePedigree(sc.canvas).errorCount).toBe(0);
+    // Reused mgf's existing parents instead of creating a duplicate great-grandparent couple for mgm
+    // Only partner's 2 parents + 2 grandparents (4 new nodes) should be added
+    expect(sc.canvas.nodes.length).toBe(nodeCountBefore + 4);
+    const scChild = addInterviewChild(sc.canvas, probandId, "female");
+    const scF = calculateInbreeding(scChild.canvas.nodes, scChild.canvas.edges);
+    expect(scF.find((r) => r.nodeId === scChild.createdId)?.fValue).toBeCloseTo(0.015625, 6);
+  });
+
+  it("handles first_cousins and second_cousins when the other partner already has parents without returning F = 0", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const p = addInterviewPartner(base, probandId);
+    const withPParents = addInterviewParents(p.canvas, p.createdId);
+
+    const fc = tryApplyCoupleRelationship(withPParents.canvas, probandId, p.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(fc.ok).toBe(true);
+    expect(validatePedigree(fc.canvas).errorCount).toBe(0);
+    const fcChild = addInterviewChild(fc.canvas, probandId, "male");
+    expect(
+      calculateInbreeding(fcChild.canvas.nodes, fcChild.canvas.edges).find((r) => r.nodeId === fcChild.createdId)
+        ?.fValue,
+    ).toBeCloseTo(0.0625, 6);
+
+    const pDadId = withPParents.createdIds.find(
+      (id) => withPParents.canvas.nodes.find((n) => n.id === id)?.type === "male",
+    )!;
+    const withPGp = addInterviewParents(withPParents.canvas, pDadId);
+    const nodesBeforeSc = withPGp.canvas.nodes.length;
+    const sc = tryApplyCoupleRelationship(withPGp.canvas, probandId, p.createdId, "second_cousins", {
+      side: "maternal",
+    });
+    expect(sc.ok).toBe(true);
+    expect(validatePedigree(sc.canvas).errorCount).toBe(0);
+    // Only 1 new great-grandparent couple (2 nodes) added; partner's existing paternal grandparents were reused
+    expect(sc.canvas.nodes.length).toBe(nodesBeforeSc + 2);
+    const scChild = addInterviewChild(sc.canvas, probandId, "female");
+    expect(
+      calculateInbreeding(scChild.canvas.nodes, scChild.canvas.edges).find((r) => r.nodeId === scChild.createdId)
+        ?.fValue,
+    ).toBeCloseTo(0.015625, 6);
+  });
+
+  it("rejects relationships that would form a lineage cycle", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    // Make partner an existing ancestor of proband's mother, then try linking them -> cycle
+    const p = addInterviewPartner(base, probandId);
+    const withCycleRisk: CanvasData = {
+      ...p.canvas,
+      edges: [...p.canvas.edges, { id: "extra_anc", type: "parent-child", sourceId: p.createdId, targetId: "mgm" }],
+    };
+    const res = tryApplyCoupleRelationship(withCycleRisk, probandId, p.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.reason.length).toBeGreaterThan(5);
+    }
   });
 });
