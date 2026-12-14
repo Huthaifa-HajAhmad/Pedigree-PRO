@@ -12,6 +12,7 @@ export interface PersonRowProps {
   roleLabel: string;
   autoLabel?: string;
   expanded: boolean;
+  canvas?: CanvasData;
   partners: PedigreeNode[];
   siblings?: PedigreeNode[];
   parentCount: number;
@@ -72,6 +73,7 @@ export function PersonRow({
   roleLabel,
   autoLabel,
   expanded,
+  canvas,
   partners,
   siblings = [],
   parentCount,
@@ -339,7 +341,10 @@ export function PersonRow({
             <MoreDetailsSection
               node={node}
               siblings={siblings}
+              partners={partners}
+              canvas={canvas}
               onUpdateNode={onUpdateNode}
+              onUpdateCanvas={onUpdateCanvas}
               onMarkAsTwins={onMarkAsTwins}
               onUnmarkTwins={onUnmarkTwins}
             />

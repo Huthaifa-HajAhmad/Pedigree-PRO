@@ -1,11 +1,15 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { RelationshipModalPopover } from "./RelationshipModalPopover";
 
 export interface MoreDetailsSectionProps {
   node: PedigreeNode;
   siblings: PedigreeNode[];
+  partners?: PedigreeNode[];
+  canvas?: CanvasData;
   onUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  onUpdateCanvas?: (updater: (prev: CanvasData) => CanvasData) => void;
   onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
   onUnmarkTwins?: (nodeIds: string[]) => void;
   extraSlot?: ReactNode;
@@ -14,7 +18,10 @@ export interface MoreDetailsSectionProps {
 export function MoreDetailsSection({
   node,
   siblings,
+  partners = [],
+  canvas,
   onUpdateNode,
+  onUpdateCanvas,
   onMarkAsTwins,
   onUnmarkTwins,
   extraSlot,
@@ -197,6 +204,21 @@ export function MoreDetailsSection({
             }
             className="w-full rounded-md border border-border bg-background p-2.5 text-xs resize-y"
           />
+
+          {canvas && onUpdateCanvas && partners.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[11px] font-medium text-muted-foreground">Consanguinity</div>
+              {partners.map((partner) => (
+                <RelationshipModalPopover
+                  key={partner.id}
+                  canvas={canvas}
+                  node={node}
+                  partner={partner}
+                  onUpdateCanvas={onUpdateCanvas}
+                />
+              ))}
+            </div>
+          )}
 
           {extraSlot}
         </div>

@@ -251,6 +251,7 @@ export function FamilyInterviewPanel({
                       roleLabel={roleLabel}
                       autoLabel={autoLabels?.get(node.id)}
                       expanded={Boolean(selectedIds?.has(node.id))}
+                      canvas={canvas}
                       partners={canvas ? getPartnersForNode(canvas, node.id) : []}
                       siblings={canvas ? getSiblingsForNode(canvas, node.id) : []}
                       parentCount={canvas ? countParents(canvas, node.id) : 0}
