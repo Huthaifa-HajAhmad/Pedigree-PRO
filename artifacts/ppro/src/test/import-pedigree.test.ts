@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { describe, it, expect } from "vitest";
-import { parseHaploPainterCSV, parseFile } from "@/lib/import-pedigree";
+import { parseHaploPainterCSV, parseCsv, parseFile } from "@/lib/import-pedigree";
 
 describe("parseHaploPainterCSV", () => {
   it("parses a basic 3-generation tab-delimited pedigree", () => {
@@ -289,5 +289,70 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
     // Result has 1 node and 0 edges.
     expect(result.canvasData.nodes).toHaveLength(1);
     expect(result.canvasData.edges).toHaveLength(0);
+  });
+
+  it("preserves an uncle-niece couple on PED import with an avuncular validation warning", () => {
+    const ped = [
+      "FAM001 GF 0 0 1 1",
+      "FAM001 GM 0 0 2 1",
+      "FAM001 UNCLE GF GM 1 1",
+      "FAM001 MOTHER GF GM 2 1",
+      "FAM001 FATHER 0 0 1 1",
+      "FAM001 NIECE FATHER MOTHER 2 1",
+      "FAM001 CHILD UNCLE NIECE 1 2",
+    ].join("\n");
+
+    const result = parseFile(ped, "avuncular.ped");
+    expect(result.droppedSummary).toBeUndefined();
+    expect(result.canvasData.nodes).toHaveLength(7);
+
+    const uncle = result.canvasData.nodes.find((n) => n.label === "UNCLE");
+    const niece = result.canvasData.nodes.find((n) => n.label === "NIECE");
+    expect(uncle).toBeDefined();
+    expect(niece).toBeDefined();
+
+    const coupleEdge = result.canvasData.edges.find(
+      (e) =>
+        (e.type === "couple" || e.type === "consanguinity") &&
+        ((e.sourceId === uncle!.id && e.targetId === niece!.id) ||
+          (e.sourceId === niece!.id && e.targetId === uncle!.id)),
+    );
+    expect(coupleEdge).toBeDefined();
+    expect(
+      result.warnings.some((w) => w.includes("Validation warning:") && w.toLowerCase().includes("avuncular")),
+    ).toBe(true);
+  });
+
+  it("preserves an uncle-niece couple on CSV import with an avuncular validation warning", () => {
+    const csv = [
+      "id,family_id,father_id,mother_id,sex,affected",
+      "GF,FAM001,0,0,male,1",
+      "GM,FAM001,0,0,female,1",
+      "UNCLE,FAM001,GF,GM,male,1",
+      "MOTHER,FAM001,GF,GM,female,1",
+      "FATHER,FAM001,0,0,male,1",
+      "NIECE,FAM001,FATHER,MOTHER,female,1",
+      "CHILD,FAM001,UNCLE,NIECE,male,2",
+    ].join("\n");
+
+    const result = parseCsv(csv, "avuncular.csv");
+    expect(result.droppedSummary).toBeUndefined();
+    expect(result.canvasData.nodes).toHaveLength(7);
+
+    const uncle = result.canvasData.nodes.find((n) => n.label === "UNCLE");
+    const niece = result.canvasData.nodes.find((n) => n.label === "NIECE");
+    expect(uncle).toBeDefined();
+    expect(niece).toBeDefined();
+
+    const coupleEdge = result.canvasData.edges.find(
+      (e) =>
+        (e.type === "couple" || e.type === "consanguinity") &&
+        ((e.sourceId === uncle!.id && e.targetId === niece!.id) ||
+          (e.sourceId === niece!.id && e.targetId === uncle!.id)),
+    );
+    expect(coupleEdge).toBeDefined();
+    expect(
+      result.warnings.some((w) => w.includes("Validation warning:") && w.toLowerCase().includes("avuncular")),
+    ).toBe(true);
   });
 });

@@ -114,6 +114,7 @@ export function ValidationIssueRow({
         break;
       case "multi_couple":
       case "single_parent":
+      case "avuncular_union":
         break;
     }
   };

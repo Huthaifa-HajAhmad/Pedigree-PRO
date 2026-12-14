@@ -18,7 +18,7 @@ Clinical genetics code in Pedigree PRO directly informs genetic counseling and m
 
 ## Validation & Data Gate (`validate-pedigree.ts`, `import-pedigree.ts`)
 
-- Detect direct-lineage, sibling, and avuncular `incest_union` errors via cycle-safe ancestor BFS; cousin unions remain supported and must not trigger `incest_union`.
+- Detect direct-lineage `incest_union` and `sibling_marriage` errors via cycle-safe ancestor BFS; classify uncle–niece / aunt–nephew (avuncular) pairings by biological parent-child depth (not couple-collapsed generations) as `avuncular_union` warnings excluded from `invalidNodeIds`/`invalidEdgeIds` so they are preserved on import; cousin unions remain supported and must not trigger `incest_union` or `avuncular_union`.
 - When import drops cycles/unsupported edges or orphan records before layout, record and surface counts in `droppedSummary` (`PreviewStep.tsx`).
 
 ## Provenance & Clinical Interoperability (`exporters/`, `importExportCommands.ts`, `import_native.rs`)
