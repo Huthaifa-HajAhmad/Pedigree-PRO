@@ -160,6 +160,11 @@ export type PedigreeEditorAction =
   | { type: "SET_STATE"; patch: Partial<PedigreeEditorState> }
   | { type: "SET_CANVAS"; canvas: CanvasData }
   | { type: "UPDATE_CANVAS"; updater: (prev: CanvasData) => CanvasData; pushHistory?: boolean }
+  | {
+      type: "UPDATE_CANVAS_AND_SELECT";
+      run: (prev: CanvasData) => { canvas: CanvasData; selectedId?: string | null };
+      pushHistory?: boolean;
+    }
   | { type: "UNDO" }
   | { type: "REDO" }
   | { type: "REMOVE_EDGES"; edgeIds: string[] }

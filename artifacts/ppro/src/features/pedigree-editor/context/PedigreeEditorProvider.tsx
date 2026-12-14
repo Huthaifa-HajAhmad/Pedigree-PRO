@@ -542,75 +542,52 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
   const interviewAddSibling = useCallback(
     (sourceId: string, sex: "female" | "male") => {
-      let createdId = "";
       dispatch({
-        type: "UPDATE_CANVAS",
-        updater: (prev) => {
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
           const res = addInterviewSibling(prev, sourceId, sex);
-          createdId = res.createdId;
-          return res.canvas;
+          return { canvas: res.canvas, selectedId: res.createdId };
         },
       });
-      if (createdId) {
-        dispatch({ type: "SET_STATE", patch: { selectedIds: new Set([createdId]), selectedAnnotationId: null } });
-      }
     },
     [dispatch],
   );
 
   const interviewAddChild = useCallback(
     (sourceId: string, sex: PedigreeNode["type"] = "unknown", otherPartnerId?: string) => {
-      let createdId = "";
       dispatch({
-        type: "UPDATE_CANVAS",
-        updater: (prev) => {
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
           const res = addInterviewChild(prev, sourceId, sex, otherPartnerId);
-          createdId = res.createdId;
-          return res.canvas;
+          return { canvas: res.canvas, selectedId: res.createdId };
         },
       });
-      if (createdId) {
-        dispatch({ type: "SET_STATE", patch: { selectedIds: new Set([createdId]), selectedAnnotationId: null } });
-      }
     },
     [dispatch],
   );
 
   const interviewAddPartner = useCallback(
     (sourceId: string) => {
-      let createdId = "";
       dispatch({
-        type: "UPDATE_CANVAS",
-        updater: (prev) => {
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
           const res = addInterviewPartner(prev, sourceId);
-          createdId = res.createdId;
-          return res.canvas;
+          return { canvas: res.canvas, selectedId: res.createdId };
         },
       });
-      if (createdId) {
-        dispatch({ type: "SET_STATE", patch: { selectedIds: new Set([createdId]), selectedAnnotationId: null } });
-      }
     },
     [dispatch],
   );
 
   const interviewAddParents = useCallback(
     (sourceId: string) => {
-      let firstCreatedId = "";
       dispatch({
-        type: "UPDATE_CANVAS",
-        updater: (prev) => {
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
           const res = addInterviewParents(prev, sourceId);
-          firstCreatedId = res.createdIds[0] ?? "";
-          return res.canvas;
+          return { canvas: res.canvas, selectedId: res.createdIds[0] ?? null };
         },
       });
-      if (firstCreatedId) {
-        dispatch({
-          type: "SET_STATE",
-          patch: { selectedIds: new Set([firstCreatedId]), selectedAnnotationId: null },
-        });
-      }
     },
     [dispatch],
   );
