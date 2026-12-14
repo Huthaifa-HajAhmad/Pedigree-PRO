@@ -85,6 +85,7 @@ export {
   base64ToBytes,
   decompressBytes,
   isGzipCompressed,
+  MAX_SHARE_INFLATED_BYTES,
 } from "./commands";
 
 export type {

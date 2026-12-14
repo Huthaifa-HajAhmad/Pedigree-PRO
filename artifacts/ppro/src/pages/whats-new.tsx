@@ -69,6 +69,12 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
         description:
           "Dragging couples now cascades visual offsets smoothly to all descendants while keeping generation rails synchronized, aligns newly created parents to their generation row, prevents married-in founder couple collapse, and preserves left-to-right remarriage alignment when adding children.",
       },
+      {
+        title: "Crash-Safe Key Rotation, Vault Key Protection & Share Payload Limits",
+        tag: "Security",
+        description:
+          "Journaled desktop encryption key rotation with atomic writes and automatic startup recovery, prevented both desktop and browser builds from silently generating a new key over an existing encrypted database, and capped inflated share-link payloads at 10 MB.",
+      },
     ],
   },
   {

@@ -102,11 +102,25 @@ async function unwrapKey(wrappedKey: Uint8Array, wrappingKey: CryptoKey): Promis
  * Gets or creates the database encryption key.
  * If a passphrase is provided, the key is derived from it.
  * Otherwise, a random key is generated and stored in IndexedDB.
+ *
+ * When `allowCreate` is `false` (used when an encrypted database blob already exists),
+ * a missing or corrupted key throws instead of silently minting a fresh key that would
+ * make the existing database undecryptable.
  */
-export async function getOrCreateDbKey(passphrase?: string): Promise<CryptoKey> {
+export async function getOrCreateDbKey(
+  passphrase?: string,
+  options: { allowCreate?: boolean } = {},
+): Promise<CryptoKey> {
+  const allowCreate = options.allowCreate ?? true;
+
   if (passphrase) {
     let salt = await get<Uint8Array>(PASSPHRASE_SALT_NAME, KEY_STORE);
     if (!salt) {
+      if (!allowCreate) {
+        throw new Error(
+          "Database passphrase salt is missing while encrypted data exists. Restore from backup or erase local data to start over.",
+        );
+      }
       salt = crypto.getRandomValues(new Uint8Array(32));
       await set(PASSPHRASE_SALT_NAME, salt, KEY_STORE);
     }
@@ -122,13 +136,21 @@ export async function getOrCreateDbKey(passphrase?: string): Promise<CryptoKey> 
   if (stored) {
     try {
       const wrappingKey = await importWrappingKey(stored.wrappingKey);
-      return unwrapKey(stored.wrappedKey, wrappingKey);
+      return await unwrapKey(stored.wrappedKey, wrappingKey);
     } catch {
-      // Old key was stored with wrong algorithm (AES-GCM instead of AES-KW).
-      // Clear it and generate a new one.
+      if (!allowCreate) {
+        throw new Error(
+          "Database encryption key is unreadable while encrypted data exists. Restore from backup or erase local data to start over.",
+        );
+      }
+      // Old key was stored with wrong algorithm (AES-GCM instead of AES-KW) and no DB exists yet.
       console.warn("Clearing corrupted wrapping key, generating new one...");
       await del(DB_KEY_NAME, KEY_STORE);
     }
+  } else if (!allowCreate) {
+    throw new Error(
+      "Database encryption key is missing while encrypted data exists. Restore from backup or erase local data to start over.",
+    );
   }
 
   const dbKey = await generateAesKey();

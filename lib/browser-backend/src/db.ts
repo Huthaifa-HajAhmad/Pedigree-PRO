@@ -63,7 +63,11 @@ export async function initDb(): Promise<void> {
       );
 
       dbCtor = SQL.Database;
-      dbKey = await getOrCreateDbKey();
+
+      // Check whether an encrypted database already exists before resolving the key so a
+      // missing or corrupted key record is never silently replaced over existing clinical data.
+      const stored = await get<{ ciphertext: Uint8Array; iv: Uint8Array } | null>(DB_KEY, DB_STORE);
+      dbKey = await getOrCreateDbKey(undefined, { allowCreate: !stored });
 
       let storedDeviceId = await get<string>("device_id", DB_STORE);
       if (!storedDeviceId) {
@@ -71,9 +75,6 @@ export async function initDb(): Promise<void> {
         await set("device_id", storedDeviceId, DB_STORE);
       }
       deviceIdCache = storedDeviceId;
-
-      // Try to load existing encrypted database from IndexedDB
-      const stored = await get<{ ciphertext: Uint8Array; iv: Uint8Array } | null>(DB_KEY, DB_STORE);
 
       if (stored) {
         const decrypted = await decryptDbBlob(stored.ciphertext, stored.iv, dbKey);

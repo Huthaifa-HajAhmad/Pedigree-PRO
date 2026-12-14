@@ -12,6 +12,7 @@ All notable changes to the Pedigree PRO project.
 - **Rebuilt Minimap & Active Tab Closing**: Rebuilt `Minimap` with uniform projection scaling, a true clamped camera viewport, `pointerCancel`-safe dragging, remarriage-safe family grouping, and a live zoom `%` + `Fit` footer. Fixed closing the active tab so fallback navigation, atomic `closeOtherTabs`, persisted `ppro_closed_tabs`, and `pedigree?.id === id` hydration guards work reliably.
 - **Node Appearance Panel, Tab Bar, Context Menu & Add Siblings**: Added live miniature clinical SVG symbol previews, unified vivid/pastel palettes, direct-click 2×2 quadrant editing, dual-split color swapping, and human-readable node names. Replaced skeuomorphic tabs with a compact tab dock, compacted the viewport-clamped context menu with inline quick swatches, simplified Add Siblings with a birth-order strip, and fixed `Ctrl`/`Cmd`/`Shift` multi-select.
 - **Cascading Descendant Drag & Remarriage Layout Stability**: Cascaded couple drag offsets to all descendants with synced generation rails, aligned new parent Y placement, prevented married-in founder couple collapse, and preserved left-to-right remarriage alignment and descendant centering when adding children.
+- **Crash-Safe Key Rotation, Vault Key Protection & Share Payload Limits**: Journaled desktop `PRAGMA rekey` via atomic `data.key.pending` with automatic startup recovery and cleanup on erase, refused silent key regeneration over existing encrypted desktop/browser databases, and enforced a 10 MB streaming decompression limit on shared links.
 
 ---
 
