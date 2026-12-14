@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { RelationshipModalPopover } from "@/features/pedigree-editor/panels/family-interview/RelationshipModalPopover";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
-import { addInterviewParents, addInterviewPartner } from "@/features/pedigree-editor/utils/interview-mutations";
+import {
+  addInterviewParents,
+  addInterviewPartner,
+  addInterviewSibling,
+} from "@/features/pedigree-editor/utils/interview-mutations";
 import { calculateInbreeding } from "@/lib/inbreeding";
 
 function stripPaternalGrandparents(canvas: CanvasData): CanvasData {
@@ -197,5 +201,35 @@ describe("RelationshipModalPopover follow-up order & blocking feedback", () => {
     fireEvent.click(screen.getByTestId(`button-how-related-${withPartner.createdId}`));
     fireEvent.click(screen.getByRole("button", { name: /^First cousins$/i }));
     expect(screen.getByText("Through Proband's mother's or father's side?")).toBeInTheDocument();
+  });
+
+  it("falls back to 'this person' when side owner is the card's unlabelled person and 'the partner' when it is the partner", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const withSis = addInterviewSibling(base, probandId, "female");
+    const withPartner = addInterviewPartner(withSis.canvas, withSis.createdId);
+    const scenarioCanvas: CanvasData = {
+      ...withPartner.canvas,
+      nodes: withPartner.canvas.nodes.map((n) => (n.id === withPartner.createdId ? { ...n, label: "Alex" } : n)),
+    };
+
+    function SisterHarness() {
+      const [canvas, setCanvas] = useState<CanvasData>(scenarioCanvas);
+      const sister = canvas.nodes.find((n) => n.id === withSis.createdId)!;
+      const partner = canvas.nodes.find((n) => n.id === withPartner.createdId)!;
+      return (
+        <RelationshipModalPopover
+          canvas={canvas}
+          node={sister}
+          partner={partner}
+          onUpdateCanvas={(updater) => setCanvas(updater)}
+        />
+      );
+    }
+
+    render(<SisterHarness />);
+    fireEvent.click(screen.getByTestId(`button-how-related-${withPartner.createdId}`));
+    fireEvent.click(screen.getByRole("button", { name: /Uncle–niece/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Alex" }));
+    expect(screen.getByText("Through this person's mother's or father's side?")).toBeInTheDocument();
   });
 });

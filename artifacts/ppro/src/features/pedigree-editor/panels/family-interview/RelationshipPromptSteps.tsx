@@ -59,8 +59,16 @@ function OlderGenPrompt({
   );
 }
 
-function SidePrompt({ ownerLabel, onPick }: { ownerLabel?: string; onPick: (side: "maternal" | "paternal") => void }) {
-  const displayOwner = ownerLabel?.trim() || "the partner";
+function SidePrompt({
+  ownerLabel,
+  ownerFallback = "the partner",
+  onPick,
+}: {
+  ownerLabel?: string;
+  ownerFallback?: string;
+  onPick: (side: "maternal" | "paternal") => void;
+}) {
+  const displayOwner = ownerLabel?.trim() || ownerFallback;
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold text-foreground">
@@ -90,6 +98,7 @@ export interface PopoverStepBodyProps {
   pendingKind: CoupleRelationshipKind | null;
   olderPartnerId: string | undefined;
   sideTargetLabel?: string;
+  sideTargetFallback?: string;
   node: PedigreeNode;
   partner: PedigreeNode;
   onPickChoice: (kind: CoupleRelationshipKind) => void;
@@ -102,6 +111,7 @@ export function PopoverStepBody({
   pendingKind,
   olderPartnerId,
   sideTargetLabel,
+  sideTargetFallback,
   node,
   partner,
   onPickChoice,
@@ -112,5 +122,5 @@ export function PopoverStepBody({
   if (pendingKind === "uncle_niece" && !olderPartnerId) {
     return <OlderGenPrompt node={node} partner={partner} onPick={onPickOlder} />;
   }
-  return <SidePrompt ownerLabel={sideTargetLabel} onPick={onPickSide} />;
+  return <SidePrompt ownerLabel={sideTargetLabel} ownerFallback={sideTargetFallback} onPick={onPickSide} />;
 }
