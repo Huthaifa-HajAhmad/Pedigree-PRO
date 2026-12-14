@@ -30,6 +30,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { computeHash } from "@workspace/crypto";
 import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
+import { getEffectivePlaceholderIds } from "@/lib/placeholderFilter";
 
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
@@ -580,6 +581,19 @@ export function PedigreeCanvasBody() {
     [canvas.nodes, canvas.edges, familyOffsets],
   );
 
+  const effectivePlaceholderIds = useMemo(
+    () => getEffectivePlaceholderIds(canvas.nodes, canvas.edges),
+    [canvas.nodes, canvas.edges],
+  );
+
+  const liveEffectivePlaceholderIds = useMemo(
+    () =>
+      state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache
+        ? getEffectivePlaceholderIds(state.liveCanvasCache.nodes, state.liveCanvasCache.edges)
+        : EMPTY_SET,
+    [state.isPreviewMode, state.showVisualDiff, state.liveCanvasCache],
+  );
+
   const diffs = useMemo(() => {
     if (!state.isPreviewMode || !state.showVisualDiff || !state.liveCanvasCache) {
       return { added: new Set<string>(), deleted: new Set<string>(), modified: new Set<string>() };
@@ -1020,6 +1034,7 @@ export function PedigreeCanvasBody() {
                       onDoubleClick={state.isPreviewMode ? undefined : handleEdgeDoubleClick}
                       onShowHint={state.isPreviewMode ? undefined : showHint}
                       onHideHint={state.isPreviewMode ? undefined : hideHint}
+                      effectivePlaceholderIds={effectivePlaceholderIds}
                     />
                   ))}
               </g>
@@ -1035,6 +1050,7 @@ export function PedigreeCanvasBody() {
                 onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
                 onShowHint={state.isPreviewMode ? undefined : showHint}
                 onHideHint={state.isPreviewMode ? undefined : hideHint}
+                effectivePlaceholderIds={effectivePlaceholderIds}
               />
 
               <g>
@@ -1071,6 +1087,7 @@ export function PedigreeCanvasBody() {
                     onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
                     onShowHint={state.isPreviewMode ? undefined : showHint}
                     onHideHint={state.isPreviewMode ? undefined : hideHint}
+                    isPlaceholder={effectivePlaceholderIds.has(node.id)}
                     diffStatus={
                       state.isPreviewMode && state.showVisualDiff
                         ? diffs.deleted.has(node.id)
@@ -1103,6 +1120,7 @@ export function PedigreeCanvasBody() {
                         onDragStart={() => {}}
                         onContextMenu={() => {}}
                         onDoubleClick={() => {}}
+                        isPlaceholder={liveEffectivePlaceholderIds.has(node.id)}
                         diffStatus="added"
                       />
                     ))}

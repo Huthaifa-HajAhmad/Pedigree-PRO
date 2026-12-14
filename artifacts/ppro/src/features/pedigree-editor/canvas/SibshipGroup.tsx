@@ -526,6 +526,7 @@ export function SibshipGroup({
   onDoubleClick,
   onShowHint,
   onHideHint,
+  effectivePlaceholderIds,
 }: {
   parentIds: string[];
   childIds: string[];
@@ -541,6 +542,7 @@ export function SibshipGroup({
   onDoubleClick?: (e: React.MouseEvent) => void;
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
+  effectivePlaceholderIds?: ReadonlySet<string>;
 }) {
   const cfg = useCanvasConfig();
   const S = cfg.config.nodeSize;
@@ -669,9 +671,11 @@ export function SibshipGroup({
     twinChildIds,
   };
 
-  const confirmedParents = parents.filter((p) => !p.isPlaceholder);
-  const confirmedChildren = children.filter((c) => !c.isPlaceholder);
-  const placeholderChildren = children.filter((c) => c.isPlaceholder);
+  const isPh = (n: PedigreeNode) =>
+    effectivePlaceholderIds ? effectivePlaceholderIds.has(n.id) : Boolean(n.isPlaceholder);
+  const confirmedParents = parents.filter((p) => !isPh(p));
+  const confirmedChildren = children.filter((c) => !isPh(c));
+  const placeholderChildren = children.filter((c) => isPh(c));
 
   // If all parents or all children are placeholders, the entire sibship belongs to placeholders.
   if (confirmedParents.length === 0 || confirmedChildren.length === 0) {

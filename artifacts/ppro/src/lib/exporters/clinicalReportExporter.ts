@@ -32,7 +32,7 @@ export async function exportClinicalReport(info: ExportInfo, rawCanvas: ExportCa
   const M = 12;
   const CW = PW - 2 * M;
 
-  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes);
+  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes, canvas.edges);
 
   const genMap = computeGenerations(canvas.nodes, canvas.edges);
   const maxGen = Math.max(0, ...Array.from(genMap.values()));

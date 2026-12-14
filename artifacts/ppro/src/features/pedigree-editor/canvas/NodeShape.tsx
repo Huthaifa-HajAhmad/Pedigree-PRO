@@ -24,6 +24,7 @@ interface NodeShapeProps {
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
   diffStatus?: "added" | "deleted" | "modified" | null;
+  isPlaceholder?: boolean;
 }
 
 export const NodeShape = memo(function NodeShape({
@@ -43,7 +44,9 @@ export const NodeShape = memo(function NodeShape({
   onShowHint,
   onHideHint,
   diffStatus,
+  isPlaceholder: isPlaceholderProp,
 }: NodeShapeProps) {
+  const isEffectivePlaceholder = isPlaceholderProp ?? Boolean(node.isPlaceholder);
   const cfg = useCanvasConfig();
 
   const handleMouseEnter = useCallback(
@@ -117,7 +120,7 @@ export const NodeShape = memo(function NodeShape({
         ? { filter: `drop-shadow(0 0 7px ${highlight})` }
         : {};
 
-  const strokeDash = node.isPlaceholder
+  const strokeDash = isEffectivePlaceholder
     ? "6 3"
     : diffStatus === "deleted" || diffStatus === "added"
       ? "4 3"
@@ -270,8 +273,8 @@ export const NodeShape = memo(function NodeShape({
   return (
     <g
       id={`node-shape-${node.id}`}
-      data-placeholder={node.isPlaceholder ? "true" : undefined}
-      opacity={node.isPlaceholder ? 0.35 : undefined}
+      data-placeholder={isEffectivePlaceholder ? "true" : undefined}
+      opacity={isEffectivePlaceholder ? 0.35 : undefined}
       role="img"
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}

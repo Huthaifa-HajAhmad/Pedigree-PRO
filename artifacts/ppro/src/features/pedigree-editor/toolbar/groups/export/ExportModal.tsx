@@ -132,7 +132,7 @@ export function ExportModal({
 
   const isBusy = Boolean(exportingFormat);
   const filteredSummary = useMemo(() => stripPlaceholders(canvasNodes, canvasEdges), [canvasNodes, canvasEdges]);
-  const placeholderCount = useMemo(() => countPlaceholders(canvasNodes), [canvasNodes]);
+  const placeholderCount = useMemo(() => countPlaceholders(canvasNodes, canvasEdges), [canvasNodes, canvasEdges]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

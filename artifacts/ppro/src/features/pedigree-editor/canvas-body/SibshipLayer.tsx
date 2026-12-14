@@ -15,6 +15,7 @@ export function SibshipLayer({
   onSibshipDoubleClick,
   onShowHint,
   onHideHint,
+  effectivePlaceholderIds,
 }: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
@@ -27,6 +28,7 @@ export function SibshipLayer({
   onSibshipDoubleClick?: (e: React.MouseEvent) => void;
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
+  effectivePlaceholderIds?: ReadonlySet<string>;
 }) {
   const groups = useMemo(() => {
     const pcEdges = edges.filter((e) => e.type === "parent-child");
@@ -75,6 +77,7 @@ export function SibshipLayer({
           onDoubleClick={onSibshipDoubleClick}
           onShowHint={onShowHint}
           onHideHint={onHideHint}
+          effectivePlaceholderIds={effectivePlaceholderIds}
         />
       ))}
     </g>

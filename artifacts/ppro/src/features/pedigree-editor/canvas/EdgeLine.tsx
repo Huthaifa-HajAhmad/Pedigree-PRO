@@ -21,6 +21,7 @@ interface EdgeLineProps {
   onDoubleClick?: (edgeId: string, e: React.MouseEvent) => void;
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
+  effectivePlaceholderIds?: ReadonlySet<string>;
 }
 
 export const EdgeLine = memo(function EdgeLine({
@@ -35,6 +36,7 @@ export const EdgeLine = memo(function EdgeLine({
   onDoubleClick,
   onShowHint,
   onHideHint,
+  effectivePlaceholderIds,
 }: EdgeLineProps) {
   const cfg = useCanvasConfig();
   const src = nodes.find((n) => n.id === edge.sourceId);
@@ -48,7 +50,9 @@ export const EdgeLine = memo(function EdgeLine({
       : cfg.config.edgeColor || "#000000";
   const edgeWidth = invalid ? 2 : cfg.config.edgeWidthNormal;
   const edgeDash = invalid ? "5 3" : undefined;
-  const isPlaceholderEdge = Boolean(src.isPlaceholder || tgt.isPlaceholder);
+  const isPlaceholderEdge = effectivePlaceholderIds
+    ? effectivePlaceholderIds.has(src.id) || effectivePlaceholderIds.has(tgt.id)
+    : Boolean(src.isPlaceholder || tgt.isPlaceholder);
 
   const [left, right] = src.x <= tgt.x ? [src, tgt] : [tgt, src];
   const leftOff = renderOffsets?.get(left.id) ?? 0;

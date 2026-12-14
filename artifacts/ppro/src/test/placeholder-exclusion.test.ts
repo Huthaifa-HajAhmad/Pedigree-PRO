@@ -517,23 +517,23 @@ describe("Placeholder filtering and exclusion", () => {
 
   it("excludes placeholders from exportJSON and dataExporters.exportPED", async () => {
     const withPh = withPlaceholders();
-    const mixedFather: PedigreeNode = {
-      id: "ph_father",
-      type: "male",
+    const leafPlaceholderChild: PedigreeNode = {
+      id: "ph_child",
+      type: "unknown",
       affected: false,
       carrier: false,
       deceased: false,
       proband: false,
-      label: "PH Father",
+      label: "PH Child",
       age: "",
       x: -200,
       y: 240,
       isPlaceholder: true,
     };
-    const nodes = [...withPh.nodes, mixedFather];
+    const nodes = [...withPh.nodes, leafPlaceholderChild];
     const edges: PedigreeEdge[] = [
       ...withPh.edges,
-      { id: "ph_dad_pc", type: "parent-child", sourceId: "ph_father", targetId: "gf" },
+      { id: "ph_child_pc", type: "parent-child", sourceId: "gf", targetId: "ph_child" },
     ];
     const annotations = [
       { id: "a_real", nodeId: "proband", text: "Keep", color: "#000", fontSize: 12, position: "below" as const },
@@ -556,7 +556,7 @@ describe("Placeholder filtering and exclusion", () => {
       const parsed = JSON.parse(jsonText);
       expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_partner");
       expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_gp");
-      expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_father");
+      expect(parsed.canvas.nodes.map((n: PedigreeNode) => n.id)).not.toContain("ph_child");
       expect(parsed.canvas.nodes).toHaveLength(makeRealFamily().nodes.length);
       expect(parsed.canvas.edges).toHaveLength(makeRealFamily().edges.length);
       expect(parsed.canvas.annotations.map((a: { id: string }) => a.id)).toEqual(["a_real"]);
@@ -567,7 +567,7 @@ describe("Placeholder filtering and exclusion", () => {
       expect(pedLines).toHaveLength(makeRealFamily().nodes.length);
       expect(pedText).not.toContain("ph_partner");
       expect(pedText).not.toContain("ph_gp");
-      expect(pedText).not.toContain("ph_father");
+      expect(pedText).not.toContain("ph_child");
       const gfLine = pedLines.find((l) => l.includes("\tgf\t"));
       expect(gfLine).toBe("PhTest\tgf\t0\t0\t1\t1");
     } finally {

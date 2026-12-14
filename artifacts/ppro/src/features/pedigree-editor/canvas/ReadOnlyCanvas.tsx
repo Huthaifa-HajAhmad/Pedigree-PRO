@@ -7,6 +7,7 @@ import type { CanvasData, PedigreeNode } from "./types";
 import { NODE_SIZE } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
+import { getEffectivePlaceholderIds } from "@/lib/placeholderFilter";
 
 const NOOP_EVENT = (_e: React.MouseEvent) => {};
 
@@ -128,6 +129,7 @@ function SibshipLayer({
   showAutoLabels = false,
   autoLabels,
   familyOffsets,
+  effectivePlaceholderIds,
 }: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
@@ -135,6 +137,7 @@ function SibshipLayer({
   showAutoLabels?: boolean;
   autoLabels?: Map<string, string>;
   familyOffsets?: Map<string, number>;
+  effectivePlaceholderIds?: ReadonlySet<string>;
 }) {
   const groups = useMemo(() => {
     const pcEdges = edges.filter((e) => e.type === "parent-child");
@@ -179,6 +182,7 @@ function SibshipLayer({
           autoLabels={autoLabels}
           parentOffsets={familyOffsets}
           childOffsets={familyOffsets}
+          effectivePlaceholderIds={effectivePlaceholderIds}
         />
       ))}
     </g>
@@ -193,6 +197,10 @@ export function ReadOnlyCanvas({
 }: ReadOnlyCanvasProps) {
   const { config } = useCanvasConfig();
   const { x, y, w, h } = computeViewBox(canvas.nodes);
+  const effectivePlaceholderIds = useMemo(
+    () => getEffectivePlaceholderIds(canvas.nodes, canvas.edges),
+    [canvas.nodes, canvas.edges],
+  );
   const nodeIdsWithEdges = useMemo(() => {
     const ids = new Set<string>();
     for (const e of canvas.edges) {
@@ -335,6 +343,7 @@ export function ReadOnlyCanvas({
                   edges={canvas.edges}
                   showAutoLabels={showAutoLabels}
                   autoLabels={autoLabels}
+                  effectivePlaceholderIds={effectivePlaceholderIds}
                 />
               ))}
           </g>
@@ -346,6 +355,7 @@ export function ReadOnlyCanvas({
             showAutoLabels={showAutoLabels}
             autoLabels={autoLabels}
             familyOffsets={familyOffsets}
+            effectivePlaceholderIds={effectivePlaceholderIds}
           />
 
           <g>
@@ -359,6 +369,7 @@ export function ReadOnlyCanvas({
                 autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
                 hasEdges={nodeIdsWithEdges.has(node.id)}
                 renderOffsetY={0}
+                isPlaceholder={effectivePlaceholderIds.has(node.id)}
                 onClick={NOOP_EVENT}
                 onDragStart={NOOP_EVENT}
                 onContextMenu={NOOP_EVENT}

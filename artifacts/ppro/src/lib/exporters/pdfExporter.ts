@@ -78,7 +78,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
 
   const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
   const exportCanvas: ExportCanvas = { ...canvas, nodes: filtered.nodes, edges: filtered.edges };
-  const { dataUrl, vb } = await capturePedigreeImage(exportCanvas.nodes);
+  const { dataUrl, vb } = await capturePedigreeImage(exportCanvas.nodes, exportCanvas.edges);
   const usePortrait = vb.h / vb.w > 1.3;
   const doc = new jsPDF({ orientation: usePortrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const PW = usePortrait ? 210 : 297;
