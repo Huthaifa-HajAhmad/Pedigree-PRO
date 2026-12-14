@@ -134,4 +134,170 @@ describe("Same person atomic node merge (Task 8.2)", () => {
     const reverted = pedigreeEditorReducer(state1, { type: "UNDO" });
     expect(reverted.canvas).toEqual(canvas);
   });
+
+  it("blocks couple partners, conflicting sexes, pregnancy/SAB into parent, and merges adding validatePedigree errors", () => {
+    const coupleCanvas: CanvasData = {
+      nodes: [mkNode("p1", "male"), mkNode("p2", "female", { x: 200 }), mkNode("m2", "male", { x: 300 })],
+      edges: [{ id: "c1", type: "couple", sourceId: "p1", targetId: "p2" }],
+      annotations: [],
+    };
+    const coupleRes = validateNodeMerge(coupleCanvas, "p1", "p2");
+    expect(coupleRes.valid).toBe(false);
+    expect(coupleRes.reason).toMatch(/couple|partner/i);
+
+    const sexCanvas: CanvasData = {
+      nodes: [mkNode("m", "male"), mkNode("f", "female", { x: 200 })],
+      edges: [],
+      annotations: [],
+    };
+    const sexRes = validateNodeMerge(sexCanvas, "m", "f");
+    expect(sexRes.valid).toBe(false);
+    expect(sexRes.reason).toMatch(/sex|male|female/i);
+
+    const pregParentCanvas: CanvasData = {
+      nodes: [
+        mkNode("preg", "pregnancy", { x: 100 }),
+        mkNode("sab", "sab", { x: 200 }),
+        mkNode("parent", "female", { x: 300 }),
+        mkNode("child", "male", { x: 300, y: 240 }),
+      ],
+      edges: [{ id: "pc1", type: "parent-child", sourceId: "parent", targetId: "child" }],
+      annotations: [],
+    };
+    expect(validateNodeMerge(pregParentCanvas, "preg", "parent").valid).toBe(false);
+    expect(validateNodeMerge(pregParentCanvas, "sab", "parent").valid).toBe(false);
+    expect(validateNodeMerge(pregParentCanvas, "parent", "preg").valid).toBe(false);
+
+    // Merge creating a sibling_marriage error (dup is sibling of target's spouse)
+    const sibMarriageCanvas: CanvasData = {
+      nodes: [
+        mkNode("gf", "male", { x: 100, y: 0 }),
+        mkNode("gm", "female", { x: 200, y: 0 }),
+        mkNode("spouse", "female", { x: 150, y: 120 }),
+        mkNode("dup", "male", { x: 250, y: 120 }),
+        mkNode("target", "male", { x: 50, y: 120 }),
+      ],
+      edges: [
+        { id: "c_gp", type: "couple", sourceId: "gf", targetId: "gm" },
+        { id: "pc_s1", type: "parent-child", sourceId: "gf", targetId: "spouse" },
+        { id: "pc_s2", type: "parent-child", sourceId: "gm", targetId: "spouse" },
+        { id: "pc_d1", type: "parent-child", sourceId: "gf", targetId: "dup" },
+        { id: "pc_d2", type: "parent-child", sourceId: "gm", targetId: "dup" },
+        { id: "c_ts", type: "couple", sourceId: "target", targetId: "spouse" },
+      ],
+      annotations: [],
+    };
+    const sibRes = validateNodeMerge(sibMarriageCanvas, "dup", "target");
+    expect(sibRes.valid).toBe(false);
+    expect(sibRes.reason?.length).toBeGreaterThan(5);
+
+    // Merge creating direct-lineage incest_union (dup is grandparent of target's spouse)
+    const incestCanvas: CanvasData = {
+      nodes: [
+        mkNode("dup", "male", { x: 100, y: 0 }),
+        mkNode("parent", "female", { x: 100, y: 120 }),
+        mkNode("spouse", "female", { x: 100, y: 240 }),
+        mkNode("target", "male", { x: 200, y: 240 }),
+      ],
+      edges: [
+        { id: "pc1", type: "parent-child", sourceId: "dup", targetId: "parent" },
+        { id: "pc2", type: "parent-child", sourceId: "parent", targetId: "spouse" },
+        { id: "c1", type: "couple", sourceId: "target", targetId: "spouse" },
+      ],
+      annotations: [],
+    };
+    const incRes = validateNodeMerge(incestCanvas, "dup", "target");
+    expect(incRes.valid).toBe(false);
+    expect(incRes.reason?.length).toBeGreaterThan(5);
+  });
+
+  it("preserves genetic/visual fields, prevents unknown interview flags overriding confirmed data, keeps twin metadata, and re-layouts shifted generations respecting pinned nodes", () => {
+    const canvas: CanvasData = {
+      nodes: [
+        mkNode("gf", "male", { x: 100, y: 120 }),
+        mkNode("gm", "female", { x: 200, y: 120 }),
+        mkNode("target", "male", {
+          x: 150,
+          y: 240,
+          pinned: true,
+          age: "42",
+          affected: false,
+          genotype: "+/-",
+          color: "#112233",
+          features: [{ id: "ft1", text: "Ataxia" }],
+          interview: { ageUnknown: true }, // stale flag alongside known age, plus known status & features
+        }),
+        mkNode("dup", "male", {
+          x: 400,
+          y: 120,
+          genotype: "-/-", // target non-empty should win
+          genotype2: "c.123A>G",
+          additionalGenotypes: ["BRCA2+"],
+          affectedLevel: 2,
+          insideText: "P1",
+          shading: "half",
+          color: "#999999", // target non-empty should win
+          color2: "#445566",
+          colorQ1: "#aa0000",
+          colorQ2: "#00aa00",
+          colorQ3: "#0000aa",
+          colorQ4: "#aaaa00",
+          interview: { statusUnknown: true, ageUnknown: true, featuresUnknown: true },
+        }),
+        mkNode("spouse", "female", { x: 500, y: 120 }),
+        mkNode("twinA", "male", { x: 450, y: 240 }),
+        mkNode("twinB", "male", { x: 520, y: 240 }),
+      ],
+      edges: [
+        { id: "e_gp", type: "couple", sourceId: "gf", targetId: "gm" },
+        { id: "e_t1", type: "parent-child", sourceId: "gf", targetId: "target" },
+        { id: "e_t2", type: "parent-child", sourceId: "gm", targetId: "target" },
+        // target already had a non-twin parent-child edge to twinA (ordered first) + dup adds twin metadata
+        { id: "e_tgt_tA", type: "parent-child", sourceId: "target", targetId: "twinA" },
+        { id: "e_dup_tA", type: "parent-child", sourceId: "dup", targetId: "twinA", twinGroup: "tg1", twinType: "m" },
+        { id: "e_dup_tB", type: "parent-child", sourceId: "dup", targetId: "twinB", twinGroup: "tg1", twinType: "m" },
+        { id: "e_sp", type: "couple", sourceId: "dup", targetId: "spouse" },
+        { id: "e_sp_tA", type: "parent-child", sourceId: "spouse", targetId: "twinA" },
+        { id: "e_sp_tB", type: "parent-child", sourceId: "spouse", targetId: "twinB" },
+      ],
+      annotations: [],
+    };
+
+    const merged = mergeNodes(canvas, "dup", "target");
+    const survivor = merged.nodes.find((n) => n.id === "target")!;
+
+    // Visual & genetic fields preserved (target non-empty kept, gaps filled from dup)
+    expect(survivor.genotype).toBe("+/-");
+    expect(survivor.genotype2).toBe("c.123A>G");
+    expect(survivor.additionalGenotypes).toEqual(["BRCA2+"]);
+    expect(survivor.affectedLevel).toBe(2);
+    expect(survivor.insideText).toBe("P1");
+    expect(survivor.shading).toBe("half");
+    expect(survivor.color).toBe("#112233");
+    expect(survivor.color2).toBe("#445566");
+    expect(survivor.colorQ1).toBe("#aa0000");
+    expect(survivor.colorQ2).toBe("#00aa00");
+    expect(survivor.colorQ3).toBe("#0000aa");
+    expect(survivor.colorQ4).toBe("#aaaa00");
+
+    // Known values on target are not overridden by dup's *Unknown flags, and cleared when known
+    expect(survivor.interview?.statusUnknown).toBe(false);
+    expect(survivor.interview?.ageUnknown).toBe(false);
+    expect(survivor.interview?.featuresUnknown).toBe(false);
+
+    // Twin metadata preserved when collapsing duplicate parent-child edges
+    const edgeToTwinA = merged.edges.find(
+      (e) => e.type === "parent-child" && e.sourceId === "target" && e.targetId === "twinA",
+    );
+    expect(edgeToTwinA?.twinGroup).toBe("tg1");
+    expect(edgeToTwinA?.twinType).toBe("m");
+
+    // Pinned target keeps exact position, while shifted generation (twinA/twinB, spouse) moves to proper Y rows
+    expect(survivor.x).toBe(150);
+    expect(survivor.y).toBe(240);
+    const twinANode = merged.nodes.find((n) => n.id === "twinA")!;
+    const spouseNode = merged.nodes.find((n) => n.id === "spouse")!;
+    expect(spouseNode.y).toBeCloseTo(240, 1);
+    expect(twinANode.y).toBeGreaterThan(survivor.y + 40);
+  });
 });
