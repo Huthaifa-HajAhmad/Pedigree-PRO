@@ -98,3 +98,23 @@
   - **HPO subset bundling & license compatibility:** Should we obtain explicit permission from HPO / legal sign-off to bundle a trimmed HPO subset in an `Apache-2.0` app under the HPO license (`https://hpo.jax.org/app/license`), OR instead support importing a user-provided local `hp.json` file offline at runtime?
 - **Known Gaps:**
   - Offline HPO term ID autocomplete (`hpo-terms.json` / `hpo-search.ts`) is deferred pending the HPO license decision above; free-text phenotype entry and reusable `familyFeatureChips` work without network calls.
+
+## Phase 7: Sweep Phase (`buildSweepQueue`, Progress Bar, & Question Card)
+
+### Task 7.1: Implement `buildSweepQueue(canvas)` & Sweep Card UI
+
+- **Status:** Done
+- **Commit:** `ab368b6`
+- **Tests added:** `artifacts/ppro/src/test/sweep-queue.test.tsx` (4 tests covering 1st-degree -> 2nd-degree -> 3rd-degree ordering, Listen answer removal for Mother & `sibsAsked`, 2nd-degree nieces/nephews & 3rd-degree cousins, and SweepCard mode switching + skip/advance)
+- **Phase 7 Gate Results:**
+  - `corepack pnpm run typecheck:libs` + workspace `typecheck`: passed
+  - `corepack pnpm run lint`: passed (0 errors)
+  - `corepack pnpm run format:check`: passed
+  - `corepack pnpm run check:deadcode`: passed
+  - `corepack pnpm --filter @workspace/ppro run test`: 53 files passed, 466 tests passed
+- **Decisions:**
+  - Named test file `sweep-queue.test.tsx` (plan listed `.ts`) because it mounts `<FamilyInterviewPanel />` with JSX.
+  - Ordered parents female-first (`Mother` before `Father`, `Maternal` before `Paternal`) in `buildSweepQueue` regardless of edge insertion order.
+  - Treated `isPlaceholder: true` nodes as unasked in Sweep even when `interview.statusUnknown === true` (initial placeholder metadata), clearing once promoted and answered.
+- **Open Questions:** None new (HPO question carried from Phase 6).
+- **Known Gaps:** None.
