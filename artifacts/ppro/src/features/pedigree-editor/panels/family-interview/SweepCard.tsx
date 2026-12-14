@@ -147,7 +147,6 @@ export function SweepCard({
                 ...n,
                 deceased: true,
                 isPlaceholder: false,
-                interview: { ...n.interview, statusUnknown: n.interview?.statusUnknown ?? false },
               }))
             }
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"

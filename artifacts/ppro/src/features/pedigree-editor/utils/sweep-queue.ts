@@ -219,59 +219,62 @@ function appendSecondAndThirdDegree(
   for (const sid of getSiblings(proband.id, parentsOf, childrenOf)) {
     const sib = byId.get(sid);
     if (!sib || !isAdultEligible(sib)) continue;
-    const sibChildren = childrenOf.get(sib.id) ?? [];
     const sibLabel = displayRole(sib, sib.type === "female" ? "Sister" : "Brother");
-    if (sibChildren.length === 0) {
-      all.push({
-        id: `children:${sib.id}`,
-        nodeId: sib.id,
-        degree: 2,
-        kind: "children",
-        title: `${sibLabel}'s children`,
-        prompt: `Any nieces or nephews (${sibLabel}'s children)?`,
-        femaleLabel: "+Niece",
-        maleLabel: "+Nephew",
-        answered: isAskFieldAnswered(sib.interview?.childrenAsked),
-      });
-    }
+    all.push({
+      id: `children:${sib.id}`,
+      nodeId: sib.id,
+      degree: 2,
+      kind: "children",
+      title: `${sibLabel}'s children`,
+      prompt: `Any nieces or nephews (${sibLabel}'s children)?`,
+      femaleLabel: "+Niece",
+      maleLabel: "+Nephew",
+      answered: isAskFieldAnswered(sib.interview?.childrenAsked),
+    });
   }
 
   for (const { node: au, side } of auntsUncles) {
     const auLabel = displayRole(au, au.type === "female" ? "Aunt" : "Uncle");
-    const auChildren = childrenOf.get(au.id) ?? [];
-    if (auChildren.length === 0) {
-      all.push({
-        id: `children:${au.id}`,
-        nodeId: au.id,
-        degree: 3,
-        kind: "children",
-        title: `${auLabel}'s children`,
-        prompt: `Any cousins on ${side} side (${auLabel}'s children)?`,
-        femaleLabel: "+Cousin (F)",
-        maleLabel: "+Cousin (M)",
-        answered: isAskFieldAnswered(au.interview?.childrenAsked),
-      });
-    }
+    all.push({
+      id: `children:${au.id}`,
+      nodeId: au.id,
+      degree: 3,
+      kind: "children",
+      title: `${auLabel}'s children`,
+      prompt: `Any cousins on ${side} side (${auLabel}'s children)?`,
+      femaleLabel: "+Cousin (F)",
+      maleLabel: "+Cousin (M)",
+      answered: isAskFieldAnswered(au.interview?.childrenAsked),
+    });
   }
 
   for (const cid of childrenOf.get(proband.id) ?? []) {
     const ch = byId.get(cid);
     if (!ch || !isAdultEligible(ch)) continue;
-    if ((childrenOf.get(ch.id) ?? []).length === 0) {
-      const chLabel = displayRole(ch, ch.type === "female" ? "Daughter" : "Son");
-      all.push({
-        id: `children:${ch.id}`,
-        nodeId: ch.id,
-        degree: 3,
-        kind: "children",
-        title: `${chLabel}'s children`,
-        prompt: `Any grandchildren (children of ${chLabel})?`,
-        femaleLabel: "+Granddaughter",
-        maleLabel: "+Grandson",
-        answered: isAskFieldAnswered(ch.interview?.childrenAsked),
-      });
-    }
+    const chLabel = displayRole(ch, ch.type === "female" ? "Daughter" : "Son");
+    all.push({
+      id: `children:${ch.id}`,
+      nodeId: ch.id,
+      degree: 3,
+      kind: "children",
+      title: `${chLabel}'s children`,
+      prompt: `Any grandchildren (children of ${chLabel})?`,
+      femaleLabel: "+Granddaughter",
+      maleLabel: "+Grandson",
+      answered: isAskFieldAnswered(ch.interview?.childrenAsked),
+    });
   }
+}
+
+function deduplicateQuestions(questions: readonly SweepQuestion[]): SweepQuestion[] {
+  const seen = new Set<string>();
+  const out: SweepQuestion[] = [];
+  for (const q of questions) {
+    if (seen.has(q.id)) continue;
+    seen.add(q.id);
+    out.push(q);
+  }
+  return out;
 }
 
 /**
@@ -286,10 +289,11 @@ export function buildSweepQueue(canvas: CanvasData): SweepQueueResult {
   const proband = canvas.nodes.find((n) => n.proband) ?? canvas.nodes[0]!;
   const { parentsOf, childrenOf } = buildAdjacency(canvas.edges);
 
-  const all: SweepQuestion[] = [];
-  appendFirstDegree(all, proband, byId, parentsOf, childrenOf);
-  appendSecondAndThirdDegree(all, proband, byId, parentsOf, childrenOf);
+  const raw: SweepQuestion[] = [];
+  appendFirstDegree(raw, proband, byId, parentsOf, childrenOf);
+  appendSecondAndThirdDegree(raw, proband, byId, parentsOf, childrenOf);
 
+  const all = deduplicateQuestions(raw);
   const openQuestions = all.filter((q) => !q.answered);
   return {
     totalCount: all.length,

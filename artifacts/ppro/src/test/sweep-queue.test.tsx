@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
@@ -208,5 +208,192 @@ describe("Sweep queue & SweepCard (Task 7.1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Don't know" }));
     expect(screen.getByTestId("sex-unknown-val").textContent).toBe("true");
     expect(screen.getByTestId("sweep-question-title").textContent).not.toMatch(/biological sex/i);
+  });
+
+  it("does not clear statusUnknown when clicking Deceased in SweepCard", () => {
+    const { canvas } = seedBaseFamily();
+    const initialCanvas: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) => (n.id === "proband" ? { ...n, type: "female" } : n)),
+    };
+
+    function StatusHarness() {
+      const [stateCanvas, setStateCanvas] = useState<CanvasData>(initialCanvas);
+      const proband = stateCanvas.nodes.find((n) => n.id === "proband")!;
+      return (
+        <div>
+          <span data-testid="proband-deceased">{String(proband.deceased)}</span>
+          <span data-testid="proband-status-unknown">{String(proband.interview?.statusUnknown)}</span>
+          <FamilyInterviewPanel
+            open
+            mode="sweep"
+            width={360}
+            onResizeMouseDown={vi.fn()}
+            onModeChange={vi.fn()}
+            onClose={vi.fn()}
+            onOpenAdvanced={vi.fn()}
+            selectedCount={1}
+            canvas={stateCanvas}
+            nodes={stateCanvas.nodes}
+            selectedIds={new Set(["proband"])}
+            onSelectNode={vi.fn()}
+            onUpdateNode={(nodeId, updater) =>
+              setStateCanvas((prev) => ({
+                ...prev,
+                nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+              }))
+            }
+          />
+        </div>
+      );
+    }
+
+    render(<StatusHarness />);
+    expect(screen.getByTestId("sweep-question-title").textContent).toMatch(/Proband · clinical status/i);
+
+    const sweepCard = screen.getByTestId("sweep-card");
+    fireEvent.click(within(sweepCard).getByRole("button", { name: "† Deceased" }));
+    expect(screen.getByTestId("proband-deceased").textContent).toBe("true");
+    expect(screen.getByTestId("proband-status-unknown").textContent).toBe("undefined");
+    // Clinical status question must stay open because Deceased does not specify affected/unaffected
+    expect(screen.getByTestId("sweep-question-title").textContent).toMatch(/Proband · clinical status/i);
+
+    fireEvent.click(within(sweepCard).getByRole("button", { name: "Unaffected" }));
+    expect(screen.getByTestId("proband-status-unknown").textContent).toBe("false");
+    expect(screen.getByTestId("sweep-question-title").textContent).not.toMatch(/Proband · clinical status/i);
+  });
+
+  it("de-duplicates sweep question IDs when the same person is reached via two relations, keeping the first", () => {
+    const sharedCanvas: CanvasData = {
+      nodes: [
+        {
+          id: "proband",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "25",
+          x: 200,
+          y: 240,
+        },
+        {
+          id: "mother",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Mother",
+          age: "50",
+          x: 150,
+          y: 120,
+        },
+        {
+          id: "father",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Father",
+          age: "52",
+          x: 250,
+          y: 120,
+        },
+        {
+          id: "shared_gm",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "",
+          age: "",
+          x: 200,
+          y: 0,
+        },
+      ],
+      edges: [
+        { id: "e_m", type: "parent-child", sourceId: "mother", targetId: "proband" },
+        { id: "e_f", type: "parent-child", sourceId: "father", targetId: "proband" },
+        { id: "e_mgm", type: "parent-child", sourceId: "shared_gm", targetId: "mother" },
+        { id: "e_pgm", type: "parent-child", sourceId: "shared_gm", targetId: "father" },
+      ],
+      annotations: [],
+    };
+
+    const queue = buildSweepQueue(sharedCanvas);
+    const ids = queue.openQuestions.map((q) => q.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const sharedGpQuestions = queue.openQuestions.filter((q) => q.id === "status:shared_gm");
+    expect(sharedGpQuestions).toHaveLength(1);
+    expect(sharedGpQuestions[0]!.title).toBe("Maternal GM");
+  });
+
+  it("applies the same childrenAsked rule to 2nd- and 3rd-degree children questions as 1st-degree", () => {
+    const { canvas: base } = seedBaseFamily();
+    const withSib = addInterviewSibling(base, "proband", "female");
+    const withAunt = addInterviewSibling(withSib.canvas, "mother", "female");
+    const withChild = {
+      ...withAunt.canvas,
+      nodes: [
+        ...withAunt.canvas.nodes.map((n) => {
+          if (n.id === withSib.createdId) return { ...n, age: "28" };
+          return n;
+        }),
+        {
+          id: "adult_child",
+          type: "female" as const,
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Adult Child",
+          age: "22",
+          x: 200,
+          y: 360,
+        },
+        {
+          id: "cousin_1",
+          type: "male" as const,
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Cousin",
+          age: "10",
+          x: 500,
+          y: 240,
+        },
+      ],
+      edges: [
+        ...withAunt.canvas.edges,
+        { id: "pc_adult_child", type: "parent-child" as const, sourceId: "proband", targetId: "adult_child" },
+        { id: "pc_cousin", type: "parent-child" as const, sourceId: withAunt.createdId, targetId: "cousin_1" },
+      ],
+    };
+
+    // Aunt already has 1 cousin recorded, but childrenAsked is unset -> still asks cousins question (same as 1st degree)
+    const beforeAsked = buildSweepQueue(withChild);
+    expect(beforeAsked.openQuestions.some((q) => q.id === `children:${withSib.createdId}`)).toBe(true);
+    expect(beforeAsked.openQuestions.some((q) => q.id === `children:${withAunt.createdId}`)).toBe(true);
+    expect(beforeAsked.openQuestions.some((q) => q.id === "children:adult_child")).toBe(true);
+
+    // Once childrenAsked is set ("done" / "none" / "unknown"), 2nd & 3rd degree children questions are omitted
+    const afterAsked: CanvasData = {
+      ...withChild,
+      nodes: withChild.nodes.map((n) => {
+        if (n.id === withSib.createdId) return { ...n, interview: { ...n.interview, childrenAsked: "none" } };
+        if (n.id === withAunt.createdId) return { ...n, interview: { ...n.interview, childrenAsked: "done" } };
+        if (n.id === "adult_child") return { ...n, interview: { ...n.interview, childrenAsked: "unknown" } };
+        return n;
+      }),
+    };
+    const afterQueue = buildSweepQueue(afterAsked);
+    expect(afterQueue.openQuestions.some((q) => q.id === `children:${withSib.createdId}`)).toBe(false);
+    expect(afterQueue.openQuestions.some((q) => q.id === `children:${withAunt.createdId}`)).toBe(false);
+    expect(afterQueue.openQuestions.some((q) => q.id === "children:adult_child")).toBe(false);
   });
 });
