@@ -65,7 +65,7 @@ const sampleActivity: ActivityItem[] = [
 ];
 
 vi.mock("@/lib/version", () => ({
-  getAppVersion: () => "v1.4.0",
+  getAppVersion: () => "v1.5.0",
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
@@ -421,8 +421,11 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
   it("renders refreshed What's New changelog without raw markdown or LaTeX syntax", () => {
     render(<WhatsNewPage />);
 
-    expect(screen.getByText("Upcoming · Post-1.4.0 Updates")).toBeInTheDocument();
-    expect(screen.getByText("Redesigned Clinical Dashboard & Profile Dock")).toBeInTheDocument();
+    expect(screen.getByText("Version 1.5.0")).toBeInTheDocument();
+    expect(screen.getByText("Version 1.4.2")).toBeInTheDocument();
+    expect(screen.getByText("Version 1.4.1")).toBeInTheDocument();
+    expect(screen.getByText("Chronicle Dashboard & Viewport-Pinned Collapsible App Shell")).toBeInTheDocument();
+    expect(screen.getByText("On-Canvas Quick Settings & Hover Hints")).toBeInTheDocument();
     expect(screen.queryByText(/\$F\$/)).not.toBeInTheDocument();
     expect(screen.queryByText(/`4m`/)).not.toBeInTheDocument();
   });

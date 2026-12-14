@@ -2,26 +2,41 @@
 
 All notable changes to the Pedigree PRO project.
 
-## [Unreleased] — 2026-12-13
+## [1.5.0] — 2026-12-14
 
-### Added & Improved
+### Added & Redesigned
 
-- **Clinical Dashboard Redesign**: Rebuilt the workspace home around recent pedigrees with miniature clinical pedigree glyphs, linked patient badges, node and version counts, direct pedigree creation and file import dialogs, a compact unified telemetry strip, and a deduplicated human-readable activity timeline.
-- **Interactive Sidebar Profile Dock**: Upgraded the sidebar footer into an upward-anchored popover menu with identity fingerprint, one-click sharing key copy, inline Light/Dark theme switcher, multi-profile switching, and quick navigation to Profile, Settings, and What's New.
-- **Node Appearance & Properties Panel Redesign**: Added live miniature clinical SVG symbol previews, unified vivid and pastel palettes, an interactive 2×2 quadrant selector, dual-split color swapping, and human-readable pedigree names replacing raw internal IDs.
-- **Canvas Tab Bar, Picker & Context Menu Overhaul**: Replaced skeuomorphic tabs with a compact content-hugging tab dock, standalone new/switch buttons, viewport-clamped keyboard-navigable context menus and flyouts, inline quick fill swatches, and a compact 2-column clinical status grid.
-- **Add Siblings Modal & Multi-Select Ergonomics**: Simplified Add Siblings into a single-column modal with an interactive birth-order strip, inline sex/status controls, a calendar clear-date action, full sibling respacing/edge preservation, and fixed Ctrl/Cmd/Shift multi-select across mousedown-to-click sequences.
-- **Cascading Drag & Generation Rail Sync**: Cascaded drag offsets to all descendants when moving couples, aligned newly created parent vertical placement, and kept generation rails synchronized.
+- **Chronicle Dashboard & Viewport-Pinned Collapsible App Shell**: Pinned the shell to `h-dvh` with a collapsible `240px`/`60px` sidebar rail persisted via `safe-local-storage`, an accessible mobile drawer (`inert` isolation + focus restoration), modular dashboard (`DashboardHeader`, container-responsive `StatsGrid`, `RecentPedigrees` with miniature glyphs, `RecentPatients`, day-grouped `ActivityFeed`, `QuickCreateDialog`), and an upward-anchored `ProfileDock` / `ProfileMenu` with sharing key copy and Light/Dark switching.
+- **App-Wide Flat Chronicle Modal Overhaul**: Audited and redesigned every dialog across the app (`ShareModal`, `ExportModal`, `HelpCenterDialog` + interactive `ShortcutTester`, `TemplateLibraryDialog` with live SVG thumbnails and twin-group/annotation preservation, `PedigreeWizardDialog`, `ImportDialog`, `FeatureTourModal`, `InbreedingInfoModal`, `AutoLockModal`, `ConfirmDialog`, `ErrorDialog`, and page modals), resolving focus restoration, keyboard-guard regressions, and active-share revocation/key validation.
+- **On-Canvas Double-Click Quick Settings & Hover Hints**: Added a portaled, screen-locked `CanvasQuickSettingsPopover` for instant styling of genotypes, labels, ages, node symbols, relationship lines, sibship bars, and generation rails, paired with screen-space prolonged-hover hint pills (auto-retiring after 3 uses) and a Properties panel grace window eliminating Click-1 side-panel races.
+- **Rebuilt Minimap & Active Tab Closing**: Rebuilt `Minimap` with uniform projection scaling, a true clamped camera viewport, `pointerCancel`-safe dragging, remarriage-safe family grouping, and a live zoom `%` + `Fit` footer. Fixed closing the active tab so fallback navigation, atomic `closeOtherTabs`, persisted `ppro_closed_tabs`, and `pedigree?.id === id` hydration guards work reliably.
+- **Node Appearance Panel, Tab Bar, Context Menu & Add Siblings**: Added live miniature clinical SVG symbol previews, unified vivid/pastel palettes, direct-click 2×2 quadrant editing, dual-split color swapping, and human-readable node names. Replaced skeuomorphic tabs with a compact tab dock, compacted the viewport-clamped context menu with inline quick swatches, simplified Add Siblings with a birth-order strip, and fixed `Ctrl`/`Cmd`/`Shift` multi-select.
+- **Cascading Descendant Drag & Remarriage Layout Stability**: Cascaded couple drag offsets to all descendants with synced generation rails, aligned new parent Y placement, prevented married-in founder couple collapse, and preserved left-to-right remarriage alignment and descendant centering when adding children.
 
-### Clinical & Export Hardening
+---
 
-- **Kinship, Mendelian Risk & Validation**: Hardened kinship DP and Mendelian risk calculations, added ancestor-BFS rejection of unsupported incestuous unions with clear import drop summaries, restricted genotype italics strictly to written gene names, improved accessible sex controls, and prevented bulk-couple self-loops.
-- **Export Fidelity**: Restored dropped node detail and geometry in PPTX output, emitted valid unique individual IDs in PED exports, preserved unanchored free-floating annotations on custom templates, and removed empty node prefixes for free annotations.
+## [1.4.2] — 2026-12-10
 
-### Reliability & Security
+### Clinical & Validation Hardening
 
-- **3-Way IPC Parity & Provenance**: Enforced exact command parity across Tauri desktop and browser backends, verified raw-payload `.ppro` Ed25519 signatures prior to schema normalization, and split the `PedigreeEdge` union with exit DbC checks and zero-PHI diagnostics.
-- **Storage, Sharing & Builds**: Prevented write loss on racing saves or malformed imports, kept desktop databases recoverable across restore/rekey/erase, sealed persisted share secrets, reported partial erasure accurately, and enabled Perl/OpenSSL-free encrypted SQLite desktop builds.
+- **Topological Kinship DP & Mendelian Risk**: Replaced shallow inbreeding heuristics with cycle-safe topological kinship DP (`calculateKinship` / `calculateInbreeding`) and wired Wright's inbreeding equilibrium (`q²(1−F) + qF`) into `risk-calculator.ts`.
+- **Cycle-Safe Incest Validation & Import Summaries**: Upgraded `validate-pedigree.ts` to arbitrary-depth ancestor BFS rejecting unsupported incestuous unions and surfaced `ImportDroppedSummary` in the import preview before saving.
+
+### Security, Parity & Reliability
+
+- **3-Way IPC Parity & Cross-Runtime Provenance**: Introduced a single-source typed `IpcContract` enforcing exact 44/44 command parity across React, browser WASM, and Tauri Rust backends, preserved omitted nullable fields in Rust partial updates, and verified raw-payload `.ppro` Ed25519 signatures prior to schema normalization across both runtimes.
+- **Storage, Vault Recovery & Sealed Share Secrets**: Prevented write loss on racing saves or malformed imports, kept encrypted desktop databases recoverable across restore/rekey/erase workflows, sealed persisted share secrets, and reported partial erasure accurately.
+- **Discriminated Edge Union & Zero-PHI Diagnostics**: Split `PedigreeEdge` into `CoupleEdge | ParentChildEdge`, added dev/test exit-boundary `assertLayoutPostconditions`, and introduced a bounded zero-PHI diagnostics ring buffer with one-click Copy Diagnostics recovery in error boundaries.
+
+---
+
+## [1.4.1] — 2026-11-18
+
+### Fixed & Improved
+
+- **Export Fidelity**: Restored dropped node detail and geometry in PPTX output, emitted valid unique individual IDs in Linkage PED exports, preserved unanchored free-floating annotations on custom templates, and removed empty node prefixes for free annotations.
+- **Database-Synced Canvas Tabs & Editor Fixes**: Synchronized open canvas tabs with stored database pedigrees, restricted genotype italics strictly to written gene names, aligned accessible sex controls, prevented self-loops during bulk couple creation, and stopped parsing the `"No patient"` sentinel as a numeric patient ID.
+- **Self-Contained Encrypted SQLite Builds**: Enabled Perl/OpenSSL-free static SQLite3 Multiple Ciphers desktop builds across Windows, macOS, and Linux.
 
 ---
 

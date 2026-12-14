@@ -27,58 +27,119 @@ const TAG_STYLES: Record<NonNullable<ReleaseEntry["tag"]>, string> = {
 
 const CHANGELOG_RELEASES: ReleaseSection[] = [
   {
-    version: "Upcoming · Post-1.4.0 Updates",
+    version: "Version 1.5.0",
     date: "December 2026",
     isLatest: true,
-    summary: "Workspace redesign, editor ergonomics, clinical risk hardening, and cross-runtime reliability.",
+    summary:
+      "Flat Chronicle workspace and modal redesign, on-canvas quick settings, rebuilt minimap, and remarriage layout stability.",
     entries: [
       {
-        title: "Redesigned Clinical Dashboard & Profile Dock",
+        title: "Chronicle Dashboard & Viewport-Pinned Collapsible App Shell",
         tag: "Editor & UI",
         description:
-          "Rebuilt the dashboard around recent pedigrees with miniature clinical glyphs, linked patient badges, node/version metrics, direct pedigree creation and file import, a deduplicated human-readable activity timeline, and an interactive sidebar profile menu with one-click sharing key copy and Light/Dark switching.",
+          "Pinned the workspace to full viewport height with a collapsible sidebar rail persisted across sessions, an accessible mobile drawer with background isolation and focus restoration, a container-responsive telemetry strip, miniature pedigree glyphs, recent patients, quick-create and import dialogs, a day-grouped activity timeline, and an upward-anchored profile dock with sharing key copy and Light/Dark switching.",
       },
       {
-        title: "Node Appearance & Properties Side Panel Redesign",
+        title: "App-Wide Flat Chronicle Modal Overhaul",
         tag: "Editor & UI",
         description:
-          "Introduced a live miniature clinical SVG symbol preview, unified vivid and pastel swatch palettes, interactive 2×2 quadrant toggles, dual-split color swapping, and human-readable pedigree labels replacing raw internal node identifiers.",
+          "Audited and redesigned every dialog—Share, Export, Pedigree Wizard, Template Library (with live SVG previews and twin-group/annotation preservation), Help Center (with an interactive Shortcut Tester), Import, Feature Tour, Inbreeding Guidance, Auto-Lock, and confirmation modals—fixing focus restoration, keyboard guards, and Share revocation and key validation flows.",
       },
       {
-        title: "Canvas Tabs, Context Menu, Add Siblings & Multi-Select",
+        title: "On-Canvas Quick Settings & Hover Hints",
         tag: "Editor & UI",
         description:
-          "Redesigned the canvas tab dock and pedigree switcher, compacted the node context menu with quadrant-aware viewport placement and inline quick fill swatches, streamlined the Add Siblings dialog with an interactive birth-order strip and sibling respacing, added a clear-date action to the date picker, and fixed Ctrl/Cmd/Shift multi-selection.",
+          "Double-clicking any node, genotype, label, age, relationship line, sibship bar, or generation rail now opens a screen-locked Quick Settings popover for instant styling controls, paired with prolonged-hover hint pills (auto-retiring after 3 uses) and a Properties panel grace window eliminating click races.",
       },
       {
-        title: "Cascading Descendant Drag & Generation Rail Sync",
+        title: "Rebuilt Minimap & Active Tab Closing",
         tag: "Editor & UI",
         description:
-          "Dragging couples now smoothly cascades visual offsets to all descendants, aligns newly created parent vertical placement, and keeps generation rails synchronized during live edits.",
+          "Rebuilt the Minimap with uniform aspect scaling, a true clamped camera viewport, live zoom readout with one-click Fit, and remarriage-safe family lines. Fixed closing the active tab so navigation falls back cleanly to the next open tab with persisted closed-tab state and race-free hydration.",
       },
       {
-        title: "Clinical Genetics & Validation Hardening",
+        title: "Node Appearance Panel, Tab Bar, Context Menu & Add Siblings",
+        tag: "Editor & UI",
+        description:
+          "Added a live miniature clinical SVG symbol preview, unified vivid and pastel palettes, direct-click 2×2 quadrant editing, dual-split color swapping, and human-readable node names. Replaced skeuomorphic tabs with a compact tab dock, compacted the viewport-clamped context menu with inline swatches, streamlined Add Siblings with a birth-order strip, and fixed Ctrl/Cmd/Shift multi-select.",
+      },
+      {
+        title: "Cascading Descendant Drag & Remarriage Layout Stability",
+        tag: "Editor & UI",
+        description:
+          "Dragging couples now cascades visual offsets smoothly to all descendants while keeping generation rails synchronized, aligns newly created parents to their generation row, prevents married-in founder couple collapse, and preserves left-to-right remarriage alignment when adding children.",
+      },
+    ],
+  },
+  {
+    version: "Version 1.4.2",
+    date: "December 2026",
+    summary: "7-layer clinical genetics, cryptographic provenance, dual-backend parity, and reliability hardening.",
+    entries: [
+      {
+        title: "Topological Kinship DP & Mendelian Risk Hardening",
+        tag: "Clinical",
+        description: (
+          <>
+            Replaced shallow inbreeding heuristics with cycle-safe topological kinship dynamic programming and wired
+            Wright&apos;s inbreeding equilibrium (<code className={CODE_CLS}>q²(1−F) + qF</code>) directly into
+            Mendelian risk calculations.
+          </>
+        ),
+      },
+      {
+        title: "Cycle-Safe Incest Validation & Import Drop Summaries",
         tag: "Clinical",
         description:
-          "Hardened kinship DP and Mendelian risk calculations, added ancestor-BFS detection rejecting unsupported incestuous unions with clear import drop summaries, restricted genotype italics strictly to written gene names, improved accessible sex controls, and prevented self-loops during bulk couple creation.",
+          "Upgraded pedigree validation to arbitrary-depth ancestor BFS rejecting unsupported incestuous unions and surfaced clear dropped-record exclusion summaries in the import preview before saving.",
       },
       {
-        title: "Export Fidelity (PPTX, PED & Annotations)",
-        tag: "Export & Sync",
-        description:
-          "Restored node geometry and detail in PowerPoint exports, emitted valid unique individual identifiers in Linkage PED exports, preserved unanchored free-floating annotations in custom templates, and removed empty prefixes on free annotations.",
-      },
-      {
-        title: "3-Way IPC Parity, Provenance & Vault Recovery",
+        title: "Strict 3-Way IPC Parity & Cross-Runtime Provenance",
         tag: "Security",
         description: (
           <>
-            Enforced exact command parity across Tauri desktop and browser backends, verified raw-payload{" "}
-            <code className={CODE_CLS}>.ppro</code> Ed25519 signatures prior to schema normalization, sealed persisted
-            share secrets, added race-safe canvas persistence and recoverable desktop restore/rekey/erase workflows, and
-            enabled Perl/OpenSSL-free encrypted SQLite builds.
+            Enforced exact 44-command parity across React, browser WASM, and Tauri Rust backends, preserved omitted
+            fields on partial updates, and verified raw-payload <code className={CODE_CLS}>.ppro</code> Ed25519
+            signatures prior to schema normalization across both runtimes.
           </>
         ),
+      },
+      {
+        title: "Race-Safe Persistence, Vault Recovery & Sealed Share Secrets",
+        tag: "Security",
+        description:
+          "Prevented write loss on racing saves or malformed imports, kept encrypted desktop databases recoverable across restore, rekey, and erase workflows, sealed persisted share secrets, and reported partial data erasure accurately.",
+      },
+      {
+        title: "Zero-PHI Diagnostics & Crash Recovery",
+        tag: "Security",
+        description:
+          "Split pedigree edges into a strict discriminated union with dev/test layout postcondition checks and added a bounded zero-PHI diagnostics ring buffer with one-click Copy Diagnostics recovery in error boundaries.",
+      },
+    ],
+  },
+  {
+    version: "Version 1.4.1",
+    date: "November 2026",
+    summary: "Export fidelity fixes, database-synced canvas tabs, and self-contained native encryption builds.",
+    entries: [
+      {
+        title: "Export Fidelity (PPTX, Linkage PED & Free Annotations)",
+        tag: "Export & Sync",
+        description:
+          "Restored dropped node detail and geometry in PowerPoint exports, emitted valid unique individual identifiers in Linkage PED exports, preserved unanchored free-floating annotations in custom templates, and removed empty prefixes on free annotations.",
+      },
+      {
+        title: "Database-Synced Canvas Tabs & Clinical Editor Fixes",
+        tag: "Editor & UI",
+        description:
+          'Synchronized open canvas tabs with stored database pedigrees, restricted genotype italics strictly to written gene names, aligned accessible sex controls, prevented self-loops during bulk couple creation, and fixed the "No patient" sentinel handling.',
+      },
+      {
+        title: "Self-Contained Encrypted SQLite Desktop Builds",
+        tag: "Security",
+        description:
+          "Built static SQLite3 Multiple Ciphers directly across Windows, macOS, and Linux without external Perl or OpenSSL toolchains.",
       },
     ],
   },
@@ -88,16 +149,19 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Line Crossing Bridges (Line Hopping)",
+        tag: "Editor & UI",
         description:
           "Added automatic intersection detection between vertical sibling drop lines and relationship lines, rendering clear visual arc jump bridges to prevent ambiguity.",
       },
       {
         title: "Clinical Symbols (SAB & Stillbirth)",
+        tag: "Clinical",
         description:
           "Standardized Spontaneous Abortion (SAB) to a clinical triangle shape (Δ) and implemented sex-specific Stillbirth (SB) symbols with diagonal slashes and validation.",
       },
       {
         title: "Multi-Family Generation Rails",
+        tag: "Editor & UI",
         description: (
           <>
             Independent connected-component Roman numeral generation rails (<code className={CODE_CLS}>I</code>,{" "}
@@ -108,18 +172,21 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
       },
       {
         title: "Cross-Tab Copy & Paste",
+        tag: "Editor & UI",
         description:
           "Seamlessly copy pedigree branches, subtrees, or individuals from one tab or project and paste into another while preserving relationships and clinical data.",
       },
       {
         title: "Subtree Alignment & Spacing",
+        tag: "Editor & UI",
         description:
           "Added family-aware alignment guides and one-click equal horizontal distribution tools for sibling groups and founders.",
       },
       {
-        title: "Apache 2.0 Open-Source Release",
+        title: "Zero-Knowledge Sharing, Vault Quarantine & Apache 2.0",
+        tag: "Security",
         description:
-          "Full transition to open-source governance with zero-knowledge encrypted relay sharing, updated security disclosures, and HIPAA compliance mapping.",
+          "Transitioned to Apache 2.0 open-source governance with ephemeral AES-256-GCM relay link sharing, fail-closed encrypted drafts and backups, desktop quarantine-on-key-mismatch protection, and dual-mode Ed25519 provenance verification.",
       },
     ],
   },
@@ -129,21 +196,25 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Layout Spacing Controls",
+        tag: "Editor & UI",
         description:
           'Added dynamic "Between Gen Gap" and "Sibship Drop Height" sliders to customize pedigree layouts with immediate live redraws on the canvas.',
       },
       {
         title: "Topological Layout Engine",
+        tag: "Editor & UI",
         description:
           "Upgraded the auto-layout engine to utilize topological Kahn sort longest-path layering, subtree-aware sibling spacing, and dynamic layout caching to prevent overlaps.",
       },
       {
         title: "Visual Quadrant Shading Editor",
+        tag: "Editor & UI",
         description:
           'Redesigned custom quadrant shading with a visual 2×2 grid segment selector, restricting segment customization strictly to the "Quadrant" shading style.',
       },
       {
         title: "Age in Months & Suffix Support",
+        tag: "Clinical",
         description: (
           <>
             Enabled typing custom age suffixes like months (<code className={CODE_CLS}>4m</code>). The DOB calculator
@@ -153,11 +224,13 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
       },
       {
         title: "Inbreeding Clinical Guidance",
+        tag: "Clinical",
         description:
           "Added a clinical information and evidence validation modal next to the Inbreeding Coefficients card, citing Wright (1922) and Bennett et al. (2021).",
       },
       {
         title: "UI & Accessibility Refinements",
+        tag: "Editor & UI",
         description: (
           <>
             Polished CSV/Spreadsheet warning contrast, added file upload extension hints (
@@ -174,6 +247,7 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Coefficient of Inbreeding",
+        tag: "Clinical",
         description: (
           <>
             Added dynamic inbreeding coefficient (<em>F</em>) calculation for the entire family tree, displaying
@@ -183,6 +257,7 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
       },
       {
         title: "Linkage / GATK PED File Support",
+        tag: "Export & Sync",
         description: (
           <>
             Introduced bi-directional import and export support for standard pedigree{" "}
@@ -192,21 +267,25 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
       },
       {
         title: "Custom Pedigree Templates",
+        tag: "Editor & UI",
         description:
-          "Enabled saving any pedigree structure to local templates with custom names/descriptions and a confirmation-backed gallery view.",
+          "Enabled saving any pedigree structure to local templates with custom names and descriptions in a confirmation-backed gallery view.",
       },
       {
-        title: "Dual-Phenotype Shading & Secondary Colors",
+        title: "Dual-Phenotype Shading, Multiple Genotypes & Publication Legend",
+        tag: "Clinical",
         description:
-          "Refactored quadrant split-shading styles and added a secondary color picker tool inside the Properties panel.",
+          "Added multiple genotype rows per individual, quadrant split-shading with a secondary color picker, and a publication-grade legend with custom shading previews.",
       },
       {
-        title: "Interactive UI Polish & Wizard Stability",
+        title: "Keyboard Navigation, Light/Dark Accents & Privacy Audit",
+        tag: "Editor & UI",
         description:
-          "Enhanced genotype input layouts, resolved wizard preview layout caching glitches, and prepended generation auto-labels in the risk panel.",
+          "Added canvas arrow-key navigation and digit shortcuts, simplified themes into Light/Dark modes with accent swatches, removed patient MRN fields for data minimization, and added SQLite header validation.",
       },
       {
         title: "Tauri Desktop Pinch Zoom & Native Support",
+        tag: "Editor & UI",
         description:
           "Resolved Windows trackpad pinch zoom consumption bugs and refined platform-specific configuration parity.",
       },
@@ -218,21 +297,25 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Genotype Customization",
+        tag: "Clinical",
         description:
           "Custom font sizes, symbol offsets, and colors for mutant (+), wild-type (-), and separator (/) symbols dynamically rendered under nodes.",
       },
       {
         title: "Segmented Panel Controls",
+        tag: "Editor & UI",
         description:
           "Upgraded Gender, Affection Status, and Genotype inputs to interactive segmented buttons with clinical icons.",
       },
       {
         title: "Interactive Onboarding Tour",
+        tag: "Editor & UI",
         description:
           "Feature walkthrough modal explaining shortcuts, validation alerts, risk calculations, and offline capabilities.",
       },
       {
         title: "Canvas Layout Integration",
+        tag: "Editor & UI",
         description:
           "Moved the TabBar inside the canvas area and aligned overlays with collapsible sidebars for a cleaner workspace.",
       },
@@ -244,16 +327,19 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Cross-Platform macOS Build",
+        tag: "Export & Sync",
         description:
           "Full macOS build support with platform-guarded WebView2 zoom resets and cross-platform home directory resolution.",
       },
       {
         title: "Pedigree Wizard & Onboarding",
+        tag: "Editor & UI",
         description:
           "Guided step-by-step wizard for creating family pedigrees and a first-run setup flow for new clinician profiles.",
       },
       {
         title: "Profile Danger Zone & Sibling Spacing",
+        tag: "Security",
         description:
           "Added confirmation-backed profile deletion with key revocation warnings, sibling spacing optimization, and click-background deselection.",
       },
@@ -265,6 +351,7 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Unified Version Timeline & Visual Diff Engine",
+        tag: "Editor & UI",
         description:
           "Consolidated version scrubber and session history into a single sidebar with direct canvas delta highlighting and clipped minimap bounds.",
       },
@@ -276,6 +363,7 @@ const CHANGELOG_RELEASES: ReleaseSection[] = [
     entries: [
       {
         title: "Accessibility Benchmarks",
+        tag: "Editor & UI",
         description:
           "Implemented axe-core automated accessibility checks, full keyboard navigation, and semantic ARIA labeling.",
       },

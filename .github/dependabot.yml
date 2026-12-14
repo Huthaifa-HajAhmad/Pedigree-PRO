@@ -4,6 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         patterns:
@@ -11,11 +13,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Major JS/TS upgrades (TypeScript ~5.9.2 ESLint pin, Zod v4, Vitest v5, @noble/ed25519 v3)
+      # are handled via intentional upgrade PRs rather than automated Dependabot bumps.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "cargo"
     directory: "/artifacts/ppro/src-tauri"
     schedule:
       interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         patterns:
@@ -23,8 +32,24 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Major RustCrypto / rand / webview2-com upgrades require coordinated API & Tauri compatibility testing.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    groups:
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
