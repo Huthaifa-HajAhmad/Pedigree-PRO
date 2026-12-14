@@ -783,10 +783,9 @@ describe("Risk Calculator - Autosomal Recessive (AR)", () => {
     const unknownRes = computeRisk(unknownNodes, edges, "index", "AR");
     expect(unknownRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(1);
     expect(unknownRes.entries.find((e) => e.label === "Risk individual is a carrier")?.value).toBe(0);
-    expect(unknownRes.entries.find((e) => e.label.includes("child") && e.label.includes("affected"))?.value).toBeCloseTo(
-      0.5 * POP_CARRIER,
-      6,
-    );
+    expect(
+      unknownRes.entries.find((e) => e.label.includes("child") && e.label.includes("affected"))?.value,
+    ).toBeCloseTo(0.5 * POP_CARRIER, 6);
   });
 });
 
@@ -1208,5 +1207,101 @@ describe("Risk Calculator - X-Linked Dominant (XLD)", () => {
     const res = computeRisk(nodes, [makeEdge("parent", "index")], "index", "XLD");
     expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
     expect(res.confidence).toBe("strong");
+  });
+
+  it("returns 0.5 upper bound for XLD son when an affected parent has unknown sex", () => {
+    const nodes = [
+      makeNode("index", "male", false),
+      makeNode("father", "male", false),
+      makeNode("parent", "unknown", true),
+    ];
+    const res = computeRisk(nodes, [makeEdge("father", "index"), makeEdge("parent", "index")], "index", "XLD");
+    expect(res.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(res.confidence).toBe("inferred");
+    expect(res.basis.join(" ")).toContain("sex is not recorded");
+    expect(res.basis.join(" ")).toContain("a father's X is not passed to sons");
+    expect(res.basis.join(" ")).toContain("if this parent is the mother, up to 50%");
+  });
+
+  it("honours isStatusUnknown for unknown-sex index in XLD", () => {
+    // Unknown-status parent with no affected sibling -> 0.01 with unknown-status wording (not 'No affected parents')
+    const baseUnknownNodes = [
+      makeNode("index", "unknown", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+    ];
+    const baseRes = computeRisk(
+      baseUnknownNodes,
+      [makeEdge("father", "index"), makeEdge("mother", "index")],
+      "index",
+      "XLD",
+    );
+    expect(baseRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(baseRes.confidence).toBe("assumed");
+    expect(baseRes.basis.join(" ")).toMatch(/unknown/i);
+    expect(baseRes.basis.join(" ")).not.toMatch(/No affected parents identified/i);
+
+    // Unknown-status mother + affected brother -> 0.5 upper bound
+    const matBroNodes = [
+      makeNode("index", "unknown", false),
+      makeNode("father", "male", false),
+      makeNode("mother", "female", false, false, "Mother", { statusUnknown: true }),
+      makeNode("brother", "male", true),
+    ];
+    const matBroRes = computeRisk(
+      matBroNodes,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "brother"),
+        makeEdge("mother", "brother"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(matBroRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(matBroRes.confidence).toBe("inferred");
+
+    // Unknown-status father + affected sister -> 0.5 sex-weighted upper bound (0.5*1.0 + 0.5*0)
+    const patSisNodes = [
+      makeNode("index", "unknown", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false),
+      makeNode("sister", "female", true),
+    ];
+    const patSisRes = computeRisk(
+      patSisNodes,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "sister"),
+        makeEdge("mother", "sister"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(patSisRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.5);
+    expect(patSisRes.confidence).toBe("inferred");
+
+    // Unknown-status father + affected brother (mother confirmed unaffected) -> father cannot pass X to son -> 0.01
+    const patBroNodes = [
+      makeNode("index", "unknown", false),
+      makeNode("father", "male", false, false, "Father", { statusUnknown: true }),
+      makeNode("mother", "female", false),
+      makeNode("brother", "male", true),
+    ];
+    const patBroRes = computeRisk(
+      patBroNodes,
+      [
+        makeEdge("father", "index"),
+        makeEdge("mother", "index"),
+        makeEdge("father", "brother"),
+        makeEdge("mother", "brother"),
+      ],
+      "index",
+      "XLD",
+    );
+    expect(patBroRes.entries.find((e) => e.label === "Risk individual is affected")?.value).toBe(0.01);
+    expect(patBroRes.confidence).toBe("assumed");
   });
 });
