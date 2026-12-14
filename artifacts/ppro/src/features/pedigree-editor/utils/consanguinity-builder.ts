@@ -6,10 +6,8 @@ import {
   parentPriority,
 } from "./consanguinity-linking";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
-import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
 import { computeAutoLayout } from "@/lib/auto-layout";
-import { buildGenerations, resolveAndRecenter } from "@/lib/layout-engine";
 import { validatePedigree, type ValidationIssue } from "@/lib/validate-pedigree";
 
 export type CoupleRelationshipKind =
@@ -135,22 +133,8 @@ function findNewValidationError(baseline: CanvasData, candidate: CanvasData): st
 
 function relayoutCanvas(canvas: CanvasData): CanvasData {
   const hasPinned = canvas.nodes.some((n) => n.pinned);
-  if (!hasPinned) {
-    return syncPlaceholderFlags({ ...canvas, nodes: computeAutoLayout(canvas.nodes, canvas.edges, false) });
-  }
-  const genOf = buildGenerations(canvas.nodes, canvas.edges);
-  const pinnedIds = new Set(canvas.nodes.filter((n) => n.pinned).map((n) => n.id));
-  const resolved = resolveAndRecenter(
-    canvas.nodes,
-    canvas.edges,
-    pinnedIds,
-    genOf,
-    undefined,
-    undefined,
-    NODE_GAP,
-    GEN_GRID,
-  );
-  return syncPlaceholderFlags({ ...canvas, nodes: resolved });
+  // Always run auto-layout (respecting pinned positions) so newly created ancestor rows get valid Y levels.
+  return syncPlaceholderFlags({ ...canvas, nodes: computeAutoLayout(canvas.nodes, canvas.edges, hasPinned) });
 }
 
 function applyUncleNieceWithAnalysis(

@@ -13,6 +13,7 @@ import {
   addInterviewPartner,
 } from "@/features/pedigree-editor/utils/interview-mutations";
 import { calculateInbreeding } from "@/lib/inbreeding";
+import { buildGenerations } from "@/lib/layout-engine";
 import { validatePedigree } from "@/lib/validate-pedigree";
 
 function stripPaternalGrandparents(canvas: CanvasData): CanvasData {
@@ -298,6 +299,45 @@ describe("Consanguinity branch builder (Task 8.1)", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.reason.length).toBeGreaterThan(5);
+    }
+  });
+
+  it("places new ancestors above children and preserves pinned proband coordinates on first_cousins maternal", () => {
+    const { canvas: base, probandId } = seedBaseFamily();
+    const pinnedBase: CanvasData = {
+      ...base,
+      nodes: base.nodes.map((n) => (n.id === probandId ? { ...n, pinned: true } : n)),
+    };
+    const withPartner = addInterviewPartner(pinnedBase, probandId);
+    const probandBefore = withPartner.canvas.nodes.find((n) => n.id === probandId)!;
+
+    const res = tryApplyCoupleRelationship(withPartner.canvas, probandId, withPartner.createdId, "first_cousins", {
+      side: "maternal",
+    });
+    expect(res.ok).toBe(true);
+
+    const byId = new Map(res.canvas.nodes.map((n) => [n.id, n]));
+    const probandAfter = byId.get(probandId)!;
+    expect(probandAfter.x).toBe(probandBefore.x);
+    expect(probandAfter.y).toBe(probandBefore.y);
+
+    for (const edge of res.canvas.edges) {
+      if (edge.type !== "parent-child") continue;
+      const parent = byId.get(edge.sourceId)!;
+      const child = byId.get(edge.targetId)!;
+      expect(parent.y).toBeLessThan(child.y);
+    }
+
+    const genOf = buildGenerations(res.canvas.nodes, res.canvas.edges);
+    const yByGen = new Map<number, number>();
+    for (const node of res.canvas.nodes) {
+      const gen = genOf.get(node.id)!;
+      const expectedY = yByGen.get(gen);
+      if (expectedY === undefined) {
+        yByGen.set(gen, node.y);
+      } else {
+        expect(node.y).toBeCloseTo(expectedY, 1);
+      }
     }
   });
 });
