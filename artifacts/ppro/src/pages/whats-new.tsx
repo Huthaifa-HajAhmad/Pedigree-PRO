@@ -27,9 +27,22 @@ const TAG_STYLES: Record<NonNullable<ReleaseEntry["tag"]>, string> = {
 
 const CHANGELOG_RELEASES: ReleaseSection[] = [
   {
-    version: "Version 1.5.0",
+    version: "Version 1.5.1",
     date: "December 2026",
     isLatest: true,
+    summary: "Universal macOS desktop packaging fix and full cross-platform 1.5 release parity.",
+    entries: [
+      {
+        title: "Universal macOS Desktop Packaging (Apple Silicon & Intel)",
+        tag: "Export & Sync",
+        description:
+          "Restored macOS darwin-arm64 and darwin-x64 native toolchain binaries for Vite, Rollup, Tailwind, and Lightning CSS so universal macOS desktop installers build and ship alongside Windows and Linux.",
+      },
+    ],
+  },
+  {
+    version: "Version 1.5.0",
+    date: "December 2026",
     summary:
       "Flat Chronicle workspace and modal redesign, on-canvas quick settings, rebuilt minimap, and remarriage layout stability.",
     entries: [

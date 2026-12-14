@@ -2,6 +2,14 @@
 
 All notable changes to the Pedigree PRO project.
 
+## [1.5.1] — 2026-12-14
+
+### Fixed
+
+- **Universal macOS Desktop Packaging**: Restored `darwin-arm64` and `darwin-x64` native binaries for `rollup`, `@tailwindcss/oxide`, and `lightningcss` in `pnpm-workspace.yaml`, enabling universal Apple Silicon + Intel macOS desktop builds alongside Windows and Linux.
+
+---
+
 ## [1.5.0] — 2026-12-14
 
 ### Added & Redesigned

@@ -65,7 +65,7 @@ const sampleActivity: ActivityItem[] = [
 ];
 
 vi.mock("@/lib/version", () => ({
-  getAppVersion: () => "v1.5.0",
+  getAppVersion: () => "v1.5.1",
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
@@ -421,6 +421,7 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
   it("renders refreshed What's New changelog without raw markdown or LaTeX syntax", () => {
     render(<WhatsNewPage />);
 
+    expect(screen.getByText("Version 1.5.1")).toBeInTheDocument();
     expect(screen.getByText("Version 1.5.0")).toBeInTheDocument();
     expect(screen.getByText("Version 1.4.2")).toBeInTheDocument();
     expect(screen.getByText("Version 1.4.1")).toBeInTheDocument();
