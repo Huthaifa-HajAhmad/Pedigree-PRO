@@ -1901,7 +1901,10 @@ export function resolveAndRecenter<T extends LayoutNode>(
     twinGapMono,
     twinGapDizygotic,
   );
-  const swapped = swapCouplePartners(resolved2, edges, nodeGap, finalExcludeIds);
+  // Only pinned people block the partner swap. Callers also exclude unpinned couples to keep
+  // them still (for example when toggling a couple's order), and those must still swap.
+  const pinnedIds = new Set(resolved2.filter((n) => n.pinned).map((n) => n.id));
+  const swapped = swapCouplePartners(resolved2, edges, nodeGap, pinnedIds);
   const result = recenterAllFamilies(
     swapped,
     edges,

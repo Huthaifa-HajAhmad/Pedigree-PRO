@@ -1436,6 +1436,28 @@ describe("layout-engine", () => {
     });
   });
 
+  describe("resolveAndRecenter couple inversion with excluded nodes", () => {
+    const couple = (pinned: boolean): any[] => [
+      { id: "A", type: "male", x: 100, y: 120, pinned },
+      { id: "B", type: "female", x: 100 + NODE_GAP, y: 120 },
+    ];
+    const invertedEdge: any[] = [{ id: "e1", sourceId: "A", targetId: "B", type: "couple", inverted: true }];
+
+    it("still swaps an unpinned couple that the caller keeps still (toggle couple inversion)", () => {
+      // Toggling inversion passes both partners as excluded so the couple does not drift,
+      // and relies on the partner swap to flip them.
+      const result = resolveAndRecenter(couple(false), invertedEdge, new Set(["A", "B"]));
+      const a = result.find((n) => n.id === "A")!;
+      const b = result.find((n) => n.id === "B")!;
+      expect(b.x).toBeLessThan(a.x);
+    });
+
+    it("does not swap a couple when one partner is pinned", () => {
+      const result = resolveAndRecenter(couple(true), invertedEdge, new Set(["A"]));
+      expect(result.find((n) => n.id === "A")!.x).toBe(100);
+    });
+  });
+
   describe("layout quality assertions", () => {
     it("asserts that computeAutoLayout produces zero collisions on a standard structure", () => {
       const nodes: any[] = [
