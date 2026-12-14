@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { describe, it, expect } from "vitest";
-import { parseHaploPainterCSV, parseCsv, parseFile } from "@/lib/import-pedigree";
+import { parseHaploPainterCSV, parseCsv, parseFile, deduplicateEdges } from "@/lib/import-pedigree";
 
 describe("parseHaploPainterCSV", () => {
   it("parses a basic 3-generation tab-delimited pedigree", () => {
@@ -354,5 +354,106 @@ describe("parseHaploPainterCSV robustness enhancements", () => {
     expect(
       result.warnings.some((w) => w.includes("Validation warning:") && w.toLowerCase().includes("avuncular")),
     ).toBe(true);
+  });
+
+  it("keeps one copy of relationships and warns on CSV with a repeated individual/parent-child row", () => {
+    const csv = [
+      "id,family_id,father_id,mother_id,sex,affected",
+      "1,FAM001,0,0,male,1",
+      "2,FAM001,0,0,female,1",
+      "3,FAM001,1,2,male,2",
+      "3,FAM001,1,2,male,2",
+    ].join("\n");
+
+    const result = parseCsv(csv, "duplicate.csv");
+    expect(result.canvasData.nodes).toHaveLength(3);
+    expect(result.canvasData.edges.filter((e) => e.type === "couple")).toHaveLength(1);
+    expect(result.canvasData.edges.filter((e) => e.type === "parent-child")).toHaveLength(2);
+    expect(result.warnings.some((w) => /duplicate/i.test(w))).toBe(true);
+    expect(result.droppedSummary).toBeUndefined();
+  });
+
+  it("keeps one copy of relationships and warns on PED with a repeated individual/parent-child row", () => {
+    const ped = ["FAM001 1 0 0 1 1", "FAM001 2 0 0 2 1", "FAM001 3 1 2 1 2", "FAM001 3 1 2 1 2"].join("\n");
+
+    const result = parseFile(ped, "duplicate.ped");
+    expect(result.canvasData.nodes).toHaveLength(3);
+    expect(result.canvasData.edges.filter((e) => e.type === "couple")).toHaveLength(1);
+    expect(result.canvasData.edges.filter((e) => e.type === "parent-child")).toHaveLength(2);
+    expect(result.warnings.some((w) => /duplicate/i.test(w))).toBe(true);
+    expect(result.droppedSummary).toBeUndefined();
+  });
+
+  it("preserves a same-sex couple on PED import with a validation warning", () => {
+    const ped = ["FAM001 1 0 0 1 1", "FAM001 2 0 0 1 1", "FAM001 3 1 2 1 2"].join("\n");
+
+    const result = parseFile(ped, "same-sex.ped");
+    expect(result.droppedSummary).toBeUndefined();
+    expect(result.canvasData.nodes).toHaveLength(3);
+
+    const n1 = result.canvasData.nodes.find((n) => n.label === "1");
+    const n2 = result.canvasData.nodes.find((n) => n.label === "2");
+    expect(n1).toBeDefined();
+    expect(n2).toBeDefined();
+
+    const coupleEdge = result.canvasData.edges.find(
+      (e) =>
+        e.type === "couple" &&
+        ((e.sourceId === n1!.id && e.targetId === n2!.id) || (e.sourceId === n2!.id && e.targetId === n1!.id)),
+    );
+    expect(coupleEdge).toBeDefined();
+    expect(result.canvasData.edges.filter((e) => e.type === "parent-child")).toHaveLength(2);
+    expect(
+      result.warnings.some((w) => w.includes("Validation warning:") && w.toLowerCase().includes("same-sex couple")),
+    ).toBe(true);
+  });
+
+  it("preserves a same-sex couple on CSV import with a validation warning", () => {
+    const csv = [
+      "id,family_id,father_id,mother_id,sex,affected",
+      "1,FAM001,0,0,female,1",
+      "2,FAM001,0,0,female,1",
+      "3,FAM001,1,2,female,2",
+    ].join("\n");
+
+    const result = parseCsv(csv, "same-sex.csv");
+    expect(result.droppedSummary).toBeUndefined();
+    expect(result.canvasData.nodes).toHaveLength(3);
+
+    const n1 = result.canvasData.nodes.find((n) => n.label === "1");
+    const n2 = result.canvasData.nodes.find((n) => n.label === "2");
+    expect(n1).toBeDefined();
+    expect(n2).toBeDefined();
+
+    const coupleEdge = result.canvasData.edges.find(
+      (e) =>
+        e.type === "couple" &&
+        ((e.sourceId === n1!.id && e.targetId === n2!.id) || (e.sourceId === n2!.id && e.targetId === n1!.id)),
+    );
+    expect(coupleEdge).toBeDefined();
+    expect(result.canvasData.edges.filter((e) => e.type === "parent-child")).toHaveLength(2);
+    expect(
+      result.warnings.some((w) => w.includes("Validation warning:") && w.toLowerCase().includes("same-sex couple")),
+    ).toBe(true);
+  });
+});
+
+describe("deduplicateEdges", () => {
+  it("keeps the first edge for repeated couple and parent-child pairs and records a warning", () => {
+    const warnings: string[] = [];
+    const deduped = deduplicateEdges(
+      [
+        { id: "e1", type: "couple", sourceId: "n1", targetId: "n2" },
+        { id: "e2", type: "couple", sourceId: "n2", targetId: "n1" },
+        { id: "e3", type: "parent-child", sourceId: "n1", targetId: "n3" },
+        { id: "e4", type: "parent-child", sourceId: "n1", targetId: "n3" },
+        { id: "e5", type: "parent-child", sourceId: "n3", targetId: "n1" },
+        { id: "e6", type: "divorced", sourceId: "n1", targetId: "n2" },
+      ],
+      warnings,
+    );
+
+    expect(deduped.map((e) => e.id)).toEqual(["e1", "e3", "e5", "e6"]);
+    expect(warnings).toEqual(["Removed 2 duplicate relationship links (kept first occurrence)."]);
   });
 });

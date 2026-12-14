@@ -1,5 +1,5 @@
 import { computeAutoLayout } from "./auto-layout";
-import { validatePedigree } from "./validate-pedigree";
+import { validatePedigree, type ValidationIssue, type ValidationResult } from "./validate-pedigree";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 export interface CanvasData {
@@ -77,36 +77,89 @@ function parseAffectionLevel(code: string): { affected: boolean; level: number }
   return { affected: true, level: n };
 }
 
-// ---------------------------------------------------------------------------
-// Convert intermediate → CanvasData (G2: SAB/adoption, G3: consanguinity groups, G5: couple-bar edges)
-// ---------------------------------------------------------------------------
-function toCanvasData(
-  individuals: Individual[],
+/**
+ * Removes repeated edges sharing the same type and node pair (directed for parent-child,
+ * unordered for partner links), keeping the first occurrence and recording an import warning.
+ */
+export function deduplicateEdges(edges: PedigreeEdge[], warnings?: string[]): PedigreeEdge[] {
+  const seenKeys = new Set<string>();
+  const uniqueEdges: PedigreeEdge[] = [];
+  let removedCount = 0;
+
+  for (const edge of edges) {
+    // Keep opposite-direction parent-child edges (e.g. A->B and B->A) so cycle validation catches them.
+    const key =
+      edge.type === "parent-child"
+        ? `${edge.type}:${edge.sourceId}:${edge.targetId}`
+        : edge.sourceId < edge.targetId
+          ? `${edge.type}:${edge.sourceId}:${edge.targetId}`
+          : `${edge.type}:${edge.targetId}:${edge.sourceId}`;
+    if (seenKeys.has(key)) {
+      removedCount++;
+      continue;
+    }
+    seenKeys.add(key);
+    uniqueEdges.push(edge);
+  }
+
+  if (removedCount > 0 && warnings) {
+    warnings.push(
+      `Removed ${removedCount} duplicate relationship link${removedCount === 1 ? "" : "s"} (kept first occurrence).`,
+    );
+  }
+  return uniqueEdges;
+}
+
+function formatErrorIssueWarning(issue: ValidationIssue, errorNodeIds: Set<string>, errorEdgeIds: Set<string>): string {
+  const hasDroppedEdges = issue.edgeIds?.some((id) => errorEdgeIds.has(id)) ?? false;
+  const hasDroppedNodes = issue.nodeIds?.some((id) => errorNodeIds.has(id)) ?? false;
+  if (hasDroppedEdges && hasDroppedNodes) {
+    return `Dropped invalid structure: ${issue.message}. ${issue.detail ?? ""}`;
+  }
+  if (hasDroppedEdges) {
+    return `Dropped edge: ${issue.message}. ${issue.detail ?? ""}`;
+  }
+  if (hasDroppedNodes) {
+    return `Dropped node: ${issue.message}. ${issue.detail ?? ""}`;
+  }
+  return `Warned (kept): ${issue.message}. ${issue.detail ?? ""}`;
+}
+
+/**
+ * Collects node and edge IDs from error-severity issues only so warning-severity issues
+ * never drop imported edges or nodes, and appends validation warnings for the import preview.
+ */
+function collectErrorSetsAndWarnings(
+  validation: ValidationResult,
   warnings?: string[],
-): { canvasData: CanvasData; droppedSummary?: ImportDroppedSummary } {
-  const nodes: PedigreeNode[] = individuals.map((ind, idx) => {
-    const ext = ind as ExtendedIndividual;
-    const nodeType: PedigreeNode["type"] = ext.type === "sab" ? "sab" : ind.sex;
-    return {
-      id: `n_${ind.rawId}_${idx}`,
-      type: nodeType,
-      affected: ind.affected,
-      ...(ind.affected && ind.affectedLevel > 0 ? { affectedLevel: ind.affectedLevel } : {}),
-      carrier: false,
-      deceased: ext.deceased ?? false,
-      proband: ext.proband ?? false,
-      adopted: ext.adopted ?? false,
-      label: ind.name || ind.rawId,
-      age: ind.age,
-      notes: ext.notes || undefined,
-      x: 100 + idx * 120,
-      y: 100,
-    };
-  });
+): { errorNodeIds: Set<string>; errorEdgeIds: Set<string> } {
+  const errorNodeIds = new Set<string>();
+  const errorEdgeIds = new Set<string>();
 
-  const rawToNode = new Map(individuals.map((ind, idx) => [ind.rawId, `n_${ind.rawId}_${idx}`]));
-  const byRawId = new Map(individuals.map((i) => [i.rawId, i as ExtendedIndividual]));
+  for (const issue of validation.issues) {
+    if (issue.severity !== "error") continue;
+    for (const id of issue.nodeIds ?? []) errorNodeIds.add(id);
+    for (const id of issue.edgeIds ?? []) errorEdgeIds.add(id);
+  }
 
+  if (validation.issues.length > 0 && warnings) {
+    for (const issue of validation.issues) {
+      warnings.push(
+        issue.severity === "error"
+          ? formatErrorIssueWarning(issue, errorNodeIds, errorEdgeIds)
+          : `Validation warning: ${issue.message}. ${issue.detail ?? ""}`,
+      );
+    }
+  }
+
+  return { errorNodeIds, errorEdgeIds };
+}
+
+function buildEdgesFromIndividuals(
+  individuals: Individual[],
+  rawToNode: Map<string, string>,
+  byRawId: Map<string, ExtendedIndividual>,
+): PedigreeEdge[] {
   const edges: PedigreeEdge[] = [];
   let edgeIdx = 0;
 
@@ -144,7 +197,6 @@ function toCanvasData(
   }
 
   // G5: Parent-child edges — two edges per child (father→child + mother→child)
-  // The renderer should detect same-targetId edges and route through the couple bar midpoint
   for (const ind of individuals) {
     const ext = ind as ExtendedIndividual;
     const twinProps = {
@@ -171,66 +223,73 @@ function toCanvasData(
     }
   }
 
-  const validation = validatePedigree({ nodes, edges });
-  if (validation.issues.length > 0 && warnings) {
-    for (const issue of validation.issues) {
-      if (issue.severity === "error") {
-        const hasDroppedEdges = issue.edgeIds && issue.edgeIds.some((id) => validation.invalidEdgeIds.has(id));
-        const hasDroppedNodes = issue.nodeIds && issue.nodeIds.some((id) => validation.invalidNodeIds.has(id));
-        if (hasDroppedEdges && hasDroppedNodes) {
-          warnings.push(`Dropped invalid structure: ${issue.message}. ${issue.detail ?? ""}`);
-        } else if (hasDroppedEdges) {
-          warnings.push(`Dropped edge: ${issue.message}. ${issue.detail ?? ""}`);
-        } else if (hasDroppedNodes) {
-          warnings.push(`Dropped node: ${issue.message}. ${issue.detail ?? ""}`);
-        } else {
-          warnings.push(`Warned (kept): ${issue.message}. ${issue.detail ?? ""}`);
-        }
-      } else {
-        warnings.push(`Validation warning: ${issue.message}. ${issue.detail ?? ""}`);
-      }
-    }
-  }
+  return edges;
+}
 
-  const cleanEdges = edges.filter((e) => !validation.invalidEdgeIds.has(e.id));
+// ---------------------------------------------------------------------------
+// Convert intermediate → CanvasData (G2: SAB/adoption, G3: consanguinity groups, G5: couple-bar edges)
+// ---------------------------------------------------------------------------
+function toCanvasData(
+  individuals: Individual[],
+  warnings?: string[],
+): { canvasData: CanvasData; droppedSummary?: ImportDroppedSummary } {
+  const nodes: PedigreeNode[] = individuals.map((ind, idx) => {
+    const ext = ind as ExtendedIndividual;
+    const nodeType: PedigreeNode["type"] = ext.type === "sab" ? "sab" : ind.sex;
+    return {
+      id: `n_${ind.rawId}_${idx}`,
+      type: nodeType,
+      affected: ind.affected,
+      ...(ind.affected && ind.affectedLevel > 0 ? { affectedLevel: ind.affectedLevel } : {}),
+      carrier: false,
+      deceased: ext.deceased ?? false,
+      proband: ext.proband ?? false,
+      adopted: ext.adopted ?? false,
+      label: ind.name || ind.rawId,
+      age: ind.age,
+      notes: ext.notes || undefined,
+      x: 100 + idx * 120,
+      y: 100,
+    };
+  });
 
-  // Determine originally connected nodes
+  const rawToNode = new Map(individuals.map((ind, idx) => [ind.rawId, `n_${ind.rawId}_${idx}`]));
+  const byRawId = new Map(individuals.map((i) => [i.rawId, i as ExtendedIndividual]));
+  const rawEdges = buildEdgesFromIndividuals(individuals, rawToNode, byRawId);
+  const dedupedEdges = deduplicateEdges(rawEdges, warnings);
+
+  const validation = validatePedigree({ nodes, edges: dedupedEdges });
+  const { errorNodeIds, errorEdgeIds } = collectErrorSetsAndWarnings(validation, warnings);
+
+  // Only error-severity issues remove edges; warning-severity issues (e.g. same_sex_couple) keep them.
+  const cleanEdges = dedupedEdges.filter((e) => !errorEdgeIds.has(e.id));
+
   const originalConnectedNodeIds = new Set<string>();
-  for (const e of edges) {
+  for (const e of dedupedEdges) {
     originalConnectedNodeIds.add(e.sourceId);
     originalConnectedNodeIds.add(e.targetId);
   }
 
-  // Determine clean connected nodes
   const cleanConnectedNodeIds = new Set<string>();
   for (const e of cleanEdges) {
     cleanConnectedNodeIds.add(e.sourceId);
     cleanConnectedNodeIds.add(e.targetId);
   }
 
-  // Errors that should cause node drops
-  const errorNodeIds = new Set<string>(
-    validation.issues.filter((i) => i.severity === "error").flatMap((i) => i.nodeIds || []),
-  );
-
   const cleanNodes = nodes.filter((n) => {
-    // Drop nodes associated with validation errors
     if (errorNodeIds.has(n.id)) return false;
-    // Drop nodes that became orphaned/disconnected because their edges were dropped
-    if (originalConnectedNodeIds.has(n.id) && !cleanConnectedNodeIds.has(n.id)) {
-      return false;
-    }
+    // Drop nodes that became disconnected because all of their error edges were removed.
+    if (originalConnectedNodeIds.has(n.id) && !cleanConnectedNodeIds.has(n.id)) return false;
     return true;
   });
 
-  const finalEdges = cleanEdges.filter(
-    (e) => cleanNodes.some((n) => n.id === e.sourceId) && cleanNodes.some((n) => n.id === e.targetId),
-  );
+  const cleanNodeIdSet = new Set(cleanNodes.map((n) => n.id));
+  const finalEdges = cleanEdges.filter((e) => cleanNodeIdSet.has(e.sourceId) && cleanNodeIdSet.has(e.targetId));
 
   const positionedNodes = computeAutoLayout(cleanNodes, finalEdges, false) as PedigreeNode[];
-  const cleanNodeIds = new Set(positionedNodes.map((n) => n.id));
-  const droppedNodeLabels = nodes.filter((n) => !cleanNodeIds.has(n.id)).map((n) => n.label || n.id);
-  const droppedEdgeCount = Math.max(0, edges.length - finalEdges.length);
+  const positionedNodeIds = new Set(positionedNodes.map((n) => n.id));
+  const droppedNodeLabels = nodes.filter((n) => !positionedNodeIds.has(n.id)).map((n) => n.label || n.id);
+  const droppedEdgeCount = Math.max(0, rawEdges.length - finalEdges.length);
   const droppedSummary =
     droppedNodeLabels.length > 0 || droppedEdgeCount > 0 ? { droppedNodeLabels, droppedEdgeCount } : undefined;
 
@@ -397,10 +456,13 @@ export function parseCsv(content: string, filename: string): ParseResult {
   }
 
   const familyIds = new Set<string>();
+  const seenIds = new Set<string>();
 
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
+    const raw = line.trim();
+    if (!raw) continue;
     const row = parseCSVLine(line, delimiter);
 
     const rawId = colId !== -1 ? (row[colId] ?? `row_${i}`) : `row_${i}`;
@@ -413,6 +475,11 @@ export function parseCsv(content: string, filename: string): ParseResult {
     const age = colAge !== -1 ? (row[colAge] ?? "") : "";
 
     if (!rawId) continue;
+    if (seenIds.has(rawId)) {
+      warnings.push(`Duplicate individual ID "${rawId}" at line ${i + 1}: skipped`);
+      continue;
+    }
+    seenIds.add(rawId);
 
     familyIds.add(famId);
 
