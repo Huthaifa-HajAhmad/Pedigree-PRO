@@ -1,11 +1,11 @@
+import * as api from "@workspace/api-client-react";
+import { isTauriRuntime } from "@workspace/api-client-react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import { migrateLegacyKeys } from "./lib/safe-local-storage";
 import { getDiagnosticsReport } from "./lib/diagnostics";
-import * as api from "@workspace/api-client-react";
-import { isTauriRuntime } from "@workspace/api-client-react";
+import { migrateLegacyKeys } from "./lib/safe-local-storage";
 
 migrateLegacyKeys();
 

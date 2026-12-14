@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { RelationshipModalPopover } from "./RelationshipModalPopover";
 import { SamePersonPicker } from "./SamePersonPicker";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 
 export interface MoreDetailsSectionProps {
   node: PedigreeNode;

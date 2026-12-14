@@ -169,7 +169,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     expect(screen.getByTestId("age-out").textContent).toBe("");
     expect(onChangeSpy).not.toHaveBeenCalled();
     expect(screen.getByTestId("age-keypad-draft").textContent).toBe("~45");
-    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("age-out").textContent).toBe("~45");
 
@@ -178,7 +178,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     fireEvent.click(screen.getByRole("button", { name: "9" }));
     expect(screen.getByTestId("age-keypad-draft").textContent).toBe("9");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cancel$/ }));
     expect(screen.getByTestId("age-out").textContent).toBe("~45");
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
 
@@ -222,7 +222,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     // 40s shortcut + Done
     fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "40s" }));
-    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(screen.getByTestId("age-out").textContent).toBe("40s");
     expect(onChangeSpy).toHaveBeenCalledTimes(3);
 
@@ -230,7 +230,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByTestId("button-age-unknown"));
     expect(screen.getByTestId("age-out").textContent).toBe("40s");
-    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(screen.getByTestId("age-out").textContent).toBe("");
     expect(screen.getByTestId("unk-out").textContent).toBe("true");
     expect(onChangeSpy).toHaveBeenCalledTimes(4);
@@ -270,7 +270,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.click(screen.getByRole("button", { name: "2" }));
     expect(editorState.history).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(editorState.history).toHaveLength(1);
     expect(editorState.canvas.nodes.find((n) => n.id === "proband")?.age).toBe("42");
 
@@ -397,7 +397,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.click(screen.getByRole("button", { name: "1" }));
     fireEvent.click(screen.getByRole("button", { name: "2" }));
     expect(screen.getByTestId("proband-onset").textContent).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Done", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(screen.getByTestId("proband-onset").textContent).toBe("12");
 
     // Switch to Mother and tap reusable family chip in one tap

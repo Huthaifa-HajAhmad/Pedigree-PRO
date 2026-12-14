@@ -1,6 +1,6 @@
+import { AgeKeypadPopover } from "./AgeKeypadPopover";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import type { SweepQuestion } from "@/features/pedigree-editor/utils/sweep-queue";
-import { AgeKeypadPopover } from "./AgeKeypadPopover";
 
 export interface SweepCardProps {
   question: SweepQuestion | null;

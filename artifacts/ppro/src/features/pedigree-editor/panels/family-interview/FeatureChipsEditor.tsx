@@ -1,9 +1,9 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
+import { AgeKeypadPopover } from "./AgeKeypadPopover";
 import type { CanvasData, PedigreeFeature, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { getNodeFeatures, syncConditionSummary } from "@/features/pedigree-editor/utils/features";
-import { AgeKeypadPopover } from "./AgeKeypadPopover";
 
 export interface FamilyFeatureChip {
   text: string;

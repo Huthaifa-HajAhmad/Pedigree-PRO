@@ -1,0 +1,126 @@
+import { SlidersHorizontal } from "lucide-react";
+import type React from "react";
+import { PersonRow } from "./PersonRow";
+import { countParents, getPartnersForNode, getSiblingsForNode } from "./panel-helpers";
+import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import type { FamilyBlock } from "@/features/pedigree-editor/utils/interview-mutations";
+
+function EmptyBlocksFallback({
+  mode,
+  selectedCount,
+  onOpenAdvanced,
+}: {
+  mode: "listen" | "sweep";
+  selectedCount: number;
+  onOpenAdvanced: () => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        {mode === "listen"
+          ? "Record relatives and clinical features in any order as the patient speaks."
+          : "Step through unasked relatives in clinical counseling order."}
+      </p>
+      {selectedCount > 0 && (
+        <button
+          type="button"
+          data-testid="button-family-advanced"
+          onClick={onOpenAdvanced}
+          className="min-h-[44px] w-full flex items-center justify-center gap-2 px-3 rounded-md border border-border text-xs font-medium hover:bg-accent transition-colors"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          Advanced properties
+        </button>
+      )}
+    </div>
+  );
+}
+
+export interface FamilyBlockListProps {
+  mode: "listen" | "sweep";
+  blocks: FamilyBlock[];
+  selectedCount: number;
+  canvas?: CanvasData;
+  autoLabels?: Map<string, string>;
+  selectedIds?: Set<string>;
+  bindRowRef: (nodeId: string) => (el: HTMLElement | null) => void;
+  onSelectNode?: (nodeId: string) => void;
+  onUpdateNode?: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  onUpdateCanvas?: (updater: (prev: CanvasData) => CanvasData) => void;
+  onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
+  onUnmarkTwins?: (nodeIds: string[]) => void;
+  onAddSibling?: (sourceId: string, sex: "female" | "male") => void;
+  onAddChild?: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
+  onAddPartner?: (sourceId: string) => void;
+  onAddParents?: (sourceId: string) => void;
+  onOpenAdvanced: () => void;
+  renderFeaturesSlot?: (node: PedigreeNode) => React.ReactNode;
+  renderMoreSlot?: (node: PedigreeNode) => React.ReactNode;
+}
+
+export function FamilyBlockList({
+  mode,
+  blocks,
+  selectedCount,
+  canvas,
+  autoLabels,
+  selectedIds,
+  bindRowRef,
+  onSelectNode,
+  onUpdateNode,
+  onUpdateCanvas,
+  onMarkAsTwins,
+  onUnmarkTwins,
+  onAddSibling,
+  onAddChild,
+  onAddPartner,
+  onAddParents,
+  onOpenAdvanced,
+  renderFeaturesSlot,
+  renderMoreSlot,
+}: FamilyBlockListProps) {
+  if (blocks.length === 0) {
+    return <EmptyBlocksFallback mode={mode} selectedCount={selectedCount} onOpenAdvanced={onOpenAdvanced} />;
+  }
+
+  return (
+    <>
+      {blocks.map((block) => (
+        <section key={block.key} className="space-y-1.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+            {block.title}
+          </h3>
+          <div className="space-y-1.5">
+            {block.items.map(({ node, roleLabel }) => (
+              <PersonRow
+                key={node.id}
+                node={node}
+                roleLabel={roleLabel}
+                autoLabel={autoLabels?.get(node.id)}
+                expanded={Boolean(selectedIds?.has(node.id))}
+                canvas={canvas}
+                partners={canvas ? getPartnersForNode(canvas, node.id) : []}
+                siblings={canvas ? getSiblingsForNode(canvas, node.id) : []}
+                parentCount={canvas ? countParents(canvas, node.id) : 0}
+                familyFeatureChips={canvas?.familyFeatureChips ?? []}
+                rowRef={bindRowRef(node.id)}
+                onSelect={(id) => onSelectNode?.(id)}
+                onUpdateNode={(id, updater) => onUpdateNode?.(id, updater)}
+                onUpdateCanvas={onUpdateCanvas}
+                onMarkAsTwins={onMarkAsTwins}
+                onUnmarkTwins={onUnmarkTwins}
+                onAddSibling={(id, sex) => onAddSibling?.(id, sex)}
+                onAddChild={(id, sex, pid) => onAddChild?.(id, sex, pid)}
+                onAddPartner={(id) => onAddPartner?.(id)}
+                onAddParents={(id) => onAddParents?.(id)}
+                onOpenAdvanced={onOpenAdvanced}
+                featuresSlot={renderFeaturesSlot?.(node)}
+                moreSlot={renderMoreSlot?.(node)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

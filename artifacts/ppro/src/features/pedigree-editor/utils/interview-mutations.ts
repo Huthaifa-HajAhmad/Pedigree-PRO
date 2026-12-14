@@ -1,7 +1,7 @@
+import { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type FamilyBlockKey } from "./family-blocks";
 import type { CanvasData, PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { GEN_GRID, NODE_GAP } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband, syncPlaceholderFlags } from "@/features/pedigree-editor/utils/base-family";
-import { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type FamilyBlockKey } from "./family-blocks";
 import {
   buildGenerations,
   computeNewChildX,

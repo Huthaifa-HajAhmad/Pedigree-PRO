@@ -34,8 +34,8 @@ import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
-import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import { seedBaseFamily, promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
+import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import {
   addInterviewChild,
   addInterviewParents,

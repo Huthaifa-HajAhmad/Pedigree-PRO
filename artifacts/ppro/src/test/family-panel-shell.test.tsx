@@ -1,5 +1,5 @@
-import { computeHash } from "@workspace/crypto";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { computeHash } from "@workspace/crypto";
 import { describe, it, expect, vi } from "vitest";
 import { pedigreeEditorReducer } from "@/features/pedigree-editor/context/reducer";
 import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
