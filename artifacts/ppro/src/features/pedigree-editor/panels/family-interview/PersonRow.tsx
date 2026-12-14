@@ -345,6 +345,7 @@ export function PersonRow({
               canvas={canvas}
               onUpdateNode={onUpdateNode}
               onUpdateCanvas={onUpdateCanvas}
+              onSelectNode={onSelect}
               onMarkAsTwins={onMarkAsTwins}
               onUnmarkTwins={onUnmarkTwins}
             />

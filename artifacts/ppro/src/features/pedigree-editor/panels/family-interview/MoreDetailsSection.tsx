@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { RelationshipModalPopover } from "./RelationshipModalPopover";
+import { SamePersonPicker } from "./SamePersonPicker";
 
 export interface MoreDetailsSectionProps {
   node: PedigreeNode;
@@ -10,6 +11,7 @@ export interface MoreDetailsSectionProps {
   canvas?: CanvasData;
   onUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
   onUpdateCanvas?: (updater: (prev: CanvasData) => CanvasData) => void;
+  onSelectNode?: (nodeId: string) => void;
   onMarkAsTwins?: (nodeIds: string[], twinType: "m" | "d") => void;
   onUnmarkTwins?: (nodeIds: string[]) => void;
   extraSlot?: ReactNode;
@@ -22,6 +24,7 @@ export function MoreDetailsSection({
   canvas,
   onUpdateNode,
   onUpdateCanvas,
+  onSelectNode,
   onMarkAsTwins,
   onUnmarkTwins,
   extraSlot,
@@ -205,9 +208,11 @@ export function MoreDetailsSection({
             className="w-full rounded-md border border-border bg-background p-2.5 text-xs resize-y"
           />
 
-          {canvas && onUpdateCanvas && partners.length > 0 && (
+          {canvas && onUpdateCanvas && (
             <div className="space-y-1">
-              <div className="text-[11px] font-medium text-muted-foreground">Consanguinity</div>
+              {(partners.length > 0 || !node.isPlaceholder) && (
+                <div className="text-[11px] font-medium text-muted-foreground">Consanguinity &amp; Deduplication</div>
+              )}
               {partners.map((partner) => (
                 <RelationshipModalPopover
                   key={partner.id}
@@ -217,6 +222,12 @@ export function MoreDetailsSection({
                   onUpdateCanvas={onUpdateCanvas}
                 />
               ))}
+              <SamePersonPicker
+                canvas={canvas}
+                node={node}
+                onUpdateCanvas={onUpdateCanvas}
+                onSelectNode={onSelectNode}
+              />
             </div>
           )}
 
