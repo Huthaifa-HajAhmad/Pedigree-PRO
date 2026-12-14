@@ -245,6 +245,11 @@ export interface PedigreeEditorOps {
   backgroundSaveVersion: (label: string) => Promise<void>;
   openFamilyPanel: () => void;
   toggleFamilyPanel: () => void;
+  interviewAddSibling: (sourceId: string, sex: "female" | "male") => void;
+  interviewAddChild: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
+  interviewAddPartner: (sourceId: string) => void;
+  interviewAddParents: (sourceId: string) => void;
+  interviewUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
 }
 
 export interface PedigreeEditorMemo {
