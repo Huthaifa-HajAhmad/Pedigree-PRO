@@ -295,6 +295,106 @@ describe("Placeholder filtering and exclusion", () => {
     expect(phEdges.length).toBe(2);
   });
 
+  it("preserves confirmed parent-child descent line in prepareSvgForExport when co-parent is a placeholder", () => {
+    const noop = vi.fn();
+    const father: PedigreeNode = {
+      id: "father",
+      type: "male",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Father",
+      age: "",
+      x: 100,
+      y: 0,
+      isPlaceholder: true,
+    };
+    const mother: PedigreeNode = {
+      id: "mother",
+      type: "female",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "Mother",
+      age: "45",
+      x: 200,
+      y: 0,
+    };
+    const proband: PedigreeNode = {
+      id: "proband",
+      type: "female",
+      affected: true,
+      carrier: false,
+      deceased: false,
+      proband: true,
+      label: "Proband",
+      age: "12",
+      x: 150,
+      y: 120,
+    };
+    const nodes = [father, mother, proband];
+    const coupleEdge: PedigreeEdge = { id: "e_c", type: "couple", sourceId: "father", targetId: "mother" };
+    const pc1: PedigreeEdge = { id: "e_pc1", type: "parent-child", sourceId: "father", targetId: "proband" };
+    const pc2: PedigreeEdge = { id: "e_pc2", type: "parent-child", sourceId: "mother", targetId: "proband" };
+    const edges = [coupleEdge, pc1, pc2];
+
+    const { container } = render(
+      createElement(
+        "svg",
+        null,
+        createElement(EdgeLine, { edge: coupleEdge, nodes, invalid: false }),
+        createElement(
+          "g",
+          { id: "sibship-wrapper" },
+          createElement(SibshipGroup, {
+            parentIds: ["father", "mother"],
+            childIds: ["proband"],
+            nodes,
+            edges,
+            annotations: [],
+            invalid: false,
+            edgeType: "couple",
+          }),
+        ),
+        ...nodes.map((node) =>
+          createElement(NodeShape, {
+            key: node.id,
+            node,
+            selected: false,
+            isLinkSource: false,
+            invalid: false,
+            onClick: noop,
+            onDragStart: noop,
+            onContextMenu: noop,
+            onDoubleClick: noop,
+          }),
+        ),
+      ),
+    );
+
+    const svgEl = container.querySelector("svg") as SVGSVGElement;
+    // Before export: placeholder node and couple bar are faint/marked; confirmed descent path is not
+    const sibPathBefore = svgEl.querySelector("#sibship-wrapper path");
+    expect(sibPathBefore).not.toBeNull();
+    expect(sibPathBefore?.getAttribute("data-placeholder-edge")).toBeNull();
+    expect(sibPathBefore?.getAttribute("opacity")).toBeNull();
+
+    const { clone } = prepareSvgForExport(svgEl, nodes);
+    expect(clone.querySelector('[data-placeholder="true"]')).toBeNull();
+    expect(clone.querySelector('[data-placeholder-edge="true"]')).toBeNull();
+    // Confirmed mother, confirmed proband, and their parent-child descent line survive export
+    expect(clone.querySelector("#node-shape-mother")).not.toBeNull();
+    expect(clone.querySelector("#node-shape-proband")).not.toBeNull();
+    const exportedPaths = clone.querySelectorAll("#sibship-wrapper path");
+    expect(exportedPaths.length).toBeGreaterThan(0);
+    // Descent starts from confirmed mother (x=200), not empty couple midpoint (x=150)
+    const dAttr = exportedPaths[0]?.getAttribute("d") ?? "";
+    expect(dAttr).toContain("M 200 ");
+    expect(dAttr).toContain("L 150 ");
+  });
+
   it("shows placeholder exclusion notice and filtered counts in ExportModal", () => {
     const withPh = withPlaceholders();
     const noop = vi.fn();
