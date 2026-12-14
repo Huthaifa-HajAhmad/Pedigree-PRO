@@ -3,7 +3,8 @@ import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas
 import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { pedigreeEditorReducer } from "@/features/pedigree-editor/context/reducer";
 import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
-import { validateNodeMerge, mergeNodes } from "@/features/pedigree-editor/utils/merge-nodes";
+import { mergeNodes } from "@/features/pedigree-editor/utils/merge-nodes";
+import { validateNodeMerge } from "@/features/pedigree-editor/utils/merge-validation";
 
 function mkNode(id: string, type: PedigreeNode["type"], opts: Partial<PedigreeNode> = {}): PedigreeNode {
   return {

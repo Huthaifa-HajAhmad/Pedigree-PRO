@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
-import { mergeNodes, validateNodeMerge } from "@/features/pedigree-editor/utils/merge-nodes";
+import { mergeNodes } from "@/features/pedigree-editor/utils/merge-nodes";
+import { validateNodeMerge } from "@/features/pedigree-editor/utils/merge-validation";
 
 export interface SamePersonPickerProps {
   canvas: CanvasData;
