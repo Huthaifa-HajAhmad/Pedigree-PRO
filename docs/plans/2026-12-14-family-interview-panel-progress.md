@@ -118,3 +118,28 @@
   - Treated `isPlaceholder: true` nodes as unasked in Sweep even when `interview.statusUnknown === true` (initial placeholder metadata), clearing once promoted and answered.
 - **Open Questions:** None new (HPO question carried from Phase 6).
 - **Known Gaps:** None.
+
+## Phase 8: Consanguinity Tools ("How are they related?" & "Same person" Merge)
+
+### Task 8.1: "How are they related?" Couple Branch Builder
+
+- **Status:** Done
+- **Commit:** `4453757`
+- **Tests added:** `artifacts/ppro/src/test/consanguinity-builder.test.ts` (4 tests covering `"not_sure"`, `"first_cousins"` $F=0.0625$ with existing maternal grandparent reuse & conditional side/older-gen follow-up, `"double_first_cousins"` $F=0.125$ & `"second_cousins"` $F=0.015625$, and `"uncle_niece"` $F=0.125$ with `avuncular_union` warning / `0` errors)
+
+### Task 8.2: "Same person" Atomic Node Merge
+
+- **Status:** Done
+- **Commit:** `91d9746`
+- **Tests added:** `artifacts/ppro/src/test/merge-nodes.test.ts` (2 tests covering `validateNodeMerge` guards for cycles, `>2` parents, and placeholders, plus `mergeNodes` metadata/feature union, edge/annotation rewrite, and single-step `UNDO`)
+- **Phase 8 Gate Results:**
+  - `corepack pnpm run typecheck:libs` + workspace `typecheck`: passed
+  - `corepack pnpm run lint`: passed (0 errors)
+  - `corepack pnpm run format:check`: passed
+  - `corepack pnpm run check:deadcode`: passed
+  - `corepack pnpm --filter @workspace/ppro run test`: 55 files passed, 472 tests passed
+- **Decisions:**
+  - In `consanguinity-builder.ts`, `analyzeCoupleLineage` infers side (`maternal` / `paternal`) when only one parent or only one side's grandparents exist, and infers older generation in uncle–niece unions whenever partner ancestor depths differ.
+  - `mergeNodes` deduplicates merged features by `hpoId` when present (otherwise normalized `text`) and promotes `"couple"` -> `"consanguinity"` if duplicate edges collapse.
+- **Open Questions:** None new (HPO question carried from Phase 6).
+- **Known Gaps:** None.
