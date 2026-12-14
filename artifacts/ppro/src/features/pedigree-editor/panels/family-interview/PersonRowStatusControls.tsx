@@ -6,6 +6,17 @@ const SEX_PILLS: Array<{ value: "male" | "female" | "unknown"; label: string }> 
   { value: "unknown", label: "Unknown" },
 ];
 
+function applySexChoice(n: PedigreeNode, sex: "male" | "female" | "unknown"): PedigreeNode {
+  if (sex === "unknown") {
+    return { ...n, type: "unknown", isPlaceholder: false, interview: { ...n.interview, sexUnknown: true } };
+  }
+  if (!n.interview || !("sexUnknown" in n.interview)) {
+    return { ...n, type: sex, isPlaceholder: false };
+  }
+  const { sexUnknown: _removed, ...restInterview } = n.interview;
+  return { ...n, type: sex, isPlaceholder: false, interview: restInterview };
+}
+
 function SexPillsGroup({
   node,
   onUpdateNode,
@@ -21,7 +32,7 @@ function SexPillsGroup({
           type="button"
           data-testid={`button-family-sex-${pill.value}`}
           aria-pressed={node.type === pill.value}
-          onClick={() => onUpdateNode(node.id, (n) => ({ ...n, type: pill.value, isPlaceholder: false }))}
+          onClick={() => onUpdateNode(node.id, (n) => applySexChoice(n, pill.value))}
           className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
             node.type === pill.value
               ? "border-primary bg-primary/10 text-primary font-semibold"

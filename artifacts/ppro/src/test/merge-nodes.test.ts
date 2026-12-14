@@ -447,4 +447,45 @@ describe("Same person atomic node merge (Task 8.2)", () => {
     const merged3 = mergeNodes(consCanvas, "d2", "t2");
     expect(merged3.edges.find((e) => e.type !== "parent-child")?.type).toBe("consanguinity");
   });
+
+  it("drops sexUnknown when merged node type is not unknown, and keeps it when both are unknown", () => {
+    const knownTargetCanvas: CanvasData = {
+      nodes: [
+        mkNode("target", "male", { x: 100 }),
+        mkNode("dup", "unknown", { x: 250, interview: { sexUnknown: true } }),
+      ],
+      edges: [],
+      annotations: [],
+    };
+    const mergedKnown = mergeNodes(knownTargetCanvas, "dup", "target");
+    const survivorKnown = mergedKnown.nodes.find((n) => n.id === "target")!;
+    expect(survivorKnown.type).toBe("male");
+    expect(survivorKnown.interview?.sexUnknown).toBeUndefined();
+
+    const unknownTargetCanvas: CanvasData = {
+      nodes: [
+        mkNode("target", "unknown", { x: 100, interview: { sexUnknown: true } }),
+        mkNode("dup", "female", { x: 250 }),
+      ],
+      edges: [],
+      annotations: [],
+    };
+    const mergedResolved = mergeNodes(unknownTargetCanvas, "dup", "target");
+    const survivorResolved = mergedResolved.nodes.find((n) => n.id === "target")!;
+    expect(survivorResolved.type).toBe("female");
+    expect(survivorResolved.interview?.sexUnknown).toBeUndefined();
+
+    const bothUnknownCanvas: CanvasData = {
+      nodes: [
+        mkNode("target", "unknown", { x: 100 }),
+        mkNode("dup", "unknown", { x: 250, interview: { sexUnknown: true } }),
+      ],
+      edges: [],
+      annotations: [],
+    };
+    const mergedUnknown = mergeNodes(bothUnknownCanvas, "dup", "target");
+    const survivorUnknown = mergedUnknown.nodes.find((n) => n.id === "target")!;
+    expect(survivorUnknown.type).toBe("unknown");
+    expect(survivorUnknown.interview?.sexUnknown).toBe(true);
+  });
 });

@@ -533,4 +533,54 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
       }
     }
   });
+
+  it("syncs interview.sexUnknown when clicking Unknown, Male, and Female sex pills in Listen mode", () => {
+    let latestCanvas: CanvasData = seedBaseFamily().canvas;
+
+    function SexSyncHarness() {
+      const [canvas, setCanvas] = useState<CanvasData>(() => latestCanvas);
+      const [selectedIds] = useState<Set<string>>(() => new Set(["proband"]));
+      latestCanvas = canvas;
+      return (
+        <FamilyInterviewPanel
+          open
+          mode="listen"
+          width={360}
+          onResizeMouseDown={vi.fn()}
+          onModeChange={vi.fn()}
+          onClose={vi.fn()}
+          onOpenAdvanced={vi.fn()}
+          selectedCount={1}
+          canvas={canvas}
+          nodes={canvas.nodes}
+          selectedIds={selectedIds}
+          onSelectNode={vi.fn()}
+          onUpdateNode={(nodeId, updater) =>
+            setCanvas((prev) => ({
+              ...prev,
+              nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+            }))
+          }
+        />
+      );
+    }
+
+    render(<SexSyncHarness />);
+
+    fireEvent.click(screen.getByTestId("button-family-sex-unknown"));
+    expect(latestCanvas.nodes.find((n) => n.id === "proband")?.interview?.sexUnknown).toBe(true);
+
+    fireEvent.click(screen.getByTestId("button-family-sex-female"));
+    const afterFemale = latestCanvas.nodes.find((n) => n.id === "proband")!;
+    expect(afterFemale.type).toBe("female");
+    expect(afterFemale.interview?.sexUnknown).toBeFalsy();
+
+    fireEvent.click(screen.getByTestId("button-family-sex-unknown"));
+    expect(latestCanvas.nodes.find((n) => n.id === "proband")?.interview?.sexUnknown).toBe(true);
+
+    fireEvent.click(screen.getByTestId("button-family-sex-male"));
+    const afterMale = latestCanvas.nodes.find((n) => n.id === "proband")!;
+    expect(afterMale.type).toBe("male");
+    expect(afterMale.interview?.sexUnknown).toBeFalsy();
+  });
 });

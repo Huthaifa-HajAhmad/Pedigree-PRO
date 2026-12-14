@@ -57,6 +57,7 @@ function mergeInterviewMeta(
   hasKnownFeatures: boolean,
   hasKnownAge: boolean,
   survivorHasParents: boolean,
+  mergedType: PedigreeNode["type"],
 ): NodeInterviewMeta {
   const statusUnknown = resolveMergedStatusUnknown(target, dup);
   const ageUnknown = resolveUnknownFlag(
@@ -87,6 +88,11 @@ function mergeInterviewMeta(
   }
   if (target.interview?.statusAsked || dup.interview?.statusAsked) {
     meta.statusAsked = true;
+  }
+  if (mergedType !== "unknown") {
+    delete meta.sexUnknown;
+  } else if (target.interview?.sexUnknown || dup.interview?.sexUnknown) {
+    meta.sexUnknown = true;
   }
   if (survivorHasParents) {
     delete meta.parentsUnknown;
@@ -159,11 +165,13 @@ function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode, survivorHasP
   const mergedAge = target.age?.trim() ? target.age : dup.age;
   const mergedDob = pickString(target.dob, dup.dob);
 
+  const mergedType = target.type !== "unknown" ? target.type : dup.type;
+
   return {
     ...target,
     ...mergeVisualAndGeneticFields(target, dup),
     ...mergeBooleanFlags(target, dup),
-    type: target.type !== "unknown" ? target.type : dup.type,
+    type: mergedType,
     label: target.label?.trim() ? target.label : dup.label,
     age: mergedAge,
     dob: mergedDob,
@@ -176,6 +184,7 @@ function mergeNodeMetadata(target: PedigreeNode, dup: PedigreeNode, survivorHasP
       mergedFeatures.length > 0 || Boolean(mergedCondition),
       Boolean(mergedAge?.trim() || mergedDob?.trim()),
       survivorHasParents,
+      mergedType,
     ),
   };
 }
