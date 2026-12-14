@@ -320,6 +320,12 @@ describe("Same person atomic node merge (Task 8.2)", () => {
       mergePair({ interview: { statusUnknown: true } }, { interview: { statusUnknown: false } }).interview
         ?.statusUnknown,
     ).toBe(false);
+    expect(mergePair({}, {}).interview?.statusAsked).toBeUndefined();
+    expect(mergePair({}, { interview: { statusAsked: true } }).interview?.statusAsked).toBe(true);
+    expect(mergePair({ interview: { statusAsked: true } }, {}).interview?.statusAsked).toBe(true);
+    expect(
+      mergePair({ interview: { statusAsked: false } }, { interview: { statusAsked: true } }).interview?.statusAsked,
+    ).toBe(true);
   });
 
   it("blocks pregnancy/SAB merges with born people or each other, and blocks stillbirth into living person", () => {

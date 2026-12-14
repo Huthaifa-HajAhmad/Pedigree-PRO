@@ -55,7 +55,7 @@ function ClinicalStatusGroup({
             ...n,
             affected: !n.affected,
             isPlaceholder: false,
-            interview: { ...n.interview, statusUnknown: false },
+            interview: { ...n.interview, statusUnknown: false, statusAsked: true },
           }))
         }
         className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
@@ -91,7 +91,7 @@ function ClinicalStatusGroup({
               affected: false,
               carrier: false,
               isPlaceholder: false,
-              interview: { ...n.interview, statusUnknown: nextUnknown },
+              interview: { ...n.interview, statusUnknown: nextUnknown, statusAsked: true },
             };
           })
         }

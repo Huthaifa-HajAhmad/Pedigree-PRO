@@ -10,6 +10,8 @@ export interface PedigreeFeature {
 
 export interface NodeInterviewMeta {
   statusUnknown?: boolean;
+  /** True once a clinician has explicitly answered clinical status (even if Unknown). */
+  statusAsked?: boolean;
   sexUnknown?: boolean;
   ageUnknown?: boolean;
   featuresUnknown?: boolean;

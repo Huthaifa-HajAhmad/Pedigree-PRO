@@ -85,6 +85,9 @@ function mergeInterviewMeta(
   } else {
     meta.statusUnknown = statusUnknown;
   }
+  if (target.interview?.statusAsked || dup.interview?.statusAsked) {
+    meta.statusAsked = true;
+  }
   if (survivorHasParents) {
     delete meta.parentsUnknown;
   }

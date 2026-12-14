@@ -76,6 +76,7 @@ function parseNodeInterview(raw: unknown): NodeInterviewMeta | undefined {
   const rec = raw as Record<string, unknown>;
   const meta: NodeInterviewMeta = {};
   if (typeof rec.statusUnknown === "boolean") meta.statusUnknown = rec.statusUnknown;
+  if (typeof rec.statusAsked === "boolean") meta.statusAsked = rec.statusAsked;
   if (typeof rec.sexUnknown === "boolean") meta.sexUnknown = rec.sexUnknown;
   if (typeof rec.ageUnknown === "boolean") meta.ageUnknown = rec.ageUnknown;
   if (typeof rec.featuresUnknown === "boolean") meta.featuresUnknown = rec.featuresUnknown;

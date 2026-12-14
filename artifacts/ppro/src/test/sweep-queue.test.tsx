@@ -263,6 +263,230 @@ describe("Sweep queue & SweepCard (Task 7.1)", () => {
     expect(screen.getByTestId("sweep-question-title").textContent).not.toMatch(/Proband · clinical status/i);
   });
 
+  it("keeps Maternal GM status question open after tapping Deceased first, and sets aria-pressed", () => {
+    const { canvas } = seedBaseFamily();
+    // Mark 1st-degree questions answered so Sweep lands on 2nd-degree Maternal GM (still a fresh placeholder)
+    const readyForMgm: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) => {
+        if (n.id === "proband") {
+          return {
+            ...n,
+            type: "female",
+            age: "30",
+            interview: { statusUnknown: false, statusAsked: true, sibsAsked: "none", childrenAsked: "none" },
+          };
+        }
+        if (n.id === "mother" || n.id === "father") {
+          return { ...n, isPlaceholder: false, age: "60", interview: { statusUnknown: false, statusAsked: true } };
+        }
+        return n;
+      }),
+    };
+
+    function MgmHarness() {
+      const [stateCanvas, setStateCanvas] = useState<CanvasData>(readyForMgm);
+      const mgm = stateCanvas.nodes.find((n) => n.id === "mgm")!;
+      return (
+        <div>
+          <span data-testid="mgm-placeholder">{String(mgm.isPlaceholder)}</span>
+          <span data-testid="mgm-deceased">{String(mgm.deceased)}</span>
+          <span data-testid="mgm-status-asked">{String(mgm.interview?.statusAsked)}</span>
+          <FamilyInterviewPanel
+            open
+            mode="sweep"
+            width={360}
+            onResizeMouseDown={vi.fn()}
+            onModeChange={vi.fn()}
+            onClose={vi.fn()}
+            onOpenAdvanced={vi.fn()}
+            selectedCount={1}
+            canvas={stateCanvas}
+            nodes={stateCanvas.nodes}
+            selectedIds={new Set(["mgm"])}
+            onSelectNode={vi.fn()}
+            onUpdateNode={(nodeId, updater) =>
+              setStateCanvas((prev) => ({
+                ...prev,
+                nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+              }))
+            }
+          />
+        </div>
+      );
+    }
+
+    render(<MgmHarness />);
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Maternal GM");
+    const sweepCard = screen.getByTestId("sweep-card");
+    const deceasedBtn = within(sweepCard).getByRole("button", { name: "† Deceased" });
+    expect(deceasedBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(deceasedBtn);
+    expect(screen.getByTestId("mgm-placeholder").textContent).toBe("false");
+    expect(screen.getByTestId("mgm-deceased").textContent).toBe("true");
+    expect(screen.getByTestId("mgm-status-asked").textContent).toBe("undefined");
+    expect(within(sweepCard).getByRole("button", { name: "† Deceased" })).toHaveAttribute("aria-pressed", "true");
+    // Clinical status question for Maternal GM must remain open so the clinician can still tap Affected
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Maternal GM");
+
+    fireEvent.click(within(sweepCard).getByRole("button", { name: "Affected" }));
+    expect(screen.getByTestId("mgm-status-asked").textContent).toBe("true");
+    expect(screen.getByTestId("sweep-question-title").textContent).not.toBe("Maternal GM");
+  });
+
+  it("keeps Mother status open when promoted by adding a sibling, and keeps auto-created founder parents open", () => {
+    const { canvas: base } = seedBaseFamily();
+    const withSib = addInterviewSibling(base, "proband", "female");
+    const mother = withSib.canvas.nodes.find((n) => n.id === "mother")!;
+    expect(mother.isPlaceholder).toBe(false);
+    expect(mother.interview?.statusUnknown).toBe(true);
+
+    const sibQueue = buildSweepQueue(withSib.canvas);
+    expect(sibQueue.openQuestions.some((q) => q.id === "status:mother" && q.title === "Mother · clinical status")).toBe(
+      true,
+    );
+
+    // Adding a sibling to a founder (pgf) auto-creates real parents with statusUnknown: true -> must still be asked
+    const withFounderParents = addInterviewSibling(base, "pgf", "male");
+    const founderParentIds = withFounderParents.canvas.edges
+      .filter((e) => e.type === "parent-child" && e.targetId === "pgf")
+      .map((e) => e.sourceId);
+    expect(founderParentIds).toHaveLength(2);
+    for (const pid of founderParentIds) {
+      const pNode = withFounderParents.canvas.nodes.find((n) => n.id === pid)!;
+      expect(pNode.isPlaceholder).toBe(false);
+      expect(pNode.interview?.statusUnknown).toBe(true);
+    }
+
+    // Point proband to pgf temporarily via a minimal founder canvas to verify buildSweepQueue asks about auto-created parents
+    const founderCanvas: CanvasData = {
+      nodes: [
+        {
+          id: "founder",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Founder",
+          age: "40",
+          x: 200,
+          y: 240,
+        },
+      ],
+      edges: [],
+      annotations: [],
+    };
+    const founderWithSib = addInterviewSibling(founderCanvas, "founder", "female");
+    const parentIds = founderWithSib.canvas.edges
+      .filter((e) => e.type === "parent-child" && e.targetId === "founder")
+      .map((e) => e.sourceId);
+    expect(parentIds).toHaveLength(2);
+    const founderQueue = buildSweepQueue(founderWithSib.canvas);
+    for (const pid of parentIds) {
+      expect(founderQueue.openQuestions.some((q) => q.id === `status:${pid}`)).toBe(true);
+    }
+  });
+
+  it("marks statusAsked and closes status question on Affected/Unaffected/Unknown in Sweep and Listen", () => {
+    // Sweep Unknown
+    const { canvas } = seedBaseFamily();
+    const probandOnlyOpen: CanvasData = {
+      ...canvas,
+      nodes: canvas.nodes.map((n) => (n.id === "proband" ? { ...n, type: "female" } : n)),
+    };
+
+    function SweepUnknownHarness() {
+      const [stateCanvas, setStateCanvas] = useState<CanvasData>(probandOnlyOpen);
+      const proband = stateCanvas.nodes.find((n) => n.id === "proband")!;
+      return (
+        <div>
+          <span data-testid="sw-asked">{String(proband.interview?.statusAsked)}</span>
+          <span data-testid="sw-unk">{String(proband.interview?.statusUnknown)}</span>
+          <FamilyInterviewPanel
+            open
+            mode="sweep"
+            width={360}
+            onResizeMouseDown={vi.fn()}
+            onModeChange={vi.fn()}
+            onClose={vi.fn()}
+            onOpenAdvanced={vi.fn()}
+            selectedCount={1}
+            canvas={stateCanvas}
+            nodes={stateCanvas.nodes}
+            selectedIds={new Set(["proband"])}
+            onSelectNode={vi.fn()}
+            onUpdateNode={(nodeId, updater) =>
+              setStateCanvas((prev) => ({
+                ...prev,
+                nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+              }))
+            }
+          />
+        </div>
+      );
+    }
+
+    const sweepRender = render(<SweepUnknownHarness />);
+    expect(screen.getByTestId("sweep-question-title").textContent).toBe("Proband · clinical status");
+    fireEvent.click(within(screen.getByTestId("sweep-card")).getByRole("button", { name: "Unknown" }));
+    expect(screen.getByTestId("sw-asked").textContent).toBe("true");
+    expect(screen.getByTestId("sw-unk").textContent).toBe("true");
+    expect(screen.getByTestId("sweep-question-title").textContent).not.toBe("Proband · clinical status");
+    sweepRender.unmount();
+
+    // Listen Affected and Unknown
+    let listenCanvas = probandOnlyOpen;
+    function ListenStatusHarness() {
+      const [stateCanvas, setStateCanvas] = useState<CanvasData>(probandOnlyOpen);
+      const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(["proband"]));
+      listenCanvas = stateCanvas;
+      return (
+        <FamilyInterviewPanel
+          open
+          mode="listen"
+          width={360}
+          onResizeMouseDown={vi.fn()}
+          onModeChange={vi.fn()}
+          onClose={vi.fn()}
+          onOpenAdvanced={vi.fn()}
+          selectedCount={selectedIds.size}
+          canvas={stateCanvas}
+          nodes={stateCanvas.nodes}
+          selectedIds={selectedIds}
+          onSelectNode={(id) => setSelectedIds(new Set([id]))}
+          onUpdateNode={(nodeId, updater) =>
+            setStateCanvas((prev) => ({
+              ...prev,
+              nodes: prev.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+            }))
+          }
+        />
+      );
+    }
+
+    render(<ListenStatusHarness />);
+    const statusGroup = screen.getByRole("group", { name: "Clinical status" });
+    fireEvent.click(within(statusGroup).getByRole("button", { name: "Unknown" }));
+    expect(listenCanvas.nodes.find((n) => n.id === "proband")?.interview?.statusAsked).toBe(true);
+    expect(buildSweepQueue(listenCanvas).openQuestions.some((q) => q.id === "status:proband")).toBe(false);
+
+    // Toggle Unknown back off -> Unaffected, still statusAsked: true
+    fireEvent.click(within(statusGroup).getByRole("button", { name: "Unknown" }));
+    expect(listenCanvas.nodes.find((n) => n.id === "proband")?.interview?.statusUnknown).toBe(false);
+    expect(listenCanvas.nodes.find((n) => n.id === "proband")?.interview?.statusAsked).toBe(true);
+    expect(buildSweepQueue(listenCanvas).openQuestions.some((q) => q.id === "status:proband")).toBe(false);
+
+    // Select Mother (seeded with statusUnknown: true, statusAsked: undefined) and tap Affected in Listen
+    fireEvent.click(screen.getByTestId("family-row-mother"));
+    const motherGroup = screen.getByRole("group", { name: "Clinical status" });
+    fireEvent.click(within(motherGroup).getByRole("button", { name: "Affected" }));
+    expect(listenCanvas.nodes.find((n) => n.id === "mother")?.affected).toBe(true);
+    expect(listenCanvas.nodes.find((n) => n.id === "mother")?.interview?.statusAsked).toBe(true);
+    expect(buildSweepQueue(listenCanvas).openQuestions.some((q) => q.id === "status:mother")).toBe(false);
+  });
+
   it("de-duplicates sweep question IDs when the same person is reached via two relations, keeping the first", () => {
     const sharedCanvas: CanvasData = {
       nodes: [

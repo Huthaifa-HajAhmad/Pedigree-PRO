@@ -19,6 +19,153 @@ const DEGREE_LABELS: Record<1 | 2 | 3, string> = {
   3: "3rd-degree",
 };
 
+const BTN_CLASS = "min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent";
+
+function SexAnswerButtons({
+  targetId,
+  onUpdateNode,
+}: {
+  targetId: string;
+  onUpdateNode: SweepCardProps["onUpdateNode"];
+}) {
+  const pickSex = (sex: "male" | "female") =>
+    onUpdateNode(targetId, (n) => ({
+      ...n,
+      type: sex,
+      isPlaceholder: false,
+      ...(n.interview?.sexUnknown ? { interview: { ...n.interview, sexUnknown: false } } : {}),
+    }));
+
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      <button type="button" data-testid="sweep-answer-male" onClick={() => pickSex("male")} className={BTN_CLASS}>
+        Male
+      </button>
+      <button type="button" data-testid="sweep-answer-female" onClick={() => pickSex("female")} className={BTN_CLASS}>
+        Female
+      </button>
+      <button
+        type="button"
+        data-testid="sweep-answer-unknown"
+        onClick={() =>
+          onUpdateNode(targetId, (n) => ({
+            ...n,
+            type: "unknown",
+            isPlaceholder: false,
+            interview: { ...n.interview, sexUnknown: true },
+          }))
+        }
+        className={BTN_CLASS}
+      >
+        Don&apos;t know
+      </button>
+    </div>
+  );
+}
+
+function StatusAnswerButtons({
+  targetNode,
+  onUpdateNode,
+}: {
+  targetNode: PedigreeNode;
+  onUpdateNode: SweepCardProps["onUpdateNode"];
+}) {
+  const answerKnown = (affected: boolean) =>
+    onUpdateNode(targetNode.id, (n) => ({
+      ...n,
+      affected,
+      isPlaceholder: false,
+      interview: { ...n.interview, statusUnknown: false, statusAsked: true },
+    }));
+
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      <button type="button" onClick={() => answerKnown(false)} className={BTN_CLASS}>
+        Unaffected
+      </button>
+      <button type="button" onClick={() => answerKnown(true)} className={BTN_CLASS}>
+        Affected
+      </button>
+      <button
+        type="button"
+        aria-pressed={Boolean(targetNode.deceased)}
+        onClick={() =>
+          onUpdateNode(targetNode.id, (n) => ({
+            ...n,
+            deceased: !n.deceased,
+            isPlaceholder: false,
+          }))
+        }
+        className={BTN_CLASS}
+      >
+        † Deceased
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onUpdateNode(targetNode.id, (n) => ({
+            ...n,
+            affected: false,
+            carrier: false,
+            isPlaceholder: false,
+            interview: { ...n.interview, statusUnknown: true, statusAsked: true },
+          }))
+        }
+        className={BTN_CLASS}
+      >
+        Unknown
+      </button>
+    </div>
+  );
+}
+
+function RelativesAnswerButtons({
+  question,
+  targetId,
+  onUpdateNode,
+  onAddSibling,
+  onAddChild,
+}: {
+  question: SweepQuestion;
+  targetId: string;
+  onUpdateNode: SweepCardProps["onUpdateNode"];
+  onAddSibling?: SweepCardProps["onAddSibling"];
+  onAddChild?: SweepCardProps["onAddChild"];
+}) {
+  const markAsked = (value: "none" | "unknown" | "done") =>
+    onUpdateNode(targetId, (n) => ({
+      ...n,
+      isPlaceholder: false,
+      interview: {
+        ...n.interview,
+        ...(question.kind === "sibship" ? { sibsAsked: value } : { childrenAsked: value }),
+      },
+    }));
+
+  const addRelative = (sex: "female" | "male") =>
+    question.kind === "sibship" ? onAddSibling?.(targetId, sex) : onAddChild?.(targetId, sex);
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <button type="button" onClick={() => markAsked("none")} className={`${BTN_CLASS} px-2.5`}>
+        None (0)
+      </button>
+      <button type="button" onClick={() => addRelative("female")} className={`${BTN_CLASS} px-2.5`}>
+        {question.femaleLabel ?? "+Female"}
+      </button>
+      <button type="button" onClick={() => addRelative("male")} className={`${BTN_CLASS} px-2.5`}>
+        {question.maleLabel ?? "+Male"}
+      </button>
+      <button type="button" onClick={() => markAsked("unknown")} className={`${BTN_CLASS} px-2.5`}>
+        Unknown
+      </button>
+      <button type="button" onClick={() => markAsked("done")} className={`${BTN_CLASS} px-2.5`}>
+        Done
+      </button>
+    </div>
+  );
+}
+
 export function SweepCard({
   question,
   targetNode,
@@ -36,11 +183,7 @@ export function SweepCard({
           {skippedCount > 0 ? `${skippedCount} skipped question(s) remaining` : "All sweep questions answered"}
         </div>
         {skippedCount > 0 && (
-          <button
-            type="button"
-            onClick={onResetSkipped}
-            className="min-h-[44px] w-full rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
+          <button type="button" onClick={onResetSkipped} className={`${BTN_CLASS} w-full`}>
             Reset skipped
           </button>
         )}
@@ -60,117 +203,8 @@ export function SweepCard({
       </div>
       <p className="text-xs text-muted-foreground">{question.prompt}</p>
 
-      {question.kind === "sex" && (
-        <div className="grid grid-cols-3 gap-1.5">
-          <button
-            type="button"
-            data-testid="sweep-answer-male"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                type: "male",
-                isPlaceholder: false,
-                ...(n.interview?.sexUnknown ? { interview: { ...n.interview, sexUnknown: false } } : {}),
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Male
-          </button>
-          <button
-            type="button"
-            data-testid="sweep-answer-female"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                type: "female",
-                isPlaceholder: false,
-                ...(n.interview?.sexUnknown ? { interview: { ...n.interview, sexUnknown: false } } : {}),
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Female
-          </button>
-          <button
-            type="button"
-            data-testid="sweep-answer-unknown"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                type: "unknown",
-                isPlaceholder: false,
-                interview: { ...n.interview, sexUnknown: true },
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Don&apos;t know
-          </button>
-        </div>
-      )}
-
-      {question.kind === "status" && (
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                affected: false,
-                isPlaceholder: false,
-                interview: { ...n.interview, statusUnknown: false },
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Unaffected
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                affected: true,
-                isPlaceholder: false,
-                interview: { ...n.interview, statusUnknown: false },
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Affected
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                deceased: true,
-                isPlaceholder: false,
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            † Deceased
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                affected: false,
-                carrier: false,
-                isPlaceholder: false,
-                interview: { ...n.interview, statusUnknown: true },
-              }))
-            }
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Unknown
-          </button>
-        </div>
-      )}
-
+      {question.kind === "sex" && <SexAnswerButtons targetId={targetNode.id} onUpdateNode={onUpdateNode} />}
+      {question.kind === "status" && <StatusAnswerButtons targetNode={targetNode} onUpdateNode={onUpdateNode} />}
       {question.kind === "age" && (
         <AgeKeypadPopover
           age={targetNode.age ?? ""}
@@ -190,78 +224,14 @@ export function SweepCard({
           }
         />
       )}
-
       {(question.kind === "sibship" || question.kind === "children") && (
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                isPlaceholder: false,
-                interview: {
-                  ...n.interview,
-                  ...(question.kind === "sibship" ? { sibsAsked: "none" } : { childrenAsked: "none" }),
-                },
-              }))
-            }
-            className="min-h-[44px] px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            None (0)
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              question.kind === "sibship"
-                ? onAddSibling?.(targetNode.id, "female")
-                : onAddChild?.(targetNode.id, "female")
-            }
-            className="min-h-[44px] px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            {question.femaleLabel ?? "+Female"}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              question.kind === "sibship" ? onAddSibling?.(targetNode.id, "male") : onAddChild?.(targetNode.id, "male")
-            }
-            className="min-h-[44px] px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            {question.maleLabel ?? "+Male"}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                isPlaceholder: false,
-                interview: {
-                  ...n.interview,
-                  ...(question.kind === "sibship" ? { sibsAsked: "unknown" } : { childrenAsked: "unknown" }),
-                },
-              }))
-            }
-            className="min-h-[44px] px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Unknown
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateNode(targetNode.id, (n) => ({
-                ...n,
-                isPlaceholder: false,
-                interview: {
-                  ...n.interview,
-                  ...(question.kind === "sibship" ? { sibsAsked: "done" } : { childrenAsked: "done" }),
-                },
-              }))
-            }
-            className="min-h-[44px] px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
-          >
-            Done
-          </button>
-        </div>
+        <RelativesAnswerButtons
+          question={question}
+          targetId={targetNode.id}
+          onUpdateNode={onUpdateNode}
+          onAddSibling={onAddSibling}
+          onAddChild={onAddChild}
+        />
       )}
 
       <div className="flex justify-end">

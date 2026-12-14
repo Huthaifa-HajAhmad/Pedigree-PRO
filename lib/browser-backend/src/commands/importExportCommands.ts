@@ -13,6 +13,7 @@ export const PedigreeFeatureSchema = z.object({
 
 export const NodeInterviewMetaSchema = z.object({
   statusUnknown: z.boolean().optional(),
+  statusAsked: z.boolean().optional(),
   sexUnknown: z.boolean().optional(),
   ageUnknown: z.boolean().optional(),
   featuresUnknown: z.boolean().optional(),
@@ -313,7 +314,14 @@ function optionalText(value: unknown): string | null {
   return String(value);
 }
 
-const INTERVIEW_BOOL_KEYS = ["statusUnknown", "sexUnknown", "ageUnknown", "featuresUnknown", "parentsUnknown"] as const;
+const INTERVIEW_BOOL_KEYS = [
+  "statusUnknown",
+  "statusAsked",
+  "sexUnknown",
+  "ageUnknown",
+  "featuresUnknown",
+  "parentsUnknown",
+] as const;
 const INTERVIEW_ASKED_KEYS = ["sibsAsked", "childrenAsked"] as const;
 const INTERVIEW_ASKED_VALUES = new Set(["none", "unknown", "done"]);
 

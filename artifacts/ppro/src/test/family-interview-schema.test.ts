@@ -220,6 +220,70 @@ describe("Family interview schema in parseCanvas", () => {
     expect(validatedCanvas.nodes[0]?.interview).toEqual({ sexUnknown: true, statusUnknown: false });
     expect("sexUnknown" in (validatedCanvas.nodes[1]?.interview ?? {})).toBe(false);
   });
+
+  it("round-trips interview.statusAsked through parseCanvas and validatePproExport", () => {
+    const canvasPayload = {
+      nodes: [
+        {
+          id: "p1",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "",
+          x: 100,
+          y: 120,
+          isPlaceholder: false,
+          interview: {
+            statusUnknown: true,
+            statusAsked: true,
+          },
+        },
+        {
+          id: "p2",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Mother",
+          age: "",
+          x: 200,
+          y: 0,
+          interview: {
+            statusUnknown: true,
+          },
+        },
+      ],
+      edges: [],
+      annotations: [],
+    };
+
+    const parsed = parseCanvas(JSON.stringify(canvasPayload));
+    expect(parsed.nodes[0]?.interview).toEqual({ statusUnknown: true, statusAsked: true });
+    expect("statusAsked" in (parsed.nodes[1]?.interview ?? {})).toBe(false);
+
+    const validated = validatePproExport({
+      format_version: "1.0",
+      export_type: "pedigree",
+      pedigree: {
+        title: "StatusAsked Roundtrip",
+        canvas_data: canvasPayload,
+      },
+      provenance: {
+        creator_key: "pk",
+        exported_at: "2026-12-14T12:00:00Z",
+        exported_by_key: "pk",
+      },
+    });
+    const validatedCanvas = validated.pedigree?.canvas_data as {
+      nodes: Array<{ interview?: Record<string, unknown> }>;
+    };
+    expect(validatedCanvas.nodes[0]?.interview).toEqual({ statusUnknown: true, statusAsked: true });
+    expect("statusAsked" in (validatedCanvas.nodes[1]?.interview ?? {})).toBe(false);
+  });
 });
 
 describe("getNodeFeatures", () => {

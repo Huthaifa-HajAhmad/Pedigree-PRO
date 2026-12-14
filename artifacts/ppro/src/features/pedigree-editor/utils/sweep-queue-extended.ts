@@ -28,7 +28,9 @@ export function getSiblings(
 
 export function isStatusAnswered(node: PedigreeNode): boolean {
   if (node.isPlaceholder) return false;
-  return Boolean(node.affected) || node.interview?.statusUnknown !== undefined;
+  // Seeded placeholders and auto-created founder parents default to statusUnknown: true
+  // before anyone asks; require an explicit status answer or known affected/unaffected state.
+  return node.affected === true || node.interview?.statusUnknown === false || node.interview?.statusAsked === true;
 }
 
 export function isAgeAnswered(node: PedigreeNode): boolean {
