@@ -81,3 +81,20 @@
   - Extracted `deriveFamilyBlocks` into `family-blocks.ts` and re-exported from `interview-mutations.ts` so every module stays well under 300 lines.
 - **Open Questions:** None.
 - **Known Gaps:** None.
+
+## Phase 6: Offline HPO Autocomplete
+
+### Task 6.1: Bundle Local HPO Subset, Licensing Attribution, & Autocomplete Combobox
+
+- **Status:** Skipped bundling per license rule (documented license & citation; free-text + family chips remain active)
+- **Commit:** `4842a01`
+- **Files:**
+  - `docs/THIRD_PARTY_LICENSES.md` (exact verbatim license and citation text from official HPO release `v2026-12-09` / `https://hpo.jax.org/app/license` & `https://hpo.jax.org/app/citation`)
+- **Phase 6 Gate Results:**
+  - `corepack pnpm run format:check`: passed (no TypeScript/code files modified in Phase 6; Phase 5 code/test gates remain current)
+- **Decisions:**
+  - Inspected official pinned HPO release `v2026-12-09` (`hp.json` `dcterms:license: https://hpo.jax.org/app/license`). Its custom copyright license prohibits altering the content or logical relationships of HPO files in any way (`Condition 2c`) and requests an HPO logo & statement on online presences. Because creating a trimmed subset (`hpo-terms.json`) omits terms/relationships and bundling a non-OSI "no modifications" asset in an `Apache-2.0` repo does not clearly satisfy Apache-2.0 compatibility without product/legal sign-off, subset bundling (`hpo-terms.json`, `scripts/build-hpo-subset.mjs`, `hpo-search.ts`) was skipped while keeping free-text feature entry and reusable family chips fully functional with zero network calls.
+- **Open Questions:**
+  - **HPO subset bundling & license compatibility:** Should we obtain explicit permission from HPO / legal sign-off to bundle a trimmed HPO subset in an `Apache-2.0` app under the HPO license (`https://hpo.jax.org/app/license`), OR instead support importing a user-provided local `hp.json` file offline at runtime?
+- **Known Gaps:**
+  - Offline HPO term ID autocomplete (`hpo-terms.json` / `hpo-search.ts`) is deferred pending the HPO license decision above; free-text phenotype entry and reusable `familyFeatureChips` work without network calls.
