@@ -5,7 +5,13 @@ import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canv
 import { NODE_SIZE, NODE_GAP, GEN_GRID, isCoupleEdge } from "@/features/pedigree-editor/canvas/types";
 import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { toast } from "@/hooks/use-toast";
-import { resolveAndRecenter, buildGenerations, resolveTargetGenerationY, ROW_TOLERANCE } from "@/lib/layout-engine";
+import {
+  resolveAndRecenter,
+  buildGenerations,
+  resolveTargetGenerationY,
+  computeNewChildX,
+  ROW_TOLERANCE,
+} from "@/lib/layout-engine";
 
 function calculateAgeFromDob(dob?: string): string {
   if (!dob) return "";
@@ -204,9 +210,12 @@ export function usePedigreeGraphOperations(
           );
           const now = Date.now();
           const nid = `n${now}-${Math.random().toString(36).slice(2, 6)}`;
+          const edgesToAdd: PedigreeEdge[] = [];
+          if (!hasCoupleEdge) edgesToAdd.push({ id: `e${now}`, type: "couple", sourceId: maleId, targetId: femaleId });
+          const edgesWithCouple = hasCoupleEdge ? p.edges : [...p.edges, ...edgesToAdd];
           const childAnchor = male.y >= female.y ? male : female;
-          const childY = resolveTargetGenerationY(p.nodes, p.edges, childAnchor, 1, cfgGenGrid);
-          const childX = (male.x + female.x) / 2;
+          const childY = resolveTargetGenerationY(p.nodes, edgesWithCouple, childAnchor, 1, cfgGenGrid);
+          const childX = computeNewChildX(p.nodes, edgesWithCouple, male, female, childY, cfgNodeGap, cfgGenGrid);
           const newChild: PedigreeNode = {
             id: nid,
             type: "unknown",
@@ -219,8 +228,6 @@ export function usePedigreeGraphOperations(
             x: childX,
             y: childY,
           };
-          const edgesToAdd: PedigreeEdge[] = [];
-          if (!hasCoupleEdge) edgesToAdd.push({ id: `e${now}`, type: "couple", sourceId: maleId, targetId: femaleId });
           edgesToAdd.push({ id: `e${now + 1}`, type: "parent-child", sourceId: maleId, targetId: nid });
           edgesToAdd.push({ id: `e${now + 2}`, type: "parent-child", sourceId: femaleId, targetId: nid });
           const allNodes = [...p.nodes, newChild];

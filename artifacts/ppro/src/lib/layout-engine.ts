@@ -520,6 +520,7 @@ export function resolveAllCollisions<T extends LayoutNode>(
           shiftsByValue.get(foundKey)!.push(nodeId);
         }
 
+        const currentRowNodeIds = new Set(sortedRowNodes.map((n) => n.id));
         const nodeShiftsMap = new Map<string, number[]>();
         for (const [shift, nodeIds] of shiftsByValue.entries()) {
           const ignoreAnchorForIds = new Set(nodeIds);
@@ -560,6 +561,9 @@ export function resolveAllCollisions<T extends LayoutNode>(
 
             for (const id of subtree) {
               if (doNotShift.has(id)) continue;
+              // VPSC already computed the exact shift (or 0) for every peer in the current row;
+              // never let another same-row node's subtree propagation overwrite or pollute it.
+              if (id !== nodeId && (shifts.has(id) || currentRowNodeIds.has(id))) continue;
               if (!nodeShiftsMap.has(id)) {
                 nodeShiftsMap.set(id, []);
               }
@@ -648,6 +652,7 @@ export function recenterParents<T extends LayoutNode>(
   canvasWidth?: number,
   coupleEdgeMap?: Map<string, EdgeSubset>,
   descendantsMap?: Map<string, Set<string>>,
+  prebuiltAdj?: AdjacencyMaps,
 ): T[] {
   const nodeMap = buildNodeMap(nodes);
   const parents = parentIds.map((id) => nodeMap.get(id)).filter((n): n is T => !!n);
@@ -694,13 +699,21 @@ export function recenterParents<T extends LayoutNode>(
   const parentCenter = parents.reduce((sum, p) => sum + p.x, 0) / parents.length;
 
   const shift = childCenter - parentCenter;
+  if (Math.abs(shift) < 1) return nodes; // Already centered
 
   // Compute ideal target positions for each parent
   const parentTargets = new Map<string, number>();
 
+  const adj = prebuiltAdj ?? buildAdjacency(nodes, edges);
+  let isRemarriage = false;
+
   if (parents.length === 2) {
     const p1 = parents[0]!;
     const p2 = parents[1]!;
+    const p1Couples = adj.couplesOf.get(p1.id)?.length ?? 0;
+    const p2Couples = adj.couplesOf.get(p2.id)?.length ?? 0;
+    isRemarriage = p1Couples > 1 || p2Couples > 1;
+
     let coupleEdge: EdgeSubset | undefined;
     if (coupleEdgeMap) {
       const key = p1.id < p2.id ? p1.id + "|" + p2.id : p2.id + "|" + p1.id;
@@ -713,18 +726,20 @@ export function recenterParents<T extends LayoutNode>(
       );
     }
     let isInverted = coupleEdge?.inverted;
-    if (isInverted === undefined) {
-      const adj = buildAdjacency(nodes, edges);
+    if (isInverted === undefined && !isRemarriage) {
       isInverted = evaluateCostAwareInversion(p1.id, p2.id, nodeMap, adj.parentsOf, adj.childrenOf);
     }
 
+    // For remarriages, always preserve existing left-to-right order so the remarried parent stays in the middle.
     const sortedParents = [...parents].sort((a, b) => {
-      if (isInverted) {
-        if (a.type === "female" && b.type === "male") return -1;
-        if (a.type === "male" && b.type === "female") return 1;
-      } else {
-        if (a.type === "male" && b.type === "female") return -1;
-        if (a.type === "female" && b.type === "male") return 1;
+      if (!isRemarriage) {
+        if (isInverted) {
+          if (a.type === "female" && b.type === "male") return -1;
+          if (a.type === "male" && b.type === "female") return 1;
+        } else {
+          if (a.type === "male" && b.type === "female") return -1;
+          if (a.type === "female" && b.type === "male") return 1;
+        }
       }
       return a.x - b.x;
     });
@@ -734,6 +749,8 @@ export function recenterParents<T extends LayoutNode>(
 
     const p0Anchored = sortedParents[0]!.pinned || excludeIds?.has(sortedParents[0]!.id) || p0HasParents;
     const p1Anchored = sortedParents[1]!.pinned || excludeIds?.has(sortedParents[1]!.id) || p1HasParents;
+    const p0Remarried = (adj.couplesOf.get(sortedParents[0]!.id)?.length ?? 0) > 1;
+    const p1Remarried = (adj.couplesOf.get(sortedParents[1]!.id)?.length ?? 0) > 1;
 
     if (p0Anchored && p1Anchored) {
       // Both parents are anchored (e.g., both have parents of their own or are pinned).
@@ -742,10 +759,32 @@ export function recenterParents<T extends LayoutNode>(
       parentTargets.set(sortedParents[1]!.id, sortedParents[1]!.x);
     } else if (p0Anchored && !p1Anchored) {
       parentTargets.set(sortedParents[0]!.id, sortedParents[0]!.x);
-      parentTargets.set(sortedParents[1]!.id, sortedParents[0]!.x + nodeGap);
+      const targetRight = isRemarriage
+        ? Math.max(sortedParents[0]!.x + nodeGap, 2 * childCenter - sortedParents[0]!.x)
+        : sortedParents[0]!.x + nodeGap;
+      parentTargets.set(sortedParents[1]!.id, targetRight);
     } else if (!p0Anchored && p1Anchored) {
       parentTargets.set(sortedParents[1]!.id, sortedParents[1]!.x);
-      parentTargets.set(sortedParents[0]!.id, sortedParents[1]!.x - nodeGap);
+      const targetLeft = isRemarriage
+        ? Math.max(genGrid, Math.min(sortedParents[1]!.x - nodeGap, 2 * childCenter - sortedParents[1]!.x))
+        : sortedParents[1]!.x - nodeGap;
+      parentTargets.set(sortedParents[0]!.id, targetLeft);
+    } else if (p0Remarried && p1Remarried) {
+      // Both parents belong to multiple unions; keep both in place rather than tearing their other marriages.
+      parentTargets.set(sortedParents[0]!.id, sortedParents[0]!.x);
+      parentTargets.set(sortedParents[1]!.id, sortedParents[1]!.x);
+    } else if (p0Remarried && !p1Remarried) {
+      parentTargets.set(sortedParents[0]!.id, sortedParents[0]!.x);
+      parentTargets.set(
+        sortedParents[1]!.id,
+        Math.max(sortedParents[0]!.x + nodeGap, 2 * childCenter - sortedParents[0]!.x),
+      );
+    } else if (!p0Remarried && p1Remarried) {
+      parentTargets.set(sortedParents[1]!.id, sortedParents[1]!.x);
+      parentTargets.set(
+        sortedParents[0]!.id,
+        Math.max(genGrid, Math.min(sortedParents[1]!.x - nodeGap, 2 * childCenter - sortedParents[1]!.x)),
+      );
     } else {
       const leftTarget = childCenter - nodeGap / 2;
       const rightTarget = childCenter + nodeGap / 2;
@@ -761,8 +800,6 @@ export function recenterParents<T extends LayoutNode>(
     }
   }
 
-  if (Math.abs(shift) < 1) return nodes; // Already centered
-
   const parentY = parents[0]!.y;
   const parentGen = genIndexOf?.get(parents[0]!.id);
   const tol = getRowTolerance(nodes, genGrid);
@@ -777,7 +814,6 @@ export function recenterParents<T extends LayoutNode>(
   const maxParentIdx = parentIndices[parentIndices.length - 1]!;
 
   const parentIdSet = new Set(parentIds);
-  const adj = buildAdjacency(nodes, edges);
   let currentNodes = nodes.map((n) => ({ ...n }));
   let currentNodesMap = buildNodeMap(currentNodes);
 
@@ -796,6 +832,15 @@ export function recenterParents<T extends LayoutNode>(
     if (!nodeInCurrent) continue;
     const s = tx - nodeInCurrent.x;
     if (Math.abs(s) < 0.01) continue;
+
+    // For the outer (non-remarried) partner in a remarriage, shift only that partner
+    // so we never traverse through the shared remarried parent into the other marriage.
+    if (isRemarriage && (adj.couplesOf.get(p.id)?.length ?? 0) <= 1) {
+      if (!allExclude.has(p.id)) {
+        nodeInCurrent.x += s;
+      }
+      continue;
+    }
 
     const subtree = collectSubtree(p.id, adj, undefined, { anchorMarriedIn: true }, descendantsMap);
     for (const n of currentNodes) {
@@ -873,8 +918,9 @@ export function recenterParents<T extends LayoutNode>(
     }
   }
 
-  // T3.0d: finalize couples to canonical nodeGap in a post-pass when anchorMarriedIn stretched them
-  if (parents.length === 2 && !hasPinnedOrExcluded) {
+  // T3.0d: finalize couples to canonical nodeGap in a post-pass when anchorMarriedIn stretched them.
+  // Skip for remarried couples whose outer partner intentionally stretches to keep child drop lines straight.
+  if (parents.length === 2 && !hasPinnedOrExcluded && !isRemarriage) {
     const p1 = parents[0]!;
     const p2 = parents[1]!;
     const node1 = currentNodesMap.get(p1.id);
@@ -1015,8 +1061,11 @@ export function recenterAllChildren<T extends LayoutNode>(
       }
 
       // Parent-completeness filter: iterative fixpoint propagation.
-      // A node is included only if ALL its parents are in shiftNodes or are the
-      // current family's own parents (so the direct children always qualify).
+      // A node with parents is included only if ALL its parents are in shiftNodes or are
+      // the current family's own parents (so the direct children always qualify).
+      // A married-in founder (0 parents) must NOT pass vacuously — it only shifts if at
+      // least one couple partner is in shiftNodes and none of its non-founder partners
+      // remain anchored outside shiftNodes.
       const familyParentSet = new Set(f.parentIds);
       const shiftNodes = new Set<string>();
       let changed = true;
@@ -1025,8 +1074,18 @@ export function recenterAllChildren<T extends LayoutNode>(
         for (const id of rawShiftNodes) {
           if (shiftNodes.has(id)) continue;
           const nodeParents = adj.parentsOf.get(id) ?? [];
-          const allParentsOk = nodeParents.every((pid) => familyParentSet.has(pid) || shiftNodes.has(pid));
-          if (allParentsOk) {
+          let canShift: boolean;
+          if (nodeParents.length > 0) {
+            canShift = nodeParents.every((pid) => familyParentSet.has(pid) || shiftNodes.has(pid));
+          } else {
+            const partners = adj.couplesOf.get(id) ?? [];
+            canShift =
+              partners.some((partnerId) => shiftNodes.has(partnerId)) &&
+              partners.every(
+                (partnerId) => shiftNodes.has(partnerId) || (adj.parentsOf.get(partnerId)?.length ?? 0) === 0,
+              );
+          }
+          if (canShift) {
             shiftNodes.add(id);
             changed = true;
           }
@@ -1346,6 +1405,7 @@ export function recenterAllFamilies<T extends LayoutNode>(
           canvasWidth,
           coupleEdgeMap,
           descendantsMap,
+          adj,
         );
         if (nextNodes !== currentNodes) {
           currentNodes = nextNodes;
@@ -1930,5 +1990,63 @@ export function makeSpaceAtX<T extends LayoutNode>(nodes: T[], xThreshold: numbe
     return n;
   });
 }
+/**
+ * Computes an initial X coordinate for a newly added child of (parentA, parentB).
+ * For normal couples, returns their midpoint. For a remarried parent's union, if the
+ * midpoint overlaps an existing node on the child's row (such as the other marriage's
+ * descendants/spouses), shifts outward away from the other marriage so the established
+ * family stays aligned and the outer parent can recenter cleanly over the new child.
+ */
+export function computeNewChildX<T extends LayoutNode>(
+  nodes: T[],
+  edges: EdgeSubset[],
+  parentA: T,
+  parentB: T,
+  childY: number,
+  nodeGap = NODE_GAP,
+  genGrid = GEN_GRID,
+): number {
+  const idealX = (parentA.x + parentB.x) / 2;
+
+  const existingIds = new Set(nodes.map((n) => n.id));
+  const partnersA = new Set<string>();
+  const partnersB = new Set<string>();
+  for (const e of edges) {
+    if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
+      if (!existingIds.has(e.sourceId) || !existingIds.has(e.targetId)) continue;
+      if (e.sourceId === parentA.id) partnersA.add(e.targetId);
+      else if (e.targetId === parentA.id) partnersA.add(e.sourceId);
+      if (e.sourceId === parentB.id) partnersB.add(e.targetId);
+      else if (e.targetId === parentB.id) partnersB.add(e.sourceId);
+    }
+  }
+  const couplesA = partnersA.size;
+  const couplesB = partnersB.size;
+  if (couplesA <= 1 && couplesB <= 1) return idealX;
+
+  const remarriedParent = couplesA >= couplesB ? parentA : parentB;
+  const outerParent = remarriedParent.id === parentA.id ? parentB : parentA;
+  const dir: 1 | -1 = outerParent.x >= remarriedParent.x ? 1 : -1;
+
+  const rowTol = getRowTolerance(nodes, genGrid);
+  const sameRowNodes = nodes.filter((n) => Math.abs(n.y - childY) < rowTol);
+  let placeX = idealX;
+
+  for (let guard = 0; guard < sameRowNodes.length + 1; guard++) {
+    let blocking: T | null = null;
+    for (const n of sameRowNodes) {
+      if (Math.abs(n.x - placeX) < nodeGap - 0.05) {
+        if (!blocking || (dir > 0 ? n.x > blocking.x : n.x < blocking.x)) {
+          blocking = n;
+        }
+      }
+    }
+    if (!blocking) break;
+    placeX = blocking.x + dir * nodeGap;
+  }
+
+  return placeX;
+}
+
 export { buildAdjacency, buildNodeMap, ROW_TOLERANCE };
 export type { AdjacencyMaps };

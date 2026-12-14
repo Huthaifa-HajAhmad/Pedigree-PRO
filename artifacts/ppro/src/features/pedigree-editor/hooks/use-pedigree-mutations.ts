@@ -16,6 +16,7 @@ import {
   makeSpaceAtX,
   buildGenerations,
   resolveTargetGenerationY,
+  computeNewChildX,
 } from "@/lib/layout-engine";
 import { safeRemoveItem } from "@/lib/safe-local-storage";
 
@@ -176,7 +177,7 @@ export function usePedigreeMutations(
               );
               const rS = resolved.find((n) => n.id === sid)!;
               const rP = resolved.find((n) => n.id === pid)!;
-              const trueChildX = (rS.x + rP.x) / 2;
+              const trueChildX = computeNewChildX(resolved, p.edges, rS, rP, ny, cfgNodeGap, cfgGenGrid);
 
               const newChildObj = { id: nid, type: nt, ...nd, x: trueChildX, y: ny };
               resolved = [...resolved, newChildObj];
@@ -624,12 +625,12 @@ export function usePedigreeMutations(
   );
 
   const handleNodeDoubleClick = useCallback(
-    (nid: string, e: React.MouseEvent) => {
+    (_nid: string, e: React.MouseEvent): boolean => {
       e.stopPropagation();
-      if (Date.now() - lastDragEndTimeRef.current < 400) return;
-      dispatch({ type: "SET_STATE", patch: { selectedIds: new Set([nid]), showSettings: false } });
+      if (Date.now() - lastDragEndTimeRef.current < 400) return false;
+      return true;
     },
-    [lastDragEndTimeRef, dispatch],
+    [lastDragEndTimeRef],
   );
 
   const deleteSelected = useCallback(() => {
