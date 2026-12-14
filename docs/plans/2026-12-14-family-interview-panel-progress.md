@@ -49,3 +49,35 @@
   - Selection changes in `pedigreeEditorReducer` (`SET_STATE` patching `selectedIds` or `selectedAnnotationId`) automatically reset `forcePropertiesPanel` to `false` unless explicitly passed.
 - **Open Questions:** None.
 - **Known Gaps:** None.
+
+## Phase 5: Listen Phase (Outline Grouping, Tap-First Rows, & Non-Modal Relative Creation)
+
+### Task 5.1: Non-Modal Instant Relative Helpers (`+Sister`, `+Brother`, `+Child`, `+Partner`, `+Parents`)
+
+- **Status:** Done
+- **Commit:** `bee3c87`
+- **Tests added:** `artifacts/ppro/src/test/interview-mutations.test.ts` (5 tests covering `+Sister`/`+Brother` with parent promotion, real `statusUnknown` parents for founders, `+Partner` on `unknown` sex & half-sibling multi-partners, `+Parents` / `+Child`, and `deriveFamilyBlocks`)
+
+### Task 5.2a: Listen Outline Rows (`PersonRow`), Age Keypad Popover, & Keyboard Guard
+
+- **Status:** Done
+- **Commit:** `e39aaf5`
+- **Tests added:** `artifacts/ppro/src/test/family-listen-ui.test.tsx` (3 tests covering 3× `+Sister` & `Unknown` status toggle, `AgeKeypadPopover` formatting `~45`, `d. 64`, `40s`, `ageUnknown`, and `[data-family-panel="true"]` shortcut isolation preserving `Ctrl+Z`/`Ctrl+Y`)
+
+### Task 5.2b: Family Feature Chips Editor (`FeatureChipsEditor`) & Collapsed `More` Drawer
+
+- **Status:** Done
+- **Commit:** `bca5779`
+- **Tests added:** `artifacts/ppro/src/test/family-interview-schema.test.ts` (`syncConditionSummary` unit test) & `artifacts/ppro/src/test/family-listen-ui.test.tsx` (free-text feature entry, `familyFeatureChips` 1-tap toggle across nodes, `onsetAge` keypad, and `MoreDetailsSection` expand/controls; also hardened `target instanceof Element` guard in `use-pedigree-keyboard.ts`)
+- **Phase 5 Gate Results:**
+  - `corepack pnpm run typecheck:libs` + workspace `typecheck`: passed
+  - `corepack pnpm run lint`: passed (0 errors)
+  - `corepack pnpm run format:check`: passed
+  - `corepack pnpm run check:deadcode`: passed
+  - `corepack pnpm --filter @workspace/ppro run test`: 52 files passed, 462 tests passed
+- **Decisions:**
+  - `syncConditionSummary` joins trimmed feature texts with `", "` (`undefined` when empty), preserving legacy display and legend compatibility.
+  - `AgeKeypadPopover` live-updates on each tap (so `~`, `4`, `5` immediately stores `"~45"` and `†`, `6`, `4` immediately sets `deceased: true` and `age: "d. 64"`), with a `Done` button to close.
+  - Extracted `deriveFamilyBlocks` into `family-blocks.ts` and re-exported from `interview-mutations.ts` so every module stays well under 300 lines.
+- **Open Questions:** None.
+- **Known Gaps:** None.
