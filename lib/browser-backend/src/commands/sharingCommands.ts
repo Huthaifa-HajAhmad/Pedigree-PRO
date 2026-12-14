@@ -41,19 +41,38 @@ export async function compressString(str: string): Promise<Uint8Array> {
   return result;
 }
 
-export async function decompressBytes(bytes: Uint8Array): Promise<string> {
+/**
+ * Maximum allowed inflated size (10 MB) for gzip-compressed share tokens.
+ * Real clinical pedigrees are far smaller; this stops crafted gzip bombs from exhausting memory.
+ */
+export const MAX_SHARE_INFLATED_BYTES = 10 * 1024 * 1024;
+
+export async function decompressBytes(bytes: Uint8Array, maxBytes = MAX_SHARE_INFLATED_BYTES): Promise<string> {
   const stream = new DecompressionStream("gzip");
   const writer = stream.writable.getWriter();
-  writer.write(bytes as unknown as ArrayBufferView<ArrayBuffer>);
-  writer.close();
+  const writePromise = writer
+    .write(bytes as unknown as ArrayBufferView<ArrayBuffer>)
+    .then(() => writer.close())
+    .catch(() => {
+      /* stream may be aborted early when size limit is exceeded */
+    });
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
+  let totalLength = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalLength += value.length;
+      if (totalLength > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error(`Share payload exceeds maximum allowed size (${Math.round(maxBytes / (1024 * 1024))} MB)`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    await writePromise;
   }
-  const totalLength = chunks.reduce((a, b) => a + b.length, 0);
   const result = new Uint8Array(totalLength);
   let offset = 0;
   for (const chunk of chunks) {

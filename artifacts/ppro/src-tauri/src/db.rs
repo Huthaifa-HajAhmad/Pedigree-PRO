@@ -16,6 +16,74 @@ use tauri::Manager;
 const PBKDF2_ITERATIONS: u32 = 256_000;
 const KEY_LEN: usize = 32;
 const KEY_FILE: &str = "data.key";
+const PENDING_KEY_FILE: &str = "data.key.pending";
+
+/// Writes a key file atomically via a temporary sibling file and rename so a crash mid-write
+/// never leaves a half-written key file on disk.
+fn write_key_file_atomic(path: &Path, contents: &str) -> Result<(), String> {
+    use std::io::Write;
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(KEY_FILE);
+    let tmp_path = path.with_file_name(format!("{}.{}.tmp", file_name, std::process::id()));
+    let mut file = fs::File::create(&tmp_path).map_err(|e| {
+        format!(
+            "Failed to create temp key file {}: {}",
+            tmp_path.display(),
+            e
+        )
+    })?;
+    file.write_all(contents.as_bytes())
+        .and_then(|_| file.sync_all())
+        .map_err(|e| {
+            let _ = fs::remove_file(&tmp_path);
+            format!(
+                "Failed to write temp key file {}: {}",
+                tmp_path.display(),
+                e
+            )
+        })?;
+    drop(file);
+    fs::rename(&tmp_path, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        format!(
+            "Failed to move key file into place {}: {}",
+            path.display(),
+            e
+        )
+    })
+}
+
+fn derive_key_bytes(secret: &[u8], device_id: &str) -> [u8; KEY_LEN] {
+    let mut key = [0u8; KEY_LEN];
+    pbkdf2_hmac::<Sha512>(secret, device_id.as_bytes(), PBKDF2_ITERATIONS, &mut key);
+    key
+}
+
+fn discard_pending_key(pending_path: &Path) {
+    let _ = fs::remove_file(pending_path);
+}
+
+fn save_master_secret(secret_b64: &str, key_path: &Path) -> Result<(), String> {
+    let service = "org.pedigreepro.app";
+    let username = "db_master_secret";
+    let mut keychain_saved = false;
+    if let Ok(entry) = keyring::Entry::new(service, username) {
+        if entry.set_password(secret_b64).is_ok() {
+            keychain_saved = true;
+        } else {
+            eprintln!("WARNING: Failed to update master secret in OS keychain.");
+        }
+    }
+    if !keychain_saved {
+        eprintln!("WARNING: Falling back to file storage for master secret.");
+        write_key_file_atomic(key_path, secret_b64)?;
+    } else if key_path.exists() {
+        let _ = fs::remove_file(key_path);
+    }
+    Ok(())
+}
 
 pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
     let app_dir = app
@@ -27,22 +95,14 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
 
     let db_path = app_dir.join("data.db");
     let key_path = app_dir.join(KEY_FILE);
+    let pending_path = app_dir.join(PENDING_KEY_FILE);
     let db_exists = db_path.exists();
 
-    // Get or generate master secret (stored in data.key file)
-    let master_secret = get_or_create_master_secret(&key_path)?;
+    // Get or generate master secret (never mint a fresh key while an encrypted database exists)
+    let master_secret = get_or_create_master_secret(&key_path, &pending_path, db_exists)?;
     let device_id = get_or_create_device_id(&db_path, db_exists)?;
 
-    let derived_key = {
-        let mut key = [0u8; KEY_LEN];
-        pbkdf2_hmac::<Sha512>(
-            &master_secret,
-            device_id.as_bytes(),
-            PBKDF2_ITERATIONS,
-            &mut key,
-        );
-        key
-    };
+    let derived_key = derive_key_bytes(&master_secret, &device_id);
     let mut conn = Some(
         ppro_database::open_encrypted(&db_path, &derived_key)
             .map_err(|e| format!("Failed to open database: {}", e))?,
@@ -53,21 +113,14 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
             .is_ok()
     });
 
-    // The keychain and the legacy key file can disagree — for example after
-    // restoring data onto a machine whose keychain still holds secrets from a
-    // different install. Before quarantining a database that is perfectly
-    // readable, retry once with the secret from the other store and heal the
-    // primary store so the next launch reads the working one.
+    // The keychain, legacy key file, and crash-safe pending key file can disagree
+    // (for example after an interrupted key rotation or restoring data onto another
+    // machine). Before quarantining a readable database, retry with each alternate
+    // stored secret and heal the primary store so future launches use the working key.
     if !integrity_ok && db_exists {
-        if let Some(alternate) = alternate_master_secret(&master_secret, &key_path) {
+        for alternate in alternate_master_secrets(&master_secret, &key_path, &pending_path) {
             drop(conn.take());
-            let mut alternate_key = [0u8; KEY_LEN];
-            pbkdf2_hmac::<Sha512>(
-                &alternate,
-                device_id.as_bytes(),
-                PBKDF2_ITERATIONS,
-                &mut alternate_key,
-            );
+            let alternate_key = derive_key_bytes(&alternate, &device_id);
             if let Ok(alternate_conn) = ppro_database::open_encrypted(&db_path, &alternate_key) {
                 if alternate_conn
                     .execute_batch("SELECT count(*) FROM sqlite_master;")
@@ -75,19 +128,19 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
                 {
                     let alternate_b64 =
                         base64::engine::general_purpose::STANDARD.encode(&alternate);
-                    if let Ok(entry) =
-                        keyring::Entry::new("org.pedigreepro.app", "db_master_secret")
-                    {
-                        let _ = entry.set_password(&alternate_b64);
+                    if save_master_secret(&alternate_b64, &key_path).is_ok() {
+                        discard_pending_key(&pending_path);
                     }
-                    let _ = fs::write(&key_path, &alternate_b64);
                     conn = Some(alternate_conn);
                     integrity_ok = true;
-                } else {
-                    drop(alternate_conn);
+                    break;
                 }
+                drop(alternate_conn);
             }
         }
+    } else if integrity_ok && pending_path.exists() {
+        // Primary secret opened the database cleanly; any leftover pending key is stale.
+        discard_pending_key(&pending_path);
     }
 
     if !integrity_ok {
@@ -191,7 +244,11 @@ fn backup_opens_with(path: &std::path::Path, key: &[u8; KEY_LEN]) -> Result<(), 
     .map_err(|e| format!("failed decryption or integrity check: {}", e))
 }
 
-fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
+fn get_or_create_master_secret(
+    key_path: &Path,
+    pending_path: &Path,
+    db_exists: bool,
+) -> Result<Vec<u8>, String> {
     use keyring::Entry;
 
     let service = "org.pedigreepro.app";
@@ -221,61 +278,67 @@ fn get_or_create_master_secret(key_path: &PathBuf) -> Result<Vec<u8>, String> {
         }
     }
 
-    // 3. Generate a new secret
+    // 3. Check pending rotation key file if an interrupted rotation left only the pending key
+    if pending_path.exists() {
+        if let Ok(secret_b64) = fs::read_to_string(pending_path) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
+                return Ok(decoded);
+            }
+        }
+    }
+
+    // Never silently generate a brand-new key while an encrypted database already exists;
+    // doing so would mask a missing/unreadable key and trigger false corruption handling.
+    if db_exists {
+        return Err(
+            "An encrypted database exists, but its encryption key is missing or unreadable. Restore from backup or erase local data to start over."
+                .to_string(),
+        );
+    }
+
+    // 4. Generate a new secret for a brand-new database
     let mut secret = vec![0u8; 32];
     {
         use rand::RngCore;
         rand::rngs::OsRng.fill_bytes(&mut secret);
     }
     let secret_b64 = base64::engine::general_purpose::STANDARD.encode(&secret);
-
-    // 4. Try to write to OS keychain
-    let mut keychain_saved = false;
-    if let Ok(entry) = Entry::new(service, username) {
-        if entry.set_password(&secret_b64).is_ok() {
-            keychain_saved = true;
-        }
-    }
-
-    // 5. Fallback: If OS keychain fails, write to the file-based storage
-    if !keychain_saved {
-        eprintln!(
-            "WARNING: Failed to write master secret to OS keychain. Falling back to file storage."
-        );
-        fs::write(key_path, &secret_b64).map_err(|e| format!("Failed to write key file: {}", e))?;
-    }
+    save_master_secret(&secret_b64, key_path)?;
 
     Ok(secret)
 }
 
-/// Reads the master secret from the *other* storage location than the one
-/// `get_or_create_master_secret` preferred, when the two disagree.
-///
-/// The keychain is read first and the key file second, so a stale keychain entry
-/// (for example after restoring data onto a different machine) can shadow the
-/// secret that actually decrypts the database. `init_db` retries with this value
-/// before quarantining a readable file.
-fn alternate_master_secret(primary: &[u8], key_path: &PathBuf) -> Option<Vec<u8>> {
+/// Reads all alternate stored master secrets (keychain, legacy `data.key`, and crash-safe
+/// `data.key.pending`) that differ from `primary`.
+fn alternate_master_secrets(primary: &[u8], key_path: &Path, pending_path: &Path) -> Vec<Vec<u8>> {
     use keyring::Entry;
 
     let mut candidates: Vec<Vec<u8>> = Vec::new();
+    let mut push_unique = |decoded: Vec<u8>| {
+        if decoded.as_slice() != primary && !candidates.iter().any(|c| c == &decoded) {
+            candidates.push(decoded);
+        }
+    };
+
     if let Ok(entry) = Entry::new("org.pedigreepro.app", "db_master_secret") {
         if let Ok(secret_b64) = entry.get_password() {
             if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
             {
-                candidates.push(decoded);
+                push_unique(decoded);
             }
         }
     }
-    if let Ok(secret_b64) = fs::read_to_string(key_path) {
-        if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim()) {
-            if !candidates.iter().any(|c| c == &decoded) {
-                candidates.push(decoded);
+    for path in [key_path, pending_path] {
+        if let Ok(secret_b64) = fs::read_to_string(path) {
+            if let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(secret_b64.trim())
+            {
+                push_unique(decoded);
             }
         }
     }
 
-    candidates.into_iter().find(|c| c.as_slice() != primary)
+    candidates
 }
 
 fn get_or_create_device_id(db_path: &Path, _db_exists: bool) -> Result<String, String> {
@@ -300,6 +363,7 @@ pub fn rotate_encryption_key(app: &tauri::AppHandle, conn: &Connection) -> Resul
         .map_err(|e| format!("Failed to get app data dir: {}", e))?;
 
     let key_path = app_dir.join(KEY_FILE);
+    let pending_path = app_dir.join(PENDING_KEY_FILE);
 
     let mut new_secret = vec![0u8; 32];
     {
@@ -314,78 +378,49 @@ pub fn rotate_encryption_key(app: &tauri::AppHandle, conn: &Connection) -> Resul
     // Deriving it from the database path is authoritative.
     let db_path = app_dir.join("data.db");
     let device_id = get_or_create_device_id(&db_path, true)?;
-
-    let mut derived_key = [0u8; KEY_LEN];
-    pbkdf2_hmac::<Sha512>(
-        &new_secret,
-        device_id.as_bytes(),
-        PBKDF2_ITERATIONS,
-        &mut derived_key,
-    );
-
+    let derived_key = derive_key_bytes(&new_secret, &device_id);
     let new_secret_b64 = base64::engine::general_purpose::STANDARD.encode(&new_secret);
 
     let service = "org.pedigreepro.app";
     let username = "db_master_secret";
 
-    // Capture the secret currently in use so a failed rekey can be rolled back.
+    // Capture the secret currently in use so local backups can be re-keyed too.
     let previous_secret_b64 = keyring::Entry::new(service, username)
         .ok()
         .and_then(|entry| entry.get_password().ok())
         .or_else(|| fs::read_to_string(&key_path).ok());
 
-    // Persist the new secret *before* rekeying. Rekeying first and then failing to
-    // store the key would leave the file encrypted with a key nobody holds.
-    let mut keychain_saved = false;
-    if let Ok(entry) = keyring::Entry::new(service, username) {
-        if entry.set_password(&new_secret_b64).is_ok() {
-            keychain_saved = true;
-        } else {
-            eprintln!("WARNING: Failed to update master secret in OS keychain.");
-        }
-    }
-
-    if !keychain_saved {
-        eprintln!("WARNING: Falling back to file storage for master secret.");
-        fs::write(&key_path, &new_secret_b64)
-            .map_err(|e| format!("Failed to store the new encryption key: {}", e))?;
-    } else if key_path.exists() {
-        // Keychain succeeded; a stale plaintext key file must not linger.
-        let _ = fs::remove_file(&key_path);
-    }
+    // Crash-safe journal: persist the new secret to `data.key.pending` FIRST.
+    // - If the process stops before `rekey`, the old primary key still opens `data.db`
+    //   and the stale pending file is cleaned up on next start.
+    // - If the process stops after `rekey` but before saving the primary store, the next
+    //   start recovers from `data.key.pending`, promotes it to primary, and cleans up.
+    write_key_file_atomic(&pending_path, &new_secret_b64)?;
 
     if let Err(rekey_err) = ppro_database::rekey(conn, &derived_key) {
-        // Restore the previous secret so the still-old-encrypted database remains
-        // openable, then report the failure.
-        if let Some(previous) = previous_secret_b64.as_deref() {
-            if keychain_saved {
-                if let Ok(entry) = keyring::Entry::new(service, username) {
-                    let _ = entry.set_password(previous);
-                }
-            } else {
-                let _ = fs::write(&key_path, previous);
-            }
-        }
+        discard_pending_key(&pending_path);
         return Err(format!("Failed to rekey database: {}", rekey_err));
     }
 
     // Local backups are copies of the database encrypted with the previous key.
-    // Rekey them as well, otherwise rotation silently turns every stored backup
-    // into a file the app can no longer restore while still listing it.
+    // Rekey them before promoting the primary store so database, backups, and pending
+    // file stay aligned even if saving the primary store fails.
     if let Some(previous_b64) = previous_secret_b64.as_deref() {
         if let Ok(previous_secret) =
             base64::engine::general_purpose::STANDARD.decode(previous_b64.trim())
         {
-            let mut previous_key = [0u8; KEY_LEN];
-            pbkdf2_hmac::<Sha512>(
-                &previous_secret,
-                device_id.as_bytes(),
-                PBKDF2_ITERATIONS,
-                &mut previous_key,
-            );
+            let previous_key = derive_key_bytes(&previous_secret, &device_id);
             rekey_local_backups(&app_dir, &previous_key, &derived_key);
         }
     }
+
+    save_master_secret(&new_secret_b64, &key_path).map_err(|e| {
+        format!(
+            "The database was re-keyed, but the new key could not be saved. The next start will recover it automatically: {}",
+            e
+        )
+    })?;
+    discard_pending_key(&pending_path);
 
     Ok(())
 }
@@ -635,13 +670,14 @@ pub fn wipe_all_database_data(app_dir: &PathBuf) -> Result<(), String> {
     // completed erasure.
     let mut failures: Vec<String> = Vec::new();
 
-    // 1. Delete data.db, data.db-wal, data.db-shm and the master key file
+    // 1. Delete data.db, data.db-wal, data.db-shm, and master/pending key files
     let db_path = app_dir.join("data.db");
     for path in [
         db_path.clone(),
         db_path.with_extension("db-wal"),
         db_path.with_extension("db-shm"),
         app_dir.join(KEY_FILE),
+        app_dir.join(PENDING_KEY_FILE),
     ] {
         if let Err(e) = remove_file(&path) {
             failures.push(e);
@@ -776,4 +812,104 @@ fn run_migrations(conn: &Connection) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_test_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "ppro-db-test-{}-{}-{}",
+            tag,
+            std::process::id(),
+            chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
+        ));
+        fs::create_dir_all(&dir).expect("create temp test dir");
+        dir
+    }
+
+    #[test]
+    fn write_key_file_atomic_replaces_content_without_leaving_temp_file() {
+        let dir = temp_test_dir("atomic");
+        let key_path = dir.join(KEY_FILE);
+        write_key_file_atomic(&key_path, "first-secret").expect("first write");
+        write_key_file_atomic(&key_path, "second-secret").expect("second write");
+        assert_eq!(fs::read_to_string(&key_path).unwrap(), "second-secret");
+        let leftover_tmp: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftover_tmp.is_empty());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn alternate_master_secrets_finds_pending_rotation_key_and_opens_rekeyed_db() {
+        let dir = temp_test_dir("pending-recovery");
+        let db_path = dir.join("data.db");
+        let key_path = dir.join(KEY_FILE);
+        let pending_path = dir.join(PENDING_KEY_FILE);
+
+        let old_secret = [11u8; 32];
+        let new_secret = [22u8; 32];
+        let device_id = get_or_create_device_id(&db_path, false).unwrap();
+
+        let new_key = derive_key_bytes(&new_secret, &device_id);
+        let conn = ppro_database::open_encrypted(&db_path, &new_key).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE marker (v TEXT); INSERT INTO marker VALUES ('recovered');",
+        )
+        .unwrap();
+        drop(conn);
+
+        write_key_file_atomic(
+            &key_path,
+            &base64::engine::general_purpose::STANDARD.encode(old_secret),
+        )
+        .unwrap();
+        write_key_file_atomic(
+            &pending_path,
+            &base64::engine::general_purpose::STANDARD.encode(new_secret),
+        )
+        .unwrap();
+
+        let alternates = alternate_master_secrets(&old_secret, &key_path, &pending_path);
+        assert!(
+            alternates.iter().any(|cand| cand.as_slice() == new_secret),
+            "pending key must be included in recovery candidates"
+        );
+
+        let recovered_conn = alternates
+            .iter()
+            .find_map(|cand| {
+                let k = derive_key_bytes(cand, &device_id);
+                let c = ppro_database::open_encrypted(&db_path, &k).ok()?;
+                c.execute_batch("SELECT count(*) FROM sqlite_master;")
+                    .ok()?;
+                Some(c)
+            })
+            .expect("pending secret should reopen rekeyed database");
+        let val: String = recovered_conn
+            .query_row("SELECT v FROM marker", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(val, "recovered");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn wipe_removes_pending_key_file_alongside_db_and_key() {
+        let dir = temp_test_dir("wipe-pending");
+        fs::write(dir.join("data.db"), b"stub").unwrap();
+        write_key_file_atomic(&dir.join(KEY_FILE), "primary").unwrap();
+        write_key_file_atomic(&dir.join(PENDING_KEY_FILE), "pending").unwrap();
+
+        let _ = wipe_all_database_data(&dir);
+        assert!(!dir.join("data.db").exists());
+        assert!(!dir.join(KEY_FILE).exists());
+        assert!(!dir.join(PENDING_KEY_FILE).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

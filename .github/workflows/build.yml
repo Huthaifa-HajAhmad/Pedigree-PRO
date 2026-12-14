@@ -35,6 +35,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "artifacts/ppro/src-tauri -> target"
+          shared-key: "native-database"
       - name: Install Linux desktop development libraries
         if: runner.os == 'Linux'
         run: |
@@ -102,8 +103,20 @@ jobs:
       - run: pnpm -r --if-present run build
         env:
           VITE_E2E: "1"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft* || true
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Run Playwright Tests
         run: pnpm --filter @workspace/ppro test:e2e
 
