@@ -137,7 +137,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
-      - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
@@ -167,7 +167,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
-      - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
@@ -197,7 +197,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @workspace/browser-backend run build
       - run: pnpm --filter @workspace/api-client-react exec tsc -p tsconfig.json
-      - uses: tauri-apps/tauri-action@850ea1d4c207914842183c50979bf39aafeaa1f4 # v0.5.17
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         with:
           projectPath: artifacts/ppro
           tagName: ${{ github.ref_name }}
