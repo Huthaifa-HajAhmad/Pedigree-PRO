@@ -51,7 +51,7 @@ import { recordDiagnostic } from "@/lib/diagnostics";
 import { generateThumbnail } from "@/lib/generate-thumbnail";
 import { resolveAndRecenter, buildGenerations, makeSpaceAtX, resolveAllCollisions } from "@/lib/layout-engine";
 import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
-import { validatePedigree } from "@/lib/validate-pedigree";
+import { validatePedigree, type ValidationResult } from "@/lib/validate-pedigree";
 
 const W = 1400;
 const H = 900;
@@ -107,13 +107,24 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   const lastPersistedCanvasRef = useRef<string>("");
   const autoSavePedigreeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
+  const profileKeyCacheRef = useRef<{
+    profileId: string;
+    publicKey: string;
+    privateKey: string;
+    derivedPublicKey: string;
+  } | null>(null);
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      profileKeyCacheRef.current = null;
       if (autoSavePedigreeTimerRef.current) {
         clearTimeout(autoSavePedigreeTimerRef.current);
         autoSavePedigreeTimerRef.current = null;
+      }
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
   }, []);
@@ -152,25 +163,47 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     draftKeyRef,
   });
 
+  const resolveSigningIdentity = useCallback(async () => {
+    const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
+    if (!activeProfile) {
+      profileKeyCacheRef.current = null;
+      return { privateKey: null as string | null, publicKey: pedigree?.creator_key ?? "" };
+    }
+    const profilePubKey = activeProfile.public_key ?? "";
+    const cached = profileKeyCacheRef.current;
+    if (cached && cached.profileId === activeProfile.id && cached.publicKey === profilePubKey) {
+      return { privateKey: cached.privateKey, publicKey: cached.derivedPublicKey };
+    }
+    const privateKey = await getProfilePrivateKey(activeProfile.id);
+    if (privateKey) {
+      const derivedPublicKey = await getPublicKeyFromPrivate(privateKey);
+      profileKeyCacheRef.current = {
+        profileId: activeProfile.id,
+        publicKey: profilePubKey,
+        privateKey,
+        derivedPublicKey,
+      };
+      return { privateKey, publicKey: derivedPublicKey };
+    }
+    profileKeyCacheRef.current = null;
+    return { privateKey: null, publicKey: profilePubKey || (pedigree?.creator_key ?? "") };
+  }, [profiles, pedigree?.creator_key]);
+
   const persistCanvasToPedigree = useCallback(
-    async (targetCanvas: CanvasData) => {
+    async (targetCanvas: CanvasData, preSerializedJson?: string, preComputedHash?: string) => {
       if (autoSavePedigreeTimerRef.current) {
         clearTimeout(autoSavePedigreeTimerRef.current);
         autoSavePedigreeTimerRef.current = null;
       }
-      const canvasData = JSON.stringify(targetCanvas);
+      const canvasData = preSerializedJson ?? JSON.stringify(targetCanvas);
       if (canvasData === lastPersistedCanvasRef.current) return;
 
       if (isMountedRef.current) {
         dispatch({ type: "SET_STATE", patch: { saveStatus: "saving" } });
       }
       try {
-        const canvasHash = cryptoComputeHash(canvasData);
-        const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
-        const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
-        const creatorKey = privateKey
-          ? await getPublicKeyFromPrivate(privateKey)
-          : (activeProfile?.public_key ?? pedigree?.creator_key ?? "");
+        const canvasHash = preComputedHash ?? cryptoComputeHash(canvasData);
+        const { privateKey, publicKey: creatorKey } = await resolveSigningIdentity();
         const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
 
         await updatePedigree.mutateAsync({
@@ -197,7 +230,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         }
       }
     },
-    [id, profiles, pedigree?.creator_key, updatePedigree, clearDraft, dispatch],
+    [id, updatePedigree, clearDraft, dispatch, resolveSigningIdentity],
   );
 
   const persistCanvasRef = useRef(persistCanvasToPedigree);
@@ -207,13 +240,13 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     async (label: string, customCanvas?: CanvasData) => {
       try {
         const targetCanvas = customCanvas ?? stateRef.current.canvas;
-        await persistCanvasToPedigree(targetCanvas);
-        const t = generateThumbnail(targetCanvas);
         const canvasData = JSON.stringify(targetCanvas);
         const canvasHash = cryptoComputeHash(canvasData);
+        await persistCanvasToPedigree(targetCanvas, canvasData, canvasHash);
+        const t = generateThumbnail(targetCanvas);
+        const { privateKey, publicKey } = await resolveSigningIdentity();
         const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
-        const privateKey = activeProfile ? await getProfilePrivateKey(activeProfile.id) : null;
-        const saverKey = privateKey ? await getPublicKeyFromPrivate(privateKey) : (activeProfile?.public_key ?? "");
+        const saverKey = privateKey ? publicKey : (activeProfile?.public_key ?? "");
         const saverSignature = privateKey ? await signData(canvasHash, privateKey) : null;
         await saveVersionMutation.mutateAsync({
           pedigreeId: id,
@@ -237,7 +270,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         console.error("Auto-checkpoint save failed", e);
       }
     },
-    [id, profiles, queryClient, saveVersionMutation, clearDraft, persistCanvasToPedigree],
+    [id, profiles, queryClient, saveVersionMutation, clearDraft, persistCanvasToPedigree, resolveSigningIdentity],
   );
 
   useEffect(() => {
@@ -286,7 +319,47 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     [state.canvas.nodes, state.canvas.edges],
   );
 
-  const validation = useMemo(() => validatePedigree(state.canvas), [state.canvas]);
+  // validatePedigree reads only edges + node (id, type, stillbirth, label); skip full graph
+  // re-validation on pure coordinate drag frames while keeping exact reference stability.
+  const validationCacheRef = useRef<{
+    edges: CanvasData["edges"];
+    nodeSig: Array<{ id: string; type: PedigreeNode["type"]; stillbirth: boolean; label: string }>;
+    result: ValidationResult;
+  } | null>(null);
+
+  const validation = useMemo(() => {
+    const prev = validationCacheRef.current;
+    const { nodes, edges } = state.canvas;
+    if (prev && prev.edges === edges && prev.nodeSig.length === nodes.length) {
+      let same = true;
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i]!;
+        const s = prev.nodeSig[i]!;
+        if (
+          n.id !== s.id ||
+          n.type !== s.type ||
+          Boolean(n.stillbirth) !== s.stillbirth ||
+          (n.label ?? "") !== s.label
+        ) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return prev.result;
+    }
+    const result = validatePedigree(state.canvas);
+    validationCacheRef.current = {
+      edges,
+      nodeSig: nodes.map((n) => ({
+        id: n.id,
+        type: n.type,
+        stillbirth: Boolean(n.stillbirth),
+        label: n.label ?? "",
+      })),
+      result,
+    };
+    return result;
+  }, [state.canvas]);
 
   const searchMatches = useMemo(() => {
     const q = state.searchQuery.trim().toLowerCase();
@@ -491,13 +564,9 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       return;
     }
 
-    const serialized = JSON.stringify(state.canvas);
     if (justHydratedRef.current) {
       justHydratedRef.current = false;
-      lastPersistedCanvasRef.current = serialized;
-      return;
-    }
-    if (serialized === lastPersistedCanvasRef.current) {
+      lastPersistedCanvasRef.current = JSON.stringify(state.canvas);
       return;
     }
 
@@ -506,7 +575,12 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     }
     autoSavePedigreeTimerRef.current = setTimeout(() => {
       autoSavePedigreeTimerRef.current = null;
-      void persistCanvasRef.current(stateRef.current.canvas);
+      const targetCanvas = stateRef.current.canvas;
+      const serialized = JSON.stringify(targetCanvas);
+      if (serialized === lastPersistedCanvasRef.current) {
+        return;
+      }
+      void persistCanvasRef.current(targetCanvas, serialized);
     }, 450);
   }, [state.canvas, state.isPreviewMode]);
 

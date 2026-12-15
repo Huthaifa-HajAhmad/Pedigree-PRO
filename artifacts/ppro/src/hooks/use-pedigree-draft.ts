@@ -18,7 +18,8 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   const [showDraftBanner, setShowDraftBanner] = useState(false);
   const [draftData, setDraftData] = useState<CanvasData | null>(null);
 
-  const lastSerializedRef = useRef<string>("");
+  const lastCanvasObjRef = useRef<CanvasData | null>(null);
+  const lastCanvasJsonRef = useRef<string>("");
   const encryptedDraftRef = useRef<string>("");
 
   // Keep draftKeyRef in sync
@@ -32,7 +33,8 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     draftEnabledRef.current = false;
     setShowDraftBanner(false);
     setDraftData(null);
-    lastSerializedRef.current = "";
+    lastCanvasObjRef.current = null;
+    lastCanvasJsonRef.current = "";
     encryptedDraftRef.current = "";
   }, [id]);
 
@@ -103,18 +105,21 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     checkDraft();
   }, [pedigreeData, draftKey]);
 
-  // Background draft encryption and auto-save helper
+  // Background draft encryption and auto-save helper (O(1) skip on unchanged reference)
   useEffect(() => {
     const interval = setInterval(async () => {
-      if (!draftEnabledRef.current || !canvasRef.current) return;
+      const currentCanvas = canvasRef.current;
+      if (!draftEnabledRef.current || !currentCanvas) return;
+      if (currentCanvas === lastCanvasObjRef.current) return;
       try {
-        const payload = JSON.stringify({ canvas: canvasRef.current, at: Date.now() });
-        if (payload !== lastSerializedRef.current) {
-          lastSerializedRef.current = payload;
-          const enc = await encryptDraft(payload);
-          encryptedDraftRef.current = enc;
-          safeSetItem(draftKeyRef.current, enc);
-        }
+        const canvasJson = JSON.stringify(currentCanvas);
+        lastCanvasObjRef.current = currentCanvas;
+        if (canvasJson === lastCanvasJsonRef.current) return;
+        lastCanvasJsonRef.current = canvasJson;
+        const payload = JSON.stringify({ canvas: currentCanvas, at: Date.now() });
+        const enc = await encryptDraft(payload);
+        encryptedDraftRef.current = enc;
+        safeSetItem(draftKeyRef.current, enc);
       } catch (err) {
         console.error("Auto-save draft failed:", err);
       }
@@ -141,9 +146,11 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
 
   const clearDraft = useCallback(() => {
     safeRemoveItem(draftKeyRef.current);
-    lastSerializedRef.current = "";
+    const currentCanvas = canvasRef.current;
+    lastCanvasObjRef.current = currentCanvas;
+    lastCanvasJsonRef.current = currentCanvas ? JSON.stringify(currentCanvas) : "";
     encryptedDraftRef.current = "";
-  }, [draftKeyRef]);
+  }, [canvasRef, draftKeyRef]);
 
   const handleRestoreDraft = useCallback(
     (

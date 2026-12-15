@@ -29,6 +29,8 @@ let revision = 0;
 let saveChain: Promise<void> = Promise.resolve();
 let initPromise: Promise<void> | null = null;
 let deviceIdCache: string | null = null;
+let txDepth = 0;
+let txHasWrite = false;
 
 export function getCachedDeviceId(): string {
   return deviceIdCache ?? "browser-device";
@@ -359,7 +361,56 @@ export function exec(sql: string, params?: unknown[]): void {
   }
   dirty = true;
   revision += 1;
-  debounceSave(500);
+  if (txDepth > 0) {
+    txHasWrite = true;
+  } else {
+    debounceSave(500);
+  }
+}
+
+/**
+ * Runs a synchronous database operation inside a SQLite transaction (using
+ * SAVEPOINT for nested calls) and defers IndexedDB persistence until the outermost
+ * transaction commits.
+ */
+export function withTransaction<T>(fn: () => T): T {
+  if (!db) throw new Error("Database not initialized");
+  const depth = txDepth;
+  const savepoint = `ppro_sp_${depth}`;
+  if (depth === 0) {
+    db.run("BEGIN;");
+  } else {
+    db.run(`SAVEPOINT ${savepoint};`);
+  }
+  txDepth += 1;
+  try {
+    const result = fn();
+    txDepth -= 1;
+    if (depth === 0) {
+      db.run("COMMIT;");
+      if (txHasWrite) {
+        txHasWrite = false;
+        debounceSave(500);
+      }
+    } else {
+      db.run(`RELEASE SAVEPOINT ${savepoint};`);
+    }
+    return result;
+  } catch (err) {
+    txDepth -= 1;
+    try {
+      if (depth === 0) {
+        db.run("ROLLBACK;");
+        txHasWrite = false;
+      } else {
+        db.run(`ROLLBACK TO SAVEPOINT ${savepoint};`);
+        db.run(`RELEASE SAVEPOINT ${savepoint};`);
+      }
+    } catch {
+      if (depth === 0) txHasWrite = false;
+    }
+    throw err;
+  }
 }
 
 /**

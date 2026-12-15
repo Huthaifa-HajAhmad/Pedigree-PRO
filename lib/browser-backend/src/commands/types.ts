@@ -1,16 +1,4 @@
-import { exec } from "../db";
-
-export function withTransaction<T>(fn: () => T): T {
-  exec("BEGIN TRANSACTION");
-  try {
-    const res = fn();
-    exec("COMMIT");
-    return res;
-  } catch (e) {
-    exec("ROLLBACK");
-    throw e;
-  }
-}
+export { withTransaction } from "../db";
 
 // Profile Types
 export interface LocalProfile {

@@ -186,6 +186,9 @@ pub fn init_db(app: &AppHandle) -> Result<Connection, String> {
     conn.execute_batch("PRAGMA journal_mode=WAL;")
         .map_err(|e| format!("Failed to set WAL mode: {}", e))?;
 
+    conn.execute_batch("PRAGMA synchronous=NORMAL; PRAGMA cache_size=-16000;")
+        .map_err(|e| format!("Failed to set SQLite performance pragmas: {}", e))?;
+
     conn.execute_batch("PRAGMA foreign_keys=ON;")
         .map_err(|e| format!("Failed to enable foreign keys: {}", e))?;
 

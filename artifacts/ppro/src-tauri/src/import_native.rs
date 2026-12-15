@@ -230,11 +230,14 @@ pub fn import_pedigree_ppro(
         }
     }
 
-    let conn = db.lock().map_err(|e| e.to_string())?;
+    let mut conn = db.lock().map_err(|e| e.to_string())?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Failed to start import transaction: {}", e))?;
 
     // Insert pedigree row
     let new_pedigree_id = import_common::insert_pedigree(
-        &conn,
+        &tx,
         &pedigree.title,
         &canvas_data_str,
         &computed_hash,
@@ -250,7 +253,7 @@ pub fn import_pedigree_ppro(
         // describes some other canvas.
         let ver_hash = signatures::hash_sha256(ver.canvas_data.as_bytes());
         import_common::insert_version(
-            &conn,
+            &tx,
             new_pedigree_id,
             ver.version_number,
             &ver.label,
@@ -269,7 +272,7 @@ pub fn import_pedigree_ppro(
             continue;
         }
         import_common::insert_node_annotation(
-            &conn,
+            &tx,
             new_pedigree_id,
             node_id,
             &ann["hpo_terms"].as_str().map(|s| s.to_string()),
@@ -286,7 +289,7 @@ pub fn import_pedigree_ppro(
     for phe in &pedigree.phenotypes {
         let condition_name = phe["condition_name"].as_str().unwrap_or("Unknown");
         import_common::insert_phenotype(
-            &conn,
+            &tx,
             new_pedigree_id,
             condition_name,
             &phe["omim_id"].as_str().map(|s| s.to_string()),
@@ -298,11 +301,14 @@ pub fn import_pedigree_ppro(
 
     // Log activity
     import_common::log_activity(
-        &conn,
+        &tx,
         "imported",
         &format!("{} (from .ppro)", pedigree.title),
         Some(importer_key),
     )?;
+
+    tx.commit()
+        .map_err(|e| format!("Failed to commit import transaction: {}", e))?;
 
     Ok(new_pedigree_id)
 }
