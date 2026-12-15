@@ -1,6 +1,7 @@
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 
 const EMPTY_SET: Set<string> = new Set();
+const NOOP_MOUSE_HANDLER = () => {};
 import { useLocation, useParams } from "wouter";
 import { AnnotationLayer } from "./canvas-body/AnnotationLayer";
 import { DevModeOverlay } from "./canvas-body/DevModeOverlay";
@@ -10,7 +11,7 @@ import { ShareModal } from "@/components/ShareModal";
 import { EdgeLine } from "@/features/pedigree-editor/canvas/EdgeLine";
 import { NodeShape } from "@/features/pedigree-editor/canvas/NodeShape";
 import { computeFamilyRenderOffsets } from "@/features/pedigree-editor/canvas/SibshipGroup";
-import { computeLabelBelowHeight } from "@/features/pedigree-editor/canvas/canvasUtils";
+import { buildCanvasRoutingIndex, computeLabelBelowHeight } from "@/features/pedigree-editor/canvas/canvasUtils";
 import { NODE_SIZE } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { usePedigreeEditor } from "@/features/pedigree-editor/context/usePedigreeEditor";
@@ -619,6 +620,80 @@ export function PedigreeCanvasBody() {
     [canvas.nodes, canvas.edges],
   );
 
+  const routingIndex = useMemo(
+    () =>
+      buildCanvasRoutingIndex({
+        nodes: canvas.nodes,
+        edges: canvas.edges,
+        annotations: canvas.annotations,
+        nodeSize: config.nodeSize,
+        showAutoLabels,
+        autoLabels: renderedAutoLabels,
+        parentOffsets: familyOffsets,
+        childOffsets: familyOffsets,
+        config,
+      }),
+    [canvas.nodes, canvas.edges, canvas.annotations, showAutoLabels, renderedAutoLabels, familyOffsets, config],
+  );
+
+  type NodeShapeHandlers = {
+    onClick: (e: React.MouseEvent) => void;
+    onDragStart: (e: React.MouseEvent) => void;
+    onContextMenu: (e: React.MouseEvent) => void;
+    onDoubleClick: (e: React.MouseEvent) => void;
+  };
+  const latestNodeOpsRef = useRef({
+    handleNodeClick,
+    handleDragStart,
+    handleNodeContextMenu,
+    handleNodeDoubleClick,
+    openQuickSettings,
+  });
+  latestNodeOpsRef.current = {
+    handleNodeClick,
+    handleDragStart,
+    handleNodeContextMenu,
+    handleNodeDoubleClick,
+    openQuickSettings,
+  };
+  const nodeHandlersMapRef = useRef<Map<string, NodeShapeHandlers>>(new Map());
+  const getNodeHandlers = useCallback((nodeId: string): NodeShapeHandlers => {
+    let handlers = nodeHandlersMapRef.current.get(nodeId);
+    if (!handlers) {
+      handlers = {
+        onClick: (e) => {
+          lastSelectionWasPointerRef.current = true;
+          latestNodeOpsRef.current.handleNodeClick(nodeId, e);
+        },
+        onDragStart: (e) => {
+          lastSelectionWasPointerRef.current = true;
+          latestNodeOpsRef.current.handleDragStart(e, nodeId);
+        },
+        onContextMenu: (e) => latestNodeOpsRef.current.handleNodeContextMenu(nodeId, e),
+        onDoubleClick: (e) => {
+          if (!latestNodeOpsRef.current.handleNodeDoubleClick(nodeId, e)) return;
+          latestNodeOpsRef.current.openQuickSettings({
+            kind: "node",
+            nodeId,
+            anchorElementId: `node-shape-${nodeId}`,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        },
+      };
+      nodeHandlersMapRef.current.set(nodeId, handlers);
+    }
+    return handlers;
+  }, []);
+
+  useEffect(() => {
+    if (nodeHandlersMapRef.current.size <= canvas.nodes.length) return;
+    const activeIds = new Set(canvas.nodes.map((n) => n.id));
+    for (const key of nodeHandlersMapRef.current.keys()) {
+      if (!activeIds.has(key)) nodeHandlersMapRef.current.delete(key);
+    }
+  }, [canvas.nodes]);
+
   const liveEffectivePlaceholderIds = useMemo(
     () =>
       state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache
@@ -1145,6 +1220,7 @@ export function PedigreeCanvasBody() {
                       onShowHint={state.isPreviewMode ? undefined : showHint}
                       onHideHint={state.isPreviewMode ? undefined : hideHint}
                       effectivePlaceholderIds={effectivePlaceholderIds}
+                      routingIndex={routingIndex}
                     />
                   ))}
               </g>
@@ -1161,54 +1237,43 @@ export function PedigreeCanvasBody() {
                 onShowHint={state.isPreviewMode ? undefined : showHint}
                 onHideHint={state.isPreviewMode ? undefined : hideHint}
                 effectivePlaceholderIds={effectivePlaceholderIds}
+                routingIndex={routingIndex}
               />
 
               <g>
-                {canvas.nodes.map((node) => (
-                  <NodeShape
-                    key={node.id}
-                    node={node}
-                    selected={selectedIds.has(node.id)}
-                    isLinkSource={linkSource === node.id}
-                    isTwinCandidate={twinCandidateIds.has(node.id)}
-                    invalid={showValidation && validation.invalidNodeIds.has(node.id)}
-                    autoLabel={showAutoLabels ? renderedAutoLabels.get(node.id) : undefined}
-                    hasEdges={nodeIdsWithEdges.has(node.id)}
-                    renderOffsetY={familyOffsets.get(node.id) ?? 0}
-                    onClick={(e) => {
-                      lastSelectionWasPointerRef.current = true;
-                      handleNodeClick(node.id, e);
-                    }}
-                    onDragStart={(e) => {
-                      lastSelectionWasPointerRef.current = true;
-                      handleDragStart(e, node.id);
-                    }}
-                    onContextMenu={(e) => handleNodeContextMenu(node.id, e)}
-                    onDoubleClick={(e) => {
-                      if (!handleNodeDoubleClick(node.id, e)) return;
-                      openQuickSettings({
-                        kind: "node",
-                        nodeId: node.id,
-                        anchorElementId: `node-shape-${node.id}`,
-                        clientX: e.clientX,
-                        clientY: e.clientY,
-                      });
-                    }}
-                    onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
-                    onShowHint={state.isPreviewMode ? undefined : showHint}
-                    onHideHint={state.isPreviewMode ? undefined : hideHint}
-                    isPlaceholder={effectivePlaceholderIds.has(node.id)}
-                    diffStatus={
-                      state.isPreviewMode && state.showVisualDiff
-                        ? diffs.deleted.has(node.id)
-                          ? "deleted"
-                          : diffs.modified.has(node.id)
-                            ? "modified"
-                            : null
-                        : null
-                    }
-                  />
-                ))}
+                {canvas.nodes.map((node) => {
+                  const handlers = getNodeHandlers(node.id);
+                  return (
+                    <NodeShape
+                      key={node.id}
+                      node={node}
+                      selected={selectedIds.has(node.id)}
+                      isLinkSource={linkSource === node.id}
+                      isTwinCandidate={twinCandidateIds.has(node.id)}
+                      invalid={showValidation && validation.invalidNodeIds.has(node.id)}
+                      autoLabel={showAutoLabels ? renderedAutoLabels.get(node.id) : undefined}
+                      hasEdges={nodeIdsWithEdges.has(node.id)}
+                      renderOffsetY={familyOffsets.get(node.id) ?? 0}
+                      onClick={handlers.onClick}
+                      onDragStart={handlers.onDragStart}
+                      onContextMenu={handlers.onContextMenu}
+                      onDoubleClick={handlers.onDoubleClick}
+                      onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
+                      onShowHint={state.isPreviewMode ? undefined : showHint}
+                      onHideHint={state.isPreviewMode ? undefined : hideHint}
+                      isPlaceholder={effectivePlaceholderIds.has(node.id)}
+                      diffStatus={
+                        state.isPreviewMode && state.showVisualDiff
+                          ? diffs.deleted.has(node.id)
+                            ? "deleted"
+                            : diffs.modified.has(node.id)
+                              ? "modified"
+                              : null
+                          : null
+                      }
+                    />
+                  );
+                })}
               </g>
 
               {state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache && (
@@ -1226,10 +1291,10 @@ export function PedigreeCanvasBody() {
                         autoLabel={showAutoLabels ? autoLabels.get(node.id) : undefined}
                         hasEdges={false}
                         renderOffsetY={0}
-                        onClick={() => {}}
-                        onDragStart={() => {}}
-                        onContextMenu={() => {}}
-                        onDoubleClick={() => {}}
+                        onClick={NOOP_MOUSE_HANDLER}
+                        onDragStart={NOOP_MOUSE_HANDLER}
+                        onContextMenu={NOOP_MOUSE_HANDLER}
+                        onDoubleClick={NOOP_MOUSE_HANDLER}
                         isPlaceholder={liveEffectivePlaceholderIds.has(node.id)}
                         diffStatus="added"
                       />

@@ -34,6 +34,8 @@ import type { ThemeId } from "@/lib/theme";
 import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { useToast } from "@/hooks/use-toast";
 
+const EMPTY_LOCAL_CONFIG: Partial<CanvasConfig> = {};
+
 export default function PedigreeCanvas() {
   const params = useParams<{ id: string }>();
   const id = parseInt(params.id, 10);
@@ -290,7 +292,7 @@ function PedigreeCanvasInner() {
 
   return (
     <CanvasConfigOverrideProvider
-      localConfig={state.canvas.settings?.config || {}}
+      localConfig={state.canvas.settings?.config ?? EMPTY_LOCAL_CONFIG}
       onUpdateConfig={handleUpdateLocalConfig}
     >
       <ThemeContext.Provider value={localThemeValue}>

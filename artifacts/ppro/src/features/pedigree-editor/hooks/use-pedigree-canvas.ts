@@ -68,6 +68,7 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
   const initialSnapPositionsRef = useRef<Record<string, { x: number; y: number }>>({});
   const lassoCTMInverseRef = useRef<DOMMatrix | null>(null);
   const lastDragEndTimeRef = useRef(0);
+  const pendingPanRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
 
   const getSVGCoords = useCallback((e: { clientX: number; clientY: number }): { x: number; y: number } | null => {
     const svg = svgRef.current;
@@ -569,10 +570,21 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
       if (s.panning) {
         const dx = (e.clientX - s.panning.startX) * s.viewBox.zoom;
         const dy = (e.clientY - s.panning.startY) * s.viewBox.zoom;
-        dispatch({
-          type: "SET_STATE",
-          patch: { viewBox: { ...s.viewBox, x: s.panning.vbX - dx, y: s.panning.vbY - dy, zoom: s.viewBox.zoom } },
-        });
+        if (!pendingPanRef.current && rafRef.current !== null) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+        pendingPanRef.current = { x: s.panning.vbX - dx, y: s.panning.vbY - dy, zoom: s.viewBox.zoom };
+        if (rafRef.current === null) {
+          rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = null;
+            const nextVb = pendingPanRef.current;
+            pendingPanRef.current = null;
+            if (nextVb) {
+              dispatch({ type: "SET_STATE", patch: { viewBox: nextVb } });
+            }
+          });
+        }
       }
       if (lassoRef.current) {
         const ctmInv = lassoCTMInverseRef.current;
@@ -610,6 +622,10 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (pendingPanRef.current) {
+      dispatch({ type: "SET_STATE", patch: { viewBox: pendingPanRef.current } });
+      pendingPanRef.current = null;
     }
     const s = stateRef.current;
 

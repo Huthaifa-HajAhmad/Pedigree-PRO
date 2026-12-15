@@ -1,61 +1,109 @@
 import type { PedigreeEditorState, PedigreeEditorAction } from "./types";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
-// Helper function to traverse and collect all ancestors of a node
-function getAncestors(nodeId: string, edges: PedigreeEdge[]): Set<string> {
+function buildParentsByChild(edges: readonly PedigreeEdge[]): Map<string, string[]> {
+  const parentsByChild = new Map<string, string[]>();
+  for (const e of edges) {
+    if (e.type !== "parent-child") continue;
+    let list = parentsByChild.get(e.targetId);
+    if (!list) {
+      list = [];
+      parentsByChild.set(e.targetId, list);
+    }
+    list.push(e.sourceId);
+  }
+  return parentsByChild;
+}
+
+// Helper function to traverse and collect all ancestors of a node using pre-indexed parent adjacency
+function getAncestors(
+  nodeId: string,
+  parentsByChild: Map<string, string[]>,
+  cache: Map<string, Set<string>>,
+): Set<string> {
+  const cached = cache.get(nodeId);
+  if (cached) return cached;
+
   const ancestors = new Set<string>();
   const queue = [nodeId];
   const visited = new Set<string>();
+  let head = 0;
 
-  while (queue.length > 0) {
-    const curr = queue.shift()!;
+  while (head < queue.length) {
+    const curr = queue[head++]!;
     if (visited.has(curr)) continue;
     visited.add(curr);
 
-    // Find parent-child edges where curr is the child
-    for (const e of edges) {
-      if (e.type === "parent-child" && e.targetId === curr) {
-        ancestors.add(e.sourceId);
-        queue.push(e.sourceId);
+    for (const parentId of parentsByChild.get(curr) ?? []) {
+      ancestors.add(parentId);
+      if (!visited.has(parentId)) {
+        queue.push(parentId);
       }
     }
   }
+  cache.set(nodeId, ancestors);
   return ancestors;
 }
 
 export function autoDetectConsanguinity(nodes: PedigreeNode[], edges: PedigreeEdge[]): PedigreeEdge[] {
-  return edges.map((edge) => {
-    if (edge.type !== "couple" && edge.type !== "consanguinity") {
-      return edge;
+  let hasCandidateCouple = false;
+  for (const edge of edges) {
+    if (edge.type === "couple") {
+      hasCandidateCouple = true;
+      break;
+    }
+  }
+  if (!hasCandidateCouple) return edges;
+
+  const parentsByChild = buildParentsByChild(edges);
+  if (parentsByChild.size === 0) return edges;
+
+  const ancestorCache = new Map<string, Set<string>>();
+  let result: PedigreeEdge[] | null = null;
+
+  for (let i = 0; i < edges.length; i++) {
+    const edge = edges[i]!;
+    if (edge.type !== "couple") {
+      if (result) result.push(edge);
+      continue;
     }
 
-    const ancestorsSource = getAncestors(edge.sourceId, edges);
-    const ancestorsTarget = getAncestors(edge.targetId, edges);
+    const ancestorsSource = getAncestors(edge.sourceId, parentsByChild, ancestorCache);
+    const ancestorsTarget = getAncestors(edge.targetId, parentsByChild, ancestorCache);
 
-    // Check for common ancestors
     let isConsanguineous = false;
-    for (const anc of ancestorsSource) {
-      if (ancestorsTarget.has(anc)) {
+    const [smaller, larger] =
+      ancestorsSource.size <= ancestorsTarget.size
+        ? [ancestorsSource, ancestorsTarget]
+        : [ancestorsTarget, ancestorsSource];
+    for (const anc of smaller) {
+      if (larger.has(anc)) {
         isConsanguineous = true;
         break;
       }
     }
 
-    let finalType = edge.type;
-    if (isConsanguineous && edge.type === "couple") {
-      finalType = "consanguinity";
+    if (isConsanguineous) {
+      if (!result) {
+        result = edges.slice(0, i);
+      }
+      result.push({ ...edge, type: "consanguinity" });
+    } else if (result) {
+      result.push(edge);
     }
+  }
 
-    if (edge.type !== finalType) {
-      return { ...edge, type: finalType };
-    }
-    return edge;
-  });
+  return result ?? edges;
 }
 
 export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: PedigreeEdge[]): PedigreeEdge[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  return edges.map((e) => {
+  let result: PedigreeEdge[] | null = null;
+
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i]!;
+    let nextEdge = e;
+
     if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
       const n1 = nodeMap.get(e.sourceId);
       const n2 = nodeMap.get(e.targetId);
@@ -65,13 +113,23 @@ export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: Pedigree
         if (male && female && male.id !== female.id) {
           if (male.x !== 0 || female.x !== 0) {
             const isInverted = male.x > female.x;
-            return { ...e, inverted: isInverted };
+            if (e.inverted !== isInverted) {
+              nextEdge = { ...e, inverted: isInverted };
+            }
           }
         }
       }
     }
-    return e;
-  });
+
+    if (nextEdge !== e && !result) {
+      result = edges.slice(0, i);
+    }
+    if (result) {
+      result.push(nextEdge);
+    }
+  }
+
+  return result ?? edges;
 }
 
 function applyCanvasUpdate(
@@ -81,12 +139,12 @@ function applyCanvasUpdate(
   pushHistory: boolean,
 ): PedigreeEditorState {
   const withInverted = autoDetectInvertedCouples(next.nodes, next.edges);
-  const updatedEdges = autoDetectConsanguinity(next.nodes, withInverted);
-  const nextWithInverted = { ...next, edges: updatedEdges };
+  const updatedEdges = next.edges !== prev.edges ? autoDetectConsanguinity(next.nodes, withInverted) : withInverted;
+  const nextCanvas = updatedEdges === next.edges ? next : { ...next, edges: updatedEdges };
 
   return {
     ...state,
-    canvas: nextWithInverted,
+    canvas: nextCanvas,
     history: pushHistory ? [...state.history.slice(-49), prev] : state.history,
     future: pushHistory ? [] : state.future,
   };
