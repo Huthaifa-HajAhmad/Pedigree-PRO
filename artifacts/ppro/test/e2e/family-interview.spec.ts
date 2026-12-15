@@ -62,6 +62,27 @@ async function dismissTourIfPresent(page: Page) {
   }
 }
 
+// Side panels slide in and out, so the canvas width changes for a moment.
+// Wait until two readings taken 200 ms apart agree before using the width.
+async function settledCanvasWidth(page: Page): Promise<number> {
+  const canvas = page.locator("svg[data-pedigree-canvas]");
+  let previous = -1;
+  let settled = -1;
+  await expect
+    .poll(
+      async () => {
+        const width = (await canvas.boundingBox())?.width ?? -1;
+        const isStable = width > 0 && Math.abs(width - previous) < 0.5;
+        previous = width;
+        if (isStable) settled = width;
+        return isStable;
+      },
+      { intervals: [200], timeout: 5_000 },
+    )
+    .toBe(true);
+  return settled;
+}
+
 async function openInterviewOnEmptyCanvas(page: Page, title: string) {
   const pedigreeId = await seedEmptyPedigree(page, title);
   await page.goto(`/pedigrees/${pedigreeId}`);
@@ -170,8 +191,7 @@ test.describe("Family Interview Panel E2E suite", () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await openInterviewOnEmptyCanvas(page, "Tablet Drawer E2E");
 
-    const openSvgBox = await page.locator("svg[data-pedigree-canvas]").boundingBox();
-    expect(openSvgBox).toBeTruthy();
+    const openWidth = await settledCanvasWidth(page);
 
     // Check 44x44 touch target bounds on visible interactive buttons inside panel
     const panelButtons = page.locator('[data-family-panel="true"] button:visible');
@@ -189,8 +209,8 @@ test.describe("Family Interview Panel E2E suite", () => {
     await page.getByTestId("family-drawer-backdrop").click({ position: { x: 650, y: 500 } });
     await expect(page.locator('[data-family-panel="true"]')).toHaveCount(0);
 
-    const closedSvgBox = await page.locator("svg[data-pedigree-canvas]").boundingBox();
-    expect(closedSvgBox?.width).toBeCloseTo(openSvgBox!.width, 1);
+    const closedWidth = await settledCanvasWidth(page);
+    expect(closedWidth).toBeCloseTo(openWidth, 1);
 
     const pill = page.getByTestId("button-family-drawer-pill");
     await expect(pill).toBeVisible();

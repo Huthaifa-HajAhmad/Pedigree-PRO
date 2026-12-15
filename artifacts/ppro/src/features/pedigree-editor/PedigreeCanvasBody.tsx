@@ -704,13 +704,24 @@ export function PedigreeCanvasBody() {
 
   const sweepCounts = useMemo(() => buildSweepQueue(canvas), [canvas]);
 
+  // On a narrow screen the clinician closes the drawer to see the canvas, so clear the
+  // selection too. Otherwise the Properties panel opens for the selected person and
+  // takes back the space the drawer just gave up.
+  const closeFamilyPanel = () =>
+    dispatch({
+      type: "SET_STATE",
+      patch: isNarrowViewport
+        ? { familyPanelOpen: false, selectedIds: new Set<string>(), selectedAnnotationId: null }
+        : { familyPanelOpen: false },
+    });
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
       {isNarrowViewport && state.familyPanelOpen && (
         <div
           data-testid="family-drawer-backdrop"
           aria-hidden="true"
-          onClick={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } })}
+          onClick={closeFamilyPanel}
           className="absolute inset-0 z-20 bg-black/30"
         />
       )}
@@ -731,7 +742,7 @@ export function PedigreeCanvasBody() {
         isOverlay={isNarrowViewport}
         onResizeMouseDown={handleFamilyResizeMouseDown}
         onModeChange={(mode) => dispatch({ type: "SET_STATE", patch: { familyPanelMode: mode } })}
-        onClose={() => dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } })}
+        onClose={closeFamilyPanel}
         onOpenAdvanced={() =>
           dispatch({
             type: "SET_STATE",
