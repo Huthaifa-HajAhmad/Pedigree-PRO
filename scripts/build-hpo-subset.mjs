@@ -15,10 +15,12 @@ const EXCLUDED_BRANCH = "HP:0025354";
 const PINNED_SOURCE = "http://purl.obolibrary.org/obo/hp/releases/2026-12-09/hp.json";
 const PINNED_VERSION = "2026-12-09";
 const HPO_LICENSE_URL = "https://hpo.jax.org/app/license";
+const GUARANTEED_MAX_DEPTH = 2;
 const SELECTION_RULE =
-  "Non-obsolete CLASS terms reachable from HP:0000118 (excluding HP:0025354) with minDepth<=3, descendants>=9, or (minDepth<=6 and altIds>=3); verbatim label and up to 2 shortest unique exact synonyms <=26 chars";
+  "HPO v2026-12-09 non-obsolete CLASS terms reachable via is_a from HP:0000118 (excluding HP:0025354): guaranteed broad grouping set (minDepth<=2) plus highest-ranked terms by direct non-NOT distinct disease count in v2026-12-09 phenotype.hpoa (tie-break minDepth asc, HP ID asc) fitting <=150 KB raw / <=50 KB gzipped; verbatim label and up to 2 shortest unique exact synonyms <=26 chars";
 
 const MAX_RAW_BYTES = 150 * 1024;
+const MAX_GZIP_BYTES = 50 * 1024;
 const MAX_SYNONYMS = 2;
 const MAX_SYNONYM_LEN = 26;
 
@@ -58,65 +60,79 @@ function indexGraph(graph) {
   return { nodesById, children };
 }
 
-function computeMinDepths(children, rootId) {
+function computeNonExcludedDepths(children, rootId, excludedBranch) {
   const depths = new Map([[rootId, 0]]);
   const queue = [rootId];
   for (let i = 0; i < queue.length; i += 1) {
     const id = queue[i];
     const nextDepth = depths.get(id) + 1;
     for (const childId of children.get(id) ?? []) {
-      if (!depths.has(childId)) {
-        depths.set(childId, nextDepth);
-        queue.push(childId);
-      }
+      if (childId === excludedBranch || depths.has(childId)) continue;
+      depths.set(childId, nextDepth);
+      queue.push(childId);
     }
   }
   return depths;
 }
 
-function collectNonExcluded(children, rootId, excludedBranch) {
-  const reachable = new Set();
-  const stack = [rootId];
-  while (stack.length > 0) {
-    const id = stack.pop();
-    if (id === excludedBranch || reachable.has(id)) continue;
-    reachable.add(id);
-    for (const childId of children.get(id) ?? []) {
-      stack.push(childId);
-    }
+/**
+ * Counts distinct non-NOT-qualified diseases annotated directly to each HPO ID
+ * in an official `phenotype.hpoa` TSV file.
+ */
+export function parseDirectDiseaseCounts(hpoaText) {
+  if (typeof hpoaText !== "string") {
+    throw new Error("Invalid phenotype.hpoa: expected string content");
   }
-  return reachable;
-}
+  const diseasesByTerm = new Map();
+  let dbIdx = -1;
+  let qualIdx = -1;
+  let hpIdx = -1;
+  let headerSeen = false;
 
-function buildDescendantCounts(children, ids) {
-  const cache = new Map();
-  function collect(id, visiting = new Set()) {
-    if (cache.has(id)) return cache.get(id);
-    if (visiting.has(id)) return new Set();
-    visiting.add(id);
-    const desc = new Set();
-    for (const childId of children.get(id) ?? []) {
-      desc.add(childId);
-      for (const nested of collect(childId, visiting)) {
-        desc.add(nested);
+  let start = 0;
+  while (start < hpoaText.length) {
+    const end = hpoaText.indexOf("\n", start);
+    const rawLine = end === -1 ? hpoaText.slice(start) : hpoaText.slice(start, end);
+    start = end === -1 ? hpoaText.length : end + 1;
+
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    if (!line || line.startsWith("#")) continue;
+
+    const cols = line.split("\t");
+    if (!headerSeen) {
+      dbIdx = cols.indexOf("database_id");
+      qualIdx = cols.indexOf("qualifier");
+      hpIdx = cols.indexOf("hpo_id");
+      if (dbIdx === -1 || qualIdx === -1 || hpIdx === -1) {
+        throw new Error("Invalid phenotype.hpoa: missing required header columns (database_id, qualifier, hpo_id)");
       }
+      headerSeen = true;
+      continue;
     }
-    visiting.delete(id);
-    cache.set(id, desc);
-    return desc;
-  }
-  for (const id of ids) collect(id);
-  return cache;
-}
 
-function countAltIds(node) {
-  let count = 0;
-  for (const prop of node?.meta?.basicPropertyValues ?? []) {
-    if (typeof prop?.pred === "string" && prop.pred.endsWith("hasAlternativeId")) {
-      count += 1;
+    const dbId = cols[dbIdx];
+    const qualifier = cols[qualIdx] ?? "";
+    const hpId = cols[hpIdx];
+    if (!dbId || !hpId || !/^HP:\d{7}$/.test(hpId)) continue;
+    if (qualifier && qualifier.split(/[|;,\s]+/).includes("NOT")) continue;
+
+    let set = diseasesByTerm.get(hpId);
+    if (!set) {
+      set = new Set();
+      diseasesByTerm.set(hpId, set);
     }
+    set.add(dbId);
   }
-  return count;
+
+  if (!headerSeen) {
+    throw new Error("Invalid phenotype.hpoa: missing TSV header row");
+  }
+
+  const counts = new Map();
+  for (const [hpId, set] of diseasesByTerm) {
+    counts.set(hpId, set.size);
+  }
+  return counts;
 }
 
 function pickExactSynonyms(node) {
@@ -140,7 +156,14 @@ function pickExactSynonyms(node) {
   return synonyms.slice(0, MAX_SYNONYMS);
 }
 
-export function buildHpoSubset(hpData) {
+/**
+ * Builds the deterministic clinical HPO subset JSON object using `hp.json` for
+ * hierarchy/verbatim text and `phenotype.hpoa` direct disease counts for ranking.
+ */
+export function buildHpoSubset(hpData, hpoaText, options = {}) {
+  const maxRawBytes = options.maxRawBytes ?? MAX_RAW_BYTES;
+  const maxGzipBytes = options.maxGzipBytes ?? MAX_GZIP_BYTES;
+
   const graph = hpData?.graphs?.[0];
   if (!graph) {
     throw new Error("Invalid hp.json: missing graphs[0]");
@@ -150,56 +173,109 @@ export function buildHpoSubset(hpData) {
     throw new Error(`Invalid hp.json: missing root term ${ROOT_ID}`);
   }
 
-  const depths = computeMinDepths(children, ROOT_ID);
-  const candidates = collectNonExcluded(children, ROOT_ID, EXCLUDED_BRANCH);
-  const descMap = buildDescendantCounts(children, depths.keys());
+  const depths = computeNonExcludedDepths(children, ROOT_ID, EXCLUDED_BRANCH);
+  const diseaseCounts = parseDirectDiseaseCounts(hpoaText);
 
-  const selectedIds = [...candidates]
-    .filter((id) => {
-      if (id === ROOT_ID) return false;
-      const depth = depths.get(id);
-      if (depth === undefined) return false;
-      const descCount = descMap.get(id)?.size ?? 0;
-      const altIds = countAltIds(nodesById.get(id));
-      return depth <= 3 || descCount >= 9 || (depth <= 6 && altIds >= 3);
-    })
-    .sort(compareAscii);
+  const tupleById = new Map();
+  const guaranteedIds = [];
+  const rankedCandidates = [];
 
-  const terms = selectedIds.map((id) => {
+  for (const [id, depth] of depths) {
+    if (id === ROOT_ID) continue;
     const node = nodesById.get(id);
-    return [id, node.lbl, ...pickExactSynonyms(node)];
-  });
+    tupleById.set(id, [id, node.lbl, ...pickExactSynonyms(node)]);
+    if (depth <= GUARANTEED_MAX_DEPTH) {
+      guaranteedIds.push(id);
+    } else {
+      rankedCandidates.push({
+        id,
+        depth,
+        diseaseCount: diseaseCounts.get(id) ?? 0,
+      });
+    }
+  }
 
-  return {
-    source: PINNED_SOURCE,
-    version: PINNED_VERSION,
-    license: HPO_LICENSE_URL,
-    rule: SELECTION_RULE,
-    terms,
-  };
+  rankedCandidates.sort((a, b) => b.diseaseCount - a.diseaseCount || a.depth - b.depth || compareAscii(a.id, b.id));
+
+  function buildForCount(extraCount) {
+    const selectedIds = [...guaranteedIds];
+    for (let i = 0; i < extraCount; i += 1) {
+      selectedIds.push(rankedCandidates[i].id);
+    }
+    selectedIds.sort(compareAscii);
+
+    const subset = {
+      source: PINNED_SOURCE,
+      version: PINNED_VERSION,
+      license: HPO_LICENSE_URL,
+      rule: SELECTION_RULE,
+      terms: selectedIds.map((id) => tupleById.get(id)),
+    };
+    const serialized = `${JSON.stringify(subset)}\n`;
+    return {
+      subset,
+      serialized,
+      rawBytes: Buffer.byteLength(serialized, "utf8"),
+    };
+  }
+
+  let lo = 0;
+  let hi = rankedCandidates.length;
+  let bestCount = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const { rawBytes } = buildForCount(mid);
+    if (rawBytes <= maxRawBytes) {
+      bestCount = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+
+  if (bestCount < 0) {
+    const minBytes = buildForCount(0).rawBytes;
+    throw new Error(`Guaranteed subset exceeds raw byte budget (${minBytes} > ${maxRawBytes})`);
+  }
+
+  let result = buildForCount(bestCount);
+  while (bestCount >= 0 && zlib.gzipSync(result.serialized).length > maxGzipBytes) {
+    bestCount -= 1;
+    if (bestCount < 0) {
+      throw new Error(`Guaranteed subset exceeds gzip byte budget (> ${maxGzipBytes})`);
+    }
+    result = buildForCount(bestCount);
+  }
+
+  return result.subset;
 }
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.length === 0 || args[0] === "-h" || args[0] === "--help") {
-    console.error("Usage: node scripts/build-hpo-subset.mjs <path/to/hp.json> [output.json]");
+  if (args.length < 2 || args[0] === "-h" || args[0] === "--help") {
+    console.error("Usage: node scripts/build-hpo-subset.mjs <path/to/hp.json> <path/to/phenotype.hpoa> [output.json]");
     process.exit(1);
   }
-  const inputPath = path.resolve(args[0]);
-  const outputPath = path.resolve(args[1] ?? DEFAULT_OUT);
+  const hpPath = path.resolve(args[0]);
+  const hpoaPath = path.resolve(args[1]);
+  const outputPath = path.resolve(args[2] ?? DEFAULT_OUT);
 
-  const rawInput = fs.readFileSync(inputPath, "utf8");
-  const subset = buildHpoSubset(JSON.parse(rawInput));
-  const serialized = JSON.stringify(subset);
+  const rawHp = fs.readFileSync(hpPath, "utf8");
+  const rawHpoa = fs.readFileSync(hpoaPath, "utf8");
+  const subset = buildHpoSubset(JSON.parse(rawHp), rawHpoa);
+  const serialized = `${JSON.stringify(subset)}\n`;
   const rawBytes = Buffer.byteLength(serialized, "utf8");
   const gzipBytes = zlib.gzipSync(serialized).length;
 
   if (rawBytes > MAX_RAW_BYTES) {
     throw new Error(`Output exceeds raw byte budget (${rawBytes} > ${MAX_RAW_BYTES})`);
   }
+  if (gzipBytes > MAX_GZIP_BYTES) {
+    throw new Error(`Output exceeds gzip byte budget (${gzipBytes} > ${MAX_GZIP_BYTES})`);
+  }
 
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, `${serialized}\n`, "utf8");
+  fs.writeFileSync(outputPath, serialized, "utf8");
   console.log(
     `Wrote ${subset.terms.length} HPO terms to ${path.relative(REPO_ROOT, outputPath)} (${rawBytes} B raw, ${gzipBytes} B gzipped).`,
   );
