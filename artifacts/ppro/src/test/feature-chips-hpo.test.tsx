@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { FeatureChipsEditor } from "@/features/pedigree-editor/panels/family-interview/FeatureChipsEditor";
 import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
+import AboutPage from "@/pages/about";
 
 function EditorHarness() {
   const [canvas, setCanvas] = useState<CanvasData>(() => seedBaseFamily().canvas);
@@ -108,5 +109,19 @@ describe("FeatureChipsEditor HPO autocomplete", () => {
     const features = JSON.parse(screen.getByTestId("features-json").textContent || "[]");
     expect(features).toHaveLength(1);
     expect(features[0]).toMatchObject({ text: "Seizure", hpoId: "HP:0001250" });
+  });
+
+  it("renders required HPO attribution and citation on AboutPage", () => {
+    vi.stubGlobal("__APP_VERSION__", "v1.5.1");
+    try {
+      render(<AboutPage />);
+      expect(
+        screen.getByText(/This service\/product uses the Human Phenotype Ontology \(version 2026-12-09\)/),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "http://www.human-phenotype-ontology.org" })).toBeInTheDocument();
+      expect(screen.getByText(/Gargano MA, Matentzoglu N, Coleman B/)).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

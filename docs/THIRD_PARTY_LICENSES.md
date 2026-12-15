@@ -1,12 +1,18 @@
 # Third-Party Licenses & Attribution
 
-## Human Phenotype Ontology (HPO) — Evaluated, Not Bundled Pending Product/Legal Review
+## Human Phenotype Ontology (HPO) — Bundled Offline Subset (`v2026-12-09`)
 
 - **Source Repository:** `https://github.com/obophenotype/human-phenotype-ontology`
-- **Pinned Release Evaluated:** `v2026-12-09` (`http://purl.obolibrary.org/obo/hp/releases/2026-12-09/hp.json`)
+- **Pinned Release:** `v2026-12-09` (`http://purl.obolibrary.org/obo/hp/releases/2026-12-09/hp.json`)
 - **Ontology Rights Metadata (`dc:rights`):** `Peter Robinson, Sebastian Koehler, The Human Phenotype Ontology Consortium, and The Monarch Initiative`
 - **License URL (`dcterms:license`):** `https://hpo.jax.org/app/license`
-- **Bundling Status:** **Skipped** — awaiting product-owner / legal confirmation on whether bundling a trimmed HPO subset inside an `Apache-2.0` repository is permitted under the HPO non-modification clause below. Free-text clinical feature entry and reusable family feature chips remain active with zero network calls.
+- **Bundling Status:** **Bundled** (non-commercial clinical pedigree editor, approved by product owner)
+- **Subset Artifact:** [`artifacts/ppro/src/data/hpo-terms.json`](../artifacts/ppro/src/data/hpo-terms.json), generated reproducibly by [`scripts/build-hpo-subset.mjs`](../scripts/build-hpo-subset.mjs)
+- **Subset Selection Rule:** Non-obsolete `CLASS` terms reachable via `is_a` from `HP:0000118` (_Phenotypic abnormality_), excluding `HP:0025354` (_Abnormal cellular phenotype_), where `minDepth <= 3`, `descendantCount >= 9`, or (`minDepth <= 6` and `alternativeIdCount >= 3`), plus up to 2 shortest unique `hasExactSynonym` strings (`<= 26` chars, excluding simple `-s`/`-es` label plurals).
+- **Subset Metrics:** `2,517` terms; `151,936` bytes (`148.38 KB`) raw JSON, `37,952` bytes (`37.06 KB`) gzipped.
+- **Verbatim & Non-Modification Guarantee:** All HPO IDs (`HP:\d{7}`), official labels (`lbl`), and included `hasExactSynonym` strings are copied verbatim from `hp.json` without editing, rewording, translating, or merging term text. The bundled flat autocomplete list asserts no ontology relationships (`is_a` or logical axioms are not stored or altered).
+- **License Boundary:** The HPO vocabulary data in `artifacts/ppro/src/data/hpo-terms.json` stays strictly under the HPO License below and is **not** relicensed under this repository's `Apache-2.0` license.
+- **In-App Attribution:** Displayed in the HPO suggestion dropdown footer (`FeatureChipsEditor` / `HpoSuggestionsDropdown`) and in the About page (`artifacts/ppro/src/pages/about.tsx`). Note: the HPO license requests inclusion of the HPO logo; no HPO logo asset is bundled because no separately licensed logo asset is included in the repository.
 
 ### Exact License Text (verbatim from `https://hpo.jax.org/app/license`)
 
