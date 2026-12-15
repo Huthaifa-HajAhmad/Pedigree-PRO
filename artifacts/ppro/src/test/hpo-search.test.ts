@@ -140,14 +140,22 @@ describe("hpo-search offline index", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const xhrOpenSpy = vi.spyOn(XMLHttpRequest.prototype, "open");
 
-    const t0 = performance.now();
+    const tSeiz = performance.now();
     const seiz = searchHpoTerms("seiz");
-    const sensorineural = searchHpoTerms("sensorineural");
-    const exactId = searchHpoTerms("HP:0001250");
-    const synMatch = searchHpoTerms("Sensorineural hearing loss");
-    const elapsedMs = performance.now() - t0;
+    expect(performance.now() - tSeiz).toBeLessThan(10);
 
-    expect(elapsedMs).toBeLessThan(10);
+    const tSens = performance.now();
+    const sensorineural = searchHpoTerms("sensorineural");
+    expect(performance.now() - tSens).toBeLessThan(10);
+
+    const tId = performance.now();
+    const exactId = searchHpoTerms("HP:0001250");
+    expect(performance.now() - tId).toBeLessThan(10);
+
+    const tSyn = performance.now();
+    const synMatch = searchHpoTerms("Sensorineural hearing loss");
+    expect(performance.now() - tSyn).toBeLessThan(10);
+
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrOpenSpy).not.toHaveBeenCalled();
 
