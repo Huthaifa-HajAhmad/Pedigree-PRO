@@ -687,7 +687,7 @@ export function PedigreeCanvasBody() {
   }, []);
 
   useEffect(() => {
-    if (nodeHandlersMapRef.current.size <= canvas.nodes.length) return;
+    if (nodeHandlersMapRef.current.size === 0) return;
     const activeIds = new Set(canvas.nodes.map((n) => n.id));
     for (const key of nodeHandlersMapRef.current.keys()) {
       if (!activeIds.has(key)) nodeHandlersMapRef.current.delete(key);

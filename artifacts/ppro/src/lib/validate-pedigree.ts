@@ -116,7 +116,9 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   const issues: ValidationIssue[] = [];
   const { nodes, edges } = canvas;
   const nodeById = new Map<string, PedigreeNode>();
-  for (const n of nodes) nodeById.set(n.id, n);
+  for (const n of nodes) {
+    if (!nodeById.has(n.id)) nodeById.set(n.id, n);
+  }
 
   // ── 1. Orphaned edges ──────────────────────────────────────────────────────
   for (const edge of edges) {

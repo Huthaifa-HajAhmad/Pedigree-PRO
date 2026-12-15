@@ -385,7 +385,6 @@ export function withTransaction<T>(fn: () => T): T {
   txDepth += 1;
   try {
     const result = fn();
-    txDepth -= 1;
     if (depth === 0) {
       db.run("COMMIT;");
       if (txHasWrite) {
@@ -397,7 +396,6 @@ export function withTransaction<T>(fn: () => T): T {
     }
     return result;
   } catch (err) {
-    txDepth -= 1;
     try {
       if (depth === 0) {
         db.run("ROLLBACK;");
@@ -410,6 +408,8 @@ export function withTransaction<T>(fn: () => T): T {
       if (depth === 0) txHasWrite = false;
     }
     throw err;
+  } finally {
+    txDepth = depth;
   }
 }
 

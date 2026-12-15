@@ -21,6 +21,7 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   const lastCanvasObjRef = useRef<CanvasData | null>(null);
   const lastCanvasJsonRef = useRef<string>("");
   const encryptedDraftRef = useRef<string>("");
+  const draftEpochRef = useRef(0);
 
   // Keep draftKeyRef in sync
   useEffect(() => {
@@ -33,6 +34,7 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     draftEnabledRef.current = false;
     setShowDraftBanner(false);
     setDraftData(null);
+    draftEpochRef.current += 1;
     lastCanvasObjRef.current = null;
     lastCanvasJsonRef.current = "";
     encryptedDraftRef.current = "";
@@ -111,15 +113,22 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
       const currentCanvas = canvasRef.current;
       if (!draftEnabledRef.current || !currentCanvas) return;
       if (currentCanvas === lastCanvasObjRef.current) return;
+      const epochAtStart = draftEpochRef.current;
+      const keyAtStart = draftKeyRef.current;
       try {
         const canvasJson = JSON.stringify(currentCanvas);
-        lastCanvasObjRef.current = currentCanvas;
-        if (canvasJson === lastCanvasJsonRef.current) return;
-        lastCanvasJsonRef.current = canvasJson;
+        if (canvasJson === lastCanvasJsonRef.current) {
+          lastCanvasObjRef.current = currentCanvas;
+          return;
+        }
         const payload = JSON.stringify({ canvas: currentCanvas, at: Date.now() });
         const enc = await encryptDraft(payload);
+        if (draftEpochRef.current !== epochAtStart || draftKeyRef.current !== keyAtStart) return;
         encryptedDraftRef.current = enc;
-        safeSetItem(draftKeyRef.current, enc);
+        if (safeSetItem(keyAtStart, enc)) {
+          lastCanvasObjRef.current = currentCanvas;
+          lastCanvasJsonRef.current = canvasJson;
+        }
       } catch (err) {
         console.error("Auto-save draft failed:", err);
       }
@@ -144,13 +153,35 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     };
   }, [draftKeyRef]);
 
-  const clearDraft = useCallback(() => {
-    safeRemoveItem(draftKeyRef.current);
-    const currentCanvas = canvasRef.current;
-    lastCanvasObjRef.current = currentCanvas;
-    lastCanvasJsonRef.current = currentCanvas ? JSON.stringify(currentCanvas) : "";
-    encryptedDraftRef.current = "";
-  }, [canvasRef, draftKeyRef]);
+  const clearDraft = useCallback(
+    (persistedCanvas?: CanvasData, persistedJson?: string) => {
+      if (!persistedCanvas) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = null;
+        lastCanvasJsonRef.current = "";
+        return;
+      }
+      const resolvedJson = persistedJson ?? JSON.stringify(persistedCanvas);
+      if (canvasRef.current === persistedCanvas) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = persistedCanvas;
+        lastCanvasJsonRef.current = resolvedJson;
+        return;
+      }
+      if (lastCanvasObjRef.current !== canvasRef.current) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = persistedCanvas;
+        lastCanvasJsonRef.current = resolvedJson;
+      }
+    },
+    [canvasRef, draftKeyRef],
+  );
 
   const handleRestoreDraft = useCallback(
     (

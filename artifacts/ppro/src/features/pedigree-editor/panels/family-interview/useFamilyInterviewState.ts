@@ -94,6 +94,17 @@ export function useFamilyInterviewState({
   };
 
   const rowRefBinders = useRef<Map<string, (el: HTMLElement | null) => void>>(new Map());
+  useEffect(() => {
+    if (rowRefBinders.current.size === 0 && rowRefs.current.size === 0) return;
+    const activeList = canvas?.nodes ?? nodes;
+    const activeIds = new Set(activeList.map((n) => n.id));
+    for (const key of rowRefBinders.current.keys()) {
+      if (!activeIds.has(key)) rowRefBinders.current.delete(key);
+    }
+    for (const key of rowRefs.current.keys()) {
+      if (!activeIds.has(key)) rowRefs.current.delete(key);
+    }
+  }, [canvas?.nodes, nodes]);
   const bindRowRef = useCallback((nodeId: string) => {
     let binder = rowRefBinders.current.get(nodeId);
     if (!binder) {

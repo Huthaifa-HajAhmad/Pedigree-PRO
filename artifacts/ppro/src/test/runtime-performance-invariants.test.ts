@@ -1,6 +1,12 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { encryptDraft } from "@workspace/api-client-react";
+import { create_pedigree, get_pedigree, initDb, wipe_all_data } from "@workspace/browser-backend";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { withTransaction } from "../../../../lib/browser-backend/src/commands/types";
+import { exec } from "../../../../lib/browser-backend/src/db";
 import multiloopFixture from "./fixtures/consanguineous-multiloop-4gen.json";
 import largePedigreeFixture from "./fixtures/large-pedigree.json";
+import { computeFamilyRenderOffsets } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import {
   buildCanvasRoutingIndex,
   computeCrossingXCoordinates,
@@ -11,7 +17,6 @@ import {
   computeVerticalCrossingYCoordinates,
   getIntermediateNodes,
 } from "@/features/pedigree-editor/canvas/canvasUtils";
-import { computeFamilyRenderOffsets } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import {
   NODE_GAP,
   NODE_SIZE,
@@ -29,15 +34,17 @@ import { INITIAL_STATE } from "@/features/pedigree-editor/context/types";
 import { analyzeCoupleLineage } from "@/features/pedigree-editor/utils/consanguinity-lineage";
 import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { createNodeMergeValidator, validateNodeMerge } from "@/features/pedigree-editor/utils/merge-validation";
+import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { computeAutoLayout } from "@/lib/auto-layout";
 import { minimizeCrossings, minimizeCrossingsWithMeta } from "@/lib/crossing-minimization";
 import { createKinshipEvaluator } from "@/lib/inbreeding";
-import { clearLayoutCache } from "@/lib/layout-cache";
+import { clearLayoutCache, computeWholeGraphLayoutSignature } from "@/lib/layout-cache";
 import { resolveAndRecenter } from "@/lib/layout-engine";
 import { buildGenerations, groupFamiliesByParents } from "@/lib/layout-shared";
 import { computeAutoLabels } from "@/lib/pedigree-labels";
 import { stripPlaceholders } from "@/lib/placeholderFilter";
 import { computeRisk, type InheritanceMode } from "@/lib/risk-calculator";
+import * as safeStorage from "@/lib/safe-local-storage";
 import { validatePedigree } from "@/lib/validate-pedigree";
 
 function mkNode(id: string, type: PedigreeNode["type"], opts: Partial<PedigreeNode> = {}): PedigreeNode {
@@ -402,5 +409,131 @@ describe("Runtime Performance & Parity Invariants", () => {
     const lineage = analyzeCoupleLineage({ nodes: dagNodes, edges: dagEdges, annotations: [] }, "d_15_a", "d_15_b");
     expect(performance.now() - tLin0).toBeLessThan(50);
     expect(lineage.needsOlderGenFollowUp).toBe(true);
+  });
+
+  it("restores bit-exact Object.is X coordinates on rejected crossing-minimization swaps (P2-5) and avoids signature delimiter collisions", () => {
+    // 1. P2-5 IEEE-754 1-ULP guard: 100.2 + (228.4 - 100.2) === 228.39999999999998 in IEEE-754
+    const p1 = mkNode("p1", "male", { x: 50, y: 120, pinned: true });
+    const p2 = mkNode("p2", "male", { x: 350, y: 120, pinned: true });
+    const p3 = mkNode("p3", "female", { x: 500, y: 120, pinned: true });
+    const a1 = mkNode("a1", "male", { x: 100.2, y: 240 });
+    const a2 = mkNode("a2", "female", { x: 228.4, y: 240 });
+    const b1 = mkNode("b1", "female", { x: 340, y: 240 });
+    const nodes = [p1, p2, p3, a1, a2, b1];
+    const edges: PedigreeEdge[] = [
+      { id: "c_a", type: "couple", sourceId: "a1", targetId: "a2" },
+      { id: "pc1", type: "parent-child", sourceId: "p1", targetId: "a1" },
+      { id: "pc2", type: "parent-child", sourceId: "p3", targetId: "a2" },
+      { id: "pc3", type: "parent-child", sourceId: "p2", targetId: "b1" },
+    ];
+    const genOf = buildGenerations(nodes, edges);
+    const res = minimizeCrossingsWithMeta(nodes, edges, genOf);
+
+    expect(res.didSwap).toBe(false);
+    expect(Object.is(res.nodes.find((n) => n.id === "a1")!.x, 100.2)).toBe(true);
+    expect(Object.is(res.nodes.find((n) => n.id === "a2")!.x, 228.4)).toBe(true);
+    expect(Object.is(res.nodes.find((n) => n.id === "b1")!.x, 340)).toBe(true);
+
+    // 2. Signature collision resistance with ':' and ';' characters inside IDs
+    const sigA = computeWholeGraphLayoutSignature([mkNode("a:b", "male"), mkNode("c", "female")], [], false, "cfg");
+    const sigB = computeWholeGraphLayoutSignature([mkNode("a", "male"), mkNode("b:c", "female")], [], false, "cfg");
+    expect(sigA).not.toBe(sigB);
+  });
+});
+
+describe("Persistence & Draft Review Regressions", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("recovers txDepth cleanly after a failed COMMIT in withTransaction (P1-1)", async () => {
+    await wipe_all_data();
+    await initDb();
+
+    // Force COMMIT failure via SQLite deferred foreign-key violation
+    expect(() =>
+      withTransaction(() => {
+        exec("PRAGMA defer_foreign_keys = ON;");
+        exec(
+          "INSERT INTO pedigree_versions (pedigree_id, version_number, canvas_data, canvas_hash, created_at) VALUES (?, ?, ?, ?, datetime('now'))",
+          [999999, 1, "{}", "hash"],
+        );
+      }),
+    ).toThrow();
+
+    // Subsequent transaction must NOT see negative depth (SAVEPOINT ppro_sp_-1) and must commit cleanly
+    const created = withTransaction(() =>
+      create_pedigree({
+        title: "Post-COMMIT-Error Pedigree",
+        creator_key: "key_p1_1",
+      }),
+    );
+    expect(created.id).toBeGreaterThan(0);
+    expect(get_pedigree({ id: created.id }).title).toBe("Post-COMMIT-Error Pedigree");
+  });
+
+  it("keeps concurrent edits dirty across clearDraft(persistedCanvas) and retries failed draft writes (P1-2, P2-3)", async () => {
+    safeStorage.safeClear();
+    // Ensure IndexedDB key store is warmed under real timers before enabling fake timers
+    await encryptDraft("warmup");
+
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const canvasA: CanvasData = { nodes: [mkNode("n1", "male", { x: 100, y: 120 })], edges: [], annotations: [] };
+    const canvasB: CanvasData = { nodes: [mkNode("n1", "male", { x: 240, y: 120 })], edges: [], annotations: [] };
+    const canvasRef: { current: CanvasData | null } = { current: canvasA };
+    const draftKeyRef = { current: "ppro_draft_99" };
+
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+
+    const { result, unmount } = renderHook(() =>
+      usePedigreeDraft({
+        id: 99,
+        pedigreeData: { id: 99, updated_at: "2020-01-01T00:00:00Z" },
+        canvasRef,
+        draftKeyRef,
+      }),
+    );
+
+    // Let initial real-async checkDraft resolve and enable background drafting
+    await vi.waitFor(() => expect(result.current.draftEnabledRef.current).toBe(true));
+
+    // P2-3: Simulate first write failure (QuotaExceededError caught inside safeSetItem); next tick must retry
+    setItemSpy.mockImplementationOnce(() => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(2));
+    expect(localStorage.getItem("ppro_draft_99")).toBeTruthy();
+
+    // While idle on canvasA, subsequent interval ticks must perform zero encryptions/writes
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(setItemSpy).toHaveBeenCalledTimes(2);
+
+    // P1-2: Edit moves canvasRef to canvasB while canvasA's save resolves and calls clearDraft(canvasA, jsonA)
+    canvasRef.current = canvasB;
+    act(() => {
+      result.current.clearDraft(canvasA, JSON.stringify(canvasA));
+    });
+    expect(localStorage.getItem("ppro_draft_99")).toBeNull();
+
+    // Next interval tick must encrypt & store a recovery draft for concurrent edit canvasB
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(3));
+    expect(localStorage.getItem("ppro_draft_99")).toBeTruthy();
+
+    unmount();
   });
 });

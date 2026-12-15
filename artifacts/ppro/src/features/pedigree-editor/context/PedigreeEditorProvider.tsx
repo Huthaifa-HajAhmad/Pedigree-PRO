@@ -89,6 +89,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   const lassoRectRef = useRef<SVGRectElement>(null);
   const spaceHeldRef = useRef(false);
   const rafRef = useRef<number | null>(null);
+  const panRafRef = useRef<number | null>(null);
   const mouseCoordsRef = useRef<{ x: number; y: number } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pendingAnnDragRef = useRef<{
@@ -107,17 +108,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   const lastPersistedCanvasRef = useRef<string>("");
   const autoSavePedigreeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
-  const profileKeyCacheRef = useRef<{
-    profileId: string;
-    publicKey: string;
-    privateKey: string;
-    derivedPublicKey: string;
-  } | null>(null);
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
-      profileKeyCacheRef.current = null;
       if (autoSavePedigreeTimerRef.current) {
         clearTimeout(autoSavePedigreeTimerRef.current);
         autoSavePedigreeTimerRef.current = null;
@@ -125,6 +119,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
+      }
+      if (panRafRef.current !== null) {
+        cancelAnimationFrame(panRafRef.current);
+        panRafRef.current = null;
       }
     };
   }, []);
@@ -166,31 +164,23 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   const resolveSigningIdentity = useCallback(async () => {
     const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
     if (!activeProfile) {
-      profileKeyCacheRef.current = null;
       return { privateKey: null as string | null, publicKey: pedigree?.creator_key ?? "" };
-    }
-    const profilePubKey = activeProfile.public_key ?? "";
-    const cached = profileKeyCacheRef.current;
-    if (cached && cached.profileId === activeProfile.id && cached.publicKey === profilePubKey) {
-      return { privateKey: cached.privateKey, publicKey: cached.derivedPublicKey };
     }
     const privateKey = await getProfilePrivateKey(activeProfile.id);
     if (privateKey) {
       const derivedPublicKey = await getPublicKeyFromPrivate(privateKey);
-      profileKeyCacheRef.current = {
-        profileId: activeProfile.id,
-        publicKey: profilePubKey,
-        privateKey,
-        derivedPublicKey,
-      };
       return { privateKey, publicKey: derivedPublicKey };
     }
-    profileKeyCacheRef.current = null;
-    return { privateKey: null, publicKey: profilePubKey || (pedigree?.creator_key ?? "") };
+    return { privateKey: null, publicKey: activeProfile.public_key ?? pedigree?.creator_key ?? "" };
   }, [profiles, pedigree?.creator_key]);
 
   const persistCanvasToPedigree = useCallback(
-    async (targetCanvas: CanvasData, preSerializedJson?: string, preComputedHash?: string) => {
+    async (
+      targetCanvas: CanvasData,
+      preSerializedJson?: string,
+      preComputedHash?: string,
+      preResolvedIdentity?: { privateKey: string | null; publicKey: string },
+    ) => {
       if (autoSavePedigreeTimerRef.current) {
         clearTimeout(autoSavePedigreeTimerRef.current);
         autoSavePedigreeTimerRef.current = null;
@@ -203,7 +193,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       }
       try {
         const canvasHash = preComputedHash ?? cryptoComputeHash(canvasData);
-        const { privateKey, publicKey: creatorKey } = await resolveSigningIdentity();
+        const { privateKey, publicKey: creatorKey } = preResolvedIdentity ?? (await resolveSigningIdentity());
         const creatorSignature = privateKey ? await signData(canvasHash, privateKey) : null;
 
         await updatePedigree.mutateAsync({
@@ -215,7 +205,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
           },
         });
         lastPersistedCanvasRef.current = canvasData;
-        clearDraft();
+        clearDraft(targetCanvas, canvasData);
         recordDiagnostic("pedigree_saved", {
           nodeCount: targetCanvas.nodes.length,
           edgeCount: targetCanvas.edges.length,
@@ -242,9 +232,10 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         const targetCanvas = customCanvas ?? stateRef.current.canvas;
         const canvasData = JSON.stringify(targetCanvas);
         const canvasHash = cryptoComputeHash(canvasData);
-        await persistCanvasToPedigree(targetCanvas, canvasData, canvasHash);
+        const identity = await resolveSigningIdentity();
+        await persistCanvasToPedigree(targetCanvas, canvasData, canvasHash, identity);
         const t = generateThumbnail(targetCanvas);
-        const { privateKey, publicKey } = await resolveSigningIdentity();
+        const { privateKey, publicKey } = identity;
         const activeProfile = profiles && profiles.length > 0 ? profiles[0] : null;
         const saverKey = privateKey ? publicKey : (activeProfile?.public_key ?? "");
         const saverSignature = privateKey ? await signData(canvasHash, privateKey) : null;
@@ -259,7 +250,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
             saver_signature: saverSignature,
           },
         });
-        clearDraft();
+        clearDraft(targetCanvas, canvasData);
         recordDiagnostic("version_saved", {
           hasLabel: Boolean(label),
           nodeCount: targetCanvas.nodes.length,
@@ -807,6 +798,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     spaceHeldRef,
     preDragCanvasRef,
     rafRef,
+    panRafRef,
     pendingAnnDragRef,
     justCtrlSelectedNodeIdRef,
   });

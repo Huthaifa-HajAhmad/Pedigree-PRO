@@ -25,6 +25,10 @@ export function computeNodeStructuralHash(nodeId: string, adj: AdjacencyMaps): s
  * pinned coordinates, and canvasWidth so repeated identical auto-layout passes can
  * short-circuit safely without leaking positions across different graphs.
  */
+function lp(v: string): string {
+  return `${v.length}:${v}`;
+}
+
 export function computeWholeGraphLayoutSignature(
   nodes: readonly LayoutNode[],
   edges: readonly LayoutEdge[],
@@ -35,14 +39,17 @@ export function computeWholeGraphLayoutSignature(
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i]!;
     const isPinned = respectPinned && Boolean(n.pinned);
-    nodeParts[i] = isPinned ? `${n.id}:${n.type ?? ""}:P:${n.x},${n.y}` : `${n.id}:${n.type ?? ""}`;
+    const idPart = lp(n.id);
+    const typePart = lp(n.type ?? "");
+    nodeParts[i] = isPinned ? `${idPart}:${typePart}:P:${n.x},${n.y}` : `${idPart}:${typePart}`;
   }
   const edgeParts: string[] = new Array(edges.length);
   for (let i = 0; i < edges.length; i++) {
     const e = edges[i]!;
-    edgeParts[i] = `${e.type}:${e.sourceId}>${e.targetId}:${e.inverted ?? ""}:${e.twinGroup ?? ""}:${e.twinType ?? ""}`;
+    edgeParts[i] =
+      `${lp(e.type)}:${lp(e.sourceId)}>${lp(e.targetId)}:${e.inverted ? "1" : "0"}:${lp(e.twinGroup ?? "")}:${lp(e.twinType ?? "")}`;
   }
-  return `${configKey}#${nodeParts.join(";")}#${edgeParts.join(";")}`;
+  return `${lp(configKey)}#${nodeParts.length}:${nodeParts.join(";")}#${edgeParts.length}:${edgeParts.join(";")}`;
 }
 
 /**

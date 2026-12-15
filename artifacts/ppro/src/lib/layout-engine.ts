@@ -317,6 +317,7 @@ export function resolveAllCollisions<T extends LayoutNode>(
   // Built lazily on the first row that actually produces node shifts (0-collision pass pays $0).
   let descendantsMap: Map<string, Set<string>> | undefined;
 
+  const hasAnyPinned = pinnedIds.size > 0 || currentNodes.some((n) => n.pinned);
   try {
     // 1D VPSC Solver over 2 sweep passes (top-to-bottom) to handle constraints & propagation
     for (let sweep = 0; sweep < 2; sweep++) {
@@ -541,7 +542,6 @@ export function resolveAllCollisions<T extends LayoutNode>(
 
         const currentRowNodeIds = new Set(sortedRowNodes.map((n) => n.id));
         const nodeShiftsMap = new Map<string, number[]>();
-        const hasAnyPinned = pinnedIds.size > 0 || currentNodes.some((n) => n.pinned);
         for (const nodeIds of shiftsByValue.values()) {
           const shift = shifts.get(nodeIds[0]!)!;
           const ignoreAnchorForIds = new Set(nodeIds);
@@ -1382,7 +1382,6 @@ export function recenterAllFamilies<T extends LayoutNode>(
   const sortedNodeIds = currentNodes.map((n) => n.id).sort();
   let changed = true;
   let safety = 0;
-  let resolvedInLastIter = false;
   const safetyLimit = Math.max(15, Math.ceil(Math.sqrt(nodes.length) * 3));
   while (changed && safety++ < safetyLimit) {
     changed = false;
@@ -1442,9 +1441,6 @@ export function recenterAllFamilies<T extends LayoutNode>(
         twinGapDizygotic,
         initialOrderMap,
       );
-      resolvedInLastIter = true;
-    } else {
-      resolvedInLastIter = false;
     }
 
     const maxDelta = currentNodes.reduce((max, n, i) => Math.max(max, Math.abs(n.x - prevXs[i]!)), 0);
@@ -1453,21 +1449,19 @@ export function recenterAllFamilies<T extends LayoutNode>(
     }
   }
 
-  // Always guarantee no horizontal overlaps when the loop didn't already finish with resolveAllCollisions
-  if (!resolvedInLastIter) {
-    currentNodes = resolveAllCollisions(
-      currentNodes,
-      edges,
-      excludeIds,
-      nodeGap,
-      genGrid,
-      genIndexOf,
-      canvasWidth,
-      twinGapMono,
-      twinGapDizygotic,
-      initialOrderMap,
-    );
-  }
+  // Final pass guaranteeing no horizontal overlaps across generations
+  currentNodes = resolveAllCollisions(
+    currentNodes,
+    edges,
+    excludeIds,
+    nodeGap,
+    genGrid,
+    genIndexOf,
+    canvasWidth,
+    twinGapMono,
+    twinGapDizygotic,
+    initialOrderMap,
+  );
 
   // Even out sibling spacing for inner siblings BEFORE centering children,
   // so that any parent shifts from spacing (e.g. II:5 moving right) are

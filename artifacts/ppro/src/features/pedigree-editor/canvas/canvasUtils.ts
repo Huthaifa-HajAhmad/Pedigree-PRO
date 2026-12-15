@@ -1254,16 +1254,22 @@ export function buildCanvasRoutingIndex(options: BuildCanvasRoutingIndexOptions)
   const rawFamilies: FamilyGroup[] = groupFamiliesByParents(childParents);
 
   const sibTrackCacheByRowKey = new Map<number, { trackMap: Map<string, number>; maxTrack: number }>();
-  const getSibTracksForChildY = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } => {
+  const sibTrackParentCacheByRowKey = new Map<number, { trackMap: Map<string, number>; maxTrack: number }>();
+
+  const computeSibTracksForRow = (
+    targetChildY: number,
+    offsetsMap: Map<string, number> | undefined,
+    cache: Map<number, { trackMap: Map<string, number>; maxTrack: number }>,
+  ): { trackMap: Map<string, number>; maxTrack: number } => {
     const qKey = Math.round(targetChildY * 100);
-    const cached = sibTrackCacheByRowKey.get(qKey);
+    const cached = cache.get(qKey);
     if (cached) return cached;
 
     const childParentsRow = new Map<string, string[]>();
     for (const e of pcEdges) {
       const cNode = nodeMap.get(e.targetId);
       if (!cNode) continue;
-      const cy = cNode.y + (childOffsets?.get(e.targetId) ?? 0);
+      const cy = cNode.y + (offsetsMap?.get(e.targetId) ?? 0);
       if (Math.abs(cy - targetChildY) > ROW_TOLERANCE) continue;
       let list = childParentsRow.get(e.targetId);
       if (!list) {
@@ -1275,7 +1281,7 @@ export function buildCanvasRoutingIndex(options: BuildCanvasRoutingIndexOptions)
     const rowFamilies = groupFamiliesByParents(childParentsRow);
     if (rowFamilies.length <= 1) {
       const emptyRes = { trackMap: new Map<string, number>(), maxTrack: 0 };
-      sibTrackCacheByRowKey.set(qKey, emptyRes);
+      cache.set(qKey, emptyRes);
       return emptyRes;
     }
 
@@ -1298,48 +1304,18 @@ export function buildCanvasRoutingIndex(options: BuildCanvasRoutingIndexOptions)
     }
 
     const res = greedySibshipTracksForIntervals(intervals);
-    sibTrackCacheByRowKey.set(qKey, res);
+    cache.set(qKey, res);
     return res;
   };
 
+  const getSibTracksForChildY = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } =>
+    computeSibTracksForRow(targetChildY, childOffsets, sibTrackCacheByRowKey);
+
   // Sibling track solver variant using parentOffsets as childOffsets (used by vertical/horizontal crossing helpers)
-  const getSibTracksWithParentOffsets = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } => {
-    if (childOffsets === parentOffsets) {
-      return getSibTracksForChildY(targetChildY);
-    }
-    const childParentsRow = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      const cNode = nodeMap.get(e.targetId);
-      if (!cNode) continue;
-      const cy = cNode.y + (parentOffsets?.get(e.targetId) ?? 0);
-      if (Math.abs(cy - targetChildY) > ROW_TOLERANCE) continue;
-      let list = childParentsRow.get(e.targetId);
-      if (!list) {
-        list = [];
-        childParentsRow.set(e.targetId, list);
-      }
-      list.push(e.sourceId);
-    }
-    const rowFamilies = groupFamiliesByParents(childParentsRow);
-    if (rowFamilies.length <= 1) return { trackMap: new Map(), maxTrack: 0 };
-    const intervals: Array<{ key: string; minX: number; maxX: number }> = [];
-    for (const rf of rowFamilies) {
-      const famChildren = rf.childIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
-      if (famChildren.length === 0) continue;
-      const { barXs } = computeBarXsFromTwins(famChildren, pcTwinMap);
-      const parents = rf.parentIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
-      if (parents.length > 0) {
-        barXs.push(parents.length === 2 ? (parents[0]!.x + parents[1]!.x) / 2 : parents[0]!.x);
-      }
-      if (barXs.length === 0) continue;
-      intervals.push({
-        key: [...rf.parentIds].sort().join("|"),
-        minX: Math.min(...barXs),
-        maxX: Math.max(...barXs),
-      });
-    }
-    return greedySibshipTracksForIntervals(intervals);
-  };
+  const getSibTracksWithParentOffsets = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } =>
+    childOffsets === parentOffsets
+      ? getSibTracksForChildY(targetChildY)
+      : computeSibTracksForRow(targetChildY, parentOffsets, sibTrackParentCacheByRowKey);
 
   const dropHeight = config?.sibshipDropHeight ?? 30;
   const familiesList: FamilyRoutingInfo[] = [];

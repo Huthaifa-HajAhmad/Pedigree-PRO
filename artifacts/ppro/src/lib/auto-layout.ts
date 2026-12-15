@@ -120,7 +120,6 @@ export function computeAutoLayout<T extends LayoutNode>(
       twinGapMono,
       twinGapDizygotic,
       cfg.canvasCenterX,
-      cfg.crossingMinimizationSweeps ?? 15,
       canvasWidth ?? "",
     ].join("|");
     graphSig = computeWholeGraphLayoutSignature(nodes, edges, respectPinned, configKey);

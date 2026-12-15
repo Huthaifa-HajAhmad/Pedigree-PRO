@@ -291,8 +291,8 @@ export function minimizeCrossingsWithMeta<T extends LayoutNode>(
           if (x > maxX2) maxX2 = x;
         }
 
-        const c1Offsets = c1.map((n) => n.x - minX1);
-        const c2Offsets = c2.map((n) => n.x - minX2);
+        const c1OrigXs = c1.map((n) => n.x);
+        const c2OrigXs = c2.map((n) => n.x);
 
         const totalWidth2 = maxX2 - minX2;
         const gap = minX2 - maxX1;
@@ -301,10 +301,10 @@ export function minimizeCrossingsWithMeta<T extends LayoutNode>(
         const newMinX1 = minX1 + totalWidth2 + gap;
 
         for (let idx = 0; idx < c1.length; idx++) {
-          c1[idx]!.x = newMinX1 + c1Offsets[idx]!;
+          c1[idx]!.x = newMinX1 + (c1OrigXs[idx]! - minX1);
         }
         for (let idx = 0; idx < c2.length; idx++) {
-          c2[idx]!.x = newMinX2 + c2Offsets[idx]!;
+          c2[idx]!.x = newMinX2 + (c2OrigXs[idx]! - minX2);
         }
 
         const swappedCrossings = countDynamicCrossings(c1, c2, bandEdgeIndices);
@@ -315,12 +315,12 @@ export function minimizeCrossingsWithMeta<T extends LayoutNode>(
           changed = true;
           didSwap = true;
         } else {
-          // Restore exact prior X coordinates (identical floating-point values)
+          // Restore exact original floating-point X coordinates
           for (let idx = 0; idx < c1.length; idx++) {
-            c1[idx]!.x = minX1 + c1Offsets[idx]!;
+            c1[idx]!.x = c1OrigXs[idx]!;
           }
           for (let idx = 0; idx < c2.length; idx++) {
-            c2[idx]!.x = minX2 + c2Offsets[idx]!;
+            c2[idx]!.x = c2OrigXs[idx]!;
           }
         }
       }

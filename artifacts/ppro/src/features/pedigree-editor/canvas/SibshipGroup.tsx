@@ -309,10 +309,17 @@ export function computeFamilyRenderOffsets(
     const minX = Math.min(p1.x, p2.x);
     const maxX = Math.max(p1.x, p2.x);
     if (minX + 5 >= maxX - 5) return [];
+    const lowThresh = minX + 5;
+    let lo = 0;
+    let hi = positionedByX.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (positionedByX[mid]!.node.x <= lowThresh) lo = mid + 1;
+      else hi = mid;
+    }
     const out: PedigreeNode[] = [];
-    for (let i = 0; i < positionedByX.length; i++) {
+    for (let i = lo; i < positionedByX.length; i++) {
       const n = positionedByX[i]!.node;
-      if (n.x <= minX + 5) continue;
       if (n.x >= maxX - 5) break;
       if (n.id === p1.id || n.id === p2.id) continue;
       const ny = n.y + (offsets.get(n.id) ?? 0);
