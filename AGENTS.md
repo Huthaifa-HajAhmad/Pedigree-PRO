@@ -19,7 +19,7 @@ Zero-server, local-first clinical pedigree editor running identically in **Tauri
 - Sync SQL migrations after editing `lib/db/migrations/*.sql`: `pnpm run sync:migrations` (verify with `pnpm run check:migrations`).
 - Fast gates: `pnpm run typecheck`, `pnpm run lint`, `pnpm run format:check`, `pnpm run check:deadcode`, `pnpm run check:tauri-commands`.
 - Unit tests (parallel Vitest): `pnpm run test` (build `lib/*` first if dist outputs are stale: `pnpm --filter @workspace/browser-backend run build`).
-- Native Rust encryption & desktop checks (run `node scripts/native-database-build.mjs` before direct Cargo if native static lib is not yet built): `pnpm run test:native` and `pnpm run check:rust`.
+- Native Rust encryption & desktop checks (run `node scripts/build-native-database.mjs` before direct Cargo if native static lib is not yet built): `pnpm run test:native` and `pnpm run check:rust`.
 - Relay worker dry-run build: `pnpm --filter @workspace/relay exec wrangler deploy --dry-run --outdir dist`.
 - Dev / E2E preview (`127.0.0.1:4173`): `pnpm --filter @workspace/ppro run dev`; build with `VITE_E2E=1` before running `pnpm --filter @workspace/ppro run test:e2e`.
 - Do NOT run `pnpm tauri build` or create/edit GitHub releases without explicit user approval.
