@@ -16,7 +16,7 @@
 //      the 3-5 separate phases in the old code.
 // ──────────────────────────────────────────────────────────────────────────
 
-import { minimizeCrossings } from "./crossing-minimization";
+import { minimizeCrossingsWithMeta } from "./crossing-minimization";
 import {
   assertLayoutPostconditions,
   buildAdjacency,
@@ -212,7 +212,7 @@ export function collectSubtree(
   options?: { anchorMarriedIn?: boolean; ignoreAnchorForIds?: Set<string> },
   descendantsMap?: Map<string, Set<string>>,
 ): Set<string> {
-  const descendants = descendantsMap?.get(nodeId) ?? collectDescendants(nodeId, adj);
+  let descendants: Set<string> | null = descendantsMap?.get(nodeId) ?? null;
   const v = visited ?? new Set<string>();
 
   const stack = [nodeId];
@@ -226,10 +226,15 @@ export function collectSubtree(
       if (!v.has(partnerId)) {
         if (options?.anchorMarriedIn) {
           const partnerParents = adj.parentsOf.get(partnerId) ?? [];
-          const hasExternalParents = partnerParents.some((pId) => !descendants.has(pId));
           const shouldIgnore = options.ignoreAnchorForIds?.has(partnerId);
-          if (hasExternalParents && !shouldIgnore) {
-            continue;
+          if (partnerParents.length > 0 && !shouldIgnore) {
+            if (!descendants) {
+              descendants = collectDescendants(nodeId, adj);
+            }
+            const hasExternalParents = partnerParents.some((pId) => !descendants!.has(pId));
+            if (hasExternalParents) {
+              continue;
+            }
           }
         }
         v.add(partnerId);
@@ -298,7 +303,7 @@ export function resolveAllCollisions<T extends LayoutNode>(
   const adj = buildAdjacency(currentNodes, edges);
   const nodeMap = buildNodeMap(currentNodes);
   const pinnedIds = new Set(excludeIds ?? []);
-  const tolerance = getRowTolerance(currentNodes, genGrid);
+  const tolerance = genIndexOf ? ROW_TOLERANCE : getRowTolerance(currentNodes, genGrid);
 
   // Group nodes by generation/row Y
   const rowMap = new Map<number, T[]>();
@@ -309,15 +314,8 @@ export function resolveAllCollisions<T extends LayoutNode>(
   }
   const sortedRows = [...rowMap.keys()].sort((a, b) => a - b);
 
-  const descendantsMap = buildDescendantsMap(adj);
-
-  function getBlockDesiredX(b: { nodes: T[]; offsets: number[] }): number {
-    let sum = 0;
-    for (let i = 0; i < b.nodes.length; i++) {
-      sum += b.nodes[i]!.x - b.offsets[i]!;
-    }
-    return sum / b.nodes.length;
-  }
+  // Built lazily on the first row that actually produces node shifts (0-collision pass pays $0).
+  let descendantsMap: Map<string, Set<string>> | undefined;
 
   try {
     // 1D VPSC Solver over 2 sweep passes (top-to-bottom) to handle constraints & propagation
@@ -390,18 +388,27 @@ export function resolveAllCollisions<T extends LayoutNode>(
 
         const sortedRowNodes = coupleGroups.flat();
 
-        interface Block {
-          nodes: T[];
-          offsets: number[];
+        interface StackBlock {
+          startIdx: number;
+          endIdx: number;
+          count: number;
+          endOffset: number;
+          sumBaseX: number;
           pinnedX: number | null;
         }
 
-        // Build initial blocks where adjacent couples and twins are merged rigidly
-        const blocks: Block[] = [];
-        let currentBlock: Block = {
-          nodes: [sortedRowNodes[0]!],
-          offsets: [0],
-          pinnedX: pinnedIds.has(sortedRowNodes[0]!.id) || sortedRowNodes[0]!.pinned ? sortedRowNodes[0]!.x : null,
+        // Build initial contiguous blocks where adjacent couples and twins are merged rigidly.
+        // `boundaryGap[j]` stores the fixed gap between sortedRowNodes[j - 1] and sortedRowNodes[j].
+        const boundaryGap = new Float64Array(sortedRowNodes.length);
+        const initialBlocks: StackBlock[] = [];
+        const firstNode = sortedRowNodes[0]!;
+        let currentBlock: StackBlock = {
+          startIdx: 0,
+          endIdx: 0,
+          count: 1,
+          endOffset: 0,
+          sumBaseX: firstNode.x,
+          pinnedX: pinnedIds.has(firstNode.id) || firstNode.pinned ? firstNode.x : null,
         };
 
         for (let i = 1; i < sortedRowNodes.length; i++) {
@@ -413,46 +420,46 @@ export function resolveAllCollisions<T extends LayoutNode>(
           const areTwins = twinsList && twinsList.includes(curr.id);
 
           if (isCouple || areTwins) {
-            currentBlock.nodes.push(curr);
-
             let gap = nodeGap;
             if (isCouple) {
               gap = Math.max(nodeGap, Math.abs(curr.x - prev.x));
             } else if (areTwins) {
               gap = adj.twinTypeOf.get(prev.id) === "m" ? twinGapMono : twinGapDizygotic;
             }
+            boundaryGap[i] = gap;
+            const newOffset = currentBlock.endOffset + gap;
+            currentBlock.endIdx = i;
+            currentBlock.count += 1;
+            currentBlock.endOffset = newOffset;
+            currentBlock.sumBaseX += curr.x - newOffset;
 
-            const newOffset = currentBlock.offsets[currentBlock.offsets.length - 1]! + gap;
-            currentBlock.offsets.push(newOffset);
-
-            if (pinnedIds.has(curr.id) || curr.pinned) {
-              if (currentBlock.pinnedX === null) {
-                currentBlock.pinnedX = curr.x - newOffset;
-              }
+            if ((pinnedIds.has(curr.id) || curr.pinned) && currentBlock.pinnedX === null) {
+              currentBlock.pinnedX = curr.x - newOffset;
             }
           } else {
-            blocks.push(currentBlock);
+            initialBlocks.push(currentBlock);
             currentBlock = {
-              nodes: [curr],
-              offsets: [0],
+              startIdx: i,
+              endIdx: i,
+              count: 1,
+              endOffset: 0,
+              sumBaseX: curr.x,
               pinnedX: pinnedIds.has(curr.id) || curr.pinned ? curr.x : null,
             };
           }
         }
-        blocks.push(currentBlock);
+        initialBlocks.push(currentBlock);
 
-        let merged = true;
-        while (merged) {
-          merged = false;
-          for (let i = 0; i < blocks.length - 1; i++) {
-            const b1 = blocks[i]!;
-            const b2 = blocks[i + 1]!;
-
-            const n1 = b1.nodes[b1.nodes.length - 1]!;
-            const x1 = (b1.pinnedX !== null ? b1.pinnedX : getBlockDesiredX(b1)) + b1.offsets[b1.offsets.length - 1]!;
-
-            const n2 = b2.nodes[0]!;
-            const x2 = (b2.pinnedX !== null ? b2.pinnedX : getBlockDesiredX(b2)) + b2.offsets[0]!;
+        // O(R) monotonic-stack 1D VPSC merge (strictly equivalent to left-to-right greedy merging)
+        const blocks: StackBlock[] = [];
+        for (let bi = 0; bi < initialBlocks.length; bi++) {
+          let right = initialBlocks[bi]!;
+          while (blocks.length > 0) {
+            const left = blocks[blocks.length - 1]!;
+            const n1 = sortedRowNodes[left.endIdx]!;
+            const x1 = (left.pinnedX !== null ? left.pinnedX : left.sumBaseX / left.count) + left.endOffset;
+            const n2 = sortedRowNodes[right.startIdx]!;
+            const x2 = right.pinnedX !== null ? right.pinnedX : right.sumBaseX / right.count;
 
             const twins = adj.twinsOf.get(n1.id);
             const areTwins = twins && twins.includes(n2.id);
@@ -462,41 +469,43 @@ export function resolveAllCollisions<T extends LayoutNode>(
                 : twinGapDizygotic
               : nodeGap;
 
-            if (x2 < x1 + minAllowedGap - 0.05) {
-              const b1BaseOffset = b1.offsets[b1.offsets.length - 1]! + minAllowedGap;
-              const newNodes = [...b1.nodes, ...b2.nodes];
-              const newOffsets = [...b1.offsets, ...b2.offsets.map((o) => b1BaseOffset + o - b2.offsets[0]!)];
-
-              if (b1.pinnedX !== null && b2.pinnedX !== null) {
-                throw new PinnedBlockConflictError("Could not place nodes without moving pinned nodes.");
-              }
-
-              let newPinnedX = b1.pinnedX;
-              if (b2.pinnedX !== null) {
-                if (newPinnedX === null) {
-                  newPinnedX = b2.pinnedX - newOffsets[b1.nodes.length]!;
-                }
-              }
-
-              blocks[i] = {
-                nodes: newNodes,
-                offsets: newOffsets,
-                pinnedX: newPinnedX,
-              };
-              blocks.splice(i + 1, 1);
-              merged = true;
+            if (x2 >= x1 + minAllowedGap - 0.05) {
               break;
             }
+
+            if (left.pinnedX !== null && right.pinnedX !== null) {
+              throw new PinnedBlockConflictError("Could not place nodes without moving pinned nodes.");
+            }
+
+            const b1BaseOffset = left.endOffset + minAllowedGap;
+            boundaryGap[right.startIdx] = minAllowedGap;
+            const newPinnedX =
+              left.pinnedX !== null ? left.pinnedX : right.pinnedX !== null ? right.pinnedX - b1BaseOffset : null;
+
+            right = {
+              startIdx: left.startIdx,
+              endIdx: right.endIdx,
+              count: left.count + right.count,
+              endOffset: b1BaseOffset + right.endOffset,
+              sumBaseX: left.sumBaseX + right.sumBaseX - right.count * b1BaseOffset,
+              pinnedX: newPinnedX,
+            };
+            blocks.pop();
           }
+          blocks.push(right);
         }
 
-        // Compute shifts
+        // Compute shifts in O(R) from finalized contiguous block boundaries
         const shifts = new Map<string, number>();
         for (const b of blocks) {
-          const blockX = b.pinnedX !== null ? b.pinnedX : getBlockDesiredX(b);
-          for (let i = 0; i < b.nodes.length; i++) {
-            const node = b.nodes[i]!;
-            const targetX = blockX + b.offsets[i]!;
+          const blockX = b.pinnedX !== null ? b.pinnedX : b.sumBaseX / b.count;
+          let offset = 0;
+          for (let j = b.startIdx; j <= b.endIdx; j++) {
+            if (j > b.startIdx) {
+              offset += boundaryGap[j]!;
+            }
+            const node = sortedRowNodes[j]!;
+            const targetX = blockX + offset;
             const shift = targetX - node.x;
             if (Math.abs(shift) > 0.01) {
               shifts.set(node.id, shift);
@@ -504,25 +513,37 @@ export function resolveAllCollisions<T extends LayoutNode>(
           }
         }
 
-        // Group shifts by shift value (with a 0.01 tolerance) to process concurrent shift units together
+        if (shifts.size === 0) continue;
+        if (!descendantsMap) {
+          descendantsMap = buildDescendantsMap(adj);
+        }
+
+        // Group shifts by shift value using quantized 0.01 buckets (+-1 neighbor check avoids .xx5 boundary splits)
         const shiftsByValue = new Map<number, string[]>();
         for (const [nodeId, shift] of shifts) {
-          let foundKey = shift;
-          for (const k of shiftsByValue.keys()) {
-            if (Math.abs(k - shift) < 0.01) {
-              foundKey = k;
+          const rawBucketKey = Math.round(shift * 100);
+          let matchedKey: number | undefined;
+          for (const candidateKey of [rawBucketKey, rawBucketKey - 1, rawBucketKey + 1]) {
+            const existing = shiftsByValue.get(candidateKey);
+            if (existing && Math.abs(shifts.get(existing[0]!)! - shift) < 0.01) {
+              matchedKey = candidateKey;
               break;
             }
           }
-          if (!shiftsByValue.has(foundKey)) {
-            shiftsByValue.set(foundKey, []);
+          const keyToUse = matchedKey ?? rawBucketKey;
+          let list = shiftsByValue.get(keyToUse);
+          if (!list) {
+            list = [];
+            shiftsByValue.set(keyToUse, list);
           }
-          shiftsByValue.get(foundKey)!.push(nodeId);
+          list.push(nodeId);
         }
 
         const currentRowNodeIds = new Set(sortedRowNodes.map((n) => n.id));
         const nodeShiftsMap = new Map<string, number[]>();
-        for (const [shift, nodeIds] of shiftsByValue.entries()) {
+        const hasAnyPinned = pinnedIds.size > 0 || currentNodes.some((n) => n.pinned);
+        for (const nodeIds of shiftsByValue.values()) {
+          const shift = shifts.get(nodeIds[0]!)!;
           const ignoreAnchorForIds = new Set(nodeIds);
           for (const nodeId of nodeIds) {
             const subtree = collectSubtree(
@@ -533,26 +554,26 @@ export function resolveAllCollisions<T extends LayoutNode>(
               descendantsMap,
             );
 
-            // Find all pinned nodes in the subtree
+            // Find all pinned nodes in the subtree only if any pinned/excluded nodes exist
             const doNotShift = new Set<string>();
-            for (const id of subtree) {
-              const n = nodeMap.get(id);
-              if (pinnedIds.has(id) || (n && n.pinned)) {
-                doNotShift.add(id);
-              }
-            }
-
-            // Propagate doNotShift state to spouses recursively
-            let added = true;
-            while (added) {
-              added = false;
+            if (hasAnyPinned) {
               for (const id of subtree) {
-                if (doNotShift.has(id)) {
-                  const spouses = adj.couplesOf.get(id) ?? [];
-                  for (const sId of spouses) {
-                    if (subtree.has(sId) && !doNotShift.has(sId)) {
-                      doNotShift.add(sId);
-                      added = true;
+                const n = nodeMap.get(id);
+                if (pinnedIds.has(id) || (n && n.pinned)) {
+                  doNotShift.add(id);
+                }
+              }
+              if (doNotShift.size > 0) {
+                let added = true;
+                while (added) {
+                  added = false;
+                  for (const id of doNotShift) {
+                    const spouses = adj.couplesOf.get(id) ?? [];
+                    for (const sId of spouses) {
+                      if (subtree.has(sId) && !doNotShift.has(sId)) {
+                        doNotShift.add(sId);
+                        added = true;
+                      }
                     }
                   }
                 }
@@ -660,10 +681,12 @@ export function recenterParents<T extends LayoutNode>(
 
   if (parents.length === 0 || children.length === 0) return nodes;
 
+  const adj = prebuiltAdj ?? buildAdjacency(nodes, edges);
+
   // N1: Validate parents share the same generation index / Y row
   const firstParentGen = genIndexOf?.get(parents[0]!.id);
   const firstParentY = parents[0]!.y;
-  const tolerance = getRowTolerance(nodes, genGrid);
+  const tolerance = genIndexOf ? ROW_TOLERANCE : getRowTolerance(nodes, genGrid);
 
   for (let i = 1; i < parents.length; i++) {
     const p = parents[i]!;
@@ -675,22 +698,12 @@ export function recenterParents<T extends LayoutNode>(
   }
 
   const hasAncestorPinnedOrExcluded = parents.some((p) =>
-    edges.some(
-      (e) =>
-        e.type === "parent-child" &&
-        e.targetId === p.id &&
-        (excludeIds?.has(e.sourceId) || nodeMap.get(e.sourceId)?.pinned),
-    ),
+    (adj.parentsOf.get(p.id) ?? []).some((pid) => excludeIds?.has(pid) || nodeMap.get(pid)?.pinned),
   );
   const bothHaveParentsInExclude =
     parents.length === 2 &&
     parents.every((p) =>
-      edges.some(
-        (e) =>
-          e.type === "parent-child" &&
-          e.targetId === p.id &&
-          (excludeIds?.has(e.sourceId) || nodeMap.get(e.sourceId)?.pinned),
-      ),
+      (adj.parentsOf.get(p.id) ?? []).some((pid) => excludeIds?.has(pid) || nodeMap.get(pid)?.pinned),
     );
   const hasPinnedOrExcluded =
     parents.some((p) => p.pinned || excludeIds?.has(p.id)) || hasAncestorPinnedOrExcluded || bothHaveParentsInExclude;
@@ -704,7 +717,6 @@ export function recenterParents<T extends LayoutNode>(
   // Compute ideal target positions for each parent
   const parentTargets = new Map<string, number>();
 
-  const adj = prebuiltAdj ?? buildAdjacency(nodes, edges);
   let isRemarriage = false;
 
   if (parents.length === 2) {
@@ -744,8 +756,8 @@ export function recenterParents<T extends LayoutNode>(
       return a.x - b.x;
     });
 
-    const p0HasParents = edges.some((e) => e.type === "parent-child" && e.targetId === sortedParents[0]!.id);
-    const p1HasParents = edges.some((e) => e.type === "parent-child" && e.targetId === sortedParents[1]!.id);
+    const p0HasParents = (adj.parentsOf.get(sortedParents[0]!.id)?.length ?? 0) > 0;
+    const p1HasParents = (adj.parentsOf.get(sortedParents[1]!.id)?.length ?? 0) > 0;
 
     const p0Anchored = sortedParents[0]!.pinned || excludeIds?.has(sortedParents[0]!.id) || p0HasParents;
     const p1Anchored = sortedParents[1]!.pinned || excludeIds?.has(sortedParents[1]!.id) || p1HasParents;
@@ -800,9 +812,23 @@ export function recenterParents<T extends LayoutNode>(
     }
   }
 
+  // Early-exit before cloning if all parents are anchored/at target and no T3.0d gap snap applies
+  const needsParentMove = parents.some((p) => {
+    const tx = parentTargets.get(p.id);
+    return tx !== undefined && Math.abs(tx - p.x) >= 0.01;
+  });
+  const needsCoupleGapSnap =
+    parents.length === 2 &&
+    !hasPinnedOrExcluded &&
+    !isRemarriage &&
+    Math.abs(Math.abs(parents[0]!.x - parents[1]!.x) - nodeGap) > 0.1;
+  if (!needsParentMove && !needsCoupleGapSnap) {
+    return nodes;
+  }
+
   const parentY = parents[0]!.y;
   const parentGen = genIndexOf?.get(parents[0]!.id);
-  const tol = getRowTolerance(nodes, genGrid);
+  const tol = tolerance;
   const rowNodes =
     parentGen !== undefined && genIndexOf
       ? nodes.filter((n) => genIndexOf.get(n.id) === parentGen)
@@ -843,12 +869,11 @@ export function recenterParents<T extends LayoutNode>(
     }
 
     const subtree = collectSubtree(p.id, adj, undefined, { anchorMarriedIn: true }, descendantsMap);
-    for (const n of currentNodes) {
-      if (allExclude.has(n.id)) continue;
-      if (parentIdSet.has(n.id) && n.id !== p.id) continue;
-      if (subtree.has(n.id)) {
-        n.x += s;
-      }
+    for (const id of subtree) {
+      if (allExclude.has(id)) continue;
+      if (parentIdSet.has(id) && id !== p.id) continue;
+      const n = currentNodesMap.get(id);
+      if (n) n.x += s;
     }
   }
 
@@ -862,12 +887,11 @@ export function recenterParents<T extends LayoutNode>(
     if (nextNode.x < currNode.x + nodeGap - 0.05) {
       const push = currNode.x + nodeGap - nextNode.x;
       const subtree = collectSubtree(nextId, adj, undefined, { anchorMarriedIn: true }, descendantsMap);
-      for (const n of currentNodes) {
-        if (allExclude.has(n.id)) continue;
-        if (parentIdSet.has(n.id) && n.id !== nextId) continue;
-        if (subtree.has(n.id)) {
-          n.x += push;
-        }
+      for (const id of subtree) {
+        if (allExclude.has(id)) continue;
+        if (parentIdSet.has(id) && id !== nextId) continue;
+        const n = currentNodesMap.get(id);
+        if (n) n.x += push;
       }
     }
   }
@@ -882,12 +906,11 @@ export function recenterParents<T extends LayoutNode>(
     if (prevNode.x > currNode.x - nodeGap + 0.05) {
       const push = currNode.x - nodeGap - prevNode.x;
       const subtree = collectSubtree(prevId, adj, undefined, { anchorMarriedIn: true }, descendantsMap);
-      for (const n of currentNodes) {
-        if (allExclude.has(n.id)) continue;
-        if (parentIdSet.has(n.id) && n.id !== prevId) continue;
-        if (subtree.has(n.id)) {
-          n.x += push;
-        }
+      for (const id of subtree) {
+        if (allExclude.has(id)) continue;
+        if (parentIdSet.has(id) && id !== prevId) continue;
+        const n = currentNodesMap.get(id);
+        if (n) n.x += push;
       }
     }
   }
@@ -1162,16 +1185,6 @@ export function evenOutSiblingSpacing<T extends LayoutNode>(
     const totalSpan = lastX - firstX;
     const step = totalSpan / (siblings.length - 1);
 
-    // Filter out sibling nodes (and their partner subtrees) from collision checks
-    // to prevent self-collisions during the shift.
-    const allSiblingsSubtreeIds = new Set<string>();
-    for (const sib of siblings) {
-      const subtree = collectSubtree(sib.id, adj, undefined, { anchorMarriedIn: true });
-      for (const id of subtree) {
-        allSiblingsSubtreeIds.add(id);
-      }
-    }
-
     const siblingIdToTargetX = new Map<string, number>();
     let siblingShiftsSucceeded = true;
 
@@ -1337,13 +1350,39 @@ export function recenterAllFamilies<T extends LayoutNode>(
 
   const sortedRows = Array.from(childRows).sort((a, b) => b - a);
 
-  // T2.5: hoist getRowTolerance to top of function
-  const tol = getRowTolerance(currentNodes, genGrid);
+  // T2.5: hoist getRowTolerance to top of function (only needed when genIndexOf is absent)
+  const tol = genIndexOf ? ROW_TOLERANCE : getRowTolerance(currentNodes, genGrid);
+
+  // Generation / Y coordinates are invariant inside recenterAllFamilies: pre-bucket per row once.
+  const rowFamiliesByRow = new Map<number, typeof familyList>();
+  const rowExcludeIdsByRow = new Map<number, Set<string>>();
+  for (const rowY of sortedRows) {
+    rowFamiliesByRow.set(
+      rowY,
+      familyList.filter((f) => {
+        const childId = f.childIds[0];
+        if (!childId) return false;
+        const child = initialNodeMap.get(childId);
+        if (!child) return false;
+        return genIndexOf ? genIndexOf.get(child.id) === rowY : Math.abs(child.y - rowY) < tol;
+      }),
+    );
+    const rowExcludeIds = new Set<string>(excludeIds ?? []);
+    for (const n of currentNodes) {
+      if (genIndexOf) {
+        if ((genIndexOf.get(n.id) ?? 0) >= rowY) rowExcludeIds.add(n.id);
+      } else if (n.y >= rowY) {
+        rowExcludeIds.add(n.id);
+      }
+    }
+    rowExcludeIdsByRow.set(rowY, rowExcludeIds);
+  }
 
   const history = new Set<string>();
   const sortedNodeIds = currentNodes.map((n) => n.id).sort();
   let changed = true;
   let safety = 0;
+  let resolvedInLastIter = false;
   const safetyLimit = Math.max(15, Math.ceil(Math.sqrt(nodes.length) * 3));
   while (changed && safety++ < safetyLimit) {
     changed = false;
@@ -1365,32 +1404,8 @@ export function recenterAllFamilies<T extends LayoutNode>(
     let anyParentRowResolved = false;
 
     for (const rowY of sortedRows) {
-      const rowFamilies = familyList.filter((f) => {
-        const childId = f.childIds[0];
-        if (!childId) return false;
-        const child = nodeMap.get(childId);
-        if (!child) return false;
-        if (genIndexOf) {
-          return genIndexOf.get(child.id) === rowY;
-        } else {
-          return Math.abs(child.y - rowY) < tol;
-        }
-      });
-
-      // Exclude all nodes at or below the child row from being shifted
-      const rowExcludeIds = new Set([
-        ...(excludeIds ?? []),
-        ...currentNodes
-          .filter((n) => {
-            if (genIndexOf) {
-              const nodeGen = genIndexOf.get(n.id) ?? 0;
-              return nodeGen >= rowY;
-            } else {
-              return n.y >= rowY;
-            }
-          })
-          .map((n) => n.id),
-      ]);
+      const rowFamilies = rowFamiliesByRow.get(rowY) ?? [];
+      const rowExcludeIds = rowExcludeIdsByRow.get(rowY);
 
       for (const f of rowFamilies) {
         const nextNodes = recenterParents(
@@ -1427,6 +1442,9 @@ export function recenterAllFamilies<T extends LayoutNode>(
         twinGapDizygotic,
         initialOrderMap,
       );
+      resolvedInLastIter = true;
+    } else {
+      resolvedInLastIter = false;
     }
 
     const maxDelta = currentNodes.reduce((max, n, i) => Math.max(max, Math.abs(n.x - prevXs[i]!)), 0);
@@ -1435,19 +1453,21 @@ export function recenterAllFamilies<T extends LayoutNode>(
     }
   }
 
-  // Always resolve collisions one final time to guarantee no horizontal overlaps
-  currentNodes = resolveAllCollisions(
-    currentNodes,
-    edges,
-    excludeIds,
-    nodeGap,
-    genGrid,
-    genIndexOf,
-    canvasWidth,
-    twinGapMono,
-    twinGapDizygotic,
-    initialOrderMap,
-  );
+  // Always guarantee no horizontal overlaps when the loop didn't already finish with resolveAllCollisions
+  if (!resolvedInLastIter) {
+    currentNodes = resolveAllCollisions(
+      currentNodes,
+      edges,
+      excludeIds,
+      nodeGap,
+      genGrid,
+      genIndexOf,
+      canvasWidth,
+      twinGapMono,
+      twinGapDizygotic,
+      initialOrderMap,
+    );
+  }
 
   // Even out sibling spacing for inner siblings BEFORE centering children,
   // so that any parent shifts from spacing (e.g. II:5 moving right) are
@@ -1532,7 +1552,23 @@ export function optimizeKinks<T extends LayoutNode>(
   const adj = buildAdjacency(currentNodes, edges);
   const nodeMap = buildNodeMap(currentNodes);
   const pinnedIds = new Set(excludeIds ?? []);
-  const tolerance = getRowTolerance(currentNodes, genGrid);
+  const tolerance = genIndexOf ? ROW_TOLERANCE : getRowTolerance(currentNodes, genGrid);
+
+  // Pre-bucket nodes by generation/row once (Y coordinates are invariant inside optimizeKinks).
+  const nodesByGen = new Map<number, T[]>();
+  if (genIndexOf) {
+    for (const node of currentNodes) {
+      const gen = genIndexOf.get(node.id);
+      if (gen !== undefined) {
+        let bucket = nodesByGen.get(gen);
+        if (!bucket) {
+          bucket = [];
+          nodesByGen.set(gen, bucket);
+        }
+        bucket.push(node);
+      }
+    }
+  }
 
   // Group by parents to find all families
   const families = new Map<string, { parentIds: string[]; childIds: string[] }>();
@@ -1595,7 +1631,7 @@ export function optimizeKinks<T extends LayoutNode>(
 
       // Check collision with other nodes on the same row that are NOT in parentsShiftSet
       const rowNodes = genIndexOf
-        ? currentNodes.filter((other) => genIndexOf.get(other.id) === genIndexOf.get(id))
+        ? (nodesByGen.get(genIndexOf.get(id) ?? -1) ?? [])
         : currentNodes.filter((other) => Math.abs(other.y - n.y) < tolerance);
 
       for (const other of rowNodes) {
@@ -1614,13 +1650,6 @@ export function optimizeKinks<T extends LayoutNode>(
         const n = nodeMap.get(id);
         if (n) {
           n.x += delta;
-        }
-      }
-      // Re-initialize nodeMap coordinate values for subsequent families in the loop
-      for (const n of currentNodes) {
-        const mapped = nodeMap.get(n.id);
-        if (mapped) {
-          n.x = mapped.x;
         }
       }
     }
@@ -1699,6 +1728,7 @@ export function swapCouplePartners<T extends LayoutNode>(
 ): T[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const result = nodes.map((n) => ({ ...n }));
+  const resultMap = new Map(result.map((n) => [n.id, n]));
   const adj = buildAdjacency(nodes, edges);
 
   const coupleCount = new Map<string, number>();
@@ -1737,12 +1767,9 @@ export function swapCouplePartners<T extends LayoutNode>(
         rightNode = female;
       }
 
-      const leftIdx = result.findIndex((rn) => rn.id === leftNode.id);
-      const rightIdx = result.findIndex((rn) => rn.id === rightNode.id);
-      if (leftIdx !== -1 && rightIdx !== -1) {
-        const leftNodeObj = result[leftIdx]!;
-        const rightNodeObj = result[rightIdx]!;
-
+      const leftNodeObj = resultMap.get(leftNode.id);
+      const rightNodeObj = resultMap.get(rightNode.id);
+      if (leftNodeObj && rightNodeObj) {
         let isInverted = e.inverted;
         if (isInverted === undefined) {
           isInverted = evaluateCostAwareInversion(leftNode.id, rightNode.id, nodeMap, adj.parentsOf, adj.childrenOf);
@@ -1766,45 +1793,28 @@ export function swapCouplePartners<T extends LayoutNode>(
   for (const node of nodes) {
     if (processedRemarriages.has(node.id)) continue;
     if ((coupleCount.get(node.id) ?? 0) === 2) {
-      const spouses: string[] = [];
-      for (const e of edges) {
-        if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-          if (e.sourceId === node.id) spouses.push(e.targetId);
-          else if (e.targetId === node.id) spouses.push(e.sourceId);
-        }
-      }
+      const spouses = adj.couplesOf.get(node.id) ?? [];
 
       if (spouses.length === 2) {
         const s1Id = spouses[0]!;
         const s2Id = spouses[1]!;
-        const nIdx = result.findIndex((rn) => rn.id === node.id);
-        const s1Idx = result.findIndex((rn) => rn.id === s1Id);
-        const s2Idx = result.findIndex((rn) => rn.id === s2Id);
+        const nObj = resultMap.get(node.id);
+        const s1Obj = resultMap.get(s1Id);
+        const s2Obj = resultMap.get(s2Id);
 
-        if (nIdx !== -1 && s1Idx !== -1 && s2Idx !== -1) {
+        if (nObj && s1Obj && s2Obj) {
           processedRemarriages.add(node.id);
-          const nObj = result[nIdx]!;
-          const s1Obj = result[s1Idx]!;
-          const s2Obj = result[s2Idx]!;
 
           const minSpouseX = Math.min(s1Obj.x, s2Obj.x);
           const maxSpouseX = Math.max(s1Obj.x, s2Obj.x);
 
           if (nObj.x < minSpouseX || nObj.x > maxSpouseX) {
-            const coords = [
-              { id: node.id, x: nObj.x, idx: nIdx },
-              { id: s1Id, x: s1Obj.x, idx: s1Idx },
-              { id: s2Id, x: s2Obj.x, idx: s2Idx },
-            ].sort((a, b) => a.x - b.x);
-
-            if (coords[1]!.id !== node.id) {
-              const currentMid = coords[1]!;
-              const midNodeObj = result.find((rn) => rn.id === currentMid.id)!;
-              if (!excludeIds?.has(nObj.id) && !excludeIds?.has(midNodeObj.id)) {
-                const tempX = nObj.x;
-                nObj.x = midNodeObj.x;
-                midNodeObj.x = tempX;
-              }
+            const coords = [nObj, s1Obj, s2Obj].sort((a, b) => a.x - b.x);
+            const midNodeObj = coords[1]!;
+            if (midNodeObj.id !== node.id && !excludeIds?.has(nObj.id) && !excludeIds?.has(midNodeObj.id)) {
+              const tempX = nObj.x;
+              nObj.x = midNodeObj.x;
+              midNodeObj.x = tempX;
             }
           }
         }
@@ -1889,18 +1899,26 @@ export function resolveAndRecenter<T extends LayoutNode>(
     twinGapMono,
     twinGapDizygotic,
   );
-  const minimized = minimizeCrossings(resolved, edges, genIndexOf, finalExcludeIds, crossingMinimizationSweeps);
-  const resolved2 = resolveAllCollisions(
-    minimized,
+  const { nodes: minimized, didSwap } = minimizeCrossingsWithMeta(
+    resolved,
     edges,
-    finalExcludeIds,
-    nodeGap,
-    genGrid,
     genIndexOf,
-    canvasWidth,
-    twinGapMono,
-    twinGapDizygotic,
+    finalExcludeIds,
+    crossingMinimizationSweeps,
   );
+  const resolved2 = didSwap
+    ? resolveAllCollisions(
+        minimized,
+        edges,
+        finalExcludeIds,
+        nodeGap,
+        genGrid,
+        genIndexOf,
+        canvasWidth,
+        twinGapMono,
+        twinGapDizygotic,
+      )
+    : minimized;
   // Only pinned people block the partner swap. Callers also exclude unpinned couples to keep
   // them still (for example when toggling a couple's order), and those must still swap.
   const pinnedIds = new Set(resolved2.filter((n) => n.pinned).map((n) => n.id));

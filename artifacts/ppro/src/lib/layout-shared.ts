@@ -200,8 +200,7 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
     return set;
   }
 
-  const allNodes = new Set([...adj.childrenOf.keys(), ...adj.parentsOf.keys(), ...adj.couplesOf.keys()]);
-  for (const nodeId of allNodes) {
+  for (const nodeId of adj.childrenOf.keys()) {
     getDescendants(nodeId);
   }
   return map;
@@ -210,9 +209,13 @@ export function buildDescendantsMap(adj: AdjacencyMaps): Map<string, Set<string>
 /**
  * Builds node-to-generation maps using BFS & generation propagation with cyclic bounds checking.
  */
-export function buildGenerations(nodes: Array<{ id: string }>, edges: EdgeSubset[]): Map<string, number> {
+export function buildGenerations(
+  nodes: Array<{ id: string }>,
+  edges: EdgeSubset[],
+  prebuiltAdj?: AdjacencyMaps,
+): Map<string, number> {
   // 1. Build basic childrenOf, parentsOf, and couplesOf mappings
-  const { childrenOf, parentsOf, couplesOf } = buildAdjacency(nodes, edges);
+  const { childrenOf, parentsOf, couplesOf } = prebuiltAdj ?? buildAdjacency(nodes, edges);
 
   // 2. Identify couple components (spouses must reside in the same generation component if both or neither have parents)
   const componentOf = new Map<string, string>(); // nodeId -> componentId
