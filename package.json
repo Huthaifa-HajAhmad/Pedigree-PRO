@@ -14,6 +14,7 @@
     "sync:migrations": "node ./scripts/sync-migrations.mjs --write",
     "check:migrations": "node ./scripts/sync-migrations.mjs --check",
     "check:deadcode": "node ./scripts/check-deadcode.mjs",
+    "build:hpo": "node ./scripts/build-hpo-subset.mjs",
     "check:rust": "cargo fmt --manifest-path artifacts/ppro/src-tauri/Cargo.toml --all -- --check && cargo clippy --manifest-path artifacts/ppro/src-tauri/Cargo.toml --workspace --all-targets --locked -- -D warnings && cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p pedigree-pro --locked",
     "test": "pnpm --filter @workspace/ppro run test",
     "test:native": "node --test scripts/native-database-build.test.mjs && cargo test --manifest-path artifacts/ppro/src-tauri/Cargo.toml -p ppro-database --locked"
