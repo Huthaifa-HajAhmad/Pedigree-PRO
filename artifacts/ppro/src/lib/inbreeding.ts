@@ -10,7 +10,7 @@ export interface InbreedingResult {
 type KinshipNode = Pick<PedigreeNode, "id" | "isPlaceholder">;
 type KinshipEdge = Pick<PedigreeEdge, "type" | "sourceId" | "targetId">;
 
-interface KinshipGraph {
+export interface KinshipEvaluator {
   parentsMap: Map<string, string[]>;
   rankOf: Map<string, number>;
   topoOrder: string[];
@@ -20,22 +20,30 @@ interface KinshipGraph {
 
 /**
  * Builds a topological kinship evaluator using the standard recursive kinship
- * recurrence phi(a, b) with memoization (polynomial O(N^2) worst case,
+ * recurrence phi(a, b) with lazy memoization (polynomial O(N^2) worst case,
  * handles arbitrary multi-generation loops and skips cyclic subgraphs safely).
  */
-function createKinshipEvaluator(nodes: readonly KinshipNode[], edges: readonly KinshipEdge[]): KinshipGraph {
-  const nodeIds = new Set(nodes.map((n) => n.id));
+export function createKinshipEvaluator(
+  nodes: readonly KinshipNode[],
+  edges: readonly KinshipEdge[],
+  options?: { preStripped?: boolean },
+): KinshipEvaluator {
+  const source = options?.preStripped ? { nodes, edges } : stripPlaceholders(nodes, edges);
+  const targetNodes = source.nodes;
+  const targetEdges = source.edges;
+
+  const nodeIds = new Set(targetNodes.map((n) => n.id));
   const parentsMap = new Map<string, string[]>();
   const childrenMap = new Map<string, string[]>();
   const inDegree = new Map<string, number>();
 
-  for (const n of nodes) {
+  for (const n of targetNodes) {
     parentsMap.set(n.id, []);
     childrenMap.set(n.id, []);
     inDegree.set(n.id, 0);
   }
 
-  for (const e of edges) {
+  for (const e of targetEdges) {
     if (e.type !== "parent-child") continue;
     if (!nodeIds.has(e.sourceId) || !nodeIds.has(e.targetId) || e.sourceId === e.targetId) continue;
     const parents = parentsMap.get(e.targetId)!;
@@ -51,7 +59,7 @@ function createKinshipEvaluator(nodes: readonly KinshipNode[], edges: readonly K
 
   // Kahn topological sort: parents always precede children, cyclic nodes are never ranked.
   const queue: string[] = [];
-  for (const n of nodes) {
+  for (const n of targetNodes) {
     if ((inDegree.get(n.id) ?? 0) === 0) {
       queue.push(n.id);
     }
@@ -126,11 +134,6 @@ function createKinshipEvaluator(nodes: readonly KinshipNode[], edges: readonly K
     return result;
   }
 
-  // Evaluate in topological order so ancestor F values are cached bottom-up.
-  for (const id of topoOrder) {
-    inbreedingOf(id);
-  }
-
   return { parentsMap, rankOf, topoOrder, phi, inbreedingOf };
 }
 
@@ -144,14 +147,13 @@ export function calculateKinship(
   nodes: readonly KinshipNode[],
   edges: readonly KinshipEdge[],
 ): number {
-  const filtered = stripPlaceholders(nodes, edges);
-  const graph = createKinshipEvaluator(filtered.nodes, filtered.edges);
+  const graph = createKinshipEvaluator(nodes, edges);
   return graph.phi(nodeAId, nodeBId);
 }
 
 export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] {
   const filtered = stripPlaceholders(nodes, edges);
-  const graph = createKinshipEvaluator(filtered.nodes, filtered.edges);
+  const graph = createKinshipEvaluator(filtered.nodes, filtered.edges, { preStripped: true });
   const byId = new Map(filtered.nodes.map((n) => [n.id, n]));
   const results: InbreedingResult[] = [];
 

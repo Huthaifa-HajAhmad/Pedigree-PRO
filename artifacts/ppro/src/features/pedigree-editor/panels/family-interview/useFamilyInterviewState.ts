@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { deriveFamilyBlocks } from "@/features/pedigree-editor/utils/interview-mutations";
 import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
@@ -93,10 +93,18 @@ export function useFamilyInterviewState({
     if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) onClose();
   };
 
-  const bindRowRef = (nodeId: string) => (el: HTMLElement | null) => {
-    if (el) rowRefs.current.set(nodeId, el);
-    else rowRefs.current.delete(nodeId);
-  };
+  const rowRefBinders = useRef<Map<string, (el: HTMLElement | null) => void>>(new Map());
+  const bindRowRef = useCallback((nodeId: string) => {
+    let binder = rowRefBinders.current.get(nodeId);
+    if (!binder) {
+      binder = (el: HTMLElement | null) => {
+        if (el) rowRefs.current.set(nodeId, el);
+        else rowRefs.current.delete(nodeId);
+      };
+      rowRefBinders.current.set(nodeId, binder);
+    }
+    return binder;
+  }, []);
 
   return {
     sweepQueue,

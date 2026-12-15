@@ -115,12 +115,13 @@ function collectAncestors(startId: string, childParentIds: Map<string, string[]>
 export function validatePedigree(canvas: CanvasData): ValidationResult {
   const issues: ValidationIssue[] = [];
   const { nodes, edges } = canvas;
-  const nodeSet = new Set(nodes.map((n) => n.id));
+  const nodeById = new Map<string, PedigreeNode>();
+  for (const n of nodes) nodeById.set(n.id, n);
 
   // ── 1. Orphaned edges ──────────────────────────────────────────────────────
   for (const edge of edges) {
-    const srcMissing = !nodeSet.has(edge.sourceId);
-    const tgtMissing = !nodeSet.has(edge.targetId);
+    const srcMissing = !nodeById.has(edge.sourceId);
+    const tgtMissing = !nodeById.has(edge.targetId);
     if (srcMissing || tgtMissing) {
       issues.push({
         id: `orphan-${edge.id}`,
@@ -137,7 +138,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   // ── 2. Self-loops ─────────────────────────────────────────────────────────
   for (const edge of edges) {
     if (edge.sourceId === edge.targetId) {
-      const node = nodes.find((n) => n.id === edge.sourceId);
+      const node = nodeById.get(edge.sourceId);
       issues.push({
         id: `self-${edge.id}`,
         type: "self_loop",
@@ -157,8 +158,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
     const b = edge.sourceId < edge.targetId ? edge.targetId : edge.sourceId;
     const key = `${edge.type}:${a}:${b}`;
     if (seenEdgeKeys.has(key)) {
-      const n1 = nodes.find((n) => n.id === edge.sourceId);
-      const n2 = nodes.find((n) => n.id === edge.targetId);
+      const n1 = nodeById.get(edge.sourceId);
+      const n2 = nodeById.get(edge.targetId);
       issues.push({
         id: `dup-${edge.id}`,
         type: "duplicate_edge",
@@ -175,6 +176,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
 
   // ── 4. Couple + parent-child conflict (same pair) ─────────────────────────
   const coupleKeys = new Set<string>();
+  const coupleEndpointIds = new Set<string>();
   for (const edge of edges) {
     if (
       edge.type === "couple" ||
@@ -185,6 +187,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
       const a = edge.sourceId < edge.targetId ? edge.sourceId : edge.targetId;
       const b = edge.sourceId < edge.targetId ? edge.targetId : edge.sourceId;
       coupleKeys.add(`${a}:${b}`);
+      coupleEndpointIds.add(edge.sourceId);
+      coupleEndpointIds.add(edge.targetId);
     }
   }
   for (const edge of edges) {
@@ -193,8 +197,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
       const b = edge.sourceId < edge.targetId ? edge.targetId : edge.sourceId;
       const key = `${a}:${b}`;
       if (coupleKeys.has(key)) {
-        const n1 = nodes.find((n) => n.id === edge.sourceId);
-        const n2 = nodes.find((n) => n.id === edge.targetId);
+        const n1 = nodeById.get(edge.sourceId);
+        const n2 = nodeById.get(edge.targetId);
         issues.push({
           id: `conflict-${edge.id}`,
           type: "couple_parent_conflict",
@@ -212,7 +216,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   const childrenOf = new Map<string, string[]>();
   for (const n of nodes) childrenOf.set(n.id, []);
   for (const edge of edges) {
-    if (edge.type === "parent-child" && nodeSet.has(edge.sourceId) && nodeSet.has(edge.targetId)) {
+    if (edge.type === "parent-child" && nodeById.has(edge.sourceId) && nodeById.has(edge.targetId)) {
       childrenOf.get(edge.sourceId)?.push(edge.targetId);
     }
   }
@@ -241,7 +245,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   }
 
   if (cycleNodeIds.size > 0) {
-    const names = [...cycleNodeIds].map((id) => nodes.find((n) => n.id === id)?.label || id).join(", ");
+    const names = [...cycleNodeIds].map((id) => nodeById.get(id)?.label || id).join(", ");
     issues.push({
       id: "cycle-1",
       type: "cycle",
@@ -262,8 +266,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
         edge.type === "consanguinity" ||
         edge.type === "divorced" ||
         edge.type === "separated") &&
-      nodeSet.has(edge.sourceId) &&
-      nodeSet.has(edge.targetId)
+      nodeById.has(edge.sourceId) &&
+      nodeById.has(edge.targetId)
     ) {
       partnerCount.get(edge.sourceId)?.add(edge.targetId);
       partnerCount.get(edge.targetId)?.add(edge.sourceId);
@@ -271,7 +275,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   }
   for (const [nodeId, partners] of partnerCount) {
     if (partners.size > 2) {
-      const node = nodes.find((n) => n.id === nodeId);
+      const node = nodeById.get(nodeId);
       issues.push({
         id: `multi-couple-${nodeId}`,
         type: "multi_couple",
@@ -287,8 +291,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   // ── 7. Isolated nodes (no connections at all) — info-level warning ─────────
   const connectedNodeIds = new Set<string>();
   for (const edge of edges) {
-    if (nodeSet.has(edge.sourceId)) connectedNodeIds.add(edge.sourceId);
-    if (nodeSet.has(edge.targetId)) connectedNodeIds.add(edge.targetId);
+    if (nodeById.has(edge.sourceId)) connectedNodeIds.add(edge.sourceId);
+    if (nodeById.has(edge.targetId)) connectedNodeIds.add(edge.targetId);
   }
   for (const node of nodes) {
     if (!connectedNodeIds.has(node.id) && nodes.length > 1) {
@@ -307,21 +311,21 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   // ── 8. Single-parent children ──
   const childParentIds = new Map<string, string[]>();
   for (const edge of edges) {
-    if (edge.type === "parent-child" && nodeSet.has(edge.sourceId) && nodeSet.has(edge.targetId)) {
-      if (!childParentIds.has(edge.targetId)) childParentIds.set(edge.targetId, []);
-      childParentIds.get(edge.targetId)!.push(edge.sourceId);
+    if (edge.type === "parent-child" && nodeById.has(edge.sourceId) && nodeById.has(edge.targetId)) {
+      let pList = childParentIds.get(edge.targetId);
+      if (!pList) {
+        pList = [];
+        childParentIds.set(edge.targetId, pList);
+      }
+      pList.push(edge.sourceId);
     }
   }
   for (const [childId, parentIds] of childParentIds) {
     if (parentIds.length === 1) {
       const singleParentId = parentIds[0]!;
-      const hasPartner = edges.some(
-        (e) =>
-          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-          (e.sourceId === singleParentId || e.targetId === singleParentId),
-      );
-      const child = nodes.find((n) => n.id === childId);
-      const parent = nodes.find((n) => n.id === singleParentId);
+      const hasPartner = coupleEndpointIds.has(singleParentId);
+      const child = nodeById.get(childId);
+      const parent = nodeById.get(singleParentId);
       issues.push({
         id: `single-parent-${childId}`,
         type: "single_parent",
@@ -338,13 +342,15 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
 
   // ── 9. Invalid parent and partner types ──
   for (const edge of edges) {
-    if (nodeSet.has(edge.sourceId) && nodeSet.has(edge.targetId)) {
-      const srcNode = nodes.find((n) => n.id === edge.sourceId);
-      const tgtNode = nodes.find((n) => n.id === edge.targetId);
+    const srcNode = nodeById.get(edge.sourceId);
+    const tgtNode = nodeById.get(edge.targetId);
+    if (srcNode && tgtNode) {
       if (edge.type === "parent-child") {
         if (
-          srcNode &&
-          (srcNode.type === "pregnancy" || srcNode.type === "sab" || srcNode.type === "unknown" || srcNode.stillbirth)
+          srcNode.type === "pregnancy" ||
+          srcNode.type === "sab" ||
+          srcNode.type === "unknown" ||
+          srcNode.stillbirth
         ) {
           const typeStr = srcNode.stillbirth ? "stillbirth" : srcNode.type;
           issues.push({
@@ -352,7 +358,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
             type: "invalid_parent_type",
             severity: "error",
             message: "Invalid parent type",
-            detail: `"${srcNode.label || srcNode.id}" is a ${typeStr} but is marked as a parent of "${tgtNode?.label || edge.targetId}". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.`,
+            detail: `"${srcNode.label || srcNode.id}" is a ${typeStr} but is marked as a parent of "${tgtNode.label || edge.targetId}". Pregnancies, stillbirths, spontaneous abortions (SABs), and individuals of unknown sex cannot be biological parents.`,
             nodeIds: [edge.sourceId],
             edgeIds: [edge.id],
           });
@@ -363,7 +369,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
         edge.type === "divorced" ||
         edge.type === "separated"
       ) {
-        if (srcNode && (srcNode.type === "pregnancy" || srcNode.type === "sab" || srcNode.stillbirth)) {
+        if (srcNode.type === "pregnancy" || srcNode.type === "sab" || srcNode.stillbirth) {
           const typeStr = srcNode.stillbirth ? "stillbirth" : srcNode.type;
           issues.push({
             id: `invalid-partner-${edge.id}-${srcNode.id}`,
@@ -375,7 +381,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
             edgeIds: [edge.id],
           });
         }
-        if (tgtNode && (tgtNode.type === "pregnancy" || tgtNode.type === "sab" || tgtNode.stillbirth)) {
+        if (tgtNode.type === "pregnancy" || tgtNode.type === "sab" || tgtNode.stillbirth) {
           const typeStr = tgtNode.stillbirth ? "stillbirth" : tgtNode.type;
           issues.push({
             id: `invalid-partner-${edge.id}-${tgtNode.id}`,
@@ -393,7 +399,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
 
   // ── 10. Parent counts & same-sex biological parents ──
   for (const [childId, parentIds] of childParentIds) {
-    const child = nodes.find((n) => n.id === childId);
+    const child = nodeById.get(childId);
     if (parentIds.length > 2) {
       issues.push({
         id: `too-many-parents-${childId}`,
@@ -405,8 +411,8 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
         edgeIds: [],
       });
     } else if (parentIds.length === 2) {
-      const p1 = nodes.find((n) => n.id === parentIds[0]);
-      const p2 = nodes.find((n) => n.id === parentIds[1]);
+      const p1 = nodeById.get(parentIds[0]!);
+      const p2 = nodeById.get(parentIds[1]!);
       if (p1 && p2 && p1.type !== "unknown" && p2.type !== "unknown" && p1.type === p2.type) {
         issues.push({
           id: `same-sex-parents-${childId}`,
@@ -429,15 +435,13 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
 
   for (const edge of edges) {
     if (
-      (edge.type === "couple" ||
-        edge.type === "consanguinity" ||
-        edge.type === "divorced" ||
-        edge.type === "separated") &&
-      nodeSet.has(edge.sourceId) &&
-      nodeSet.has(edge.targetId)
+      edge.type === "couple" ||
+      edge.type === "consanguinity" ||
+      edge.type === "divorced" ||
+      edge.type === "separated"
     ) {
-      const p1 = nodes.find((n) => n.id === edge.sourceId);
-      const p2 = nodes.find((n) => n.id === edge.targetId);
+      const p1 = nodeById.get(edge.sourceId);
+      const p2 = nodeById.get(edge.targetId);
       if (p1 && p2) {
         // Same-sex couples
         if (p1.type !== "unknown" && p2.type !== "unknown" && p1.type === p2.type) {
@@ -470,7 +474,7 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
                 type: "sibling_marriage",
                 severity: "error",
                 message: "Incompatible biological relationship",
-                detail: `"${p1.label || p1.id}" and "${p2.label || p2.id}" share biological parent(s) (${sharedParents.map((id) => nodes.find((n) => n.id === id)?.label || id).join(", ")}). Sibling and parent-child pairings are restricted in biological pedigrees.`,
+                detail: `"${p1.label || p1.id}" and "${p2.label || p2.id}" share biological parent(s) (${sharedParents.map((id) => nodeById.get(id)?.label || id).join(", ")}). Sibling and parent-child pairings are restricted in biological pedigrees.`,
                 nodeIds: [p1.id, p2.id],
                 edgeIds: [edge.id],
               });

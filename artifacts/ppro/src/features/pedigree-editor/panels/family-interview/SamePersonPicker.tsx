@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { mergeNodes } from "@/features/pedigree-editor/utils/merge-nodes";
-import { validateNodeMerge } from "@/features/pedigree-editor/utils/merge-validation";
+import { createNodeMergeValidator } from "@/features/pedigree-editor/utils/merge-validation";
 
 export interface SamePersonPickerProps {
   canvas: CanvasData;
@@ -16,15 +16,17 @@ export function SamePersonPicker({ canvas, node, onUpdateCanvas, onSelectNode }:
   const [query, setQuery] = useState("");
 
   const candidates = useMemo(() => {
+    if (!open) return [];
+    const validateCandidate = createNodeMergeValidator(canvas, node.id);
     const q = query.trim().toLowerCase();
     return canvas.nodes
       .filter((n) => n.id !== node.id && !n.isPlaceholder)
       .filter((n) => !q || (n.label || n.id).toLowerCase().includes(q))
       .map((candidate) => ({
         candidate,
-        validation: validateNodeMerge(canvas, node.id, candidate.id),
+        validation: validateCandidate(candidate.id),
       }));
-  }, [canvas, node.id, query]);
+  }, [open, canvas, node.id, query]);
 
   if (node.isPlaceholder) return null;
 
