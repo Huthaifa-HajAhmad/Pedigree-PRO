@@ -55,13 +55,6 @@ async function seedEmptyPedigree(page: Page, title: string): Promise<number> {
   }, title);
 }
 
-async function dismissTourIfPresent(page: Page) {
-  const skipBtn = page.getByRole("button", { name: "Skip", exact: true });
-  if (await skipBtn.isVisible().catch(() => false)) {
-    await skipBtn.click();
-  }
-}
-
 // Side panels slide in and out, so the canvas width changes for a moment.
 // Wait until two readings taken 200 ms apart agree before using the width.
 async function settledCanvasWidth(page: Page): Promise<number> {
@@ -92,7 +85,6 @@ async function openInterviewOnEmptyCanvas(page: Page, title: string) {
   await page.goto(`/pedigrees/${pedigreeId}`);
   await page.waitForLoadState("networkidle");
   await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
-  await dismissTourIfPresent(page);
   await page.getByTestId("button-start-family-interview").click();
   await expect(page.getByTestId("interview-top-hud")).toBeVisible();
   await expect(page.getByTestId("interview-flight-deck")).toBeVisible();
@@ -179,7 +171,6 @@ test.describe("Family Interview Studio E2E suite", () => {
     await page.waitForTimeout(800);
     await page.reload();
     await page.waitForLoadState("networkidle");
-    await dismissTourIfPresent(page);
     await expect(page.locator('g[role="img"]')).toHaveCount(9);
   });
 

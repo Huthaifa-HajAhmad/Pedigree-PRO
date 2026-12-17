@@ -2,8 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { bytesToBase64url } from "@workspace/crypto";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FeatureTourModal } from "@/components/FeatureTourModal";
+import { describe, expect, it, vi } from "vitest";
 import { formatRemainingExpiry, validateRecipientPublicKey } from "@/components/share/share-storage";
 import { AutoLockModal } from "@/components/shared/AutoLockModal";
 import { FormLayout } from "@/components/shared/FormLayout";
@@ -11,7 +10,6 @@ import { InbreedingInfoModal } from "@/features/pedigree-editor/modals/Inbreedin
 import { ShortcutTester } from "@/features/pedigree-editor/toolbar/groups/help/ShortcutTester";
 import type { ShortcutRow } from "@/features/pedigree-editor/toolbar/groups/help/help-content";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
-import { safeGetItem, safeRemoveItem } from "@/lib/safe-local-storage";
 
 describe("Share recipient key validation & expiry formatting", () => {
   const validKeyA = bytesToBase64url(new Uint8Array(32).fill(7));
@@ -86,10 +84,6 @@ describe("Help Center ShortcutTester keyboard accessibility", () => {
 });
 
 describe("Shared & clinical modal UX regressions", () => {
-  beforeEach(() => {
-    safeRemoveItem("ppro_feature_tour_seen");
-  });
-
   it("renders InbreedingInfoModal with proper semantics and zero raw Markdown asterisks", () => {
     render(<InbreedingInfoModal open onOpenChange={vi.fn()} />);
 
@@ -107,17 +101,6 @@ describe("Shared & clinical modal UX regressions", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Resume session/i }));
     expect(onUnlock).toHaveBeenCalledTimes(1);
-  });
-
-  it("persists ppro_feature_tour_seen when FeatureTourModal is dismissed via Escape or Skip", () => {
-    const onClose = vi.fn();
-    render(<FeatureTourModal open onClose={onClose} />);
-
-    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(safeGetItem("ppro_feature_tour_seen")).toBe("true");
   });
 
   it("provides a Cancel action in FormLayout and resets form values on close", () => {

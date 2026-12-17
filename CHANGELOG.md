@@ -2,6 +2,20 @@
 
 All notable changes to the Pedigree PRO project.
 
+## [Unreleased]
+
+### Changed
+
+- **First-run setup redesigned**: one screen with linked labels, Enter-to-submit, inline errors and a live "Signed by" pedigree preview. The confirmation (sharing-key fingerprint with copy or reveal, plus a browser-only data warning) now actually stays on screen, and finishing keeps the URL you opened, such as a share link. If the local profile list can't be read, a retry screen appears instead of first-run setup.
+- **Canvas feature tour removed**: empty pedigrees now show a non-blocking "Start this pedigree" panel inside the canvas (Interview the family, Quick-build wizard, Start from a template, real shortcut hints, and All shortcuts, which opens the Help Center on Shortcuts). It disappears once the first person exists.
+
+### Fixed
+
+- Browser-mode profile creation no longer leaves an unsigned duplicate profile when the private key can't be stored.
+- Space activates a keyboard-focused button again instead of starting a canvas pan.
+
+---
+
 ## [1.5.1] — 2026-12-14
 
 ### Fixed

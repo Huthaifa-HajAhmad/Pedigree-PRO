@@ -1,7 +1,6 @@
 import { useGetPedigree } from "@workspace/api-client-react";
-import { useMemo, useEffect, useState, useContext, useCallback } from "react";
+import { useMemo, useEffect, useContext, useCallback } from "react";
 import { useParams } from "wouter";
-import { FeatureTourModal } from "@/components/FeatureTourModal";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PedigreeCanvasBody } from "@/features/pedigree-editor/PedigreeCanvasBody";
 import { PedigreeCanvasErrorBoundary } from "@/features/pedigree-editor/PedigreeCanvasErrorBoundary";
@@ -29,7 +28,6 @@ import {
 } from "@/lib/export-pedigree";
 export type { PedigreeNode, PedigreeEdge, PedigreeAnnotation, CanvasData, DragState };
 import { buildTemplate, getTemplateOptions } from "@/features/pedigree-editor/utils/templates";
-import { safeGetItem } from "@/lib/safe-local-storage";
 import { ThemeContext, THEMES, applyThemeDom } from "@/lib/theme";
 import type { ThemeId } from "@/lib/theme";
 import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -62,14 +60,6 @@ function PedigreeCanvasInner() {
   const ctx = usePedigreeEditor();
   const { toast } = useToast();
   const { state, ops, memo, pedigree, profiles, showDraftBanner, onRestoreDraft, handleDismissDraft } = ctx;
-  const [showTour, setShowTour] = useState(false);
-
-  useEffect(() => {
-    const seen = safeGetItem("ppro_feature_tour_seen");
-    if (seen !== "true") {
-      setShowTour(true);
-    }
-  }, []);
 
   const toggle = useMemo(
     () => ({
@@ -420,8 +410,6 @@ function PedigreeCanvasInner() {
               onCancel={() => ctx.dispatch({ type: "SET_STATE", patch: { confirmOpen: false } })}
             />
           )}
-
-          <FeatureTourModal open={showTour} onClose={() => setShowTour(false)} />
         </div>
       </ThemeContext.Provider>
     </CanvasConfigOverrideProvider>

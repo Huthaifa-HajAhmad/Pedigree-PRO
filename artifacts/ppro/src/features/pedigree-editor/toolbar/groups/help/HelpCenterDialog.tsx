@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 interface HelpCenterDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Tab shown on open and after closing (defaults to Features). */
+  initialTab?: TabId;
 }
 
 const Kbd = ({ label }: { label: string }) => (
@@ -16,8 +18,8 @@ const Kbd = ({ label }: { label: string }) => (
   </kbd>
 );
 
-export function HelpCenterDialog({ open, onOpenChange }: HelpCenterDialogProps) {
-  const [tab, setTab] = useState<TabId>("features");
+export function HelpCenterDialog({ open, onOpenChange, initialTab = "features" }: HelpCenterDialogProps) {
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [testKey, setTestKey] = useState("");
   const [matchedAction, setMatchedAction] = useState<ShortcutRow | null>(null);
@@ -25,7 +27,7 @@ export function HelpCenterDialog({ open, onOpenChange }: HelpCenterDialogProps) 
   const handleOpenChange = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
     if (!nextOpen) {
-      setTab("features");
+      setTab(initialTab);
       setSearchQuery("");
       setTestKey("");
       setMatchedAction(null);

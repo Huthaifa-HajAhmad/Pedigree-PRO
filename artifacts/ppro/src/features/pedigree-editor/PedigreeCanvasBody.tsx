@@ -31,6 +31,7 @@ import { CanvasHoverHintPill, useCanvasHoverHint } from "@/features/pedigree-edi
 import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
 import { CanvasQuickSettingsPopover } from "@/features/pedigree-editor/overlay/CanvasQuickSettingsPopover";
 import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
+import { EmptyCanvasLaunchpad } from "@/features/pedigree-editor/overlay/EmptyCanvasLaunchpad";
 import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
 import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
@@ -344,6 +345,10 @@ export function PedigreeCanvasBody() {
     [dispatch],
   );
   const handleQuickAutoLayout = useCallback(() => ops.runAutoLayout(false, false, false, true), [ops]);
+  const openTemplateLibrary = useCallback(
+    () => dispatch({ type: "SET_STATE", patch: { showTemplates: true } }),
+    [dispatch],
+  );
 
   useEffect(() => {
     hideHint();
@@ -963,7 +968,7 @@ export function PedigreeCanvasBody() {
                 ref={svgRef}
                 data-canvas-svg="true"
                 data-pedigree-canvas
-                className="w-full h-full"
+                className="w-full h-full focus:outline-none"
                 viewBox={`${viewBox.x} ${viewBox.y} ${vbW} ${vbH}`}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
@@ -1397,36 +1402,14 @@ export function PedigreeCanvasBody() {
                     nodeGap={config.nodeGap}
                   />
                 )}
-
-                {canvas.nodes.length === 0 && (
-                  <text
-                    x={viewBox.x + vbW / 2}
-                    y={viewBox.y + vbH / 2}
-                    textAnchor="middle"
-                    fill="rgba(255,255,255,0.12)"
-                    fontSize={13}
-                    style={{ fontFamily: "JetBrains Mono, monospace" }}
-                  >
-                    Use toolbar to add nodes · M F U P keys for quick-add
-                  </text>
-                )}
               </svg>
               {canvas.nodes.length === 0 && !state.familyPanelOpen && !state.isPreviewMode && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center z-10 px-4">
-                  <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm">
-                    <div className="text-xs text-muted-foreground">
-                      Take family history by tapping relatives in conversation order.
-                    </div>
-                    <button
-                      type="button"
-                      data-testid="button-start-family-interview"
-                      onClick={ops.openFamilyPanel}
-                      className="min-h-[44px] px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
-                    >
-                      Start Family Interview
-                    </button>
-                  </div>
-                </div>
+                <EmptyCanvasLaunchpad
+                  onStartInterview={ops.openFamilyPanel}
+                  onOpenTemplates={openTemplateLibrary}
+                  updateCanvas={updateCanvas}
+                  runAutoLayout={ops.runAutoLayout}
+                />
               )}
             </div>
             {isStudioOpen && (
