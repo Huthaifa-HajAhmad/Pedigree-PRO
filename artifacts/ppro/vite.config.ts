@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import { createRequire } from "module";
 import path from "path";
@@ -16,27 +17,43 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH ?? "/";
 
-function sqljsWasmPlugin() {
-  let wasmPath = "";
+function resolveSqljsWasmPath(): string {
   try {
     const require = createRequire(
       path.join(import.meta.dirname, "..", "..", "lib", "browser-backend", "src", "index.ts"),
     );
     const sqljsDir = path.dirname(require.resolve("sql.js"));
-    wasmPath = path.join(sqljsDir, "sql-wasm-browser.wasm");
+    return path.join(sqljsDir, "sql-wasm-browser.wasm");
   } catch {
     const wasmRel = path.join("..", "..", "node_modules", "sql.js", "dist", "sql-wasm-browser.wasm");
-    wasmPath = path.join(import.meta.dirname, wasmRel);
+    return path.join(import.meta.dirname, wasmRel);
   }
+}
 
+function computeSqljsWasmVersion(wasmPath: string): string {
+  try {
+    if (fs.existsSync(wasmPath)) {
+      return crypto.createHash("sha256").update(fs.readFileSync(wasmPath)).digest("hex").slice(0, 12);
+    }
+  } catch {
+    // Fall back when WASM binary is unreadable during config loading.
+  }
+  return "1.17.0";
+}
+
+function sqljsWasmPlugin(wasmPath: string) {
   return {
     name: "sqljs-wasm",
     configureServer(server: any) {
       server.middlewares.use("/sql-wasm-browser.wasm", (req: any, res: any, _next: any) => {
         if (fs.existsSync(wasmPath)) {
+          const stat = fs.statSync(wasmPath);
+          const reqUrl = String(req.originalUrl ?? req.url ?? "");
+          const hasVersionQuery = /[?&]v=[A-Za-z0-9._-]+/.test(reqUrl);
           res.setHeader("Content-Type", "application/wasm");
+          res.setHeader("Content-Length", String(stat.size));
           res.setHeader("Access-Control-Allow-Origin", "*");
-          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          res.setHeader("Cache-Control", hasVersionQuery ? "public, max-age=31536000, immutable" : "no-cache");
           fs.createReadStream(wasmPath).pipe(res);
         } else {
           res.statusCode = 404;
@@ -59,7 +76,8 @@ const STATIC_EXT_RE = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|was
 
 function spaFallbackPlugin() {
   const rewrite = (req: any, res: any, next: any) => {
-    if (req.method === "GET" && req.url && !STATIC_EXT_RE.test(req.url) && !req.url.startsWith("/@")) {
+    const pathname = req.url ? req.url.split("?")[0] : "";
+    if (req.method === "GET" && pathname && !STATIC_EXT_RE.test(pathname) && !pathname.startsWith("/@")) {
       req.url = "/index.html";
     }
     next();
@@ -107,10 +125,13 @@ function relayHeadersPlugin(relayUrl?: string) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(import.meta.dirname), "");
   const relayUrl = process.env.VITE_RELAY_URL ?? env.VITE_RELAY_URL;
+  const wasmPath = resolveSqljsWasmPath();
+  const sqljsWasmVersion = computeSqljsWasmVersion(wasmPath);
   return {
     base: basePath,
     define: {
       __APP_VERSION__: JSON.stringify(`v${pkg.version}`),
+      __SQLJS_WASM_VERSION__: JSON.stringify(sqljsWasmVersion),
     },
     plugins: [
       react(),
@@ -120,7 +141,7 @@ export default defineConfig(({ mode }) => {
         open: false,
         gzipSize: true,
       }),
-      sqljsWasmPlugin(),
+      sqljsWasmPlugin(wasmPath),
       spaFallbackPlugin(),
       relayHeadersPlugin(relayUrl),
     ],

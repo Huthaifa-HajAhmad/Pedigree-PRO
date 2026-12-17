@@ -58,23 +58,19 @@ let browserBackendInitError: Error | null = null;
 let initPromise: Promise<typeof import("@workspace/browser-backend")> | null = null;
 
 async function getBrowserBackend() {
-  if (browserBackendInitError) {
-    console.error("Browser backend initialization failure:", browserBackendInitError);
-    throw new Error(
-      "Browser database engine failed to initialize.\n\n" +
-        "Please verify browser storage permissions and reload the page.",
-    );
-  }
-
   if (!browserBackend) {
     if (!initPromise) {
       initPromise = (async () => {
         try {
-          browserBackend = await import("@workspace/browser-backend");
-          await browserBackend.initDb();
-          return browserBackend;
+          const mod = await import("@workspace/browser-backend");
+          await mod.initDb();
+          browserBackend = mod;
+          browserBackendInitError = null;
+          return mod;
         } catch (error) {
+          initPromise = null;
           browserBackendInitError = error instanceof Error ? error : new Error(String(error));
+          console.error("Browser backend initialization failure:", browserBackendInitError);
           throw browserBackendInitError;
         }
       })();

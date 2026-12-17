@@ -1,6 +1,7 @@
 declare module "sql.js" {
   export interface SqlJsConfig {
     locateFile?: (file: string, prefix?: string) => string;
+    onAbort?: (what: unknown) => void;
   }
 
   export interface SqlJsQueryExecResult {
