@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Concept C — Ink-to-Pedigree Sketchpad &amp; Roster</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+        color: var(--foreground, #0f172a);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mockup-root {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .pen-strip,
+      .demo-strip {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid var(--border, #cbd5e1);
+        background: var(--card, #ffffff);
+        color: var(--foreground, #0f172a);
+        border-radius: calc(var(--radius, 8px) - 2px);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 5px 9px;
+        min-height: 29px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition:
+          transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+          background-color 130ms ease,
+          border-color 130ms ease;
+        user-select: none;
+      }
+
+      button:hover:not(:disabled) {
+        background: var(--accent, #eff6ff);
+        border-color: var(--primary, #2563eb);
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ring, var(--primary, #2563eb));
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.active-pill {
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      button.demo-pill {
+        background: var(--secondary, #f1f5f9);
+        color: var(--secondary-foreground, #1e293b);
+        font-size: 11px;
+        min-height: 26px;
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 492px;
+        background: var(--card, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        padding: 16px;
+        overflow: hidden;
+      }
+
+      .paper-dots {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: radial-gradient(var(--border, #cbd5e1) 1.1px, transparent 1.1px);
+        background-size: 18px 18px;
+        opacity: 0.55;
+      }
+
+      svg#sketch-svg {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .ped-edge {
+        fill: none;
+        stroke: var(--foreground, #0f172a);
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        transition: opacity 180ms ease;
+      }
+
+      .ped-edge.ph {
+        stroke: var(--muted-foreground, #64748b);
+        stroke-dasharray: 4 3;
+        opacity: 0.52;
+      }
+
+      .ped-node {
+        transition:
+          transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 180ms ease;
+      }
+
+      .node-id {
+        font-size: 9px;
+        font-family: var(--font-mono, monospace);
+        fill: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+      .node-role {
+        font-size: 10.5px;
+        font-weight: 600;
+        fill: var(--foreground, #0f172a);
+      }
+      .node-role.ph {
+        fill: var(--muted-foreground, #64748b);
+        font-weight: 500;
+      }
+      .node-feat {
+        font-size: 9px;
+        font-weight: 600;
+        fill: var(--primary, #2563eb);
+      }
+
+      .wet-ink {
+        fill: none;
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .slot-hint {
+        fill: var(--accent, #eff6ff);
+        stroke: var(--primary, #2563eb);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 3;
+      }
+
+      /* Quick HPO popover after scribbling Affected */
+      .hpo-float {
+        position: absolute;
+        z-index: 14;
+        background: var(--popover, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 8px);
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 210px;
+        transition:
+          opacity 150ms ease,
+          transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .hpo-float.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.94);
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .chip {
+        min-height: 24px;
+        padding: 2px 8px;
+        font-size: 10.5px;
+        border-radius: 999px;
+      }
+
+      .chip.on {
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      /* Collapsible Assistant Roster Drawer */
+      .roster-drawer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 238px;
+        z-index: 18;
+        background: var(--popover, #ffffff);
+        border-left: 1px solid var(--border, #cbd5e1);
+        box-shadow: -8px 0 24px rgba(15, 23, 42, 0.1);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transform: translateX(0);
+        transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .roster-drawer.closed {
+        transform: translateX(100%);
+        pointer-events: none;
+        box-shadow: none;
+      }
+
+      .roster-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding-right: 2px;
+      }
+
+      .roster-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 7px;
+        border-radius: calc(var(--radius, 8px) - 2px);
+        border: 1px solid var(--border, #cbd5e1);
+        background: var(--card, #ffffff);
+        font-size: 11px;
+      }
+
+      .roster-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .roster-name {
+        font-weight: 600;
+        color: var(--foreground, #0f172a);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .roster-id {
+        font-family: var(--font-mono, monospace);
+        font-size: 9.5px;
+        color: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .roster-cycle {
+        min-height: 22px;
+        padding: 1px 6px;
+        font-size: 10px;
+        border-radius: 999px;
+        flex-shrink: 0;
+      }
+      .roster-cycle.st-affected {
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+        border-color: var(--foreground, #0f172a);
+      }
+      .roster-cycle.st-unknown {
+        background: var(--warning-surface, rgba(245, 158, 11, 0.16));
+        border-color: var(--warning, #d97706);
+      }
+
+      /* Recognition Toast */
+      .rec-toast {
+        position: absolute;
+        bottom: 12px;
+        left: 14px;
+        z-index: 16;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+        font-size: 11.5px;
+        font-weight: 600;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+        transition:
+          opacity 150ms ease,
+          transform 170ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .rec-toast.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(6px);
+      }
+
+      .toast-btn {
+        min-height: 21px;
+        padding: 1px 7px;
+        font-size: 10.5px;
+        border-radius: 999px;
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border: none;
+      }
+
+      .sketch-guide {
+        position: absolute;
+        top: 12px;
+        left: 14px;
+        z-index: 5;
+        font-size: 11px;
+        color: var(--muted-foreground, #64748b);
+        background: var(--card, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: 999px;
+        padding: 3px 10px;
+        pointer-events: none;
+      }
+
+      .hint-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--muted-foreground, #64748b);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ped-node,
+        .roster-drawer,
+        .hpo-float,
+        .rec-toast,
+        button {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-root">
+      <div class="topbar">
+        <div class="pen-strip" id="pen-strip">
+          <button type="button" class="active-pill" data-pen="auto">Pen: Auto</button>
+          <button type="button" data-pen="circle">○ Female</button>
+          <button type="button" data-pen="square">□ Male</button>
+          <button type="button" data-pen="slash">/ Deceased</button>
+          <button type="button" data-pen="fill">■ Affected</button>
+        </div>
+        <div class="pen-strip">
+          <button type="button" id="btn-roster">
+            <span>Roster (<span id="roster-count">7</span>)</span>
+          </button>
+          <button type="button" id="btn-undo" disabled>Undo</button>
+          <button type="button" id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="demo-strip">
+        <span style="font-size: 11px; color: var(--muted-foreground, #64748b); font-weight: 600"
+          >Play ink gesture:</span
+        >
+        <button type="button" class="demo-pill" data-demo="sister">Sketch Sister ○</button>
+        <button type="button" class="demo-pill" data-demo="affected">Scribble Affected ■</button>
+        <button type="button" class="demo-pill" data-demo="deceased">Slash Deceased /</button>
+        <button type="button" class="demo-pill" data-demo="bridge">Draw Cousin Bridge =</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="paper-dots"></div>
+        <div class="sketch-guide" id="sketch-guide">
+          Draw directly on canvas: ○ / □ near a relative · / across symbol · scribble inside to mark Affected
+        </div>
+
+        <svg id="sketch-svg" viewBox="0 0 696 458" aria-label="Ink to Pedigree Sketch Canvas">
+          <g id="edge-layer"></g>
+          <g id="hint-layer"></g>
+          <g id="node-layer"></g>
+          <path id="wet-ink" class="wet-ink" d=""></path>
+        </svg>
+
+        <div class="hpo-float hidden" id="hpo-float">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-size: 11.5px; font-weight: 700" id="hpo-title">Mother · Phenotypes</span>
+            <button type="button" id="hpo-done" style="min-height: 22px; padding: 1px 7px; font-size: 10.5px">
+              Done
+            </button>
+          </div>
+          <div class="chip-row" id="hpo-chips"></div>
+        </div>
+
+        <aside class="roster-drawer closed" id="roster-drawer" aria-label="Assistant Roster View">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-size: 12px; font-weight: 700">Assistant Roster</span>
+            <button type="button" id="btn-close-roster" style="min-height: 24px; padding: 2px 7px; font-size: 11px">
+              Hide
+            </button>
+          </div>
+          <div style="font-size: 10.5px; color: var(--muted-foreground, #64748b)">
+            Tap any pill to cycle status in sync with the drawing.
+          </div>
+          <div class="roster-list" id="roster-list"></div>
+        </aside>
+
+        <div class="rec-toast hidden" id="rec-toast">
+          <span id="rec-msg">Snapped ○ Female → Sister</span>
+          <button type="button" class="toast-btn hidden" id="btn-swap-rel">Switch to Partner?</button>
+          <button type="button" class="toast-btn" id="btn-toast-undo">Undo</button>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <span
+          >Freehand pointer strokes snap to standard clinical symbols and re-layout automatically; open
+          <strong>Roster</strong> for rapid keyboard/assistant entry.</span
+        >
+        <span>100% local geometric recognizer</span>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const S = 28;
+        const HALF = S / 2;
+        const HPO_LIST = ["Seizure", "Short stature", "Hearing loss", "Ataxia"];
+
+        function initState() {
+          return {
+            nodes: {
+              pgf: {
+                id: "pgf",
+                role: "Pat. GF",
+                sex: "male",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: [],
+                partner: "pgm",
+              },
+              pgm: {
+                id: "pgm",
+                role: "Pat. GM",
+                sex: "female",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: [],
+                partner: "pgf",
+              },
+              mgf: {
+                id: "mgf",
+                role: "Mat. GF",
+                sex: "male",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: [],
+                partner: "mgm",
+              },
+              mgm: {
+                id: "mgm",
+                role: "Mat. GM",
+                sex: "female",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: [],
+                partner: "mgf",
+              },
+              f: {
+                id: "f",
+                role: "Father",
+                sex: "male",
+                gen: 2,
+                placeholder: false,
+                status: "unaffected",
+                deceased: false,
+                features: [],
+                parents: ["pgf", "pgm"],
+                partner: "m",
+              },
+              m: {
+                id: "m",
+                role: "Mother",
+                sex: "female",
+                gen: 2,
+                placeholder: false,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: ["mgf", "mgm"],
+                partner: "f",
+              },
+              pro: {
+                id: "pro",
+                role: "Proband",
+                sex: "female",
+                gen: 3,
+                placeholder: false,
+                proband: true,
+                status: "affected",
+                deceased: false,
+                features: ["Seizure"],
+                parents: ["f", "m"],
+                partner: null,
+              },
+            },
+            order: ["pgf", "pgm", "mgf", "mgm", "f", "m", "pro"],
+            consanguinity: false,
+            pen: "auto",
+            rosterOpen: false,
+            hpoTargetId: null,
+            lastAdded: null,
+            nextId: 1,
+          };
+        }
+
+        let state = initState();
+        let history = [];
+
+        function pushHistory() {
+          history.push(JSON.parse(JSON.stringify(state)));
+          if (history.length > 25) history.shift();
+        }
+
+        function promoteAncestors(id) {
+          const q = [id];
+          const seen = new Set();
+          while (q.length) {
+            const cur = q.shift();
+            if (seen.has(cur)) continue;
+            seen.add(cur);
+            const n = state.nodes[cur];
+            if (!n) continue;
+            n.placeholder = false;
+            (n.parents || []).forEach((p) => q.push(p));
+          }
+        }
+
+        function computeLayout() {
+          const nMap = state.nodes;
+          const pos = {};
+          const edges = [];
+          const hasRoot = Boolean(nMap.ggf);
+          const genY = hasRoot ? { 0: 44, 1: 126, 2: 222, 3: 326, 4: 416 } : { 1: 72, 2: 186, 3: 304, 4: 406 };
+          const cx = state.rosterOpen ? 260 : 348;
+
+          const proSibs = state.order.filter(
+            (id) => nMap[id] && nMap[id].gen === 3 && nMap[id].parents && nMap[id].parents.includes("f"),
+          );
+          const sibGap = 62;
+          const sibStart = cx - ((proSibs.length - 1) * sibGap) / 2;
+          proSibs.forEach((id, idx) => {
+            pos[id] = { x: sibStart + idx * sibGap, y: genY[3] };
+          });
+
+          // Gen 3 partners
+          state.order.forEach((id) => {
+            const n = nMap[id];
+            if (n && n.gen === 3 && !pos[id] && n.partner && pos[n.partner]) {
+              pos[id] = { x: pos[n.partner].x + 68, y: genY[3] };
+            }
+          });
+
+          // Gen 4 children
+          const gen4 = state.order.filter((id) => nMap[id] && nMap[id].gen === 4);
+          if (gen4.length) {
+            const pNode = nMap[gen4[0]].parents[0];
+            const baseX = pos[pNode] ? pos[pNode].x + 34 : cx;
+            gen4.forEach((id, i) => {
+              pos[id] = { x: baseX + (i - (gen4.length - 1) / 2) * 60, y: genY[4] };
+            });
+          }
+
+          const fX = cx - 58;
+          const mX = cx + 58;
+          pos.f = { x: fX, y: genY[2] };
+          pos.m = { x: mX, y: genY[2] };
+
+          // Extra gen 2 siblings
+          const g2Extra = state.order.filter((id) => nMap[id] && nMap[id].gen === 2 && id !== "f" && id !== "m");
+          g2Extra.forEach((id, i) => {
+            const side = nMap[id].side === "paternal" ? -1 : 1;
+            pos[id] = { x: (side < 0 ? fX : mX) + side * 66 * (i + 1), y: genY[2] };
+          });
+
+          const pMid = fX - 30;
+          const mMid = mX + 30;
+          pos.pgf = { x: pMid - 34, y: genY[1] };
+          pos.pgm = { x: pMid + 34, y: genY[1] };
+          pos.mgf = { x: mMid - 34, y: genY[1] };
+          pos.mgm = { x: mMid + 34, y: genY[1] };
+
+          if (hasRoot) {
+            const mid0 = (pos.pgm.x + pos.mgf.x) / 2;
+            pos.ggf = { x: mid0 - 32, y: genY[0] };
+            pos.ggm = { x: mid0 + 32, y: genY[0] };
+            edges.push({
+              type: "couple",
+              x1: pos.ggf.x + HALF,
+              y1: pos.ggf.y,
+              x2: pos.ggm.x - HALF,
+              y2: pos.ggm.y,
+              ph: false,
+            });
+            const barY0 = (genY[0] + genY[1]) / 2;
+            edges.push({ type: "line", x1: mid0, y1: genY[0], x2: mid0, y2: barY0, ph: false });
+            edges.push({ type: "line", x1: pos.pgm.x, y1: barY0, x2: pos.mgf.x, y2: barY0, ph: false });
+            edges.push({ type: "line", x1: pos.pgm.x, y1: barY0, x2: pos.pgm.x, y2: pos.pgm.y - HALF, ph: false });
+            edges.push({ type: "line", x1: pos.mgf.x, y1: barY0, x2: pos.mgf.x, y2: pos.mgf.y - HALF, ph: false });
+          }
+
+          // Couples
+          const seenC = new Set();
+          Object.values(nMap).forEach((n) => {
+            if (n.partner && pos[n.id] && pos[n.partner]) {
+              const k = [n.id, n.partner].sort().join("--");
+              if (seenC.has(k)) return;
+              seenC.add(k);
+              const a = pos[n.id],
+                b = pos[n.partner];
+              const l = a.x <= b.x ? a : b,
+                r = a.x <= b.x ? b : a;
+              const isCons = k === "f--m" && state.consanguinity;
+              edges.push({
+                type: isCons ? "consang" : "couple",
+                x1: l.x + HALF,
+                y1: l.y,
+                x2: r.x - HALF,
+                y2: r.y,
+                ph: n.placeholder && nMap[n.partner].placeholder,
+              });
+            }
+          });
+
+          // Parent-child groups
+          const groups = new Map();
+          Object.values(nMap).forEach((n) => {
+            if (n.parents && n.parents.length === 2 && pos[n.id] && pos[n.parents[0]] && pos[n.parents[1]]) {
+              const k = [...n.parents].sort().join("--");
+              if (!groups.has(k)) groups.set(k, { parents: n.parents, kids: [] });
+              groups.get(k).kids.push(n.id);
+            }
+          });
+          groups.forEach(({ parents, kids }) => {
+            const p1 = pos[parents[0]],
+              p2 = pos[parents[1]];
+            const midX = (p1.x + p2.x) / 2;
+            const topY = (p1.y + p2.y) / 2;
+            const cPos = kids.map((k) => ({ id: k, ...pos[k] })).sort((a, b) => a.x - b.x);
+            const barY = topY + (cPos[0].y - topY) * 0.54;
+            const allPh = kids.every((k) => nMap[k].placeholder);
+            edges.push({ type: "line", x1: midX, y1: topY, x2: midX, y2: barY, ph: allPh });
+            const minX = Math.min(midX, cPos[0].x),
+              maxX = Math.max(midX, cPos[cPos.length - 1].x);
+            if (Math.abs(maxX - minX) > 1)
+              edges.push({ type: "line", x1: minX, y1: barY, x2: maxX, y2: barY, ph: allPh });
+            cPos.forEach((c) =>
+              edges.push({ type: "line", x1: c.x, y1: barY, x2: c.x, y2: c.y - HALF, ph: nMap[c.id].placeholder }),
+            );
+          });
+
+          const autoIds = {};
+          const gens = [...new Set(Object.values(nMap).map((n) => n.gen))].sort((a, b) => a - b);
+          const ROMAN = ["I", "II", "III", "IV"];
+          gens.forEach((g, idx) => {
+            const list = Object.keys(pos)
+              .filter((id) => nMap[id].gen === g)
+              .sort((a, b) => pos[a].x - pos[b].x);
+            list.forEach((id, j) => {
+              autoIds[id] = `${ROMAN[idx]}-${j + 1}`;
+            });
+          });
+
+          return { pos, edges, autoIds, gens, ROMAN };
+        }
+
+        function renderMiniGlyph(n) {
+          const isAff = n.status === "affected";
+          const ph = n.placeholder;
+          const stroke = ph ? "var(--muted-foreground,#64748b)" : "var(--foreground,#0f172a)";
+          const fill = isAff ? "var(--foreground,#0f172a)" : "var(--card,#ffffff)";
+          const dash = ph ? 'stroke-dasharray="3 2"' : "";
+          let shp =
+            n.sex === "male"
+              ? `<rect x="2" y="2" width="12" height="12" fill="${fill}" stroke="${stroke}" stroke-width="1.5" ${dash}/>`
+              : `<circle cx="8" cy="8" r="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5" ${dash}/>`;
+          const dec = n.deceased
+            ? `<line x1="1" y1="15" x2="15" y2="1" stroke="var(--foreground,#0f172a)" stroke-width="1.5"/>`
+            : "";
+          return `<svg width="16" height="16" viewBox="0 0 16 16" style="flex-shrink:0;">${shp}${dec}</svg>`;
+        }
+
+        function render() {
+          const layout = computeLayout();
+          const nMap = state.nodes;
+
+          let edgeHtml = "";
+          layout.edges.forEach((e) => {
+            const cls = `ped-edge${e.ph ? " ph" : ""}`;
+            if (e.type === "consang") {
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1 - 2.5}" x2="${e.x2}" y2="${e.y2 - 2.5}"/>`;
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1 + 2.5}" x2="${e.x2}" y2="${e.y2 + 2.5}"/>`;
+              edgeHtml += `<text x="${(e.x1 + e.x2) / 2}" y="${e.y1 - 8}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="var(--font-mono,monospace)" fill="var(--primary,#2563eb)">F = 1/16</text>`;
+            } else {
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}"/>`;
+            }
+          });
+          document.getElementById("edge-layer").innerHTML = edgeHtml;
+
+          let nodeHtml = "";
+          state.order.forEach((id) => {
+            const n = nMap[id];
+            const p = layout.pos[id];
+            if (!n || !p) return;
+            const ph = n.placeholder;
+            const isAff = n.status === "affected";
+            const stroke = ph ? "var(--muted-foreground,#64748b)" : "var(--foreground,#0f172a)";
+            const fill = isAff ? "var(--foreground,#0f172a)" : "var(--card,#ffffff)";
+            const shp =
+              n.sex === "male"
+                ? `<rect x="${-HALF}" y="${-HALF}" width="${S}" height="${S}" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${ph ? 1.5 : 2}" ${ph ? 'stroke-dasharray="5 3"' : ""} opacity="${ph ? 0.55 : 1}"/>`
+                : `<circle cx="0" cy="0" r="${HALF}" fill="${fill}" stroke="${stroke}" stroke-width="${ph ? 1.5 : 2}" ${ph ? 'stroke-dasharray="5 3"' : ""} opacity="${ph ? 0.55 : 1}"/>`;
+            const dec = n.deceased
+              ? `<line x1="${-HALF - 5}" y1="${HALF + 5}" x2="${HALF + 5}" y2="${-HALF - 5}" stroke="var(--card,#ffffff)" stroke-width="4" opacity="${isAff ? 0.9 : 0}"/><line x1="${-HALF - 5}" y1="${HALF + 5}" x2="${HALF + 5}" y2="${-HALF - 5}" stroke="var(--foreground,#0f172a)" stroke-width="2" stroke-linecap="round"/>`
+              : "";
+            const pro = n.proband
+              ? `<path d="M${-HALF - 15},${HALF + 13} L${-HALF - 3},${HALF + 2}" stroke="var(--foreground,#0f172a)" stroke-width="1.8" stroke-linecap="round"/><polygon points="${-HALF - 2},${HALF + 1} ${-HALF - 9},${HALF + 2} ${-HALF - 4},${HALF + 8}" fill="var(--foreground,#0f172a)"/>`
+              : "";
+            const featStr = n.features.slice(0, 2).join(" · ");
+
+            nodeHtml += `
+        <g class="ped-node" data-node-id="${id}" style="transform: translate(${p.x}px, ${p.y}px)">
+          ${shp}${dec}${pro}
+          ${n.status === "unknown" ? `<text x="0" y="${HALF + 11}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--warning,#d97706)">?</text>` : ""}
+          <text class="node-id" x="${HALF + 4}" y="${-HALF - 4}">${layout.autoIds[id] || ""}</text>
+          <text class="node-role${ph ? " ph" : ""}" x="0" y="${HALF + (n.status === "unknown" ? 21 : 13)}" text-anchor="middle">${n.role}</text>
+          ${featStr ? `<text class="node-feat" x="0" y="${HALF + (n.status === "unknown" ? 31 : 23)}" text-anchor="middle">${featStr}</text>` : ""}
+        </g>
+      `;
+          });
+          document.getElementById("node-layer").innerHTML = nodeHtml;
+
+          // HPO Popover
+          const hpoEl = document.getElementById("hpo-float");
+          if (state.hpoTargetId && layout.pos[state.hpoTargetId]) {
+            const target = nMap[state.hpoTargetId];
+            const tp = layout.pos[state.hpoTargetId];
+            const stageEl = document.getElementById("stage");
+            const sw = stageEl.clientWidth || 696;
+            const left = Math.max(12, Math.min(sw - 224, tp.x - 105));
+            const top = Math.min(365, tp.y + 38);
+            hpoEl.style.left = `${Math.round(left)}px`;
+            hpoEl.style.top = `${Math.round(top)}px`;
+            hpoEl.classList.remove("hidden");
+            document.getElementById("hpo-title").textContent = `${target.role} · Phenotypes`;
+            document.getElementById("hpo-chips").innerHTML = HPO_LIST.map((f) => {
+              const on = target.features.includes(f);
+              return `<button type="button" class="chip${on ? " on" : ""}" data-hpo="${f}">${f}</button>`;
+            }).join("");
+          } else {
+            hpoEl.classList.add("hidden");
+          }
+
+          // Roster Drawer
+          const drawer = document.getElementById("roster-drawer");
+          drawer.classList.toggle("closed", !state.rosterOpen);
+          document.getElementById("roster-count").textContent = state.order.length;
+          const listHtml = state.order
+            .map((id) => {
+              const n = nMap[id];
+              const stLabel =
+                n.status === "unasked"
+                  ? "Not asked"
+                  : n.status === "affected"
+                    ? "Affected"
+                    : n.status === "unknown"
+                      ? "Unknown ?"
+                      : "Unaffected";
+              const cls = n.status === "affected" ? " st-affected" : n.status === "unknown" ? " st-unknown" : "";
+              return `
+          <div class="roster-row">
+            <div class="roster-left">
+              ${renderMiniGlyph(n)}
+              <span class="roster-id">${layout.autoIds[id] || ""}</span>
+              <span class="roster-name">${n.role}</span>
+            </div>
+            <button type="button" class="roster-cycle${cls}" data-cycle="${id}">${stLabel}</button>
+          </div>
+        `;
+            })
+            .join("");
+          document.getElementById("roster-list").innerHTML = listHtml;
+
+          document.getElementById("btn-undo").disabled = history.length === 0;
+        }
+
+        let toastTimer = null;
+        function showToast(msg, allowSwap) {
+          document.getElementById("rec-msg").textContent = msg;
+          document.getElementById("btn-swap-rel").classList.toggle("hidden", !allowSwap);
+          const t = document.getElementById("rec-toast");
+          t.classList.remove("hidden");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => t.classList.add("hidden"), 4800);
+        }
+
+        function svgPoint(e) {
+          const svg = document.getElementById("sketch-svg");
+          const rect = svg.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / rect.width) * 696,
+            y: ((e.clientY - rect.top) / rect.height) * 458,
+          };
+        }
+
+        function addRelativeAt(sex, nearestId, rel) {
+          pushHistory();
+          const n = state.nodes[nearestId];
+          const id = `sk_${state.nextId++}`;
+          let gen = n.gen;
+          let parents = [];
+          let partner = null;
+          let role = sex === "female" ? "Sister" : "Brother";
+
+          if (rel === "child" && n.gen < 4) {
+            gen = n.gen + 1;
+            if (!n.partner) {
+              const pid = `prt_${state.nextId++}`;
+              state.nodes[pid] = {
+                id: pid,
+                role: "Partner",
+                sex: n.sex === "male" ? "female" : "male",
+                gen: n.gen,
+                placeholder: false,
+                status: "unasked",
+                deceased: false,
+                features: [],
+                parents: [],
+                partner: n.id,
+              };
+              n.partner = pid;
+              state.order.push(pid);
+            }
+            parents = [n.id, n.partner];
+            role = sex === "female" ? "Daughter" : "Son";
+          } else if (rel === "partner" && !n.partner) {
+            gen = n.gen;
+            partner = n.id;
+            n.partner = id;
+            role = "Partner";
+          } else {
+            // sibling
+            if (n.parents && n.parents.length === 2) {
+              parents = [...n.parents];
+            } else {
+              parents = ["f", "m"];
+            }
+            role = sex === "female" ? "Sister" : "Brother";
+          }
+
+          promoteAncestors(nearestId);
+          state.nodes[id] = {
+            id,
+            role,
+            sex,
+            gen,
+            placeholder: false,
+            status: "unasked",
+            deceased: false,
+            features: [],
+            parents,
+            partner,
+            side: n.side,
+          };
+          if (rel === "sibling" && sex === "female") {
+            const pIdx = state.order.indexOf(nearestId);
+            state.order.splice(pIdx >= 0 ? pIdx : state.order.length, 0, id);
+          } else {
+            state.order.push(id);
+          }
+          state.lastAdded = { id, anchorId: nearestId, rel };
+          render();
+          showToast(
+            `Recognized ${sex === "female" ? "○ Female" : "□ Male"} → Added ${role}`,
+            rel === "sibling" && !n.partner,
+          );
+        }
+
+        function applyConsangLoop() {
+          pushHistory();
+          state.consanguinity = true;
+          if (!state.nodes.ggf) {
+            state.nodes.ggf = {
+              id: "ggf",
+              role: "Shared GGF",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              features: [],
+              parents: [],
+              partner: "ggm",
+            };
+            state.nodes.ggm = {
+              id: "ggm",
+              role: "Shared GGM",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              features: [],
+              parents: [],
+              partner: "ggf",
+            };
+            state.order.unshift("ggf", "ggm");
+          }
+          promoteAncestors("f");
+          promoteAncestors("m");
+          state.nodes.pgm.placeholder = false;
+          state.nodes.mgf.placeholder = false;
+          render();
+          showToast("Recognized Bridge = → Wove 1st-Cousin Loop (F = 1/16)", false);
+        }
+
+        function classifyAndCommit(pts) {
+          if (pts.length < 3) return;
+          const layout = computeLayout();
+          let minX = Infinity,
+            maxX = -Infinity,
+            minY = Infinity,
+            maxY = -Infinity;
+          pts.forEach((p) => {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          });
+          const cx = (minX + maxX) / 2;
+          const cy = (minY + maxY) / 2;
+          const w = maxX - minX;
+          const h = maxY - minY;
+          const start = pts[0],
+            end = pts[pts.length - 1];
+          const gap = Math.hypot(end.x - start.x, end.y - start.y);
+
+          // Direction reversals for scribble detection
+          let reversals = 0;
+          let lastDx = 0;
+          for (let i = 1; i < pts.length; i++) {
+            const dx = pts[i].x - pts[i - 1].x;
+            if (Math.abs(dx) > 3) {
+              if (lastDx !== 0 && Math.sign(dx) !== Math.sign(lastDx)) reversals++;
+              lastDx = dx;
+            }
+          }
+
+          // Closest node to stroke center, start, and end
+          function closestNode(pt) {
+            let best = null,
+              bestD = Infinity;
+            Object.entries(layout.pos).forEach(([id, pos]) => {
+              const d = Math.hypot(pos.x - pt.x, pos.y - pt.y);
+              if (d < bestD) {
+                bestD = d;
+                best = id;
+              }
+            });
+            return { id: best, dist: bestD };
+          }
+
+          const hitCenter = closestNode({ x: cx, y: cy });
+          const hitStart = closestNode(start);
+          const hitEnd = closestNode(end);
+
+          // Explicit pen override or auto
+          if (
+            state.pen === "slash" ||
+            (state.pen === "auto" && hitCenter.dist < 32 && reversals <= 2 && Math.max(w, h) >= 14 && gap >= 12)
+          ) {
+            const tid = hitCenter.id;
+            pushHistory();
+            state.nodes[tid].deceased = !state.nodes[tid].deceased;
+            promoteAncestors(tid);
+            render();
+            showToast(
+              `Recognized / Slash → ${state.nodes[tid].role} ${state.nodes[tid].deceased ? "Deceased" : "Living"}`,
+              false,
+            );
+            return;
+          }
+
+          if (state.pen === "fill" || (state.pen === "auto" && hitCenter.dist < 34 && reversals >= 3)) {
+            const tid = hitCenter.id;
+            pushHistory();
+            state.nodes[tid].status = "affected";
+            promoteAncestors(tid);
+            state.hpoTargetId = tid;
+            render();
+            showToast(`Recognized Fill ■ → ${state.nodes[tid].role} Affected`, false);
+            return;
+          }
+
+          if (state.pen === "auto" && hitStart.dist < 40 && hitEnd.dist < 40 && hitStart.id !== hitEnd.id) {
+            applyConsangLoop();
+            return;
+          }
+
+          // Closed or open symbol stroke in free space -> Male or Female
+          let sex = "female";
+          if (state.pen === "square") sex = "male";
+          else if (state.pen === "circle") sex = "female";
+          else {
+            // Circularity check: CV of radii around centroid
+            const radii = pts.map((p) => Math.hypot(p.x - cx, p.y - cy));
+            const mean = radii.reduce((a, b) => a + b, 0) / radii.length || 1;
+            const variance = radii.reduce((s, r) => s + (r - mean) ** 2, 0) / radii.length;
+            const cv = Math.sqrt(variance) / mean;
+            sex = cv > 0.155 ? "male" : "female";
+          }
+
+          const anchor = hitCenter.id || "pro";
+          const ap = layout.pos[anchor];
+          const dy = cy - ap.y;
+          const dx = cx - ap.x;
+          let rel = "sibling";
+          if (dy > 42) rel = "child";
+          else if (dx > 34 && !state.nodes[anchor].partner && anchor === "pro") rel = "partner";
+
+          addRelativeAt(sex, anchor, rel);
+        }
+
+        // Freehand pointer drawing
+        const svg = document.getElementById("sketch-svg");
+        const wetInk = document.getElementById("wet-ink");
+        let drawingPts = null;
+
+        svg.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          drawingPts = [svgPoint(e)];
+          svg.setPointerCapture(e.pointerId);
+          wetInk.setAttribute("d", `M${drawingPts[0].x.toFixed(1)},${drawingPts[0].y.toFixed(1)}`);
+        });
+
+        svg.addEventListener("pointermove", (e) => {
+          if (!drawingPts) return;
+          const pt = svgPoint(e);
+          drawingPts.push(pt);
+          const d = drawingPts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          wetInk.setAttribute("d", d);
+
+          // Live magnetic slot hint
+          const layout = computeLayout();
+          const cx = pt.x,
+            cy = pt.y;
+          let bestId = "pro",
+            bestD = Infinity;
+          Object.entries(layout.pos).forEach(([id, pos]) => {
+            const dist = Math.hypot(pos.x - cx, pos.y - cy);
+            if (dist < bestD) {
+              bestD = dist;
+              bestId = id;
+            }
+          });
+          const ap = layout.pos[bestId];
+          if (bestD < 34) {
+            document.getElementById("hint-layer").innerHTML =
+              `<circle class="slot-hint" cx="${ap.x}" cy="${ap.y}" r="22"/>`;
+          } else {
+            const slotY = cy - ap.y > 42 ? ap.y + 80 : ap.y;
+            const slotX = cy - ap.y > 42 ? ap.x : ap.x + (cx >= ap.x ? 62 : -62);
+            document.getElementById("hint-layer").innerHTML = `
+        <line class="ped-edge ph" x1="${ap.x}" y1="${ap.y}" x2="${slotX}" y2="${slotY}"/>
+        <circle class="slot-hint" cx="${slotX}" cy="${slotY}" r="${HALF}"/>
+      `;
+          }
+        });
+
+        function finishStroke(e) {
+          if (!drawingPts) return;
+          const pts = drawingPts;
+          drawingPts = null;
+          if (e && svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+          wetInk.setAttribute("d", "");
+          document.getElementById("hint-layer").innerHTML = "";
+          classifyAndCommit(pts);
+        }
+
+        svg.addEventListener("pointerup", finishStroke);
+        svg.addEventListener("pointercancel", finishStroke);
+
+        // Animated 1-click gesture demos
+        function playAnimatedStroke(points, onComplete) {
+          let idx = 1;
+          const total = points.length;
+          const stepMs = Math.max(12, Math.floor(260 / total));
+          function tick() {
+            const sub = points.slice(0, idx + 1);
+            wetInk.setAttribute(
+              "d",
+              sub.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+            );
+            idx++;
+            if (idx < total) setTimeout(tick, stepMs);
+            else {
+              setTimeout(() => {
+                wetInk.setAttribute("d", "");
+                onComplete();
+              }, 70);
+            }
+          }
+          tick();
+        }
+
+        document.querySelectorAll("[data-demo]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const layout = computeLayout();
+            const kind = btn.dataset.demo;
+            if (kind === "sister") {
+              const p = layout.pos.pro;
+              const cx = p.x - 62,
+                cy = p.y;
+              const pts = [];
+              for (let a = 0; a <= Math.PI * 2 + 0.2; a += 0.35) {
+                pts.push({ x: cx + Math.cos(a) * 14, y: cy + Math.sin(a) * 14 });
+              }
+              playAnimatedStroke(pts, () => addRelativeAt("female", "pro", "sibling"));
+            } else if (kind === "affected") {
+              const p = layout.pos.m;
+              const pts = [
+                { x: p.x - 10, y: p.y - 8 },
+                { x: p.x + 10, y: p.y - 5 },
+                { x: p.x - 10, y: p.y },
+                { x: p.x + 10, y: p.y + 3 },
+                { x: p.x - 9, y: p.y + 8 },
+                { x: p.x + 9, y: p.y + 10 },
+              ];
+              playAnimatedStroke(pts, () => {
+                pushHistory();
+                state.nodes.m.status = "affected";
+                promoteAncestors("m");
+                state.hpoTargetId = "m";
+                render();
+                showToast("Recognized Fill ■ → Mother Affected", false);
+              });
+            } else if (kind === "deceased") {
+              const p = layout.pos.mgf;
+              const pts = [
+                { x: p.x - 18, y: p.y + 18 },
+                { x: p.x - 6, y: p.y + 6 },
+                { x: p.x + 6, y: p.y - 6 },
+                { x: p.x + 18, y: p.y - 18 },
+              ];
+              playAnimatedStroke(pts, () => {
+                pushHistory();
+                state.nodes.mgf.deceased = !state.nodes.mgf.deceased;
+                promoteAncestors("mgf");
+                render();
+                showToast("Recognized / Slash → Mat. GF Deceased", false);
+              });
+            } else if (kind === "bridge") {
+              const f = layout.pos.f,
+                m = layout.pos.m;
+              const pts = [
+                { x: f.x + 14, y: f.y - 3 },
+                { x: (f.x + m.x) / 2, y: f.y - 3 },
+                { x: m.x - 14, y: m.y - 3 },
+                { x: m.x - 14, y: m.y + 3 },
+                { x: (f.x + m.x) / 2, y: f.y + 3 },
+                { x: f.x + 14, y: f.y + 3 },
+              ];
+              playAnimatedStroke(pts, applyConsangLoop);
+            }
+          });
+        });
+
+        // UI listeners
+        document.getElementById("pen-strip").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-pen]");
+          if (!b) return;
+          state.pen = b.dataset.pen;
+          document.querySelectorAll("#pen-strip [data-pen]").forEach((x) => x.classList.toggle("active-pill", x === b));
+        });
+
+        document.getElementById("btn-roster").addEventListener("click", () => {
+          state.rosterOpen = !state.rosterOpen;
+          document.getElementById("btn-roster").classList.toggle("active-pill", state.rosterOpen);
+          render();
+        });
+        document.getElementById("btn-close-roster").addEventListener("click", () => {
+          state.rosterOpen = false;
+          document.getElementById("btn-roster").classList.remove("active-pill");
+          render();
+        });
+
+        document.getElementById("roster-list").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-cycle]");
+          if (!btn) return;
+          const n = state.nodes[btn.dataset.cycle];
+          if (!n) return;
+          pushHistory();
+          const order = ["unasked", "unaffected", "affected", "unknown"];
+          const next = order[(order.indexOf(n.status) + 1) % order.length];
+          n.status = next;
+          promoteAncestors(n.id);
+          render();
+        });
+
+        document.getElementById("hpo-chips").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-hpo]");
+          if (!btn || !state.hpoTargetId) return;
+          const n = state.nodes[state.hpoTargetId];
+          pushHistory();
+          const f = btn.dataset.hpo;
+          const i = n.features.indexOf(f);
+          if (i >= 0) n.features.splice(i, 1);
+          else n.features.push(f);
+          render();
+        });
+
+        document.getElementById("hpo-done").addEventListener("click", () => {
+          state.hpoTargetId = null;
+          render();
+        });
+
+        document.getElementById("btn-swap-rel").addEventListener("click", () => {
+          const la = state.lastAdded;
+          if (!la || !state.nodes[la.id]) return;
+          pushHistory();
+          const node = state.nodes[la.id];
+          const anc = state.nodes[la.anchorId];
+          node.parents = [];
+          node.partner = anc.id;
+          node.role = "Partner";
+          anc.partner = node.id;
+          state.lastAdded = null;
+          render();
+          showToast("Converted to Partner", false);
+        });
+
+        function undo() {
+          if (!history.length) return;
+          state = history.pop();
+          document.getElementById("rec-toast").classList.add("hidden");
+          render();
+        }
+
+        document.getElementById("btn-undo").addEventListener("click", undo);
+        document.getElementById("btn-toast-undo").addEventListener("click", undo);
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          state = initState();
+          history = [];
+          document.getElementById("rec-toast").classList.add("hidden");
+          document
+            .querySelectorAll("#pen-strip [data-pen]")
+            .forEach((x) => x.classList.toggle("active-pill", x.dataset.pen === "auto"));
+          document.getElementById("btn-roster").classList.remove("active-pill");
+          render();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,2258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Concept A — Spatial Halo &amp; Consanguinity Loom</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+        color: var(--foreground, #0f172a);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mockup-root {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* Compact functional toolbar strip (no banner, no card) */
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .topbar-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--muted-foreground, #475569);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--secondary, #f1f5f9);
+        color: var(--secondary-foreground, #1e293b);
+        border: 1px solid var(--border, #cbd5e1);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid var(--border, #cbd5e1);
+        background: var(--card, #ffffff);
+        color: var(--foreground, #0f172a);
+        border-radius: calc(var(--radius, 8px) - 2px);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 6px 10px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition:
+          transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+          background-color 140ms ease,
+          border-color 140ms ease,
+          opacity 140ms ease;
+        user-select: none;
+      }
+
+      button:hover:not(:disabled) {
+        background: var(--accent, #eff6ff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--ring, var(--primary, #2563eb));
+        outline-offset: 2px;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.btn-primary {
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      button.btn-primary:hover:not(:disabled) {
+        opacity: 0.92;
+        background: var(--primary, #2563eb);
+      }
+
+      /* Main stage card */
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 492px;
+        background: var(--card, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        padding: 16px;
+        overflow: hidden;
+      }
+
+      .stage-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: radial-gradient(var(--border, #cbd5e1) 1px, transparent 1px);
+        background-size: 20px 20px;
+        opacity: 0.45;
+      }
+
+      svg#pedigree-svg {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .gen-label {
+        font-size: 11px;
+        font-weight: 700;
+        fill: var(--muted-foreground, #64748b);
+        font-family: var(--font-mono, monospace);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ped-edge {
+        fill: none;
+        stroke: var(--foreground, #0f172a);
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition:
+          opacity 180ms ease-out,
+          stroke 180ms ease-out;
+      }
+
+      .ped-edge.placeholder-edge {
+        stroke: var(--muted-foreground, #64748b);
+        stroke-dasharray: 4 3;
+        opacity: 0.5;
+      }
+
+      .ped-edge.ghost-edge {
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2;
+        stroke-dasharray: 5 4;
+        opacity: 0.88;
+      }
+
+      .ped-edge.consang-edge {
+        stroke: var(--foreground, #0f172a);
+        stroke-width: 1.75;
+      }
+
+      .ped-node {
+        cursor: pointer;
+        transition:
+          transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 180ms ease-out;
+      }
+
+      .ped-node .sel-ring {
+        fill: none;
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2;
+        stroke-dasharray: 4 3;
+        opacity: 0;
+        transition: opacity 160ms ease-out;
+      }
+
+      .ped-node.selected .sel-ring {
+        opacity: 1;
+      }
+
+      .ped-node .node-shape {
+        transition:
+          fill 160ms ease,
+          stroke 160ms ease,
+          opacity 160ms ease;
+      }
+
+      .ped-node.stagger-flash .node-shape {
+        stroke: var(--primary, #2563eb);
+        stroke-width: 3;
+      }
+
+      .node-id {
+        font-size: 9.5px;
+        font-weight: 600;
+        font-family: var(--font-mono, monospace);
+        fill: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .node-role {
+        font-size: 10.5px;
+        font-weight: 600;
+        fill: var(--foreground, #0f172a);
+      }
+
+      .node-role.is-placeholder {
+        fill: var(--muted-foreground, #64748b);
+        font-weight: 500;
+      }
+
+      .node-sub {
+        font-size: 9.5px;
+        fill: var(--muted-foreground, #475569);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .node-feat {
+        font-size: 9px;
+        font-weight: 500;
+        fill: var(--primary, #2563eb);
+      }
+
+      .node-qmark {
+        font-size: 11px;
+        font-weight: 800;
+        fill: var(--warning, #d97706);
+      }
+
+      /* Couple bar interactive pill */
+      .couple-trigger {
+        cursor: pointer;
+      }
+      .couple-pill-bg {
+        fill: var(--card, #ffffff);
+        stroke: var(--primary, #2563eb);
+        stroke-width: 1.25;
+        transition:
+          fill 140ms ease,
+          transform 140ms ease;
+      }
+      .couple-trigger:hover .couple-pill-bg {
+        fill: var(--accent, #eff6ff);
+      }
+      .couple-pill-text {
+        font-size: 9.5px;
+        font-weight: 700;
+        fill: var(--primary, #2563eb);
+        font-family: var(--font-mono, monospace);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Spatial Halo handles */
+      .halo-group {
+        transition:
+          transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 160ms ease-out;
+      }
+
+      .halo-btn {
+        cursor: pointer;
+      }
+
+      .halo-btn rect,
+      .halo-btn circle {
+        fill: var(--card, #ffffff);
+        stroke: var(--primary, #2563eb);
+        stroke-width: 1.5;
+        transition:
+          fill 130ms ease,
+          transform 130ms ease;
+      }
+
+      .halo-btn:hover rect,
+      .halo-btn:hover circle {
+        fill: var(--primary, #2563eb);
+      }
+
+      .halo-btn text {
+        font-size: 10px;
+        font-weight: 700;
+        fill: var(--primary, #2563eb);
+        pointer-events: none;
+        transition: fill 130ms ease;
+      }
+
+      .halo-btn:hover text {
+        fill: var(--primary-foreground, #ffffff);
+      }
+
+      .burst-fan {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms ease;
+      }
+
+      .halo-sib-wrap:hover .burst-fan,
+      .halo-sib-wrap:focus-within .burst-fan {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .burst-chip rect {
+        fill: var(--popover, #ffffff);
+        stroke: var(--border, #cbd5e1);
+        stroke-width: 1;
+      }
+      .burst-chip:hover rect {
+        fill: var(--primary, #2563eb);
+        stroke: var(--primary, #2563eb);
+      }
+      .burst-chip text {
+        font-size: 9.5px;
+        font-weight: 700;
+        fill: var(--foreground, #0f172a);
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .burst-chip:hover text {
+        fill: var(--primary-foreground, #ffffff);
+      }
+
+      /* Floating Origin-Anchored Stamp Arc */
+      .stamp-arc {
+        position: absolute;
+        z-index: 12;
+        width: 234px;
+        background: var(--popover, #ffffff);
+        color: var(--popover-foreground, #0f172a);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+        padding: 9px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        transition:
+          left 200ms cubic-bezier(0.23, 1, 0.32, 1),
+          top 200ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 160ms ease-out,
+          transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .stamp-arc.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.94);
+      }
+
+      .arc-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .arc-title {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--foreground, #0f172a);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .arc-id {
+        font-size: 10.5px;
+        font-family: var(--font-mono, monospace);
+        color: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .seg-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+
+      .seg-row-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+      }
+
+      .stamp-btn {
+        padding: 4px 6px;
+        min-height: 28px;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: calc(var(--radius, 8px) - 3px);
+      }
+
+      .stamp-btn.active-ink {
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+        border-color: var(--foreground, #0f172a);
+      }
+
+      .stamp-btn.active-warn {
+        background: var(--warning-surface, rgba(245, 158, 11, 0.16));
+        color: var(--foreground, #0f172a);
+        border-color: var(--warning, #d97706);
+      }
+
+      .stamp-btn.active-primary {
+        background: var(--accent, #eff6ff);
+        color: var(--accent-foreground, #1d4ed8);
+        border-color: var(--primary, #2563eb);
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .mini-chip {
+        padding: 3px 7px;
+        min-height: 24px;
+        font-size: 10.5px;
+        font-weight: 500;
+        border-radius: 999px;
+      }
+
+      .mini-chip.on {
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      .feature-add-row {
+        display: flex;
+        gap: 4px;
+      }
+
+      .feature-input {
+        flex: 1;
+        min-width: 0;
+        height: 26px;
+        padding: 0 8px;
+        font-size: 11px;
+        font-family: inherit;
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: calc(var(--radius, 8px) - 3px);
+        background: var(--background, #f8fafc);
+        color: var(--foreground, #0f172a);
+      }
+
+      .feature-input:focus {
+        outline: 2px solid var(--ring, var(--primary, #2563eb));
+        outline-offset: 1px;
+      }
+
+      .wave-btn.hidden,
+      .hidden {
+        display: none !important;
+      }
+
+      .wave-btn {
+        width: 100%;
+        min-height: 28px;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--accent, #eff6ff);
+        color: var(--accent-foreground, #1d4ed8);
+        border-color: var(--primary, #2563eb);
+      }
+
+      /* Consanguinity Loom Popover */
+      .loom-popover {
+        position: absolute;
+        left: 50%;
+        top: 14px;
+        transform: translateX(-50%) scale(1);
+        z-index: 20;
+        width: min(440px, calc(100% - 24px));
+        background: var(--popover, #ffffff);
+        color: var(--popover-foreground, #0f172a);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition:
+          opacity 160ms ease-out,
+          transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .loom-popover.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) scale(0.94);
+      }
+
+      .loom-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+
+      .loom-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 9px;
+        text-align: left;
+        min-height: 46px;
+        justify-content: flex-start;
+      }
+
+      .loom-card:hover {
+        background: var(--accent, #eff6ff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      .loom-card.active {
+        background: var(--accent, #eff6ff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      .loom-card-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .loom-card-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--foreground, #0f172a);
+      }
+
+      .loom-card-sub {
+        font-size: 10px;
+        font-family: var(--font-mono, monospace);
+        color: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Scrub HUD & Toast */
+      .stage-toast {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%) translateY(0);
+        z-index: 25;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+        font-size: 11.5px;
+        font-weight: 600;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+        transition:
+          opacity 160ms ease,
+          transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .stage-toast.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) translateY(8px);
+      }
+
+      .toast-undo {
+        min-height: 22px;
+        padding: 2px 8px;
+        font-size: 11px;
+        border-radius: 999px;
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border: none;
+      }
+
+      .scrub-pill {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 22;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+        pointer-events: none;
+      }
+
+      .scrub-pill.hidden {
+        display: none;
+      }
+
+      .hint-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+        color: var(--muted-foreground, #64748b);
+      }
+
+      .legend-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ped-node,
+        .halo-group,
+        .stamp-arc,
+        .loom-popover,
+        .stage-toast,
+        button {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-root">
+      <div class="topbar">
+        <div class="topbar-meta">
+          <span class="status-pill" id="summary-pill">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
+              <circle cx="5" cy="4" r="2.2" />
+              <rect x="9.5" y="1.8" width="4.4" height="4.4" />
+              <path d="M7.2 4h2.3M8.3 4v4.5M5 8.5h6.5M5 8.5v2.5M11.5 8.5v2.5" />
+              <circle cx="5" cy="12.5" r="1.8" />
+              <rect x="9.7" y="10.7" width="3.6" height="3.6" />
+            </svg>
+            <span id="summary-text">3 Gen · 7 Nodes</span>
+          </span>
+          <span id="active-label">Selected: Proband (III-1)</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-loom" class="btn-primary">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M2 6.5h12M2 9.5h12" />
+            </svg>
+            Weave Cousin Loop
+          </button>
+          <button type="button" id="btn-undo" disabled>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M3.5 6.5H10a3.5 3.5 0 1 1 0 7H7" />
+              <path d="M6 4L3.5 6.5 6 9" />
+            </svg>
+            Undo
+          </button>
+          <button type="button" id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="stage-grid"></div>
+        <div class="scrub-pill hidden" id="scrub-pill">+2 Sisters</div>
+
+        <!-- Consanguinity Loom Blueprint Popover -->
+        <div class="loom-popover hidden" id="loom-popover" role="dialog" aria-label="Consanguinity Loom">
+          <div class="arc-header">
+            <div class="arc-title">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M2 6h12M2 10h12" />
+              </svg>
+              How are Father &amp; Mother related?
+            </div>
+            <button type="button" id="btn-close-loom" style="min-height: 24px; padding: 2px 7px; font-size: 11px">
+              Close
+            </button>
+          </div>
+          <div class="loom-grid">
+            <button type="button" class="loom-card" data-loop="first-cousins">
+              <svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="9" y="2" width="6" height="6" />
+                <circle cx="22" cy="5" r="3" />
+                <path d="M15 5h4M17 5v5M9 10h16M9 10v4M25 10v4" />
+                <circle cx="9" cy="17" r="2.8" />
+                <rect x="22" y="14.2" width="5.6" height="5.6" />
+                <path d="M11.8 17h10.2M17 17v4M9 24h16M13 24h8" />
+              </svg>
+              <span class="loom-card-meta">
+                <span class="loom-card-title">1st Cousins</span>
+                <span class="loom-card-sub">F = 1/16 · Shared I-1,I-2</span>
+              </span>
+            </button>
+            <button type="button" class="loom-card" data-loop="double-first">
+              <svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="2" width="5" height="5" />
+                <circle cx="13" cy="4.5" r="2.5" />
+                <rect x="19" y="2" width="5" height="5" />
+                <circle cx="29" cy="4.5" r="2.5" />
+                <path d="M8 4.5h2.5M24 4.5h2.5M7 9h10M20 9h10M7 9v6M26 9v6" />
+                <rect x="5" y="15" width="5" height="5" />
+                <circle cx="26" cy="17.5" r="2.5" />
+                <path d="M10 17h13.5M10 19h13.5" />
+              </svg>
+              <span class="loom-card-meta">
+                <span class="loom-card-title">Double 1st Cousins</span>
+                <span class="loom-card-sub">F = 1/8 · Both sides linked</span>
+              </span>
+            </button>
+            <button type="button" class="loom-card" data-loop="uncle-niece">
+              <svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="10" y="2" width="5" height="5" />
+                <circle cx="22" cy="4.5" r="2.5" />
+                <path d="M15 4.5h4.5M17 4.5v5M8 9.5h18M8 9.5v9M26 9.5v4" />
+                <circle cx="26" cy="16" r="2.5" />
+                <path d="M26 18.5v4" />
+                <rect x="5.5" y="18.5" width="5" height="5" />
+                <circle cx="26" cy="24" r="2.5" />
+                <path d="M10.5 21h13M10.5 23h13" />
+              </svg>
+              <span class="loom-card-meta">
+                <span class="loom-card-title">Uncle–Niece</span>
+                <span class="loom-card-sub">F = 1/8 · Cross-gen warning</span>
+              </span>
+            </button>
+            <button type="button" class="loom-card" data-loop="second-cousins">
+              <svg width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="11" y="1.5" width="4.5" height="4.5" />
+                <circle cx="21" cy="3.8" r="2.2" />
+                <path d="M15.5 3.8h3.3M17 3.8v4M8 7.8h18M8 7.8v5M26 7.8v5" />
+                <circle cx="8" cy="14" r="2" />
+                <rect x="24" y="12" width="4" height="4" />
+                <path d="M8 16v4M26 16v4M8 22h18M8 24h18" />
+              </svg>
+              <span class="loom-card-meta">
+                <span class="loom-card-title">2nd Cousins</span>
+                <span class="loom-card-sub">F = 1/64 · 4-gen shared root</span>
+              </span>
+            </button>
+          </div>
+          <div style="font-size: 11px; color: var(--muted-foreground, #64748b)">
+            Hover a loop diagram to preview ghost ancestors directly on the pedigree; click to weave.
+          </div>
+        </div>
+
+        <!-- Floating Origin-Anchored Stamp Arc -->
+        <div class="stamp-arc" id="stamp-arc">
+          <div class="arc-header">
+            <span class="arc-title" id="arc-title">Proband</span>
+            <span class="arc-id" id="arc-id">III-1</span>
+          </div>
+          <div class="seg-row" id="sex-row">
+            <button type="button" class="stamp-btn" data-sex="male">□ Male</button>
+            <button type="button" class="stamp-btn" data-sex="female">○ Female</button>
+            <button type="button" class="stamp-btn" data-sex="unknown">◇ Unk</button>
+          </div>
+          <div class="seg-row-2">
+            <button type="button" class="stamp-btn" id="st-affected">■ Affected</button>
+            <button type="button" class="stamp-btn" id="st-unaffected">□ Unaffected</button>
+            <button type="button" class="stamp-btn" id="st-deceased">⧄ Deceased</button>
+            <button type="button" class="stamp-btn" id="st-unknown">? Unknown</button>
+          </div>
+          <button type="button" class="wave-btn hidden" id="btn-sib-wave">✓ Mark 2 unasked siblings Unaffected</button>
+          <div class="chip-row" id="age-chips">
+            <button type="button" class="mini-chip" data-age="8">8y</button>
+            <button type="button" class="mini-chip" data-age="20s">20s</button>
+            <button type="button" class="mini-chip" data-age="40s">40s</button>
+            <button type="button" class="mini-chip" data-age="~45">~45</button>
+            <button type="button" class="mini-chip" data-age="d.64">d.64</button>
+          </div>
+          <div class="chip-row" id="feature-chips"></div>
+          <div class="feature-add-row">
+            <input class="feature-input" id="feature-input" type="text" placeholder="Add phenotype (e.g. Ataxia)..." />
+            <button type="button" id="btn-add-feat" style="min-height: 26px; padding: 0 8px; font-size: 11px">
+              Add
+            </button>
+          </div>
+        </div>
+
+        <svg id="pedigree-svg" viewBox="0 0 696 458" aria-label="Living Spatial Pedigree">
+          <g id="gen-layer"></g>
+          <g id="edge-layer"></g>
+          <g id="ghost-layer"></g>
+          <g id="node-layer"></g>
+          <g id="halo-layer"></g>
+        </svg>
+
+        <div class="stage-toast hidden" id="stage-toast">
+          <span id="toast-msg">Wove First Cousins (F = 1/16)</span>
+          <button type="button" class="toast-undo" id="toast-undo">Undo</button>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <div class="legend-inline">
+          <span class="legend-item"
+            ><svg width="12" height="12" viewBox="0 0 14 14">
+              <rect x="2" y="2" width="10" height="10" fill="currentColor" />
+            </svg>
+            Affected</span
+          >
+          <span class="legend-item"
+            ><svg width="12" height="12" viewBox="0 0 14 14">
+              <rect x="2" y="2" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            Unaffected</span
+          >
+          <span class="legend-item"
+            ><svg width="12" height="12" viewBox="0 0 14 14">
+              <rect
+                x="2"
+                y="2"
+                width="10"
+                height="10"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-dasharray="3 2"
+                opacity="0.6"
+              />
+            </svg>
+            Not asked yet</span
+          >
+          <span class="legend-item"><strong style="color: var(--warning, #d97706)">?</strong> Explicit Unknown</span>
+        </div>
+        <span>Drag <strong>+Sis / +Bro</strong> outward to add multiple siblings at once</span>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const S = 28;
+        const HALF = S / 2;
+        const SVG_W = 696;
+        const SVG_H = 458;
+
+        const DEFAULT_CHIPS = ["Seizure", "Short stature", "Global dev. delay"];
+
+        function initialNodes() {
+          return {
+            mgm: {
+              id: "mgm",
+              role: "Mat. GM",
+              sex: "female",
+              gen: 1,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "mgf",
+            },
+            mgf: {
+              id: "mgf",
+              role: "Mat. GF",
+              sex: "male",
+              gen: 1,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "mgm",
+            },
+            pgf: {
+              id: "pgf",
+              role: "Pat. GF",
+              sex: "male",
+              gen: 1,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "pgm",
+            },
+            pgm: {
+              id: "pgm",
+              role: "Pat. GM",
+              sex: "female",
+              gen: 1,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "pgf",
+            },
+            f: {
+              id: "f",
+              role: "Father",
+              sex: "male",
+              gen: 2,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: ["pgf", "pgm"],
+              partner: "m",
+            },
+            m: {
+              id: "m",
+              role: "Mother",
+              sex: "female",
+              gen: 2,
+              placeholder: true,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: ["mgf", "mgm"],
+              partner: "f",
+            },
+            pro: {
+              id: "pro",
+              role: "Proband",
+              sex: "female",
+              gen: 3,
+              placeholder: false,
+              proband: true,
+              status: "affected",
+              deceased: false,
+              age: "8",
+              features: ["Seizure"],
+              parents: ["f", "m"],
+              partner: null,
+            },
+          };
+        }
+
+        let state = {
+          nodes: initialNodes(),
+          order: ["mgm", "mgf", "pgf", "pgm", "f", "m", "pro"],
+          selectedId: "pro",
+          consanguinity: null, // null | 'first-cousins' | 'double-first' | 'uncle-niece' | 'second-cousins'
+          familyChips: [...DEFAULT_CHIPS],
+          hoverLoop: null,
+          history: [],
+          nextId: 1,
+          scrub: null, // { side: 'left'|'right', sex: 'female'|'male', count: number }
+          flashIds: new Set(),
+        };
+
+        function cloneSnapshot() {
+          return JSON.parse(
+            JSON.stringify({
+              nodes: state.nodes,
+              order: state.order,
+              selectedId: state.selectedId,
+              consanguinity: state.consanguinity,
+              familyChips: state.familyChips,
+              nextId: state.nextId,
+            }),
+          );
+        }
+
+        function pushUndo(toastText) {
+          state.history.push(cloneSnapshot());
+          if (state.history.length > 25) state.history.shift();
+          if (toastText) showToast(toastText);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          const el = document.getElementById("stage-toast");
+          document.getElementById("toast-msg").textContent = msg;
+          el.classList.remove("hidden");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+        }
+
+        function promoteAncestors(nodeId) {
+          const visited = new Set();
+          const q = [nodeId];
+          while (q.length) {
+            const id = q.shift();
+            if (visited.has(id)) continue;
+            visited.add(id);
+            const n = state.nodes[id];
+            if (!n) continue;
+            if (n.placeholder) {
+              n.placeholder = false;
+            }
+            (n.parents || []).forEach((pid) => q.push(pid));
+          }
+        }
+
+        // Deterministic pedigree layout solver across 3-5 generations
+        function computeLayout() {
+          const nMap = state.nodes;
+          const pos = {};
+          const edges = []; // { type: 'couple'|'consang'|'parent-child'|'ghost', ... }
+          const coupleBadges = []; // { id, x, y, text }
+
+          // Identify generations dynamically (min gen)
+          const gens = new Set(Object.values(nMap).map((n) => n.gen));
+          const sortedGens = [...gens].sort((a, b) => a - b);
+          const minGen = sortedGens[0];
+          const maxGen = sortedGens[sortedGens.length - 1];
+          const span = Math.max(1, maxGen - minGen);
+          const topY = span >= 3 ? 44 : 68;
+          const rowGap = span >= 3 ? Math.min(106, Math.floor((SVG_H - 110) / span)) : 122;
+
+          const genY = {};
+          sortedGens.forEach((g, idx) => {
+            genY[g] = topY + idx * rowGap;
+          });
+
+          // Helper: assign generation children below parents
+          // Core parent couple (f & m)
+          const cx = SVG_W / 2 - 88; // keep balanced breathing room on the right for the origin-anchored Stamp Arc
+
+          // Group Gen 3: Proband's sibship (children of f & m) + proband's partner
+          const proSibs = state.order.filter((id) => {
+            const n = nMap[id];
+            return n && n.gen === 3 && n.parents && n.parents.includes("f") && n.parents.includes("m");
+          });
+
+          // Separate sisters on left, proband in middle, brothers on right (or preserve insertion side)
+          const proIdx = proSibs.indexOf("pro");
+          const sibGap = 62;
+          const totalSibW = (proSibs.length - 1) * sibGap;
+          const sibStartX = cx - totalSibW / 2;
+
+          proSibs.forEach((id, idx) => {
+            pos[id] = { x: sibStartX + idx * sibGap, y: genY[3] };
+          });
+
+          // Proband's partner(s) & other partners in gen 3
+          Object.values(nMap).forEach((n) => {
+            if (n.gen === 3 && !pos[n.id]) {
+              const partnerPos = n.partner && pos[n.partner] ? pos[n.partner] : null;
+              if (partnerPos) {
+                pos[n.id] = { x: partnerPos.x + 68, y: genY[3] };
+              }
+            }
+          });
+
+          // Gen 4 children
+          const gen4 = state.order.filter((id) => nMap[id] && nMap[id].gen === 4);
+          if (gen4.length) {
+            const proX = pos.pro ? pos.pro.x : cx;
+            const prtX = nMap.pro.partner && pos[nMap.pro.partner] ? pos[nMap.pro.partner].x : proX + 68;
+            const midC = (proX + prtX) / 2;
+            const cGap = 60;
+            const startC = midC - ((gen4.length - 1) * cGap) / 2;
+            gen4.forEach((id, i) => {
+              pos[id] = { x: startC + i * cGap, y: genY[4] };
+            });
+          }
+
+          // Gen 2: Father & Mother & any aunts/uncles or extra nodes
+          const sibCenter = pos.pro ? (sibStartX + (sibStartX + totalSibW)) / 2 : cx;
+          const fX = sibCenter - 58;
+          const mX = sibCenter + 58;
+          if (nMap.f) pos.f = { x: fX, y: genY[2] };
+          if (nMap.m) pos.m = { x: mX, y: genY[2] };
+
+          // Extra siblings on father's or mother's side (e.g. created by uncle-niece or aunts/uncles)
+          const fSibs = state.order.filter(
+            (id) => nMap[id] && nMap[id].gen === 2 && id !== "f" && id !== "m" && nMap[id].side === "paternal",
+          );
+          fSibs.forEach((id, i) => {
+            pos[id] = { x: fX - 66 * (i + 1), y: genY[2] };
+          });
+          const mSibs = state.order.filter(
+            (id) => nMap[id] && nMap[id].gen === 2 && id !== "f" && id !== "m" && nMap[id].side === "maternal",
+          );
+          mSibs.forEach((id, i) => {
+            pos[id] = { x: mX + 66 * (i + 1), y: genY[2] };
+          });
+
+          // Gen 1: Grandparents
+          if (nMap.pgf && nMap.pgm) {
+            const pMid = fX - (fSibs.length ? 30 : 28);
+            pos.pgf = { x: pMid - 34, y: genY[1] };
+            pos.pgm = { x: pMid + 34, y: genY[1] };
+          }
+          if (nMap.mgf && nMap.mgm) {
+            const mMid = mX + (mSibs.length ? 30 : 28);
+            pos.mgf = { x: mMid - 34, y: genY[1] };
+            pos.mgm = { x: mMid + 34, y: genY[1] };
+          }
+
+          // Extra Gen 1 uncle-niece / linking sibling nodes
+          const extraG1 = state.order.filter((id) => nMap[id] && nMap[id].gen === 1 && !pos[id]);
+          extraG1.forEach((id, i) => {
+            pos[id] = { x: (pos.pgm ? pos.pgm.x : cx) + 56 * (i + 1), y: genY[1] };
+          });
+
+          // Gen 0 / Gen -1 Great-Grandparents (when Consanguinity Loop woven)
+          const gen0 = state.order.filter((id) => nMap[id] && nMap[id].gen === 0);
+          if (gen0.length === 2) {
+            const p1 = pos.pgm ? pos.pgm.x : fX;
+            const p2 = pos.mgf ? pos.mgf.x : mX;
+            const mid0 = (p1 + p2) / 2;
+            pos[gen0[0]] = { x: mid0 - 32, y: genY[0] };
+            pos[gen0[1]] = { x: mid0 + 32, y: genY[0] };
+          } else if (gen0.length === 4) {
+            const leftM = pos.pgf ? pos.pgf.x : fX - 60;
+            const rightM = pos.mgm ? pos.mgm.x : mX + 60;
+            pos[gen0[0]] = { x: leftM - 28, y: genY[0] };
+            pos[gen0[1]] = { x: leftM + 28, y: genY[0] };
+            pos[gen0[2]] = { x: rightM - 28, y: genY[0] };
+            pos[gen0[3]] = { x: rightM + 28, y: genY[0] };
+          }
+
+          const genNeg1 = state.order.filter((id) => nMap[id] && nMap[id].gen === -1);
+          if (genNeg1.length === 2) {
+            const midN = SVG_W / 2 - 42;
+            pos[genNeg1[0]] = { x: midN - 32, y: genY[-1] };
+            pos[genNeg1[1]] = { x: midN + 32, y: genY[-1] };
+          }
+
+          // Build clinical orthogonal edges
+          const seenCouples = new Set();
+          Object.values(nMap).forEach((n) => {
+            if (n.partner && nMap[n.partner] && pos[n.id] && pos[n.partner]) {
+              const pairKey = [n.id, n.partner].sort().join("--");
+              if (seenCouples.has(pairKey)) return;
+              seenCouples.add(pairKey);
+
+              const a = pos[n.id];
+              const b = pos[n.partner];
+              const left = a.x <= b.x ? a : b;
+              const right = a.x <= b.x ? b : a;
+              const isFM = pairKey === "f--m";
+              const isConsang = isFM && Boolean(state.consanguinity);
+              const ph = n.placeholder && nMap[n.partner].placeholder;
+
+              edges.push({
+                type: isConsang ? "consang" : "couple",
+                x1: left.x + HALF,
+                y1: left.y,
+                x2: right.x - HALF,
+                y2: right.y,
+                placeholder: ph,
+              });
+
+              if (isFM) {
+                const F_LABELS = {
+                  "first-cousins": "F = 1/16",
+                  "double-first": "F = 1/8",
+                  "uncle-niece": "F = 1/8",
+                  "second-cousins": "F = 1/64",
+                };
+                coupleBadges.push({
+                  x: (left.x + right.x) / 2,
+                  y: left.y - 14,
+                  text: state.consanguinity ? F_LABELS[state.consanguinity] : "Related?",
+                  isConsang,
+                });
+              }
+            }
+          });
+
+          // Parent-child grouped drops
+          const sibGroups = new Map();
+          Object.values(nMap).forEach((n) => {
+            if (n.parents && n.parents.length === 2 && pos[n.id] && pos[n.parents[0]] && pos[n.parents[1]]) {
+              const key = [...n.parents].sort().join("--");
+              if (!sibGroups.has(key)) sibGroups.set(key, { parents: n.parents, children: [] });
+              sibGroups.get(key).children.push(n.id);
+            }
+          });
+
+          sibGroups.forEach(({ parents, children }) => {
+            const p1 = pos[parents[0]];
+            const p2 = pos[parents[1]];
+            const midX = (p1.x + p2.x) / 2;
+            const topYEdge = (p1.y + p2.y) / 2;
+            const childPositions = children.map((cid) => ({ id: cid, ...pos[cid] })).sort((a, b) => a.x - b.x);
+            const minCy = Math.min(...childPositions.map((c) => c.y));
+            const barY = topYEdge + (minCy - topYEdge) * 0.54;
+            const allPh = children.every((cid) => nMap[cid].placeholder);
+
+            // Vertical drop from couple midpoint to sibship bar
+            edges.push({ type: "line", x1: midX, y1: topYEdge, x2: midX, y2: barY, placeholder: allPh });
+
+            if (childPositions.length === 1) {
+              const c = childPositions[0];
+              if (Math.abs(c.x - midX) > 1) {
+                edges.push({
+                  type: "line",
+                  x1: midX,
+                  y1: barY,
+                  x2: c.x,
+                  y2: barY,
+                  placeholder: nMap[c.id].placeholder,
+                });
+              }
+              edges.push({
+                type: "line",
+                x1: c.x,
+                y1: barY,
+                x2: c.x,
+                y2: c.y - HALF,
+                placeholder: nMap[c.id].placeholder,
+              });
+            } else {
+              const minX = Math.min(midX, childPositions[0].x);
+              const maxX = Math.max(midX, childPositions[childPositions.length - 1].x);
+              edges.push({ type: "line", x1: minX, y1: barY, x2: maxX, y2: barY, placeholder: allPh });
+              childPositions.forEach((c) => {
+                edges.push({
+                  type: "line",
+                  x1: c.x,
+                  y1: barY,
+                  x2: c.x,
+                  y2: c.y - HALF,
+                  placeholder: nMap[c.id].placeholder,
+                });
+              });
+            }
+          });
+
+          // Compute tabular generation labels (I-1, II-1, etc.)
+          const autoIds = {};
+          const ROMAN = { "-1": "I", 0: "I", 1: "II", 2: "III", 3: "IV", 4: "V" };
+          const genNums = sortedGens;
+          const romanByGen = {};
+          const ROMAN_LIST = ["I", "II", "III", "IV", "V"];
+          genNums.forEach((g, idx) => {
+            romanByGen[g] = ROMAN_LIST[idx] || String(idx + 1);
+          });
+
+          sortedGens.forEach((g) => {
+            const rowNodes = Object.keys(pos)
+              .filter((id) => nMap[id].gen === g)
+              .sort((a, b) => pos[a].x - pos[b].x);
+            rowNodes.forEach((id, idx) => {
+              autoIds[id] = `${romanByGen[g]}-${idx + 1}`;
+            });
+          });
+
+          return { pos, edges, coupleBadges, genY, sortedGens, romanByGen, autoIds };
+        }
+
+        function renderShapeSVG(node, isSelected) {
+          const ph = node.placeholder;
+          const isAff = node.status === "affected";
+          const stroke = ph ? "var(--muted-foreground, #64748b)" : "var(--foreground, #0f172a)";
+          const fill = isAff ? "var(--foreground, #0f172a)" : "var(--card, #ffffff)";
+          const dash = ph ? 'stroke-dasharray="5 3"' : "";
+          const sw = ph ? 1.5 : 2;
+          const op = ph ? 0.56 : 1;
+
+          let shape = "";
+          if (node.sex === "male") {
+            shape = `<rect class="node-shape" x="${-HALF}" y="${-HALF}" width="${S}" height="${S}" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${op}"/>`;
+          } else if (node.sex === "female") {
+            shape = `<circle class="node-shape" cx="0" cy="0" r="${HALF}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${op}"/>`;
+          } else {
+            shape = `<polygon class="node-shape" points="0,${-HALF - 2} ${HALF + 2},0 0,${HALF + 2} ${-HALF - 2},0" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${op}"/>`;
+          }
+
+          let deceasedLine = "";
+          if (node.deceased) {
+            deceasedLine = `
+        <line x1="${-HALF - 5}" y1="${HALF + 5}" x2="${HALF + 5}" y2="${-HALF - 5}" stroke="var(--card, #ffffff)" stroke-width="4.2" stroke-linecap="round" opacity="${isAff ? 0.9 : 0}"/>
+        <line x1="${-HALF - 5}" y1="${HALF + 5}" x2="${HALF + 5}" y2="${-HALF - 5}" stroke="var(--foreground, #0f172a)" stroke-width="2" stroke-linecap="round"/>
+      `;
+          }
+
+          let probandArrow = "";
+          if (node.proband) {
+            probandArrow = `
+        <path d="M${-HALF - 17},${HALF + 14} L${-HALF - 3},${HALF + 2}" stroke="var(--foreground, #0f172a)" stroke-width="1.8" stroke-linecap="round"/>
+        <polygon points="${-HALF - 2},${HALF + 1} ${-HALF - 10},${HALF + 2} ${-HALF - 5},${HALF + 9}" fill="var(--foreground, #0f172a)"/>
+      `;
+          }
+
+          const selRing = `<rect class="sel-ring" x="${-HALF - 6}" y="${-HALF - 6}" width="${S + 12}" height="${S + 12}" rx="6"/>`;
+          return `${selRing}${shape}${deceasedLine}${probandArrow}`;
+        }
+
+        function renderGhostPreview(layout) {
+          const ghostLayer = document.getElementById("ghost-layer");
+          const loop = state.hoverLoop;
+          const scrub = state.scrub;
+          let html = "";
+
+          if (loop && layout.pos.f && layout.pos.m) {
+            const f = layout.pos.f;
+            const m = layout.pos.m;
+            const pgm = layout.pos.pgm;
+            const mgf = layout.pos.mgf;
+            if (loop === "first-cousins" && pgm && mgf) {
+              const gx = (pgm.x + mgf.x) / 2;
+              const gy = Math.max(18, pgm.y - 68);
+              html += `
+          <rect x="${gx - 38}" y="${gy - 11}" width="22" height="22" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <circle cx="${gx + 27}" cy="${gy}" r="11" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <line class="ped-edge ghost-edge" x1="${gx - 16}" y1="${gy}" x2="${gx + 16}" y2="${gy}"/>
+          <line class="ped-edge ghost-edge" x1="${gx}" y1="${gy}" x2="${gx}" y2="${gy + 28}"/>
+          <line class="ped-edge ghost-edge" x1="${pgm.x}" y1="${gy + 28}" x2="${mgf.x}" y2="${gy + 28}"/>
+          <line class="ped-edge ghost-edge" x1="${pgm.x}" y1="${gy + 28}" x2="${pgm.x}" y2="${pgm.y - HALF}"/>
+          <line class="ped-edge ghost-edge" x1="${mgf.x}" y1="${gy + 28}" x2="${mgf.x}" y2="${mgf.y - HALF}"/>
+          <text x="${gx}" y="${gy - 17}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--primary, #2563eb)">Shared Great-Grandparents (F = 1/16)</text>
+        `;
+            } else if (loop === "double-first" && layout.pos.pgf && layout.pos.mgm) {
+              const lx = (layout.pos.pgf.x + layout.pos.mgf.x) / 2;
+              const rx = (layout.pos.pgm.x + layout.pos.mgm.x) / 2;
+              const gy = Math.max(18, layout.pos.pgf.y - 64);
+              html += `
+          <rect x="${lx - 26}" y="${gy - 10}" width="20" height="20" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <circle cx="${lx + 16}" cy="${gy}" r="10" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <rect x="${rx - 26}" y="${gy - 10}" width="20" height="20" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <circle cx="${rx + 16}" cy="${gy}" r="10" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <path class="ped-edge ghost-edge" d="M${layout.pos.pgf.x},${layout.pos.pgf.y - HALF} V${gy + 24} H${layout.pos.mgf.x} V${layout.pos.mgf.y - HALF}"/>
+          <path class="ped-edge ghost-edge" d="M${layout.pos.pgm.x},${layout.pos.pgm.y - HALF} V${gy + 32} H${layout.pos.mgm.x} V${layout.pos.mgm.y - HALF}"/>
+        `;
+            } else if (loop === "uncle-niece" && mgf && pgm) {
+              const gx = (f.x + mgf.x) / 2;
+              const gy = pgm.y;
+              html += `
+          <path class="ped-edge ghost-edge" d="M${f.x},${f.y - HALF} V${gy + 42} H${mgf.x} V${mgf.y + HALF}"/>
+          <text x="${gx}" y="${gy + 36}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--primary, #2563eb)">Father linked as Maternal Sibling (F = 1/8)</text>
+        `;
+            } else if (loop === "second-cousins" && pgm && mgf) {
+              const gx = (pgm.x + mgf.x) / 2;
+              const gy = Math.max(16, pgm.y - 68);
+              html += `
+          <rect x="${gx - 34}" y="${gy - 9}" width="18" height="18" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <circle cx="${gx + 25}" cy="${gy}" r="9" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>
+          <path class="ped-edge ghost-edge" d="M${pgm.x},${pgm.y - HALF} V${gy + 24} H${mgf.x} V${mgf.y - HALF}"/>
+          <text x="${gx}" y="${gy - 14}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--primary, #2563eb)">4-Generation Root (F = 1/64)</text>
+        `;
+            }
+            // Double bar ghost on parents
+            html += `<line class="ped-edge ghost-edge" x1="${f.x + HALF}" y1="${f.y + 3}" x2="${m.x - HALF}" y2="${m.y + 3}"/>`;
+          }
+
+          if (scrub && layout.pos[state.selectedId]) {
+            const p = layout.pos[state.selectedId];
+            const dir = scrub.side === "left" ? -1 : 1;
+            for (let i = 1; i <= scrub.count; i++) {
+              const gx = p.x + dir * (44 + (i - 1) * 38);
+              const gy = p.y;
+              html += `<line class="ped-edge ghost-edge" x1="${p.x}" y1="${gy - 34}" x2="${gx}" y2="${gy - 34}"/>`;
+              html += `<line class="ped-edge ghost-edge" x1="${gx}" y1="${gy - 34}" x2="${gx}" y2="${gy - HALF}"/>`;
+              if (scrub.sex === "female") {
+                html += `<circle cx="${gx}" cy="${gy}" r="${HALF}" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>`;
+              } else {
+                html += `<rect x="${gx - HALF}" y="${gy - HALF}" width="${S}" height="${S}" fill="var(--accent, #eff6ff)" stroke="var(--primary, #2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>`;
+              }
+            }
+          }
+
+          ghostLayer.innerHTML = html;
+        }
+
+        function render() {
+          const layout = computeLayout();
+          const nMap = state.nodes;
+
+          // 1. Gen labels
+          document.getElementById("gen-layer").innerHTML = layout.sortedGens
+            .map((g) => `<text class="gen-label" x="6" y="${layout.genY[g] + 4}">${layout.romanByGen[g]}</text>`)
+            .join("");
+
+          // 2. Edges + Couple triggers
+          let edgeHtml = "";
+          layout.edges.forEach((e) => {
+            const cls = e.placeholder ? "ped-edge placeholder-edge" : "ped-edge";
+            if (e.type === "consang") {
+              edgeHtml += `<line class="${cls} consang-edge" x1="${e.x1}" y1="${e.y1 - 2.5}" x2="${e.x2}" y2="${e.y2 - 2.5}"/>`;
+              edgeHtml += `<line class="${cls} consang-edge" x1="${e.x1}" y1="${e.y1 + 2.5}" x2="${e.x2}" y2="${e.y2 + 2.5}"/>`;
+            } else {
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}"/>`;
+            }
+          });
+
+          layout.coupleBadges.forEach((b) => {
+            const w = b.isConsang ? 64 : 58;
+            edgeHtml += `
+        <g class="couple-trigger" data-action="open-loom" transform="translate(${b.x}, ${b.y})">
+          <rect class="couple-pill-bg" x="${-w / 2}" y="-10" width="${w}" height="18" rx="9"/>
+          <text class="couple-pill-text" x="0" y="2.5" text-anchor="middle">${b.text}</text>
+        </g>
+      `;
+          });
+          document.getElementById("edge-layer").innerHTML = edgeHtml;
+
+          // 3. Ghosts
+          renderGhostPreview(layout);
+
+          // 4. Nodes
+          let nodesHtml = "";
+          state.order.forEach((id) => {
+            const n = nMap[id];
+            const p = layout.pos[id];
+            if (!n || !p) return;
+            const isSel = id === state.selectedId;
+            const flashCls = state.flashIds.has(id) ? " stagger-flash" : "";
+            const autoId = layout.autoIds[id] || "";
+            const subParts = [];
+            if (n.age) subParts.push(/^\d+$/.test(n.age) ? `${n.age}y` : n.age);
+            const subStr = subParts.join(" · ");
+            const featStr =
+              (n.features || []).slice(0, 2).join(" · ") +
+              ((n.features || []).length > 2 ? ` +${n.features.length - 2}` : "");
+
+            nodesHtml += `
+        <g class="ped-node${isSel ? " selected" : ""}${flashCls}" data-node-id="${id}" style="transform: translate(${p.x}px, ${p.y}px)">
+          ${renderShapeSVG(n, isSel)}
+          ${n.status === "unknown" ? `<text class="node-qmark" x="0" y="${HALF + 12}" text-anchor="middle">?</text>` : ""}
+          <text class="node-id" x="${HALF + 4}" y="${-HALF - 4}">${autoId}</text>
+          <text class="node-role${n.placeholder ? " is-placeholder" : ""}" x="0" y="${HALF + (n.status === "unknown" ? 22 : 13)}" text-anchor="middle">${n.role}</text>
+          ${subStr ? `<text class="node-sub" x="0" y="${HALF + (n.status === "unknown" ? 33 : 24)}" text-anchor="middle">${subStr}</text>` : ""}
+          ${featStr ? `<text class="node-feat" x="0" y="${HALF + (subStr ? 34 : 24) + (n.status === "unknown" ? 9 : 0)}" text-anchor="middle">${featStr}</text>` : ""}
+        </g>
+      `;
+          });
+          document.getElementById("node-layer").innerHTML = nodesHtml;
+
+          // 5. Spatial Halo around selected node
+          const selPos = layout.pos[state.selectedId];
+          const selNode = nMap[state.selectedId];
+          let haloHtml = "";
+          if (selPos && selNode) {
+            const canParents = !(selNode.parents && selNode.parents.length === 2) && selNode.gen > 0;
+            const canPartner = !selNode.partner;
+            haloHtml = `
+        <g class="halo-group" style="transform: translate(${selPos.x}px, ${selPos.y}px)">
+          <g class="halo-sib-wrap">
+            <g class="halo-btn" data-halo="add-sis" data-sex="female">
+              <rect x="-78" y="-12" width="46" height="24" rx="12"/>
+              <text x="-55" y="3.5" text-anchor="middle">+Sis ○</text>
+            </g>
+            <g class="burst-fan">
+              <g class="burst-chip" data-burst="female:2" style="cursor:pointer"><rect x="-118" y="-26" width="24" height="18" rx="5"/><text x="-106" y="-13.5" text-anchor="middle">×2</text></g>
+              <g class="burst-chip" data-burst="female:3" style="cursor:pointer"><rect x="-118" y="-5" width="24" height="18" rx="5"/><text x="-106" y="7.5" text-anchor="middle">×3</text></g>
+              <g class="burst-chip" data-burst="female:4" style="cursor:pointer"><rect x="-118" y="16" width="24" height="18" rx="5"/><text x="-106" y="28.5" text-anchor="middle">×4</text></g>
+            </g>
+          </g>
+          <g class="halo-sib-wrap">
+            <g class="halo-btn" data-halo="add-bro" data-sex="male">
+              <rect x="32" y="-12" width="48" height="24" rx="12"/>
+              <text x="56" y="3.5" text-anchor="middle">+Bro □</text>
+            </g>
+            <g class="burst-fan">
+              <g class="burst-chip" data-burst="male:2" style="cursor:pointer"><rect x="84" y="-26" width="24" height="18" rx="5"/><text x="96" y="-13.5" text-anchor="middle">×2</text></g>
+              <g class="burst-chip" data-burst="male:3" style="cursor:pointer"><rect x="84" y="-5" width="24" height="18" rx="5"/><text x="96" y="7.5" text-anchor="middle">×3</text></g>
+              <g class="burst-chip" data-burst="male:4" style="cursor:pointer"><rect x="84" y="16" width="24" height="18" rx="5"/><text x="96" y="28.5" text-anchor="middle">×4</text></g>
+            </g>
+          </g>
+          ${
+            canParents
+              ? `
+            <g class="halo-btn" data-halo="add-parents">
+              <rect x="-32" y="-48" width="64" height="22" rx="11"/>
+              <text x="0" y="-33.5" text-anchor="middle">+Parents</text>
+            </g>`
+              : ""
+          }
+          ${
+            selNode.gen < 4
+              ? `
+            <g class="halo-btn" data-halo="add-child">
+              <rect x="-30" y="50" width="60" height="22" rx="11"/>
+              <text x="0" y="64.5" text-anchor="middle">+Child</text>
+            </g>`
+              : ""
+          }
+          ${
+            canPartner
+              ? `
+            <g class="halo-btn" data-halo="add-partner">
+              <rect x="32" y="16" width="56" height="20" rx="10"/>
+              <text x="60" y="29.5" text-anchor="middle">+Partner</text>
+            </g>`
+              : ""
+          }
+        </g>
+      `;
+          }
+          document.getElementById("halo-layer").innerHTML = haloHtml;
+
+          // 6. Position Origin-Anchored Stamp Arc cleanly inside stage bounds
+          const arc = document.getElementById("stamp-arc");
+          if (selPos && selNode) {
+            arc.classList.remove("hidden");
+            document.getElementById("arc-title").textContent = selNode.role;
+            document.getElementById("arc-id").textContent = layout.autoIds[selNode.id] || "";
+
+            // Sex row
+            document.querySelectorAll("#sex-row button").forEach((b) => {
+              b.classList.toggle("active-primary", b.dataset.sex === selNode.sex);
+            });
+
+            // Status stamps
+            document.getElementById("st-affected").classList.toggle("active-ink", selNode.status === "affected");
+            document.getElementById("st-unaffected").classList.toggle("active-ink", selNode.status === "unaffected");
+            document.getElementById("st-deceased").classList.toggle("active-ink", Boolean(selNode.deceased));
+            document.getElementById("st-unknown").classList.toggle("active-warn", selNode.status === "unknown");
+
+            // Sibship wave button
+            const unaskedSibs = getUnaskedSiblings(selNode);
+            const waveBtn = document.getElementById("btn-sib-wave");
+            if (unaskedSibs.length >= 2) {
+              waveBtn.classList.remove("hidden");
+              waveBtn.textContent = `✓ Mark ${unaskedSibs.length} unasked sibs Unaffected`;
+            } else {
+              waveBtn.classList.add("hidden");
+            }
+
+            // Age chips
+            document.querySelectorAll("#age-chips button").forEach((b) => {
+              b.classList.toggle("on", selNode.age === b.dataset.age);
+            });
+
+            // Feature chips
+            const featContainer = document.getElementById("feature-chips");
+            featContainer.innerHTML = state.familyChips
+              .map((c) => {
+                const active = (selNode.features || []).includes(c);
+                return `<button type="button" class="mini-chip${active ? " on" : ""}" data-feat="${c}">${c}</button>`;
+              })
+              .join("");
+
+            const stageEl = document.getElementById("stage");
+            const sw = stageEl.clientWidth || 696;
+            const sh = stageEl.clientHeight || 492;
+            const scaleX = (sw - 32) / SVG_W;
+            const scaleY = (sh - 32) / SVG_H;
+            const px = 16 + selPos.x * scaleX;
+            const py = 16 + selPos.y * scaleY;
+            const arcW = arc.offsetWidth || 236;
+            const arcH = arc.offsetHeight || 256;
+            let left = px + 98;
+            if (left + arcW > sw - 12) left = Math.max(12, px - arcW - 98);
+            const top = Math.max(12, Math.min(sh - arcH - 12, py - arcH / 2));
+            arc.style.left = `${Math.round(left)}px`;
+            arc.style.top = `${Math.round(top)}px`;
+          } else {
+            arc.classList.add("hidden");
+          }
+
+          // 7. Top summary
+          const total = state.order.length;
+          const confirmed = Object.values(nMap).filter((n) => !n.placeholder).length;
+          const genCount = layout.sortedGens.length;
+          document.getElementById("summary-text").textContent =
+            `${genCount} Gen · ${total} Nodes (${confirmed} confirmed)` +
+            (state.consanguinity ? " · Consanguineous" : "");
+          document.getElementById("active-label").textContent = selNode
+            ? `Selected: ${selNode.role} (${layout.autoIds[selNode.id] || ""})`
+            : "";
+          document.getElementById("btn-undo").disabled = state.history.length === 0;
+        }
+
+        function getUnaskedSiblings(node) {
+          if (!node.parents || node.parents.length < 2) return [];
+          const key = [...node.parents].sort().join("--");
+          return state.order
+            .map((id) => state.nodes[id])
+            .filter(
+              (n) =>
+                n &&
+                n.id !== node.id &&
+                n.parents &&
+                n.parents.length === 2 &&
+                [...n.parents].sort().join("--") === key &&
+                n.status === "unasked",
+            );
+        }
+
+        function addSiblings(targetId, sex, count) {
+          const src = state.nodes[targetId];
+          if (!src) return;
+          pushUndo(
+            `Added ${count} ${sex === "female" ? (count > 1 ? "Sisters" : "Sister") : count > 1 ? "Brothers" : "Brother"}`,
+          );
+          let parents = src.parents;
+          if (!parents || parents.length < 2) {
+            const fid = `p_${state.nextId++}`;
+            const mid = `p_${state.nextId++}`;
+            state.nodes[fid] = {
+              id: fid,
+              role: "Father",
+              sex: "male",
+              gen: src.gen - 1,
+              placeholder: false,
+              status: "unknown",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: mid,
+            };
+            state.nodes[mid] = {
+              id: mid,
+              role: "Mother",
+              sex: "female",
+              gen: src.gen - 1,
+              placeholder: false,
+              status: "unknown",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: fid,
+            };
+            state.order.push(fid, mid);
+            src.parents = [fid, mid];
+            parents = src.parents;
+          }
+          promoteAncestors(targetId);
+          let lastId = targetId;
+          for (let i = 0; i < count; i++) {
+            const id = `sib_${state.nextId++}`;
+            const existingCount = Object.values(state.nodes).filter(
+              (n) => n.sex === sex && n.gen === src.gen && n.id !== "pro",
+            ).length;
+            const role = sex === "female" ? `Sister ${existingCount + 1}` : `Brother ${existingCount + 1}`;
+            state.nodes[id] = {
+              id,
+              role,
+              sex,
+              gen: src.gen,
+              placeholder: false,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [...parents],
+              partner: null,
+              side: src.side,
+            };
+            if (sex === "female") {
+              const idx = state.order.indexOf("pro");
+              state.order.splice(idx >= 0 ? idx : state.order.length, 0, id);
+            } else {
+              state.order.push(id);
+            }
+            lastId = id;
+          }
+          state.selectedId = lastId;
+          render();
+        }
+
+        function addPartner(targetId) {
+          const src = state.nodes[targetId];
+          if (!src || src.partner) return;
+          pushUndo("Added Partner");
+          promoteAncestors(targetId);
+          const id = `prt_${state.nextId++}`;
+          const sex = src.sex === "male" ? "female" : "male";
+          state.nodes[id] = {
+            id,
+            role: "Partner",
+            sex,
+            gen: src.gen,
+            placeholder: false,
+            status: "unasked",
+            deceased: false,
+            age: "",
+            features: [],
+            parents: [],
+            partner: targetId,
+          };
+          src.partner = id;
+          state.order.push(id);
+          state.selectedId = id;
+          render();
+        }
+
+        function addChild(targetId) {
+          const src = state.nodes[targetId];
+          if (!src || src.gen >= 4) return;
+          pushUndo("Added Child");
+          promoteAncestors(targetId);
+          if (!src.partner) {
+            const pid = `prt_${state.nextId++}`;
+            const psex = src.sex === "male" ? "female" : "male";
+            state.nodes[pid] = {
+              id: pid,
+              role: "Partner",
+              sex: psex,
+              gen: src.gen,
+              placeholder: false,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              features: [],
+              parents: [],
+              partner: targetId,
+            };
+            src.partner = pid;
+            state.order.push(pid);
+          }
+          const id = `ch_${state.nextId++}`;
+          state.nodes[id] = {
+            id,
+            role: "Child",
+            sex: "female",
+            gen: src.gen + 1,
+            placeholder: false,
+            status: "unasked",
+            deceased: false,
+            age: "",
+            features: [],
+            parents: [targetId, src.partner],
+            partner: null,
+          };
+          state.order.push(id);
+          state.selectedId = id;
+          render();
+        }
+
+        function addParents(targetId) {
+          const src = state.nodes[targetId];
+          if (!src || (src.parents && src.parents.length === 2) || src.gen <= 0) return;
+          pushUndo("Added Parents");
+          const fid = `p_${state.nextId++}`;
+          const mid = `p_${state.nextId++}`;
+          state.nodes[fid] = {
+            id: fid,
+            role: "Father",
+            sex: "male",
+            gen: src.gen - 1,
+            placeholder: false,
+            status: "unasked",
+            deceased: false,
+            age: "",
+            features: [],
+            parents: [],
+            partner: mid,
+          };
+          state.nodes[mid] = {
+            id: mid,
+            role: "Mother",
+            sex: "female",
+            gen: src.gen - 1,
+            placeholder: false,
+            status: "unasked",
+            deceased: false,
+            age: "",
+            features: [],
+            parents: [],
+            partner: fid,
+          };
+          src.parents = [fid, mid];
+          state.order.push(fid, mid);
+          state.selectedId = mid;
+          render();
+        }
+
+        function weaveConsanguinity(kind) {
+          pushUndo(`Wove ${kind.replace("-", " ")} loop`);
+          // Clean any previous synthetic shared roots cleanly before building new loop
+          ["ggf", "ggm", "ggf2", "ggm2", "gggf", "gggm"].forEach((id) => {
+            delete state.nodes[id];
+            state.order = state.order.filter((x) => x !== id);
+          });
+          if (state.nodes.pgm) state.nodes.pgm.parents = [];
+          if (state.nodes.pgf) state.nodes.pgf.parents = [];
+          if (state.nodes.mgf) state.nodes.mgf.parents = [];
+          if (state.nodes.mgm) state.nodes.mgm.parents = [];
+          if (state.nodes.f) state.nodes.f.parents = ["pgf", "pgm"];
+          if (state.nodes.m) state.nodes.m.parents = ["mgf", "mgm"];
+
+          promoteAncestors("f");
+          promoteAncestors("m");
+
+          if (kind === "first-cousins") {
+            state.nodes.ggf = {
+              id: "ggf",
+              role: "Shared GGF",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm",
+            };
+            state.nodes.ggm = {
+              id: "ggm",
+              role: "Shared GGM",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf",
+            };
+            state.order.unshift("ggf", "ggm");
+            state.nodes.pgm.parents = ["ggf", "ggm"];
+            state.nodes.mgf.parents = ["ggf", "ggm"];
+            state.nodes.pgm.placeholder = false;
+            state.nodes.mgf.placeholder = false;
+          } else if (kind === "double-first") {
+            state.nodes.ggf = {
+              id: "ggf",
+              role: "GGF (Pat)",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm",
+            };
+            state.nodes.ggm = {
+              id: "ggm",
+              role: "GGM (Pat)",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf",
+            };
+            state.nodes.ggf2 = {
+              id: "ggf2",
+              role: "GGF (Mat)",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm2",
+            };
+            state.nodes.ggm2 = {
+              id: "ggm2",
+              role: "GGM (Mat)",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf2",
+            };
+            state.order.unshift("ggf", "ggm", "ggf2", "ggm2");
+            state.nodes.pgf.parents = ["ggf", "ggm"];
+            state.nodes.mgf.parents = ["ggf", "ggm"];
+            state.nodes.pgm.parents = ["ggf2", "ggm2"];
+            state.nodes.mgm.parents = ["ggf2", "ggm2"];
+            ["pgf", "pgm", "mgf", "mgm"].forEach((k) => (state.nodes[k].placeholder = false));
+          } else if (kind === "uncle-niece") {
+            // Father is brother of Maternal Grandfather (sharing mgf's parents)
+            state.nodes.ggf = {
+              id: "ggf",
+              role: "Shared Ancestor",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm",
+            };
+            state.nodes.ggm = {
+              id: "ggm",
+              role: "Shared Ancestor",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf",
+            };
+            state.order.unshift("ggf", "ggm");
+            state.nodes.mgf.parents = ["ggf", "ggm"];
+            state.nodes.f.parents = ["ggf", "ggm"];
+            state.nodes.mgf.placeholder = false;
+          } else if (kind === "second-cousins") {
+            state.nodes.ggf = {
+              id: "ggf",
+              role: "Paternal GGF",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm",
+            };
+            state.nodes.ggm = {
+              id: "ggm",
+              role: "Paternal GGM",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf",
+            };
+            state.nodes.ggf2 = {
+              id: "ggf2",
+              role: "Maternal GGF",
+              sex: "male",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggm2",
+            };
+            state.nodes.ggm2 = {
+              id: "ggm2",
+              role: "Maternal GGM",
+              sex: "female",
+              gen: 0,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "ggf2",
+            };
+            state.nodes.gggf = {
+              id: "gggf",
+              role: "Root GGGF",
+              sex: "male",
+              gen: -1,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "gggm",
+            };
+            state.nodes.gggm = {
+              id: "gggm",
+              role: "Root GGGM",
+              sex: "female",
+              gen: -1,
+              placeholder: false,
+              status: "unaffected",
+              deceased: true,
+              age: "",
+              features: [],
+              parents: [],
+              partner: "gggf",
+            };
+            state.order.unshift("gggf", "gggm", "ggf", "ggm", "ggf2", "ggm2");
+            state.nodes.ggm.parents = ["gggf", "gggm"];
+            state.nodes.ggf2.parents = ["gggf", "gggm"];
+            state.nodes.pgm.parents = ["ggf", "ggm"];
+            state.nodes.mgf.parents = ["ggf2", "ggm2"];
+          }
+
+          state.consanguinity = kind;
+          state.hoverLoop = null;
+          document.getElementById("loom-popover").classList.add("hidden");
+          render();
+        }
+
+        // Event bindings
+        const svg = document.getElementById("pedigree-svg");
+        let scrubStart = null;
+
+        svg.addEventListener("pointerdown", (e) => {
+          const burst = e.target.closest("[data-burst]");
+          if (burst) {
+            e.stopPropagation();
+            const [sex, cnt] = burst.dataset.burst.split(":");
+            addSiblings(state.selectedId, sex, Number(cnt));
+            return;
+          }
+
+          const halo = e.target.closest("[data-halo]");
+          if (halo) {
+            e.stopPropagation();
+            const action = halo.dataset.halo;
+            if (action === "add-sis" || action === "add-bro") {
+              const sex = halo.dataset.sex;
+              const side = action === "add-sis" ? "left" : "right";
+              scrubStart = { x: e.clientX, side, sex, moved: false };
+              svg.setPointerCapture(e.pointerId);
+              return;
+            }
+            if (action === "add-parents") addParents(state.selectedId);
+            if (action === "add-child") addChild(state.selectedId);
+            if (action === "add-partner") addPartner(state.selectedId);
+            return;
+          }
+
+          const loomTrigger = e.target.closest("[data-action='open-loom']");
+          if (loomTrigger) {
+            e.stopPropagation();
+            document.getElementById("loom-popover").classList.remove("hidden");
+            return;
+          }
+
+          const nodeEl = e.target.closest("[data-node-id]");
+          if (nodeEl) {
+            state.selectedId = nodeEl.dataset.nodeId;
+            render();
+          }
+        });
+
+        svg.addEventListener("pointermove", (e) => {
+          if (!scrubStart) return;
+          const dx = e.clientX - scrubStart.x;
+          const outward = scrubStart.side === "left" ? -dx : dx;
+          if (Math.abs(dx) > 10) scrubStart.moved = true;
+          if (scrubStart.moved) {
+            const count = Math.max(1, Math.min(5, Math.floor(Math.max(0, outward) / 28) + 1));
+            state.scrub = { side: scrubStart.side, sex: scrubStart.sex, count };
+            const pill = document.getElementById("scrub-pill");
+            pill.textContent = `+${count} ${scrubStart.sex === "female" ? (count > 1 ? "Sisters" : "Sister") : count > 1 ? "Brothers" : "Brother"}`;
+            pill.classList.remove("hidden");
+            renderGhostPreview(computeLayout());
+          }
+        });
+
+        svg.addEventListener("pointerup", (e) => {
+          if (!scrubStart) return;
+          const s = scrubStart;
+          scrubStart = null;
+          if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+          document.getElementById("scrub-pill").classList.add("hidden");
+          const count = state.scrub ? state.scrub.count : 1;
+          state.scrub = null;
+          addSiblings(state.selectedId, s.sex, count);
+        });
+
+        // Stamp Arc controls
+        document.querySelectorAll("#sex-row button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const n = state.nodes[state.selectedId];
+            if (!n) return;
+            pushUndo();
+            n.sex = btn.dataset.sex;
+            promoteAncestors(n.id);
+            render();
+          });
+        });
+
+        function setStatus(status) {
+          const n = state.nodes[state.selectedId];
+          if (!n) return;
+          pushUndo();
+          n.status = status;
+          promoteAncestors(n.id);
+          render();
+        }
+
+        document.getElementById("st-affected").addEventListener("click", () => setStatus("affected"));
+        document.getElementById("st-unaffected").addEventListener("click", () => setStatus("unaffected"));
+        document.getElementById("st-unknown").addEventListener("click", () => setStatus("unknown"));
+        document.getElementById("st-deceased").addEventListener("click", () => {
+          const n = state.nodes[state.selectedId];
+          if (!n) return;
+          pushUndo();
+          n.deceased = !n.deceased;
+          promoteAncestors(n.id);
+          render();
+        });
+
+        document.getElementById("btn-sib-wave").addEventListener("click", () => {
+          const sel = state.nodes[state.selectedId];
+          if (!sel) return;
+          const unasked = getUnaskedSiblings(sel);
+          if (!unasked.length) return;
+          pushUndo(`Marked ${unasked.length} siblings Unaffected`);
+          unasked.forEach((u, idx) => {
+            setTimeout(() => {
+              u.status = "unaffected";
+              u.placeholder = false;
+              state.flashIds.add(u.id);
+              render();
+              setTimeout(() => {
+                state.flashIds.delete(u.id);
+                render();
+              }, 200);
+            }, idx * 45);
+          });
+        });
+
+        document.querySelectorAll("#age-chips button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const n = state.nodes[state.selectedId];
+            if (!n) return;
+            pushUndo();
+            n.age = n.age === btn.dataset.age ? "" : btn.dataset.age;
+            if (n.age.startsWith("d.")) n.deceased = true;
+            promoteAncestors(n.id);
+            render();
+          });
+        });
+
+        document.getElementById("feature-chips").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-feat]");
+          if (!btn) return;
+          const n = state.nodes[state.selectedId];
+          if (!n) return;
+          pushUndo();
+          const feat = btn.dataset.feat;
+          const idx = n.features.indexOf(feat);
+          if (idx >= 0) n.features.splice(idx, 1);
+          else n.features.push(feat);
+          promoteAncestors(n.id);
+          render();
+        });
+
+        function addCustomFeature() {
+          const input = document.getElementById("feature-input");
+          const val = input.value.trim();
+          if (!val) return;
+          const n = state.nodes[state.selectedId];
+          if (!n) return;
+          pushUndo();
+          if (!state.familyChips.includes(val)) state.familyChips.push(val);
+          if (!n.features.includes(val)) n.features.push(val);
+          promoteAncestors(n.id);
+          input.value = "";
+          render();
+        }
+
+        document.getElementById("btn-add-feat").addEventListener("click", addCustomFeature);
+        document.getElementById("feature-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addCustomFeature();
+          }
+        });
+
+        // Loom popover
+        document.getElementById("btn-loom").addEventListener("click", () => {
+          document.getElementById("loom-popover").classList.toggle("hidden");
+        });
+        document.getElementById("btn-close-loom").addEventListener("click", () => {
+          state.hoverLoop = null;
+          document.getElementById("loom-popover").classList.add("hidden");
+          renderGhostPreview(computeLayout());
+        });
+
+        document.querySelectorAll(".loom-card").forEach((card) => {
+          card.addEventListener("mouseenter", () => {
+            state.hoverLoop = card.dataset.loop;
+            renderGhostPreview(computeLayout());
+          });
+          card.addEventListener("mouseleave", () => {
+            state.hoverLoop = null;
+            renderGhostPreview(computeLayout());
+          });
+          card.addEventListener("click", () => {
+            weaveConsanguinity(card.dataset.loop);
+          });
+        });
+
+        function performUndo() {
+          if (!state.history.length) return;
+          const snap = state.history.pop();
+          state.nodes = snap.nodes;
+          state.order = snap.order;
+          state.selectedId = snap.selectedId;
+          state.consanguinity = snap.consanguinity;
+          state.familyChips = snap.familyChips;
+          state.nextId = snap.nextId;
+          state.hoverLoop = null;
+          document.getElementById("stage-toast").classList.add("hidden");
+          render();
+        }
+
+        document.getElementById("btn-undo").addEventListener("click", performUndo);
+        document.getElementById("toast-undo").addEventListener("click", performUndo);
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          state = {
+            nodes: initialNodes(),
+            order: ["mgm", "mgf", "pgf", "pgm", "f", "m", "pro"],
+            selectedId: "pro",
+            consanguinity: null,
+            familyChips: [...DEFAULT_CHIPS],
+            hoverLoop: null,
+            history: [],
+            nextId: 1,
+            scrub: null,
+            flashIds: new Set(),
+          };
+          document.getElementById("loom-popover").classList.add("hidden");
+          document.getElementById("stage-toast").classList.add("hidden");
+          render();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
