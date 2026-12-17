@@ -1,3 +1,4 @@
+import { askAboutChildren } from "./interview-age";
 import {
   appendSecondAndThirdDegree,
   displayRole,
@@ -49,7 +50,7 @@ function appendPersonStatusAge(all: SweepQuestion[], node: PedigreeNode, label: 
     degree,
     kind: "age",
     title: `${label} · age`,
-    prompt: `What is ${label}'s age (or age at death)?`,
+    prompt: node.deceased ? `How old was ${label} when they died?` : `How old is ${label} now?`,
     answered: isAgeAnswered(node),
   });
 }
@@ -175,7 +176,7 @@ export function buildSweepQueue(canvas: CanvasData): SweepQueueResult {
   appendFirstDegree(raw, proband, byId, parentsOf, childrenOf);
   appendSecondAndThirdDegree(raw, proband, byId, parentsOf, childrenOf);
 
-  const all = deduplicateQuestions(raw);
+  const all = deduplicateQuestions(raw).filter((q) => q.kind !== "children" || askAboutChildren(byId.get(q.nodeId)!));
   const openQuestions = all.filter((q) => !q.answered);
   return {
     totalCount: all.length,

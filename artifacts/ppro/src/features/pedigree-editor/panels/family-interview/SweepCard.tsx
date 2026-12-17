@@ -1,3 +1,4 @@
+import { toggleDeceased } from "../../utils/interview-age";
 import { AgeKeypadPopover } from "./AgeKeypadPopover";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import type { SweepQuestion } from "@/features/pedigree-editor/utils/sweep-queue";
@@ -89,14 +90,12 @@ function StatusAnswerButtons({
       <button
         type="button"
         aria-pressed={Boolean(targetNode.deceased)}
-        onClick={() =>
-          onUpdateNode(targetNode.id, (n) => ({
-            ...n,
-            deceased: !n.deceased,
-            isPlaceholder: false,
-          }))
-        }
-        className={BTN_CLASS}
+        onClick={() => onUpdateNode(targetNode.id, toggleDeceased)}
+        className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+          targetNode.deceased
+            ? "border-foreground bg-foreground text-background font-semibold"
+            : "border-border bg-card text-foreground hover:bg-accent"
+        }`}
       >
         † Deceased
       </button>
@@ -182,7 +181,9 @@ export function SweepCard({
     return (
       <div data-testid="sweep-card" className="rounded-lg border border-border bg-card p-3 space-y-2">
         <div className="text-xs font-semibold text-foreground">
-          {skippedCount > 0 ? `${skippedCount} skipped question(s) remaining` : "All sweep questions answered"}
+          {skippedCount > 0
+            ? `${skippedCount} skipped ${skippedCount === 1 ? "question" : "questions"} remaining`
+            : "All sweep questions answered"}
         </div>
         {skippedCount > 0 && (
           <button type="button" onClick={onResetSkipped} className={`${BTN_CLASS} w-full`}>

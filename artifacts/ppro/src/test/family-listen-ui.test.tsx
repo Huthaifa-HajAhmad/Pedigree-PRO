@@ -210,7 +210,7 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     // Clear then † 6 4 + Enter commits deceased=true, age="d. 64" in a single call
     fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    fireEvent.click(screen.getByRole("button", { name: "†" }));
+    fireEvent.click(screen.getByRole("button", { name: "† Died" }));
     fireEvent.click(screen.getByRole("button", { name: "6" }));
     fireEvent.click(screen.getByRole("button", { name: "4" }));
     expect(screen.getByTestId("age-out").textContent).toBe("~45");
@@ -223,13 +223,13 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByRole("button", { name: "40s" }));
     fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
-    expect(screen.getByTestId("age-out").textContent).toBe("40s");
+    expect(screen.getByTestId("age-out").textContent).toBe("d. 40s");
     expect(onChangeSpy).toHaveBeenCalledTimes(3);
 
     // Unknown clears age and sets ageUnknown on Done
     fireEvent.click(screen.getByTestId("button-age-trigger"));
     fireEvent.click(screen.getByTestId("button-age-unknown"));
-    expect(screen.getByTestId("age-out").textContent).toBe("40s");
+    expect(screen.getByTestId("age-out").textContent).toBe("d. 40s");
     fireEvent.click(screen.getByRole("button", { name: /^Done$/ }));
     expect(screen.getByTestId("age-out").textContent).toBe("");
     expect(screen.getByTestId("unk-out").textContent).toBe("true");

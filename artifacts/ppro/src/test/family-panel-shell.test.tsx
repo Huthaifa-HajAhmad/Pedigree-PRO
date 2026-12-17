@@ -77,7 +77,7 @@ describe("Family panel shell & ephemeral state (Task 4.1)", () => {
     expect(forced.forcePropertiesPanel).toBe(false);
   });
 
-  it("renders FamilyInterviewPanel shell with Listen/Sweep toggle, progress bar, collapse, and Advanced trigger", () => {
+  it("renders FamilyInterviewPanel shell with interview tabs, progress bar, collapse, and Advanced trigger", () => {
     const onModeChange = vi.fn();
     const onClose = vi.fn();
     const onOpenAdvanced = vi.fn();
@@ -98,7 +98,7 @@ describe("Family panel shell & ephemeral state (Task 4.1)", () => {
     const panel = document.querySelector('[data-family-panel="true"]');
     expect(panel).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: /sweep/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /questions/i }));
     expect(onModeChange).toHaveBeenCalledWith("sweep");
 
     fireEvent.click(screen.getByRole("button", { name: /advanced/i }));

@@ -18,6 +18,7 @@ export const SibshipLayer = memo(function SibshipLayer({
   onHideHint,
   effectivePlaceholderIds,
   routingIndex,
+  spotlightNeighborIds,
 }: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
@@ -32,6 +33,7 @@ export const SibshipLayer = memo(function SibshipLayer({
   onHideHint?: () => void;
   effectivePlaceholderIds?: ReadonlySet<string>;
   routingIndex?: CanvasRoutingIndex;
+  spotlightNeighborIds?: ReadonlySet<string> | null;
 }) {
   const groups = useMemo(() => {
     const childParents = new Map<string, string[]>();
@@ -94,27 +96,37 @@ export const SibshipLayer = memo(function SibshipLayer({
 
   return (
     <g>
-      {groups.map((g) => (
-        <SibshipGroup
-          key={g.key}
-          parentIds={g.parentIds}
-          childIds={g.childIds}
-          nodes={nodes}
-          edges={edges}
-          invalid={g.invalid}
-          edgeType={g.edgeType}
-          annotations={annotations}
-          showAutoLabels={showAutoLabels}
-          autoLabels={autoLabels}
-          parentOffsets={familyOffsets}
-          childOffsets={familyOffsets}
-          onDoubleClick={onSibshipDoubleClick}
-          onShowHint={onShowHint}
-          onHideHint={onHideHint}
-          effectivePlaceholderIds={effectivePlaceholderIds}
-          routingIndex={routingIndex}
-        />
-      ))}
+      {groups.map((g) => {
+        const isDimmed =
+          spotlightNeighborIds !== null &&
+          spotlightNeighborIds !== undefined &&
+          !(
+            g.parentIds.some((id) => spotlightNeighborIds.has(id)) &&
+            g.childIds.some((id) => spotlightNeighborIds.has(id))
+          );
+        return (
+          <g key={g.key} opacity={isDimmed ? 0.28 : undefined} data-spotlight-dimmed={isDimmed ? "true" : undefined}>
+            <SibshipGroup
+              parentIds={g.parentIds}
+              childIds={g.childIds}
+              nodes={nodes}
+              edges={edges}
+              invalid={g.invalid}
+              edgeType={g.edgeType}
+              annotations={annotations}
+              showAutoLabels={showAutoLabels}
+              autoLabels={autoLabels}
+              parentOffsets={familyOffsets}
+              childOffsets={familyOffsets}
+              onDoubleClick={onSibshipDoubleClick}
+              onShowHint={onShowHint}
+              onHideHint={onHideHint}
+              effectivePlaceholderIds={effectivePlaceholderIds}
+              routingIndex={routingIndex}
+            />
+          </g>
+        );
+      })}
     </g>
   );
 });

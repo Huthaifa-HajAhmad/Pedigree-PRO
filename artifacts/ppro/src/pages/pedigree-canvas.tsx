@@ -16,6 +16,7 @@ import { PedigreeEditorProvider, usePedigreeEditor } from "@/features/pedigree-e
 import { CanvasConfigOverrideProvider } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { DraftBanner } from "@/features/pedigree-editor/overlay/DraftBanner";
 import { RibbonToolbar } from "@/features/pedigree-editor/toolbar/RibbonToolbar";
+import { ExportModal } from "@/features/pedigree-editor/toolbar/groups/export/ExportModal";
 import {
   exportPPRO,
   exportPDF,
@@ -300,80 +301,95 @@ function PedigreeCanvasInner() {
           <h1 className="sr-only">Pedigree Editor — {pedigree?.title ?? "Untitled"}</h1>
           {showDraftBanner && <DraftBanner onRestore={onRestoreDraft} onDismiss={handleDismissDraft} />}
 
-          <RibbonToolbar
-            addNode={ops.addNode}
-            linkMode={state.linkMode}
-            linkSource={state.linkSource}
-            setLinkMode={toggle.setLinkMode}
-            setLinkSource={toggle.setLinkSource}
-            selectedIds={state.selectedIds}
-            createConsanguinityEdge={ops.createConsanguinityEdge}
-            createCoupleEdge={ops.createCoupleEdge}
-            undo={ops.undo}
-            redo={ops.redo}
-            deleteSelected={ops.deleteSelected}
-            historyLength={state.history.length}
-            futureLength={state.future.length}
-            selectedCount={state.selectedIds.size}
-            anySelected={memo.anySelected}
-            viewBox={state.viewBox}
-            setViewBox={toggle.setViewBox}
-            snapEnabled={state.snapEnabled}
-            setSnapEnabled={toggle.setSnapEnabled}
-            showGrid={state.showGrid}
-            setShowGrid={toggle.setShowGrid}
-            showMinimap={state.showMinimap}
-            setShowMinimap={toggle.setShowMinimap}
-            fitToScreen={ops.fitToScreen}
-            W={1400}
-            H={900}
-            canvasNodes={state.canvas.nodes}
-            canvasEdges={state.canvas.edges}
-            canvasAnnotations={state.canvas.annotations}
-            showLayoutMenu={state.showLayoutMenu}
-            setShowLayoutMenu={toggle.setShowLayoutMenu}
-            liveLayout={state.liveLayout}
-            setLiveLayout={toggle.setLiveLayout}
-            runAutoLayout={ops.runAutoLayout}
-            showAutoLabels={state.showAutoLabels}
-            setShowAutoLabels={toggle.setShowAutoLabels}
-            showLabelsMenu={state.showLabelsMenu}
-            setShowLabelsMenu={toggle.setShowLabelsMenu}
-            bakeEmptyLabels={ops.bakeEmptyLabels}
-            bakeAllLabels={ops.bakeAllLabels}
-            updateCanvas={ops.updateCanvas}
-            showTemplates={state.showTemplates}
-            setShowTemplates={toggle.setShowTemplates}
-            templates={getTemplateOptions()}
-            buildTemplate={buildTemplate}
-            showRiskPanel={state.showRiskPanel}
-            setShowRiskPanel={toggle.setShowRiskPanel}
-            showValidation={state.showValidation}
-            setShowValidation={toggle.setShowValidation}
-            validation={{ errorCount: memo.validation.errorCount, warningCount: memo.validation.warningCount }}
-            showLegend={state.showLegend}
-            setShowLegend={toggle.setShowLegend}
-            showSettings={state.showSettings}
-            setShowSettings={toggle.setShowSettings}
-            saveStatus={state.saveStatus}
-            handleSaveVersion={ops.handleSaveVersion}
-            showSaveModal={state.showSaveModal}
-            setShowSaveModal={toggle.setShowSaveModal}
-            sessionLabel={state.sessionLabel}
-            setSessionLabel={toggle.setSessionLabel}
-            commitSaveVersion={ops.commitSaveVersion}
-            saveVersion={{ isPending: ctx.saveVersionPending }}
-            showVersions={state.showVersions}
-            setShowVersions={toggle.setShowVersions}
-            setShowShareModal={toggle.setShowShareModal}
-            showExportMenu={state.showExportMenu}
-            setShowExportMenu={toggle.setShowExportMenu}
+          {(!state.familyPanelOpen || state.isPreviewMode) && (
+            <RibbonToolbar
+              addNode={ops.addNode}
+              linkMode={state.linkMode}
+              linkSource={state.linkSource}
+              setLinkMode={toggle.setLinkMode}
+              setLinkSource={toggle.setLinkSource}
+              selectedIds={state.selectedIds}
+              createConsanguinityEdge={ops.createConsanguinityEdge}
+              createCoupleEdge={ops.createCoupleEdge}
+              undo={ops.undo}
+              redo={ops.redo}
+              deleteSelected={ops.deleteSelected}
+              historyLength={state.history.length}
+              futureLength={state.future.length}
+              selectedCount={state.selectedIds.size}
+              anySelected={memo.anySelected}
+              viewBox={state.viewBox}
+              setViewBox={toggle.setViewBox}
+              snapEnabled={state.snapEnabled}
+              setSnapEnabled={toggle.setSnapEnabled}
+              showGrid={state.showGrid}
+              setShowGrid={toggle.setShowGrid}
+              showMinimap={state.showMinimap}
+              setShowMinimap={toggle.setShowMinimap}
+              fitToScreen={ops.fitToScreen}
+              W={1400}
+              H={900}
+              canvasNodes={state.canvas.nodes}
+              canvasEdges={state.canvas.edges}
+              canvasAnnotations={state.canvas.annotations}
+              showLayoutMenu={state.showLayoutMenu}
+              setShowLayoutMenu={toggle.setShowLayoutMenu}
+              liveLayout={state.liveLayout}
+              setLiveLayout={toggle.setLiveLayout}
+              runAutoLayout={ops.runAutoLayout}
+              showAutoLabels={state.showAutoLabels}
+              setShowAutoLabels={toggle.setShowAutoLabels}
+              showLabelsMenu={state.showLabelsMenu}
+              setShowLabelsMenu={toggle.setShowLabelsMenu}
+              bakeEmptyLabels={ops.bakeEmptyLabels}
+              bakeAllLabels={ops.bakeAllLabels}
+              updateCanvas={ops.updateCanvas}
+              showTemplates={state.showTemplates}
+              setShowTemplates={toggle.setShowTemplates}
+              templates={getTemplateOptions()}
+              buildTemplate={buildTemplate}
+              showRiskPanel={state.showRiskPanel}
+              setShowRiskPanel={toggle.setShowRiskPanel}
+              showValidation={state.showValidation}
+              setShowValidation={toggle.setShowValidation}
+              validation={{ errorCount: memo.validation.errorCount, warningCount: memo.validation.warningCount }}
+              showLegend={state.showLegend}
+              setShowLegend={toggle.setShowLegend}
+              showSettings={state.showSettings}
+              setShowSettings={toggle.setShowSettings}
+              saveStatus={state.saveStatus}
+              handleSaveVersion={ops.handleSaveVersion}
+              showSaveModal={state.showSaveModal}
+              setShowSaveModal={toggle.setShowSaveModal}
+              sessionLabel={state.sessionLabel}
+              setSessionLabel={toggle.setSessionLabel}
+              commitSaveVersion={ops.commitSaveVersion}
+              saveVersion={{ isPending: ctx.saveVersionPending }}
+              showVersions={state.showVersions}
+              setShowVersions={toggle.setShowVersions}
+              setShowShareModal={toggle.setShowShareModal}
+              setShowExportMenu={toggle.setShowExportMenu}
+              twinSelectMode={state.twinSelectMode}
+              twinCandidateIds={state.twinCandidateIds}
+              toggleTwinSelectMode={ops.toggleTwinSelectMode}
+              clearTwinCandidates={ops.clearTwinCandidates}
+              markAsTwins={ops.markAsTwins}
+              clearSelection={() =>
+                ctx.dispatch({ type: "SET_STATE", patch: { selectedIds: new Set(), selectedAnnotationId: null } })
+              }
+              pedigreeTitle={pedigree?.title ?? ""}
+              onDeletePedigree={() => ops.handleDeletePedigree(pedigree?.id ?? 0, pedigree?.title ?? "")}
+              familyPanelOpen={state.familyPanelOpen}
+              onToggleFamilyPanel={ops.toggleFamilyPanel}
+            />
+          )}
+
+          <PedigreeCanvasBody />
+
+          <ExportModal
+            open={state.showExportMenu}
+            onOpenChange={toggle.setShowExportMenu}
             exportingFormat={state.exportingFormat}
-            twinSelectMode={state.twinSelectMode}
-            twinCandidateIds={state.twinCandidateIds}
-            toggleTwinSelectMode={ops.toggleTwinSelectMode}
-            clearTwinCandidates={ops.clearTwinCandidates}
-            markAsTwins={ops.markAsTwins}
             handleExportReport={he(() => exportClinicalReport(getExportInfo(), state.canvas), "Report")}
             handleExportPDF={he(() => exportPDF(getExportInfo(), state.canvas), "PDF")}
             handleExportPPTX={he(() => exportPPTX(getExportInfo(), state.canvas), "PPTX")}
@@ -386,16 +402,10 @@ function PedigreeCanvasInner() {
             }, "PPRO")}
             handleExportJSON={he(() => exportJSON(getExportInfo(), state.canvas), "JSON")}
             handleExportPED={he(() => exportPED(getExportInfo(), state.canvas), "PED")}
-            clearSelection={() =>
-              ctx.dispatch({ type: "SET_STATE", patch: { selectedIds: new Set(), selectedAnnotationId: null } })
-            }
             pedigreeTitle={pedigree?.title ?? ""}
-            onDeletePedigree={() => ops.handleDeletePedigree(pedigree?.id ?? 0, pedigree?.title ?? "")}
-            familyPanelOpen={state.familyPanelOpen}
-            onToggleFamilyPanel={ops.toggleFamilyPanel}
+            canvasNodes={state.canvas.nodes}
+            canvasEdges={state.canvas.edges}
           />
-
-          <PedigreeCanvasBody />
 
           {state.confirmProps && (
             <ConfirmDialog

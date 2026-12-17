@@ -16,12 +16,19 @@ export { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type Family
 const COUPLE_TYPES = new Set(["couple", "consanguinity", "divorced", "separated"]);
 
 let idSeq = 0;
-function nextId(prefix: string): string {
+export function nextInterviewId(prefix: string): string {
   idSeq += 1;
   return `${prefix}_${Date.now()}_${idSeq}_${Math.random().toString(36).slice(2, 6)}`;
 }
+const nextId = nextInterviewId;
 
-function makePerson(id: string, type: PedigreeNode["type"], x: number, y: number, statusUnknown = false): PedigreeNode {
+export function makeInterviewPerson(
+  id: string,
+  type: PedigreeNode["type"],
+  x: number,
+  y: number,
+  statusUnknown = false,
+): PedigreeNode {
   return {
     id,
     type,
@@ -37,6 +44,7 @@ function makePerson(id: string, type: PedigreeNode["type"], x: number, y: number
     ...(statusUnknown ? { interview: { statusUnknown: true } } : {}),
   };
 }
+const makePerson = makeInterviewPerson;
 
 function oppositeSex(type: PedigreeNode["type"]): PedigreeNode["type"] {
   if (type === "male") return "female";
@@ -54,7 +62,7 @@ function getPartnerIds(edges: readonly PedigreeEdge[], nodeId: string): string[]
   return result;
 }
 
-function finalizeLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: CanvasData): CanvasData {
+export function finalizeInterviewLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: CanvasData): CanvasData {
   const genIndexOf = buildGenerations(nodes, edges);
   let resolved = resolveAndRecenter(nodes, edges, undefined, genIndexOf, undefined, undefined, NODE_GAP, GEN_GRID);
   const minY = resolved.reduce((min, n) => Math.min(min, n.y), Infinity);
@@ -64,6 +72,7 @@ function finalizeLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: Ca
   }
   return syncPlaceholderFlags({ ...canvas, nodes: resolved, edges });
 }
+const finalizeLayout = finalizeInterviewLayout;
 
 function findClearParentX(nodes: readonly PedigreeNode[], desiredX: number, parentY: number): number {
   const rowNodes = nodes.filter((n) => Math.abs(n.y - parentY) < ROW_TOLERANCE);
@@ -82,7 +91,7 @@ function findClearParentX(nodes: readonly PedigreeNode[], desiredX: number, pare
   return testX;
 }
 
-function createFounderParentPair(
+export function createFounderParentPair(
   canvas: CanvasData,
   child: PedigreeNode,
 ): { nodes: PedigreeNode[]; edges: PedigreeEdge[]; parentIds: [string, string] } {

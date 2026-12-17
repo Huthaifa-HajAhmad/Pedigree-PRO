@@ -83,6 +83,10 @@ async function settledCanvasWidth(page: Page): Promise<number> {
   return settled;
 }
 
+async function focusPerson(page: Page, id: string) {
+  await page.getByTestId("find-person").click();
+  await page.getByTestId("person-option-" + id).click();
+}
 async function openInterviewOnEmptyCanvas(page: Page, title: string) {
   const pedigreeId = await seedEmptyPedigree(page, title);
   await page.goto(`/pedigrees/${pedigreeId}`);
@@ -90,12 +94,13 @@ async function openInterviewOnEmptyCanvas(page: Page, title: string) {
   await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
   await dismissTourIfPresent(page);
   await page.getByTestId("button-start-family-interview").click();
-  await expect(page.locator('[data-family-panel="true"]')).toBeVisible();
+  await expect(page.getByTestId("interview-top-hud")).toBeVisible();
+  await expect(page.getByTestId("interview-flight-deck")).toBeVisible();
   return pedigreeId;
 }
 
-test.describe("Family Interview Panel E2E suite", () => {
-  test("desktop docked flow: seeds base family, edits via keypad & chips, sweeps, gates PropertiesPanel, and persists", async ({
+test.describe("Family Interview Studio E2E suite", () => {
+  test("desktop studio flow: seeds base family, halo batch & wave, keypad, chips, questions, summary, gates PropertiesPanel, and persists", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -105,37 +110,67 @@ test.describe("Family Interview Panel E2E suite", () => {
     await expect(page.locator('g[data-placeholder="true"]')).toHaveCount(6);
     await expect(page.getByTestId("input-node-label")).toHaveCount(0);
 
-    // Set Proband sex Female & add 2 sisters
+    await expect(page.getByRole("heading", { name: "Family interview", exact: true })).toBeVisible();
+    await expect(page.getByText("What is the proband’s sex?")).toBeVisible();
+    await expect(page.getByTestId("button-family-sex-unknown")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Add sister", exact: true })).toBeVisible();
+    const sister = page.getByTestId("halo-add-sister");
+    await sister.click({ button: "right" });
+    await page.keyboard.press("Escape");
+    await expect(page.locator('g[role="img"]')).toHaveCount(7);
+
+    const divider = page.getByRole("separator", { name: "Interview panel width" });
+    const panel = page.getByTestId("interview-flight-deck");
+    const width = (await panel.boundingBox())!.width;
+    await divider.press("ArrowLeft");
+    expect((await panel.boundingBox())!.width).toBeGreaterThan(width);
+    await divider.press("Home");
+    // Set Proband sex Female & add 2 sisters in a single Spatial Halo burst
     await page.getByTestId("button-family-sex-female").click();
-    await page.getByTestId("family-row-proband").click();
-    await page.getByRole("button", { name: "+Sister" }).click();
-    await page.getByTestId("family-row-proband").click();
-    await page.getByRole("button", { name: "+Sister" }).click();
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-burst-female-2").click();
     await expect(page.locator('g[role="img"]')).toHaveCount(9);
 
+    // Confirm unasked siblings via Healthy Sibship Wave on Proband
+    await focusPerson(page, "proband");
+    const waveBtn = page.getByTestId("button-clear-unasked-siblings");
+    await expect(waveBtn).toContainText("Mark 2 sibs unaffected");
+    await waveBtn.click();
+    await expect(waveBtn).toHaveCount(0);
+
     // Enter age ~45 via keypad on Proband & add free-text feature
-    await page.getByTestId("family-row-proband").click();
+    await focusPerson(page, "proband");
     await page.getByTestId("button-age-trigger").click();
     await page.getByRole("button", { name: "~", exact: true }).click();
     await page.getByRole("button", { name: "4", exact: true }).click();
     await page.getByRole("button", { name: "5", exact: true }).click();
     await page.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(page.getByTestId("person-row-proband")).toContainText("~45");
+    await expect(page.getByTestId("button-age-trigger")).toContainText("~45");
 
     const featureInput = page.getByPlaceholder("+ Add feature");
     await featureInput.fill("Progressive myopia");
     await featureInput.press("Enter");
     await expect(page.getByTestId("chip-family-feature-0")).toBeVisible();
 
-    // Switch to Sweep & answer first open question
+    await expect(page.getByTestId("input-interview-shorthand")).toHaveCount(0);
+    await page.getByTestId("button-family-status-affected").click();
+    await expect(page.getByTestId("button-family-status-affected")).toHaveAttribute("aria-pressed", "true");
+
+    // Switch to Sweep, answer with hotkey "1", and check Summary Finale
     await page.getByTestId("tab-family-sweep").click();
     await expect(page.getByTestId("sweep-card")).toBeVisible();
-    await page.getByRole("button", { name: "Unaffected", exact: true }).click();
+    await page.getByRole("button", { name: "العربية" }).click();
+    await expect(page.getByTestId("question-ar")).toContainText("الأم");
+    await page.keyboard.press("1");
+    await page.getByTestId("tab-family-summary").click();
+    await expect(page.getByTestId("interview-summary-finale")).toBeVisible();
 
+    await expect(page.getByTestId("button-toggle-interview-roster")).toHaveCount(0);
     // PropertiesPanel stays gated until Advanced is clicked
     await expect(page.getByTestId("input-node-label")).toHaveCount(0);
     await page.getByTestId("tab-family-listen").click();
-    await page.getByTestId("family-row-proband").click();
+    await focusPerson(page, "proband");
+    await page.getByTestId("button-more-details").click();
     await page.getByTestId("button-family-advanced").click();
     await expect(page.getByTestId("input-node-label")).toBeVisible();
 
@@ -148,52 +183,65 @@ test.describe("Family Interview Panel E2E suite", () => {
     await expect(page.locator('g[role="img"]')).toHaveCount(9);
   });
 
-  test("consanguinity branch builder (First cousins) and Same person atomic merge with Ctrl+Z undo", async ({
+  test("consanguinity Couple Loom (First cousins with ghost preview) and Same person atomic merge with Ctrl+Z undo", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openInterviewOnEmptyCanvas(page, "Consanguinity & Merge E2E");
 
     await page.getByTestId("button-family-sex-female").click();
-    await page.getByRole("button", { name: "+Partner" }).click();
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-add-partner").click();
     const countWithPartner = await page.locator('g[role="img"]').count();
     expect(countWithPartner).toBe(8);
 
-    await page.getByTestId("family-row-proband").click();
-    await page.getByTestId("button-more-details").click();
-    await page.locator('[data-testid^="button-how-related-"]').first().click();
-    await page.getByRole("button", { name: "First cousins", exact: true }).click();
+    // Open canvas Couple Loom on proband & partner union, hover First cousins for ghost preview, then commit
+    const partnerBadge = page.locator('[data-testid^="couple-loom-badge-"]').last();
+    await partnerBadge.click();
+    await expect(page.getByTestId("consanguinity-loom-popover")).toBeVisible();
+    const handle = page.getByRole("button", { name: "Move relationship window" });
+    const start = await handle.boundingBox();
+    await page.mouse.move(start!.x + 16, start!.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(start!.x + 16, start!.y + 62, { steps: 5 });
+    await page.mouse.up();
+    expect((await handle.boundingBox())!.y).toBeGreaterThan(start!.y + 35);
+    const firstCousinsBtn = page.getByRole("button", { name: /^First cousins$/i });
+    await firstCousinsBtn.hover();
+    await expect(page.locator('[data-testid="ghost-preview-layer"]')).toHaveCount(1);
+    await firstCousinsBtn.click();
     await page.getByRole("button", { name: "Mother's side" }).click();
 
     const countAfterConsang = await page.locator('g[role="img"]').count();
     expect(countAfterConsang).toBeGreaterThan(countWithPartner);
 
-    // Add 2 brothers and merge the second into the first, then Ctrl+Z undo
-    await page.getByTestId("family-row-proband").click();
-    await page.getByRole("button", { name: "+Brother" }).click();
+    // Add 2 brothers via Spatial Halo and merge the second into the first, then Ctrl+Z undo
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-add-brother").click();
     await page.getByLabel("Person name or label").fill("Merge Target Bro");
-    await page.getByTestId("family-row-proband").click();
-    await page.getByRole("button", { name: "+Brother" }).click();
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-add-brother").click();
 
     const beforeMergeCount = await page.locator('g[role="img"]').count();
     await page.getByTestId("button-more-details").click();
     await page.getByTestId("button-same-person").click();
-    await page.getByRole("button", { name: "Merge Target Bro", exact: true }).click();
+    await page.getByRole("button", { name: /^Merge Target Bro/ }).click();
     await expect(page.locator('g[role="img"]')).toHaveCount(beforeMergeCount - 1);
 
     await page.keyboard.press("Control+z");
     await expect(page.locator('g[role="img"]')).toHaveCount(beforeMergeCount);
   });
 
-  test("tablet 768x1024 drawer overlays without shrinking SVG, toggles via pill, and meets 44x44 touch targets", async ({
+  test("tablet 768x1024 keeps full-width SVG, meets 44x44 touch targets in Studio and shows bilingual relations, and toggles cleanly", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await openInterviewOnEmptyCanvas(page, "Tablet Drawer E2E");
 
     const openWidth = await settledCanvasWidth(page);
+    expect(openWidth).toBeGreaterThanOrEqual(700);
 
-    // Check 44x44 touch target bounds on visible interactive buttons inside panel
+    // Check 44x44 touch target bounds on visible interactive buttons across Studio HUD & Flight Deck
     const panelButtons = page.locator('[data-family-panel="true"] button:visible');
     const btnCount = await panelButtons.count();
     expect(btnCount).toBeGreaterThan(5);
@@ -205,8 +253,8 @@ test.describe("Family Interview Panel E2E suite", () => {
       }
     }
 
-    // Backdrop tap dismisses drawer and reveals compact pill without resizing SVG
-    await page.getByTestId("family-drawer-backdrop").click({ position: { x: 650, y: 500 } });
+    // Close Studio via top HUD close button and re-open via compact pill without resizing SVG
+    await page.getByTestId("button-close-family-panel").click();
     await expect(page.locator('[data-family-panel="true"]')).toHaveCount(0);
 
     const closedWidth = await settledCanvasWidth(page);
@@ -216,7 +264,22 @@ test.describe("Family Interview Panel E2E suite", () => {
     await expect(pill).toBeVisible();
     await expect(pill).toContainText("Family ·");
     await pill.click();
-    await expect(page.locator('[data-family-panel="true"]')).toBeVisible();
+    await expect(page.getByTestId("interview-flight-deck")).toBeVisible();
+
+    await page.getByTestId("tab-family-relations").click();
+    await page.getByRole("button", { name: "العربية" }).click();
+    await expect(page.getByText("أم", { exact: true })).toBeVisible();
+    await page.getByTestId("relation-mgm").focus();
+    await expect(page.getByTestId("relation-trace").locator("text")).toHaveCount(3);
+    await page.getByTestId("paths-mother").click();
+    await expect(page.getByTestId("connection-path")).toHaveCount(2);
+    await page.getByTestId("connection-path").last().click();
+    await expect(page.getByTestId("relation-trace").locator("text")).toHaveCount(3);
+    await page.getByTestId("back-relations").click();
+    await page.getByTestId("relation-mother").click();
+    await expect(page.getByTestId("relation-mgm")).toContainText("Mother");
+    await page.getByRole("button", { name: "العربية" }).click();
+    await expect(page.locator('bdi[lang="ar"]')).toHaveCount(0);
   });
 
   test("zero-PHI logging check across console output and diagnostics report", async ({ page }) => {
@@ -243,7 +306,7 @@ test.describe("Family Interview Panel E2E suite", () => {
     }
   });
 
-  test("speed check: builds a 20-node 3-generation family by tapping only in well under 30s with overlap-free layout", async ({
+  test("speed check: builds a 20-node 3-generation family via Studio bursts and halo taps in well under 30s with overlap-free layout", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -252,36 +315,94 @@ test.describe("Family Interview Panel E2E suite", () => {
     const startedAt = Date.now();
     await page.getByTestId("button-family-sex-female").click();
 
-    // Add 3 sisters and 2 brothers to proband (7 -> 12 nodes)
+    // Add 3 sisters and 2 brothers to proband via 2 single-tap burst chips (7 -> 12 nodes)
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-burst-female-3").click();
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-burst-male-2").click();
+
+    // Add partner + 3 children (12 -> 16 nodes)
+    await focusPerson(page, "proband");
+    await page.getByTestId("halo-add-partner").click();
     for (let i = 0; i < 3; i++) {
-      await page.getByTestId("family-row-proband").click();
-      await page.getByRole("button", { name: "+Sister" }).click();
-    }
-    for (let i = 0; i < 2; i++) {
-      await page.getByTestId("family-row-proband").click();
-      await page.getByRole("button", { name: "+Brother" }).click();
+      await focusPerson(page, "proband");
+      await page.getByTestId("halo-add-child").click();
     }
 
-    // Add partner + 3 children (12 -> 16 nodes: +partner +3 children)
-    await page.getByTestId("family-row-proband").click();
-    await page.getByRole("button", { name: "+Partner" }).click();
-    for (let i = 0; i < 3; i++) {
-      await page.getByTestId("family-row-proband").click();
-      await page.getByRole("button", { name: "+Child" }).click();
-    }
-
-    // Add 2 maternal aunts & 2 paternal uncles (16 -> 20 nodes)
-    for (let i = 0; i < 2; i++) {
-      await page.getByTestId("family-row-mother").click();
-      await page.getByRole("button", { name: "+Sister" }).click();
-    }
-    for (let i = 0; i < 2; i++) {
-      await page.getByTestId("family-row-father").click();
-      await page.getByRole("button", { name: "+Brother" }).click();
-    }
+    // Add 2 maternal aunts & 2 paternal uncles via burst chips (16 -> 20 nodes)
+    await focusPerson(page, "mother");
+    await page.getByTestId("halo-burst-female-2").click();
+    await focusPerson(page, "father");
+    await page.getByTestId("halo-burst-male-2").click();
 
     const elapsedMs = Date.now() - startedAt;
     await expect(page.locator('g[role="img"]')).toHaveCount(20);
     expect(elapsedMs).toBeLessThan(30_000);
+
+    // Assert zero horizontal node collisions on any generation row
+    const coords = await page.locator('g[role="img"][id^="node-shape-"]').evaluateAll((els) =>
+      els
+        .map((el) => {
+          const tf = el.getAttribute("transform") ?? "";
+          const m = tf.match(/translate\(([-0-9.]+)[,\s]+([-0-9.]+)\)/);
+          return m ? { x: parseFloat(m[1]!), y: parseFloat(m[2]!) } : null;
+        })
+        .filter((pt): pt is { x: number; y: number } => pt !== null),
+    );
+    expect(coords).toHaveLength(20);
+    const byRow = new Map<number, number[]>();
+    for (const pt of coords) {
+      const rowY = Math.round(pt.y / 10) * 10;
+      const xs = byRow.get(rowY) ?? [];
+      xs.push(pt.x);
+      byRow.set(rowY, xs);
+    }
+    for (const xs of byRow.values()) {
+      xs.sort((a, b) => a - b);
+      for (let i = 1; i < xs.length; i += 1) {
+        expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(42);
+      }
+    }
   });
+});
+
+test("summary explains a conflicting age and opens the parent for correction", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 820 });
+  await openInterviewOnEmptyCanvas(page, "Interview review");
+  async function age(digit: string) {
+    await page.getByTestId("button-age-trigger").click();
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await page.getByRole("button", { name: digit, exact: true }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+  }
+  await age("8");
+  await focusPerson(page, "mother");
+  await age("2");
+  await page.getByTestId("tab-family-summary").click();
+  const issue = page.getByTestId("review-parentAge");
+  await expect(issue).toContainText("Mother");
+  await expect(issue).toContainText("Proband");
+  await issue.getByRole("button", { name: /Mother/ }).click();
+  await expect(page.getByTestId("tab-family-listen")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("button-age-trigger")).toContainText("2y");
+  await page.getByTestId("button-age-trigger").click();
+  await page.getByRole("button", { name: "9", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByTestId("tab-family-summary").click();
+  await expect(page.getByTestId("interview-review")).toBeVisible();
+  await expect(issue).toHaveCount(0);
+  await page.getByText("Unanswered by person").click();
+  await expect(page.getByTestId("open-mother")).toContainText("Clinical status");
+  await expect(page.getByTestId("open-mother")).not.toContainText("Age");
+
+  const marker = page.getByTestId("review-mark-mother");
+  await expect(marker).toHaveAccessibleName(/Mother.*Clinical status/);
+  const toggle = page.getByTestId("toggle-branch-map");
+  await toggle.click();
+  await expect(marker).toHaveCount(0);
+  await toggle.click();
+  await marker.click();
+  await expect(page.getByTestId("tab-family-listen")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("button-age-trigger")).toContainText("29y");
+  await expect(marker).toHaveCount(0);
 });

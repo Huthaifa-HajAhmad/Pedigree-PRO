@@ -83,6 +83,7 @@ export interface PedigreeEditorState {
   generationRailMode: "per-family" | "global";
   familyPanelOpen: boolean;
   familyPanelMode: "listen" | "sweep";
+  interviewSpotlight: boolean;
   forcePropertiesPanel: boolean;
 }
 
@@ -153,6 +154,7 @@ export const INITIAL_STATE: PedigreeEditorState = {
   generationRailMode: "per-family",
   familyPanelOpen: false,
   familyPanelMode: "listen",
+  interviewSpotlight: true,
   forcePropertiesPanel: false,
 };
 
@@ -251,10 +253,16 @@ export interface PedigreeEditorOps {
   openFamilyPanel: () => void;
   toggleFamilyPanel: () => void;
   interviewAddSibling: (sourceId: string, sex: "female" | "male") => void;
+  interviewAddSiblingsBatch: (sourceId: string, sex: "female" | "male", count: number) => void;
+  interviewClearUnaskedSiblings: (sourceId: string) => void;
   interviewAddChild: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
   interviewAddPartner: (sourceId: string) => void;
   interviewAddParents: (sourceId: string) => void;
-  interviewUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
+  interviewUpdateNode: (
+    nodeId: string,
+    updater: (node: PedigreeNode) => PedigreeNode,
+    opts?: { skipHistory?: boolean },
+  ) => void;
 }
 
 export interface PedigreeEditorMemo {

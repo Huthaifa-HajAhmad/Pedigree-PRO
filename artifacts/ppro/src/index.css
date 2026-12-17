@@ -200,8 +200,14 @@ body {
   .toast,
   .modal-backdrop,
   button[aria-label],
-  [role="toolbar"] {
+  [role="toolbar"],
+  [data-export-exclude="true"],
+  [data-family-panel="true"] {
     display: none !important;
+  }
+
+  [data-spotlight-dimmed="true"] {
+    opacity: 1 !important;
   }
 
   [data-print-area] {

@@ -34,6 +34,10 @@ import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
+import {
+  addInterviewSiblingsBatch,
+  markUnaskedSiblingsUnaffected,
+} from "@/features/pedigree-editor/interview-studio/interview-batch-mutations";
 import { seedBaseFamily, promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import {
@@ -587,6 +591,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         type: "SET_STATE",
         patch: {
           familyPanelOpen: true,
+          familyPanelMode: "listen",
           selectedIds: new Set([probandId]),
           selectedAnnotationId: null,
           viewBox: { x: cx - W / 2, y: cy - H / 2, zoom: 1 },
@@ -594,7 +599,20 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       });
       return;
     }
-    dispatch({ type: "SET_STATE", patch: { familyPanelOpen: true } });
+    const { canvas, selectedIds } = stateRef.current;
+    const focus =
+      (selectedIds.size === 1 && canvas.nodes.find((n) => selectedIds.has(n.id))) ||
+      canvas.nodes.find((n) => n.proband) ||
+      canvas.nodes[0];
+    dispatch({
+      type: "SET_STATE",
+      patch: {
+        familyPanelOpen: true,
+        familyPanelMode: "listen",
+        selectedIds: new Set(focus ? [focus.id] : []),
+        selectedAnnotationId: null,
+      },
+    });
   }, [dispatch]);
 
   const toggleFamilyPanel = useCallback(() => {
@@ -657,10 +675,34 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     [dispatch],
   );
 
-  const interviewUpdateNode = useCallback(
-    (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => {
+  const interviewAddSiblingsBatch = useCallback(
+    (sourceId: string, sex: "female" | "male", count: number) => {
+      dispatch({
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
+          const res = addInterviewSiblingsBatch(prev, sourceId, sex, count);
+          return { canvas: res.canvas, selectedId: res.createdIds[0] ?? null };
+        },
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewClearUnaskedSiblings = useCallback(
+    (sourceId: string) => {
       dispatch({
         type: "UPDATE_CANVAS",
+        updater: (prev) => markUnaskedSiblingsUnaffected(prev, sourceId).canvas,
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewUpdateNode = useCallback(
+    (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode, opts?: { skipHistory?: boolean }) => {
+      dispatch({
+        type: "UPDATE_CANVAS",
+        pushHistory: !opts?.skipHistory,
         updater: (prev) => {
           const promoted = promoteNodeAndPathToProband(prev, nodeId);
           return {
@@ -1195,6 +1237,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     W,
     H,
     isPreviewMode: state.isPreviewMode,
+    familyPanelOpen: state.familyPanelOpen,
     copySelectedNodes,
     pasteNodes,
   });
@@ -1363,6 +1406,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         openFamilyPanel,
         toggleFamilyPanel,
         interviewAddSibling,
+        interviewAddSiblingsBatch,
+        interviewClearUnaskedSiblings,
         interviewAddChild,
         interviewAddPartner,
         interviewAddParents,
@@ -1481,6 +1526,8 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       openFamilyPanel,
       toggleFamilyPanel,
       interviewAddSibling,
+      interviewAddSiblingsBatch,
+      interviewClearUnaskedSiblings,
       interviewAddChild,
       interviewAddPartner,
       interviewAddParents,

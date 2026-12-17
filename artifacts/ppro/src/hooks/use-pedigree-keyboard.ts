@@ -36,6 +36,7 @@ export interface UsePedigreeKeyboardParams {
   W: number;
   H: number;
   isPreviewMode?: boolean;
+  familyPanelOpen?: boolean;
   copySelectedNodes?: () => void;
   pasteNodes?: () => void;
 }
@@ -234,7 +235,7 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         k.navigateArrow(e.key as "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight");
         return;
       }
-      if (/^[0-9]$/.test(e.key) && !e.code.startsWith("Numpad") && k.selectedNode) {
+      if (/^[0-9]$/.test(e.key) && !e.code.startsWith("Numpad") && k.selectedNode && !k.familyPanelOpen) {
         e.preventDefault();
         k.updateSelectedNode({ insideText: e.key });
         return;
@@ -286,6 +287,7 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         return;
       }
       if (e.altKey) return;
+      if (k.familyPanelOpen) return;
       if (e.key === "l" || e.key === "L") {
         k.runAutoLayout(true, true);
         return;

@@ -1,18 +1,17 @@
-import { PanelLeftClose } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
-function PanelTitleBar({ onClose }: { onClose: () => void }) {
+function PanelTitleBar({ onClose, onSwitchToStudio }: { onClose: () => void; onSwitchToStudio?: () => void }) {
   return (
     <div className="flex items-center justify-between px-3 py-2 border-b border-border gap-2">
-      <span className="text-sm font-semibold tracking-tight text-foreground">Family Interview</span>
+      <span className="text-sm font-semibold tracking-tight text-foreground">Family Roster</span>
       <button
         type="button"
-        data-testid="button-close-family-panel"
-        onClick={onClose}
-        aria-label="Close family panel"
-        title="Collapse family panel"
-        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+        data-testid={onSwitchToStudio ? "button-switch-to-studio" : "button-close-family-panel"}
+        onClick={onSwitchToStudio ?? onClose}
+        className="flex items-center gap-2 px-3 min-h-11 text-sm font-semibold text-primary hover:bg-accent"
       >
-        <PanelLeftClose className="w-4 h-4" />
+        <ArrowLeft size={16} />
+        {onSwitchToStudio ? "Back to tree" : "Close family panel"}
       </button>
     </div>
   );
@@ -37,7 +36,7 @@ function PanelModeTabs({
           mode === "listen" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        Listen
+        Build family
       </button>
       <button
         type="button"
@@ -49,7 +48,7 @@ function PanelModeTabs({
           mode === "sweep" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        Sweep
+        Questions
       </button>
     </div>
   );
@@ -96,6 +95,7 @@ export interface FamilyPanelHeaderProps {
   onClose: () => void;
   onModeChange: (mode: "listen" | "sweep") => void;
   onNextQuestion: () => void;
+  onSwitchToStudio?: () => void;
 }
 
 export function FamilyPanelHeader({
@@ -106,10 +106,11 @@ export function FamilyPanelHeader({
   onClose,
   onModeChange,
   onNextQuestion,
+  onSwitchToStudio,
 }: FamilyPanelHeaderProps) {
   return (
     <>
-      <PanelTitleBar onClose={onClose} />
+      <PanelTitleBar onClose={onClose} onSwitchToStudio={onSwitchToStudio} />
       <div className="px-3 pt-2.5 pb-2 border-b border-border space-y-2">
         <PanelModeTabs mode={mode} onModeChange={onModeChange} />
         <SweepProgressBar answered={answered} total={total} pct={pct} onNextQuestion={onNextQuestion} />
