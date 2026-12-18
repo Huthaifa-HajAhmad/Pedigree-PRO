@@ -14,8 +14,8 @@ import {
   makeInterviewPerson,
   nextInterviewId,
 } from "@/features/pedigree-editor/utils/interview-mutations";
+import { makeSiblingSpace, siblingInsertX } from "@/features/pedigree-editor/utils/sibling-space";
 import { calculateKinship, createKinshipEvaluator } from "@/lib/inbreeding";
-import { makeSpaceAtX } from "@/lib/layout-engine";
 import { buildGenerations } from "@/lib/layout-shared";
 import { stripPlaceholders } from "@/lib/placeholderFilter";
 
@@ -50,8 +50,8 @@ export function addInterviewSiblingsBatch(
     siblingParentIds = pair.parentIds;
   }
 
-  const baseX = source.x + NODE_GAP;
-  const shiftedNodes = makeSpaceAtX(working.nodes, baseX, NODE_GAP * safeCount);
+  const baseX = siblingInsertX(working, source);
+  const shiftedNodes = makeSiblingSpace(working, sourceId, baseX, NODE_GAP * safeCount);
 
   const createdIds: string[] = [];
   const newNodes: PedigreeNode[] = [];
@@ -148,6 +148,8 @@ export function formatInbreedingFraction(f: number): string {
   for (const [val, label] of KNOWN_FRACTIONS) {
     if (Math.abs(f - val) < 1e-6) return label;
   }
+  // Never round a real, tiny coefficient down to a misleading "0".
+  if (f < 0.0001) return "<0.0001";
   return f.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
 }
 

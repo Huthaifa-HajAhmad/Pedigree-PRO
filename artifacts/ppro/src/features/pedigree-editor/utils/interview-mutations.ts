@@ -10,6 +10,7 @@ import {
   ROW_TOLERANCE,
 } from "@/lib/layout-engine";
 import { resolveTargetGenerationY } from "@/lib/layout-shared";
+import { makeSiblingSpace, siblingInsertX } from "./sibling-space";
 
 export { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type FamilyBlockKey };
 
@@ -140,8 +141,8 @@ export function addInterviewSibling(
   }
 
   const siblingId = nextId("fi_sib");
-  const sibX = source.x + NODE_GAP;
-  const shiftedNodes = makeSpaceAtX(working.nodes, sibX, NODE_GAP);
+  const sibX = siblingInsertX(working, source);
+  const shiftedNodes = makeSiblingSpace(working, sourceId, sibX, NODE_GAP);
   const newSibling = makePerson(siblingId, sex, sibX, source.y, false);
   const sibEdges: PedigreeEdge[] = siblingParentIds.map((pid) => ({
     id: nextId("e_pc"),

@@ -335,7 +335,7 @@ describe("layout-engine", () => {
       expect(newSib2.x).toBeCloseTo(300);
     });
 
-    it("shifts inner sibling and its couple partner as a rigid unit if it has a couple", () => {
+    it("shifts inner sibling and its couple partner as a rigid unit, sharing only the free space", () => {
       const nodes: PedigreeNode[] = [
         { id: "father", x: 150, y: 100, type: "male", ...baseNode },
         { id: "mother", x: 240, y: 100, type: "female", ...baseNode },
@@ -360,8 +360,12 @@ describe("layout-engine", () => {
 
       const newSib2 = result.find((n) => n.id === "sib2")!;
       const newPartner = result.find((n) => n.id === "partner2")!;
-      expect(newSib2.x).toBe(300);
-      expect(newPartner.x).toBe(390);
+      // Span 400 minus the required 96.8 (sib1|sib2) and 90 + 96.8 (partner2|sib3)
+      // leaves 116.4 of free space, split equally: 155 either side of the couple.
+      // (Uniform centre spacing put sib2 at 300 and left partner2 crowded at 110.)
+      expect(newSib2.x).toBeCloseTo(255, 5);
+      expect(newPartner.x).toBeCloseTo(345, 5);
+      expect(newSib2.x - 100).toBeCloseTo(500 - newPartner.x, 5);
     });
   });
 
