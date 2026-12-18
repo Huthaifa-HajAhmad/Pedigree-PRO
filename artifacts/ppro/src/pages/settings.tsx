@@ -108,9 +108,7 @@ function AppearanceTab() {
 
         {/* Color Palette Selector */}
         <div className="mt-4 pt-4 border-t border-border/50">
-          <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-2.5">
-            Accent Color
-          </label>
+          <label className="text-[11px] text-muted-foreground block mb-2.5">Accent Color</label>
           <div className="flex flex-wrap items-center gap-3">
             {COLOR_PALETTES.map((palette) => {
               const isActive = colorPalette === palette.id;
@@ -193,7 +191,7 @@ function CanvasTab() {
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs text-muted-foreground uppercase tracking-widest">Node Size</span>
+              <span className="text-xs text-muted-foreground">Node Size</span>
               <span className="text-xs font-mono text-foreground tabular-nums">{config.nodeSize}px</span>
             </div>
             <input
@@ -211,7 +209,7 @@ function CanvasTab() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Node Border Color</div>
+            <div className="text-xs text-muted-foreground mb-1.5">Node Border Color</div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -259,7 +257,7 @@ function CanvasTab() {
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs text-muted-foreground uppercase tracking-widest">Edge Width</span>
+              <span className="text-xs text-muted-foreground">Edge Width</span>
               <span className="text-xs font-mono text-foreground tabular-nums">{config.edgeWidthNormal}px</span>
             </div>
             <input
@@ -277,7 +275,7 @@ function CanvasTab() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Edge Color</div>
+            <div className="text-xs text-muted-foreground mb-1.5">Edge Color</div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -325,7 +323,7 @@ function CanvasTab() {
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs text-muted-foreground uppercase tracking-widest">Default Font Size</span>
+              <span className="text-xs text-muted-foreground">Default Font Size</span>
               <span className="text-xs font-mono text-foreground">{config.annFontSize ?? 12}px</span>
             </div>
             <div className="flex gap-1">
@@ -339,7 +337,7 @@ function CanvasTab() {
                   type="button"
                   key={s.v}
                   onClick={() => updateConfig("annFontSize", s.v)}
-                  className={`flex-1 py-1 rounded text-xs border transition-all ${
+                  className={`flex-1 py-1.5 rounded-full text-xs border cursor-pointer transition-all ${
                     (config.annFontSize ?? 12) === s.v
                       ? "border-primary text-primary bg-primary/10"
                       : "border-border text-muted-foreground hover:border-primary"
@@ -351,7 +349,7 @@ function CanvasTab() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Font Family</div>
+            <div className="text-xs text-muted-foreground mb-1.5">Font Family</div>
             <div className="grid grid-cols-2 gap-1">
               {[
                 { id: "Inter, sans-serif", label: "Inter" },
@@ -363,7 +361,7 @@ function CanvasTab() {
                   type="button"
                   key={f.id}
                   onClick={() => updateConfig("annFontFamily", f.id)}
-                  className={`py-1 rounded text-xs border transition-all ${
+                  className={`py-1.5 rounded-full text-xs border cursor-pointer transition-all ${
                     (config.annFontFamily ?? "Inter, sans-serif") === f.id
                       ? "border-primary text-primary bg-primary/10"
                       : "border-border text-muted-foreground hover:border-primary"
@@ -376,12 +374,12 @@ function CanvasTab() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Style</div>
+            <div className="text-xs text-muted-foreground mb-1.5">Style</div>
             <div className="flex gap-1">
               <button
                 type="button"
                 onClick={() => updateConfig("annBold", !(config.annBold ?? true))}
-                className={`flex-1 py-1 rounded text-xs border transition-all ${
+                className={`flex-1 py-1.5 rounded-full text-xs border cursor-pointer transition-all ${
                   (config.annBold ?? true)
                     ? "border-primary text-primary bg-primary/10"
                     : "border-border text-muted-foreground hover:border-primary"
@@ -393,7 +391,7 @@ function CanvasTab() {
               <button
                 type="button"
                 onClick={() => updateConfig("annUppercase", !(config.annUppercase ?? false))}
-                className={`flex-1 py-1 rounded text-xs border transition-all ${
+                className={`flex-1 py-1.5 rounded-full text-xs border cursor-pointer transition-all ${
                   (config.annUppercase ?? false)
                     ? "border-primary text-primary bg-primary/10"
                     : "border-border text-muted-foreground hover:border-primary"
@@ -405,14 +403,14 @@ function CanvasTab() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1.5">Default Position</div>
+            <div className="text-xs text-muted-foreground mb-1.5">Default Position</div>
             <div className="grid grid-cols-2 gap-1">
               {(["above", "below", "left", "right"] as const).map((p) => (
                 <button
                   type="button"
                   key={p}
                   onClick={() => updateConfig("annDefaultPos", p)}
-                  className={`py-1 rounded text-xs border capitalize transition-all ${
+                  className={`py-1.5 rounded-full text-xs border cursor-pointer capitalize transition-all ${
                     (config.annDefaultPos ?? "below") === p
                       ? "border-primary text-primary bg-primary/10"
                       : "border-border text-muted-foreground hover:border-primary"
@@ -454,7 +452,7 @@ function ToolbarTab() {
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs text-muted-foreground uppercase tracking-widest">Height</span>
+              <span className="text-xs text-muted-foreground">Height</span>
               <span className="text-xs font-mono text-foreground tabular-nums">{config.toolbarHeight ?? 96}px</span>
             </div>
             <input
@@ -496,7 +494,7 @@ function SecurityTab() {
           </p>
 
           <div className="grid grid-cols-2 gap-4 mt-2">
-            <div className="p-3 rounded-lg border border-border bg-card/40 flex flex-col space-y-1.5">
+            <div className="p-3 rounded-xl border border-border bg-card flex flex-col space-y-1.5">
               <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Browser Mode (sql.js)
               </span>
@@ -505,7 +503,7 @@ function SecurityTab() {
                 isolated in IndexedDB.
               </span>
             </div>
-            <div className="p-3 rounded-lg border border-border bg-card/40 flex flex-col space-y-1.5">
+            <div className="p-3 rounded-xl border border-border bg-card flex flex-col space-y-1.5">
               <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Desktop Mode (Tauri)
               </span>
@@ -562,7 +560,7 @@ function SecurityTab() {
             onClick={() => {
               void secureDisposalWithConfirmation();
             }}
-            className="px-3.5 py-2 text-xs font-medium text-destructive-foreground bg-destructive hover:bg-destructive/90 rounded-md transition-colors flex items-center gap-2"
+            className="px-3.5 py-2 text-xs font-medium text-destructive-foreground bg-destructive hover:bg-destructive/90 rounded-full transition-colors flex items-center gap-2"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Erase All Local Data
@@ -770,7 +768,7 @@ function DatabaseBackupSection() {
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="p-3.5 rounded-lg border border-border bg-card/40 flex flex-col justify-between space-y-3">
+            <div className="p-3.5 rounded-xl border border-border bg-card flex flex-col justify-between space-y-3">
               <div className="space-y-1">
                 <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <Download className="w-3.5 h-3.5 text-primary" /> Export Encrypted Backup
@@ -800,7 +798,7 @@ function DatabaseBackupSection() {
               </Button>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-border bg-card/40 flex flex-col justify-between space-y-3">
+            <div className="p-3.5 rounded-xl border border-border bg-card flex flex-col justify-between space-y-3">
               <div className="space-y-1">
                 <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <Upload className="w-3.5 h-3.5 text-primary" /> Restore Database
@@ -876,7 +874,7 @@ function DatabaseBackupSection() {
           )}
 
           {isDesktop && (
-            <div className="p-3 rounded-lg border border-border bg-card/40 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-xl border border-border bg-card flex items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-muted-foreground" /> Rotate Encryption Key
@@ -1229,12 +1227,9 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-full">
-      <nav
-        className="w-56 flex-shrink-0 border-r border-border p-3 flex flex-col"
-        style={{ background: "hsl(var(--sidebar))" }}
-      >
+      <nav className="w-56 flex-shrink-0 border-r border-border p-3 flex flex-col gap-0.5">
         <div className="px-3 py-2 mb-2">
-          <h1 className="text-sm font-semibold">Settings</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
           <p className="text-xs text-muted-foreground mt-0.5">Customize your workspace</p>
         </div>
         {TABS.map(({ id, label, icon: Icon }) => (
@@ -1242,10 +1237,10 @@ export default function SettingsPage() {
             type="button"
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors text-left ${
+            className={`w-full flex items-center gap-2.5 px-3 h-9 rounded-full border text-sm transition-colors text-left cursor-pointer ${
               activeTab === id
-                ? "bg-primary/10 text-primary font-medium"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                ? "bg-card border-border text-foreground font-medium surface-raised"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
             <Icon className="w-3.5 h-3.5 flex-shrink-0" />

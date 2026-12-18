@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { familyB, seedFamilyB } from "./fixtures/family-b";
 
 interface SeededProfile {
   id: string;
@@ -64,7 +65,7 @@ async function seedDashboardWorkspace(page: Page): Promise<void> {
   await expect(page.getByTestId("quick-new-pedigree")).toBeVisible({ timeout: 10_000 });
 }
 
-async function assertShellAndStatGeometry(page: Page, viewportHeight: number) {
+async function assertShellAndSummaryGeometry(page: Page, viewportHeight: number) {
   // 1. Sidebar version link sits fully inside the viewport (never clipped off bottom)
   const versionLink = page.getByTestId("sidebar-version-link");
   await expect(versionLink).toBeVisible();
@@ -73,18 +74,11 @@ async function assertShellAndStatGeometry(page: Page, viewportHeight: number) {
   expect(versionBox!.y).toBeGreaterThanOrEqual(0);
   expect(versionBox!.y + versionBox!.height).toBeLessThanOrEqual(viewportHeight + 1);
 
-  // 2. No stat card text overflows horizontally
-  const statOverflows = await page.locator('[data-testid="stat-card-sub"]').evaluateAll((elements) =>
-    elements.map((el) => ({
-      text: el.textContent,
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-    })),
-  );
-  expect(statOverflows.length).toBe(4);
-  for (const item of statOverflows) {
-    expect(item.scrollWidth, `Stat subtitle "${item.text}" overflowed`).toBeLessThanOrEqual(item.clientWidth + 1);
-  }
+  // 2. The workspace summary line wraps instead of overflowing horizontally
+  const summary = page.getByTestId("dashboard-summary");
+  await expect(summary).toBeVisible();
+  const overflow = await summary.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
 
   // 3. Document root does not scroll vertically (scrolling stays contained inside <main>)
   const docMetrics = await page.evaluate(() => ({
@@ -99,7 +93,7 @@ test.describe("Dashboard shell & responsive geometry", () => {
     { width: 820, height: 700 },
     { width: 1000, height: 700 },
   ]) {
-    test(`keeps sidebar footer visible, stats unclipped, and root unscrollable at ${viewport.width}x${viewport.height}`, async ({
+    test(`keeps sidebar footer visible, summary unclipped, and root unscrollable at ${viewport.width}x${viewport.height}`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -108,12 +102,34 @@ test.describe("Dashboard shell & responsive geometry", () => {
       // Default narrow desktop state: collapsed rail
       const toggle = page.getByTestId("sidebar-toggle");
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await assertShellAndStatGeometry(page, viewport.height);
+      await assertShellAndSummaryGeometry(page, viewport.height);
 
       // Expanded sidebar state after toggling
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await assertShellAndStatGeometry(page, viewport.height);
+      await assertShellAndSummaryGeometry(page, viewport.height);
     });
   }
+
+  test("previews the selected pedigree beside the list on a wide screen", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const canvas = familyB();
+    const stranger = { ...canvas.nodes[0]!, id: "X1", x: 1200, label: "Unlinked person" };
+    const id = await seedFamilyB(page, { ...canvas, nodes: [...canvas.nodes, stranger] });
+    await page.goto("/");
+
+    const preview = page.getByTestId("pedigree-preview");
+    await expect(preview.getByRole("row", { name: /Unlinked person/ })).toBeVisible({ timeout: 10_000 });
+    const chart = await preview
+      .getByRole("img", { name: /^Family chart of/ })
+      .locator("svg[viewBox]")
+      .boundingBox();
+    expect(chart!.height).toBeGreaterThan(200);
+
+    const row = page.getByTestId(`recent-pedigree-${id}`);
+    await row.click();
+    await expect(page).toHaveURL(/\/$/);
+    await row.dblclick();
+    await expect(page).toHaveURL(new RegExp(`/pedigrees/${id}$`));
+  });
 });

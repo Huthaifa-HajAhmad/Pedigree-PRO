@@ -72,7 +72,7 @@ export function ArrangeGroup({
             className="w-80 p-0 bg-popover border border-border shadow-xl rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
           >
             {/* Header */}
-            <div className="px-3 py-2 border-b border-border text-xs text-muted-foreground uppercase tracking-widest font-semibold">
+            <div className="px-3 py-2 border-b border-border text-xs text-muted-foreground font-medium">
               Auto Layout
             </div>
 
@@ -106,9 +106,7 @@ export function ArrangeGroup({
 
             {/* Gaps & Spacing Section */}
             <div className="p-4 border-b border-border space-y-3">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Gaps & Spacing
-              </div>
+              <div className="text-[11px] text-muted-foreground font-medium">Gaps & Spacing</div>
 
               {/* Sibling Gap (H) */}
               <div className="space-y-1">
@@ -196,9 +194,7 @@ export function ArrangeGroup({
 
             {/* Commands Section */}
             <div className="flex flex-col pb-2">
-              <div className="px-4 py-2 text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Commands
-              </div>
+              <div className="px-4 py-2 text-[11px] text-muted-foreground font-medium">Commands</div>
 
               {/* Arrange Selected */}
               <button
@@ -300,9 +296,7 @@ export function ArrangeGroup({
             sideOffset={4}
             className="min-w-[220px] p-0 bg-popover border border-border shadow-xl rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
           >
-            <div className="px-3 py-2 border-b border-border text-xs text-muted-foreground uppercase tracking-widest">
-              Generation Labels
-            </div>
+            <div className="px-3 py-2 border-b border-border text-xs text-muted-foreground">Generation Labels</div>
             <button
               type="button"
               onClick={() => {
@@ -378,9 +372,7 @@ export function ArrangeGroup({
         </Popover>
       </div>
       {!labelHidden && (
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
-          Arrange
-        </div>
+        <div className="text-[11px] text-muted-foreground text-center border-t border-border/40 pt-1">Arrange</div>
       )}
     </div>
   );

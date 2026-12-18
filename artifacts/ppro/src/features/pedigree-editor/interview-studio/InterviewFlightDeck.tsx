@@ -220,7 +220,7 @@ export function InterviewFlightDeck({
                 type="button"
                 data-testid="button-interview-undo-toast"
                 onClick={onUndo}
-                className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-foreground text-background text-xs font-semibold flex items-center gap-1.5 active:scale-[0.97]"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-foreground text-background text-xs font-semibold flex items-center gap-1.5 active:scale-[0.97]"
               >
                 <Undo2 className="w-3.5 h-3.5" />
                 <span>{undoNotice} · Undo</span>
@@ -236,7 +236,7 @@ export function InterviewFlightDeck({
               type="button"
               data-testid="button-next-question"
               onClick={activeQuestion || skippedCount ? onNextQuestion : () => onModeChange("summary")}
-              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-full text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
             >
               {activeQuestion ? "Next question →" : skippedCount ? "Review skipped" : "View summary"}
             </button>
@@ -305,7 +305,7 @@ export function InterviewFlightDeck({
               type="button"
               data-testid="button-family-advanced"
               onClick={onOpenAdvanced}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-border bg-card text-foreground font-medium hover:bg-accent"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-full border border-border bg-card text-foreground font-medium hover:bg-accent"
             >
               Advanced
             </button>
@@ -321,7 +321,7 @@ export function InterviewFlightDeck({
                 lang="ar"
                 aria-pressed={arabic}
                 onClick={() => setArabic(!arabic)}
-                className="flex min-h-11 items-center gap-2 rounded-lg border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                className="flex min-h-11 items-center gap-2 rounded-full border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
               >
                 <Languages size={17} />
                 العربية
@@ -366,7 +366,7 @@ export function InterviewFlightDeck({
                 lang="ar"
                 aria-pressed={arabic}
                 onClick={() => setArabic(!arabic)}
-                className="flex min-h-11 items-center gap-2 rounded-lg border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                className="flex min-h-11 items-center gap-2 rounded-full border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
               >
                 <Languages size={17} />
                 العربية

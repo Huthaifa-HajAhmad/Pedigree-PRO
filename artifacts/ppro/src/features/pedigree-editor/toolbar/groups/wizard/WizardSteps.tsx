@@ -20,7 +20,7 @@ function NumberInput({
         aria-label={`Decrease ${label}`}
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
-        className="w-7 h-7 rounded-md border border-border bg-card flex items-center justify-center hover:bg-muted disabled:opacity-30 transition-colors font-medium text-xs text-foreground cursor-pointer disabled:cursor-not-allowed"
+        className="w-7 h-7 rounded-full border border-border bg-card flex items-center justify-center hover:bg-muted disabled:opacity-30 transition-colors font-medium text-xs text-foreground cursor-pointer disabled:cursor-not-allowed"
       >
         -
       </button>

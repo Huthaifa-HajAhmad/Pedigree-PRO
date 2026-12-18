@@ -1,7 +1,9 @@
 import { Dna, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { OpenCharts } from "@/components/shell/OpenCharts";
 import { ProfileDock } from "@/components/shell/ProfileDock";
 import { SidebarNav } from "@/components/shell/SidebarNav";
+import { SidebarSearch } from "@/components/shell/SidebarSearch";
 import { SidebarStatus } from "@/components/shell/SidebarStatus";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -14,6 +16,7 @@ interface AppSidebarProps {
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   onNavigate: (href: string) => void;
+  onOpenSearch: () => void;
 }
 
 const SIDEBAR_NAV_ID = "primary-sidebar-nav";
@@ -27,6 +30,7 @@ export function AppSidebar({
   onToggleCollapse,
   onCloseMobile,
   onNavigate,
+  onOpenSearch,
 }: AppSidebarProps) {
   const isRail = !isMobile && collapsed;
   const isHiddenDrawer = isMobile && !mobileOpen;
@@ -46,7 +50,7 @@ export function AppSidebar({
       aria-controls={SIDEBAR_NAV_ID}
       aria-label={isRail ? "Expand sidebar" : "Collapse sidebar"}
       onClick={onToggleCollapse}
-      className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
+      className="w-8 h-8 rounded-full inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
     >
       {isRail ? (
         <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -60,9 +64,9 @@ export function AppSidebar({
     <aside
       aria-label="Workspace sidebar"
       inert={isHiddenDrawer ? true : undefined}
-      className={`shrink-0 flex h-full min-h-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform] duration-150 ${
+      className={`shrink-0 flex h-full min-h-0 flex-col bg-sidebar transition-[width,transform] duration-150 ${
         isMobile
-          ? `fixed inset-y-0 left-0 z-50 w-60 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`
+          ? `fixed inset-y-0 left-0 z-50 w-60 border-r border-sidebar-border ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`
           : isRail
             ? "w-[60px]"
             : "w-60"
@@ -70,13 +74,13 @@ export function AppSidebar({
     >
       {/* Brand & Collapse Header */}
       <div
-        className={`shrink-0 h-14 border-b border-sidebar-border flex items-center ${
-          isRail ? "justify-center px-2" : "justify-between gap-2 px-3.5"
+        className={`shrink-0 h-16 flex items-center ${
+          isRail ? "justify-center px-2" : "justify-between gap-2 pl-4 pr-3"
         }`}
       >
         {!isRail && (
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-[10px] bg-action text-action-foreground surface-action flex items-center justify-center shrink-0">
               <Dna className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -96,7 +100,7 @@ export function AppSidebar({
             type="button"
             aria-label="Close navigation"
             onClick={onCloseMobile}
-            className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -112,16 +116,20 @@ export function AppSidebar({
         )}
       </div>
 
-      {/* Primary Navigation */}
-      <SidebarNav
-        navId={SIDEBAR_NAV_ID}
-        location={location}
-        isRail={isRail}
-        onNavigate={isMobile ? onCloseMobile : undefined}
-      />
+      <SidebarSearch isRail={isRail} onOpen={onOpenSearch} />
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <SidebarNav
+          navId={SIDEBAR_NAV_ID}
+          location={location}
+          isRail={isRail}
+          onNavigate={isMobile ? onCloseMobile : undefined}
+        />
+        {!isRail && <OpenCharts onNavigate={isMobile ? onCloseMobile : undefined} />}
+      </div>
 
       {/* Pinned Footer: Profile Dock & Local Status */}
-      <div className="shrink-0 border-t border-sidebar-border bg-sidebar">
+      <div className="shrink-0">
         <ProfileDock
           isRail={isRail}
           onNavigate={(href) => {

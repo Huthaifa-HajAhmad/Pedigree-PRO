@@ -90,6 +90,21 @@ export function formatPatientName(patient: Pick<Patient, "first_name" | "last_na
   return full || "Unnamed Patient";
 }
 
+/** Newest edit first, keeping pedigrees whose title or linked patient's name contains the query. */
+export function findRecentPedigrees(
+  pedigrees: PedigreeSummary[],
+  query: string,
+  patientsById: Map<number, Patient>,
+): PedigreeSummary[] {
+  const needle = query.trim().toLowerCase();
+  const matches = (p: PedigreeSummary) => {
+    const patient = p.patient_id === null ? undefined : patientsById.get(p.patient_id);
+    const searchable = patient ? `${p.title}\n${formatPatientName(patient)}` : p.title;
+    return searchable.toLowerCase().includes(needle);
+  };
+  return pedigrees.filter(matches).sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+}
+
 export function getActivityActionMeta(action: string): { label: string; tone: ActivityTone } {
   switch (action) {
     case "created":

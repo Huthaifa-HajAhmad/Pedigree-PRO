@@ -53,7 +53,8 @@ body {
   overscroll-behavior: none;
 }
 
-@custom-variant dark (&:is(.dark *));
+/* The chart and the panels on it stay light, so dark styles must not apply there. */
+@custom-variant dark (&:is(.dark *):not(.canvas-spared, .canvas-spared *));
 
 @theme inline {
   --color-background: hsl(var(--background));
@@ -73,6 +74,10 @@ body {
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-primary-border: var(--primary-border);
+
+  --color-action: hsl(var(--action));
+  --color-action-foreground: hsl(var(--action-foreground));
+  --color-action-hover: hsl(var(--action-hover));
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -128,11 +133,11 @@ body {
   }
 
   html {
-    background-color: hsl(210 33% 97%);
+    background-color: hsl(240 14% 99%);
   }
 
   html.dark {
-    background-color: hsl(222 28% 6.5%);
+    background-color: hsl(240 5% 8.5%);
   }
 
   body {

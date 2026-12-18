@@ -24,13 +24,13 @@ function SiblingActions({
   const name = sex === "female" ? "sister" : "brother";
   const countAt = (x: number) => Math.min(5, 1 + Math.floor(Math.abs(x - (start.current ?? x)) / 28));
   return (
-    <div className="flex items-center overflow-hidden rounded-xl border border-border bg-card shadow-sm divide-x divide-border">
+    <div className="flex items-center overflow-hidden rounded-full border border-border bg-card surface-raised divide-x divide-border">
       <button
         type="button"
         aria-label={`Add ${name}`}
         title={`Add ${name} or drag for more`}
         data-testid={`halo-add-${name}`}
-        className="flex min-h-11 touch-none items-center gap-1 px-2 font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
+        className="flex min-h-11 touch-none items-center gap-1 px-3 font-medium bg-action text-action-foreground hover:bg-action-hover"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -80,7 +80,7 @@ function SiblingActions({
 
 export function SpatialHalo(props: Props) {
   const { sourceId, onAddParents, onAddPartner, onAddChild, canAddParents } = props;
-  const action = "flex items-center justify-center gap-1 min-h-11 px-2 hover:bg-accent text-foreground font-semibold";
+  const action = "flex items-center justify-center gap-1 min-h-11 px-3 hover:bg-accent text-foreground font-medium";
   return (
     <div
       data-testid="spatial-halo"
@@ -91,7 +91,7 @@ export function SpatialHalo(props: Props) {
     >
       <SiblingActions {...props} sex="female" />
       <SiblingActions {...props} sex="male" />
-      <div className="flex items-center rounded-xl border border-border bg-card divide-x divide-border shadow-sm">
+      <div className="flex items-center overflow-hidden rounded-full border border-border bg-card divide-x divide-border surface-raised">
         <button type="button" className={action} data-testid="halo-add-partner" onClick={() => onAddPartner(sourceId)}>
           <Plus size={14} />
           Partner

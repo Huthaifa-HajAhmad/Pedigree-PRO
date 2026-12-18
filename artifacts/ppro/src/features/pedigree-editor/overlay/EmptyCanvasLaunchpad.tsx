@@ -82,7 +82,7 @@ export function EmptyCanvasLaunchpad({
           type="button"
           data-testid="button-start-family-interview"
           onClick={onStartInterview}
-          className="group mt-5 flex w-full items-center gap-4 rounded-lg bg-primary p-4 text-left text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="group mt-5 flex w-full items-center gap-4 rounded-lg bg-action p-4 text-left text-action-foreground surface-action transition-colors hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-foreground/15">
             <ClipboardList className="h-5 w-5" aria-hidden="true" />

@@ -286,7 +286,7 @@ export function BulkSelectionSection({
                         <button
                           type="button"
                           onClick={() => onToggleCoupleInverted(e.id)}
-                          className="w-full h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
+                          className="w-full h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5" />
                           Flip Partner Order
@@ -394,7 +394,7 @@ export function BulkSelectionSection({
                 <button
                   type="button"
                   onClick={() => onCreateCoupleAndChild(maleId, femaleId)}
-                  className="w-full h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
+                  className="w-full h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Child
@@ -471,13 +471,11 @@ export function BulkSelectionSection({
             <PanelSection title="Bulk Status" icon={<Dna className="w-3.5 h-3.5" />}>
               <div className="space-y-3">
                 <div>
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                    Status (All)
-                  </span>
+                  <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">Status (All)</span>
                   <div
                     role="group"
                     aria-label="Bulk clinical status"
-                    className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-muted/45 border border-border/60"
+                    className="grid grid-cols-3 gap-1 p-1 rounded-full *:rounded-full! bg-muted/45 border border-border/60"
                   >
                     {(
                       [
@@ -493,7 +491,7 @@ export function BulkSelectionSection({
                           key={opt.value}
                           aria-pressed={isActive}
                           onClick={() => applyStatus(opt.value)}
-                          className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-md text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] ${
+                          className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-full text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] ${
                             isActive
                               ? "bg-card text-primary border-border/80 shadow-xs font-semibold"
                               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/45"
@@ -518,9 +516,7 @@ export function BulkSelectionSection({
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                    Flags (All)
-                  </span>
+                  <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">Flags (All)</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
@@ -586,15 +582,13 @@ export function BulkSelectionSection({
             <PanelSection title="Align & Distribute" icon={<LayoutGrid className="w-3.5 h-3.5" />}>
               <div className="space-y-3">
                 <div>
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                    Align
-                  </span>
+                  <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">Align</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
                       onClick={() => onAlignSelected("y")}
                       title="Align selected elements horizontally (same row)"
-                      className="h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
+                      className="h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
                     >
                       <AlignHorizontalJustifyCenter className="w-3.5 h-3.5" />
                       Row
@@ -603,7 +597,7 @@ export function BulkSelectionSection({
                       type="button"
                       onClick={() => onAlignSelected("x")}
                       title="Align selected elements vertically (same column)"
-                      className="h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
+                      className="h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center gap-1.5"
                     >
                       <AlignVerticalJustifyCenter className="w-3.5 h-3.5" />
                       Column
@@ -611,7 +605,7 @@ export function BulkSelectionSection({
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">
                     Distribute (3+ nodes)
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -620,7 +614,7 @@ export function BulkSelectionSection({
                       onClick={() => onDistributeSelected("x")}
                       disabled={selectedIds.size < 3}
                       title="Distribute selected elements horizontally"
-                      className="h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                      className="h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                     >
                       <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
                       Horizontal
@@ -630,7 +624,7 @@ export function BulkSelectionSection({
                       onClick={() => onDistributeSelected("y")}
                       disabled={selectedIds.size < 3}
                       title="Distribute selected elements vertically"
-                      className="h-8 text-xs font-medium border border-border/70 bg-muted/25 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                      className="h-8 text-xs font-medium border border-border/70 bg-card surface-raised rounded-full text-foreground hover:bg-muted/50 hover:text-foreground transition-[transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                     >
                       <AlignVerticalSpaceAround className="w-3.5 h-3.5" />
                       Vertical
@@ -643,10 +637,7 @@ export function BulkSelectionSection({
             <PanelSection title="Condition & Genotype" icon={<Stethoscope className="w-3.5 h-3.5" />}>
               <div className="space-y-3">
                 <div>
-                  <label
-                    htmlFor="bulk-condition"
-                    className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
-                  >
+                  <label htmlFor="bulk-condition" className="text-[11px] font-medium text-muted-foreground block mb-1">
                     Condition (All)
                   </label>
                   <input
@@ -666,9 +657,7 @@ export function BulkSelectionSection({
                 </div>
 
                 <div className="border-t border-border/50 pt-3 space-y-3">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                    Genotypes (All)
-                  </span>
+                  <span className="text-[11px] font-medium text-muted-foreground block">Genotypes (All)</span>
                   {(() => {
                     const getCommonGenotypeForIndex = (rowIdx: number) => {
                       const vals = selectedNodes

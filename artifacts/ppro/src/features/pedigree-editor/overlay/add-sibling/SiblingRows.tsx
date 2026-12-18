@@ -27,7 +27,8 @@ const TRAITS: ReadonlyArray<{ key: TraitKey; label: string }> = [
   { key: "proband", label: "Proband" },
 ];
 
-const SEGMENT_GROUP = "inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border/70 bg-muted/50 shrink-0";
+const SEGMENT_GROUP =
+  "inline-flex items-center gap-0.5 p-0.5 rounded-full *:rounded-full! border border-border/70 bg-muted/50 shrink-0";
 
 function traitRule(type: PedigreeNode["type"], key: TraitKey): { disabled: boolean; forcedOn: boolean; hint?: string } {
   if (type === "sab") {
@@ -78,7 +79,7 @@ export function SiblingRows({ siblings, updateSibling, deleteSibling }: SiblingR
                     aria-pressed={active}
                     title={opt.label}
                     onClick={() => updateSibling(idx, { type: opt.value })}
-                    className={`w-6 h-6 rounded-md border flex items-center justify-center transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                    className={`w-6 h-6 rounded-full border flex items-center justify-center transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                       active
                         ? "bg-card text-foreground border-border"
                         : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60"
@@ -103,7 +104,7 @@ export function SiblingRows({ siblings, updateSibling, deleteSibling }: SiblingR
                     aria-pressed={active}
                     title={rule.hint ?? t.label}
                     onClick={() => toggleTrait(sb, idx, t.key)}
-                    className={`h-6 px-2 rounded-md border text-[11px] font-medium transition-[background-color,color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                    className={`h-6 px-2 rounded-full border text-[11px] font-medium transition-[background-color,color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                       rule.disabled
                         ? active
                           ? "border-transparent text-muted-foreground/70 cursor-not-allowed"
@@ -135,7 +136,7 @@ export function SiblingRows({ siblings, updateSibling, deleteSibling }: SiblingR
               onClick={() => deleteSibling(idx)}
               aria-label={`Remove sibling ${sibNum}`}
               title="Remove"
-              className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-[background-color,color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-[background-color,color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

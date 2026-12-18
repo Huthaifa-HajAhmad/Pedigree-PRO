@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { SkipToContent } from "@/components/SkipToContent";
 import { AppSidebar } from "@/components/shell/AppSidebar";
+import { QuickSearch } from "@/components/shell/QuickSearch";
 import { useSidebarCollapsed } from "@/components/shell/use-sidebar-collapsed";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -28,6 +29,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -36,6 +38,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (restoreFocus) {
       requestAnimationFrame(() => menuButtonRef.current?.focus());
     }
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isSearchShortcut = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+      if (!isSearchShortcut) return;
+      e.preventDefault();
+      // Never open over another dialog, above all not behind the privacy lock screen.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      setSidebarOpen(false);
+      setSearchOpen(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   // Reset main pane scroll position on route change.
@@ -60,7 +76,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const drawerModalActive = isMobile && sidebarOpen;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background print:h-auto print:overflow-visible">
+    <div className="flex h-dvh flex-col overflow-hidden bg-sidebar print:h-auto print:overflow-visible">
       <SkipToContent />
 
       {!isOnline && (
@@ -82,7 +98,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             aria-expanded={sidebarOpen}
             inert={drawerModalActive ? true : undefined}
             onClick={() => setSidebarOpen((v) => !v)}
-            className="absolute top-3 left-3 z-40 p-2 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-[transform,background-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            className="absolute top-3 left-3 z-40 p-2 rounded-full border border-border bg-card text-foreground hover:bg-muted transition-[transform,background-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             {sidebarOpen ? (
               <X className="w-4 h-4" aria-hidden="true" />
@@ -105,6 +121,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           onToggleCollapse={toggleCollapsed}
           onCloseMobile={() => closeMobileDrawer(true)}
           onNavigate={navigate}
+          onOpenSearch={() => {
+            setSidebarOpen(false);
+            setSearchOpen(true);
+          }}
         />
 
         <main
@@ -112,11 +132,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           id="main-content"
           tabIndex={-1}
           inert={drawerModalActive ? true : undefined}
-          className="min-w-0 flex-1 overflow-y-auto focus:outline-none max-md:pt-14 print:overflow-visible"
+          className="min-w-0 flex-1 overflow-y-auto bg-background focus:outline-none max-md:pt-14 md:my-2.5 md:mr-2.5 md:rounded-2xl md:border md:border-border surface-raised print:overflow-visible"
         >
           {children}
         </main>
       </div>
+
+      {searchOpen && <QuickSearch onClose={() => setSearchOpen(false)} />}
     </div>
   );
 }

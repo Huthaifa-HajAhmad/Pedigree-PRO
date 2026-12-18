@@ -65,14 +65,14 @@ export default function Profiles() {
       <PageHeader icon={UserCircle} title="My Profile" subtitle="Your profile details and sharing key" />
 
       {isLoading ? (
-        <div className="border border-border rounded-lg bg-card p-6 space-y-6">
+        <div className="border border-border rounded-2xl bg-card surface-raised p-6 space-y-6">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-4 w-72" />
           <Skeleton className="h-4 w-56" />
           <Skeleton className="h-4 w-64" />
         </div>
       ) : !profile ? (
-        <div className="border border-border rounded-lg bg-card p-8 text-center">
+        <div className="border border-border rounded-2xl bg-card surface-raised p-8 text-center">
           <Shield className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground text-sm mb-4">No identity found. Creating one automatically…</p>
           <Button
@@ -83,12 +83,12 @@ export default function Profiles() {
           </Button>
         </div>
       ) : (
-        <div className="border border-border rounded-lg bg-card overflow-hidden max-w-2xl">
+        <div className="border border-border rounded-2xl bg-card surface-raised overflow-hidden max-w-2xl">
           {/* Header */}
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <UserCircle className="w-5 h-5 text-primary" />
+              <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
+                <UserCircle className="w-5 h-5 text-foreground" />
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-foreground">{profile.display_name}</h2>
@@ -99,7 +99,7 @@ export default function Profiles() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded hover:bg-muted"
+                className="h-8 px-3 rounded-full border border-border bg-card surface-raised flex items-center gap-1.5 text-[13px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Edit
@@ -110,7 +110,7 @@ export default function Profiles() {
                   type="button"
                   onClick={handleSave}
                   disabled={updateProfile.isPending}
-                  className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors px-2 py-1 rounded hover:bg-primary/10"
+                  className="h-8 px-3 rounded-full bg-action text-action-foreground surface-action flex items-center gap-1.5 text-[13px] font-medium hover:bg-action-hover transition-colors cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   Save
@@ -122,7 +122,7 @@ export default function Profiles() {
                     setDraftName(profile.display_name);
                     setDraftRole(profile.role_label);
                   }}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded hover:bg-muted"
+                  className="h-8 px-3 rounded-full border border-border bg-card surface-raised flex items-center gap-1.5 text-[13px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                   Cancel
@@ -135,9 +135,7 @@ export default function Profiles() {
           <div className="px-6 py-5 space-y-5">
             {/* Display Name */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Display Name
-              </label>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1.5">Display Name</label>
               {editing ? (
                 <input
                   value={draftName}
@@ -152,9 +150,7 @@ export default function Profiles() {
 
             {/* Role Label */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Role
-              </label>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1.5">Role</label>
               {editing ? (
                 <input
                   value={draftRole}
@@ -169,9 +165,7 @@ export default function Profiles() {
 
             {/* Profile ID */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Profile ID
-              </label>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1.5">Profile ID</label>
               <div className="flex items-center gap-2">
                 <code className="text-xs font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
                   {truncate(profile.id, 32)}
@@ -190,7 +184,7 @@ export default function Profiles() {
 
             {/* Public Key / Sharing Key */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
+              <label className="text-[11px] font-medium text-muted-foreground mb-1.5 flex items-center gap-1">
                 <KeyRound className="w-3 h-3" />
                 Sharing Key
               </label>
@@ -225,9 +219,7 @@ export default function Profiles() {
 
             {/* Created date */}
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                Created
-              </label>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1.5">Created</label>
               <p className="text-xs text-muted-foreground">
                 {new Date(profile.created_at).toLocaleDateString(undefined, {
                   year: "numeric",
@@ -240,7 +232,7 @@ export default function Profiles() {
 
           {/* Danger Zone */}
           <div className="border-t border-border px-6 py-5 bg-destructive/5 dark:bg-destructive/10">
-            <h3 className="text-xs font-bold text-destructive uppercase tracking-wider mb-1">Danger Zone</h3>
+            <h3 className="text-xs font-medium text-destructive mb-1">Danger Zone</h3>
             <p className="text-xs text-muted-foreground mb-4">
               Permanently delete this profile and its associated encryption keys. You will lose access to all pedigrees
               encrypted with this profile.
@@ -250,7 +242,7 @@ export default function Profiles() {
               size="sm"
               onClick={() => setDeleteConfirmOpen(true)}
               disabled={deleteProfile.isPending}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground font-bold"
+              className="hover:bg-destructive/90"
             >
               Delete Profile
             </Button>

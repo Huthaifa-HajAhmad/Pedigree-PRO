@@ -88,6 +88,7 @@ vi.mock("@workspace/api-client-react", () => ({
   }),
   useGetRecentActivity: () => ({ data: sampleActivity, isLoading: false }),
   useListPedigrees: () => ({ data: samplePedigrees, isLoading: false }),
+  useGetPedigree: () => ({ data: undefined, isError: false }),
   useListPatients: () => ({ data: samplePatients, isLoading: false }),
   useListProfiles: () => ({ data: sampleProfiles, isLoading: false }),
   useSwitchProfile: () => ({ mutate: vi.fn(), isPending: false }),
@@ -272,7 +273,7 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
     expect(screen.getByText("Welcome back, Dr. Sarah Chen")).toBeInTheDocument();
     expect(screen.getAllByText("BRCA1 Cascade Evaluation").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("Elena Vance").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("14 individuals")).toBeInTheDocument();
+    expect(screen.getByTestId("recent-pedigree-2")).toHaveTextContent("14 individuals");
     expect(screen.getByText("3×")).toBeInTheDocument();
     expect(screen.queryByText("pedigree_2")).not.toBeInTheDocument();
 
@@ -280,13 +281,12 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
   });
 
-  it("renders all four stat subtitles without truncation and groups activity by day", () => {
+  it("sums up the workspace in one line and groups activity by day", () => {
     renderWithQuery(<Dashboard />);
 
-    for (const sub of ["+1 this week", "Mapped nodes", "Registered", "Saved snapshots"]) {
-      const el = screen.getByText(sub);
-      expect(el).toBeInTheDocument();
-      expect(el.className).not.toMatch(/\btruncate\b/);
+    const summary = screen.getByTestId("dashboard-summary");
+    for (const part of ["1 pedigree", "+1 this week", "14 individuals", "1 patient", "3 versions"]) {
+      expect(summary).toHaveTextContent(part);
     }
 
     expect(screen.getByTestId("activity-day-group")).toBeInTheDocument();
@@ -343,6 +343,32 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
     expect(screen.getByTestId("profile-dock-menu")).toBeInTheDocument();
     expect(screen.getByTestId("profile-menu-copy-key")).toBeInTheDocument();
     expect(screen.getByTestId("profile-menu-manage")).toBeInTheDocument();
+  });
+
+  it("opens search from the sidebar and with Ctrl+K", () => {
+    renderWithQuery(
+      <Layout>
+        <div>Body</div>
+      </Layout>,
+    );
+
+    fireEvent.click(screen.getByTestId("sidebar-search"));
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+  });
+
+  it("does not open search over another dialog, such as the privacy lock screen", () => {
+    renderWithQuery(
+      <Layout>
+        <div role="alertdialog">Workstation locked</div>
+      </Layout>,
+    );
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("toggles sidebar collapse state, persists to safe-local-storage, and respects viewport defaults", () => {

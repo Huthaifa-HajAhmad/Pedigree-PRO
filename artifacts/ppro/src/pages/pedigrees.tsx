@@ -29,6 +29,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
+import { formatPatientName } from "@/lib/dashboard-utils";
 
 const schema = z.object({
   title: z.string().min(1, "Title required"),
@@ -39,6 +40,12 @@ type FormData = z.infer<typeof schema>;
 
 type SortField = "title" | "patient" | "versions" | "updated";
 type SortDir = "asc" | "desc";
+
+/** Compares by name in the chosen direction. Pedigrees without a patient stay last in both directions. */
+function comparePatientNames(a: string | null, b: string | null, dir: 1 | -1): number {
+  if (a === null || b === null) return Number(a === null) - Number(b === null);
+  return dir * a.localeCompare(b);
+}
 
 export default function Pedigrees() {
   const [search, setSearch] = useState("");
@@ -171,8 +178,13 @@ export default function Pedigrees() {
       setSortDir(sortDir === "asc" ? "desc" : "asc");
     } else {
       setSortField(field);
-      setSortDir(field === "title" ? "asc" : "desc");
+      setSortDir(field === "title" || field === "patient" ? "asc" : "desc");
     }
+  };
+
+  const patientName = (id: number | null) => {
+    const patient = patients?.find((p) => p.id === id);
+    return patient ? formatPatientName(patient) : null;
   };
 
   const sortedPedigrees = pedigrees
@@ -182,7 +194,7 @@ export default function Pedigrees() {
           case "title":
             return dir * a.title.localeCompare(b.title);
           case "patient":
-            return dir * ((a.patient_id ?? Number.MAX_SAFE_INTEGER) - (b.patient_id ?? Number.MAX_SAFE_INTEGER));
+            return comparePatientNames(patientName(a.patient_id), patientName(b.patient_id), dir);
           case "versions":
             return dir * (a.version_count - b.version_count);
           case "updated":
@@ -315,8 +327,8 @@ export default function Pedigrees() {
         testId="input-search"
       />
 
-      <div className="border border-border rounded overflow-hidden bg-card">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 border-b border-border text-xs text-muted-foreground uppercase tracking-widest">
+      <div className="border border-border rounded-2xl bg-card surface-raised overflow-hidden">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 border-b border-border text-xs text-muted-foreground">
           <button
             type="button"
             onClick={() => toggleSort("title")}
@@ -353,7 +365,7 @@ export default function Pedigrees() {
               <div
                 key={p.id}
                 data-testid={`row-pedigree-${p.id}`}
-                className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 text-sm hover:bg-accent transition-colors items-center"
+                className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 text-sm hover:bg-muted transition-colors items-center"
               >
                 <Link
                   href={`/pedigrees/${p.id}`}
@@ -361,14 +373,12 @@ export default function Pedigrees() {
                   className="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-4 items-center text-foreground hover:text-foreground hover:no-underline cursor-pointer"
                 >
                   <div className="col-span-2 flex items-center gap-2">
-                    <Dna className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                    <Dna className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                     <span className="font-medium truncate">{p.title}</span>
                   </div>
+                  <div className="text-muted-foreground text-xs truncate">{patientName(p.patient_id) ?? "—"}</div>
                   <div className="text-muted-foreground text-xs truncate">
-                    {p.patient_id ? `#${p.patient_id}` : "—"}
-                  </div>
-                  <div className="text-muted-foreground text-xs truncate">
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       {p.version_count} ver{p.version_count !== 1 ? "s" : ""}
                     </span>
                     <span className="mx-1.5 text-muted-foreground/40">·</span>

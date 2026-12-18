@@ -16,22 +16,31 @@ interface ReadOnlyCanvasProps {
   showGrid?: boolean;
   showAutoLabels?: boolean;
   autoLabels?: Map<string, string>;
+  /** For small previews: fills the container without a page frame and uses tighter margins. */
+  compact?: boolean;
 }
 
-function computeViewBox(nodes: PedigreeNode[]): { x: number; y: number; w: number; h: number } {
-  if (nodes.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
+const PAGE_MARGINS = { padX: 120, padY: 100, minW: 800, minH: 500 };
+const COMPACT_MARGINS = { padX: 50, padY: 60, minW: 480, minH: 280 };
+
+function computeViewBox(
+  nodes: PedigreeNode[],
+  margins: typeof PAGE_MARGINS,
+): { x: number; y: number; w: number; h: number } {
+  if (nodes.length === 0) return { x: 0, y: 0, w: margins.minW, h: margins.minH };
   const xs = nodes.map((n) => n.x);
   const ys = nodes.map((n) => n.y);
   const labelMaxW = Math.max(...nodes.map((n) => (n.label?.length ?? 0) * 7));
-  const padX = Math.max(120, labelMaxW + 40);
-  const padY = 100;
+  const padX = Math.max(margins.padX, labelMaxW + 40);
+  const { padY } = margins;
   const minX = Math.min(...xs) - padX;
   const minY = Math.min(...ys) - padY;
   const maxX = Math.max(...xs) + padX;
   const maxY = Math.max(...ys) + padY;
-  const w = Math.max(maxX - minX, 800);
-  const h = Math.max(maxY - minY, 500);
-  return { x: minX, y: minY, w, h };
+  const w = Math.max(maxX - minX, margins.minW);
+  const h = Math.max(maxY - minY, margins.minH);
+  // A small family is narrower than the minimum view, so centre it in the spare space.
+  return { x: (minX + maxX - w) / 2, y: (minY + maxY - h) / 2, w, h };
 }
 
 function AnnotationReadOnly({ canvas }: { canvas: CanvasData }) {
@@ -125,7 +134,7 @@ function AnnotationReadOnly({ canvas }: { canvas: CanvasData }) {
 function SibshipLayer({
   edges,
   nodes,
-  annotations = [],
+  annotations = NO_ANNOTATIONS,
   showAutoLabels = false,
   autoLabels,
   familyOffsets,
@@ -189,14 +198,19 @@ function SibshipLayer({
   );
 }
 
+/** Shared empty defaults, so a missing prop does not look like a new value on every render. */
+const NO_LABELS = new Map<string, string>();
+const NO_ANNOTATIONS: never[] = [];
+
 export function ReadOnlyCanvas({
   canvas,
   showGrid = false,
   showAutoLabels = false,
-  autoLabels = new Map<string, string>(),
+  autoLabels = NO_LABELS,
+  compact = false,
 }: ReadOnlyCanvasProps) {
   const { config } = useCanvasConfig();
-  const { x, y, w, h } = computeViewBox(canvas.nodes);
+  const { x, y, w, h } = computeViewBox(canvas.nodes, compact ? COMPACT_MARGINS : PAGE_MARGINS);
   const effectivePlaceholderIds = useMemo(
     () => getEffectivePlaceholderIds(canvas.nodes, canvas.edges),
     [canvas.nodes, canvas.edges],
@@ -287,9 +301,13 @@ export function ReadOnlyCanvas({
   ]);
 
   return (
-    <div className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center p-4">
+    <div
+      className={`flex-1 overflow-hidden relative canvas-spared flex items-center justify-center ${compact ? "" : "p-4"}`}
+    >
       <div
-        className="relative bg-white shadow-md border border-border/75 rounded-lg overflow-hidden flex-shrink-0 theme-light-canvas"
+        className={`relative bg-white overflow-hidden flex-shrink-0 theme-light-canvas ${
+          compact ? "" : "shadow-md border border-border/75 rounded-lg"
+        }`}
         style={{
           aspectRatio: `${w} / ${h}`,
           width: "100%",

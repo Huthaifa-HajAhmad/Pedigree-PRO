@@ -26,7 +26,7 @@ const CHILDREN: ReadonlyArray<{ sex: PedigreeNode["type"]; label: string }> = [
 ];
 
 const chip =
-  "flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary";
+  "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary";
 
 /**
  * What a clinician usually records next about two people: how a couple is

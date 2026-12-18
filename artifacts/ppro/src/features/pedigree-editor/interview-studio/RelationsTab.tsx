@@ -59,7 +59,7 @@ export function RelationsTab({
             type="button"
             data-testid="button-pair-actions"
             onClick={onOpenPairActions}
-            className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent"
+            className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium hover:bg-accent"
           >
             <HeartHandshake className="h-4 w-4" aria-hidden="true" />
             Link, twins or children
@@ -116,7 +116,7 @@ export function RelationsTab({
           lang="ar"
           aria-pressed={arabic}
           onClick={toggle}
-          className="flex min-h-11 items-center gap-2 rounded-lg border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+          className="flex min-h-11 items-center gap-2 rounded-full border px-3 font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
         >
           <Languages size={18} />
           العربية
@@ -129,7 +129,7 @@ export function RelationsTab({
         type="search"
         aria-label="Filter relatives"
         placeholder="Find a name, number or relationship"
-        className="h-11 w-full rounded-lg border bg-background px-3 text-sm"
+        className="h-11 w-full rounded-xl border bg-background px-3 text-sm"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />

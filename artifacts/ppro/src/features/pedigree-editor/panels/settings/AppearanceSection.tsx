@@ -29,7 +29,7 @@ export function AppearanceSection() {
                     boxShadow: isActive ? `0 0 0 2px ${t.accent}` : `0 0 0 1px ${t.accent}40`,
                   }}
                 />
-                <span className="text-[11px] font-bold truncate flex-1">{t.name}</span>
+                <span className="text-[11px] font-semibold truncate flex-1">{t.name}</span>
                 {isActive && <Check className="w-2.5 h-2.5 text-primary flex-shrink-0" />}
               </div>
               <span className="text-[9px] text-muted-foreground leading-tight group-hover:text-foreground/80 transition-colors">
@@ -41,7 +41,7 @@ export function AppearanceSection() {
       </div>
 
       <div className="mt-3 pt-3 border-t border-border/30">
-        <label className="text-[10px] text-muted-foreground uppercase tracking-wider block mb-2">Accent Color</label>
+        <label className="text-[11px] text-muted-foreground block mb-2">Accent Color</label>
         <div className="flex flex-wrap items-center gap-2">
           {COLOR_PALETTES.map((palette) => {
             const isActive = colorPalette === palette.id;

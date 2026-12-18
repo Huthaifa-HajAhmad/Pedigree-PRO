@@ -15,7 +15,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Node Gap</span>
+              <span className="text-[11px] text-muted-foreground font-medium">Node Gap</span>
               {config.nodeGap !== 96.8 && (
                 <button
                   type="button"
@@ -55,9 +55,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Between Gen Gap
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Between Gen Gap</span>
               {config.genGrid !== 120 && (
                 <button
                   type="button"
@@ -97,9 +95,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Sibship Drop Height
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Sibship Drop Height</span>
               {config.sibshipDropHeight !== 30 && (
                 <button
                   type="button"
@@ -139,9 +135,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Monozygotic Twin Gap
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Monozygotic Twin Gap</span>
               {config.twinGapMono !== undefined && config.twinGapMono !== 22 && (
                 <button
                   type="button"
@@ -181,9 +175,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Dizygotic Twin Gap
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Dizygotic Twin Gap</span>
               {config.twinGapDizygotic !== undefined && config.twinGapDizygotic !== 32 && (
                 <button
                   type="button"
@@ -223,9 +215,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Couple Spacing
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Couple Spacing</span>
               {config.coupleSpacing !== undefined && config.coupleSpacing !== 96.8 && (
                 <button
                   type="button"
@@ -265,9 +255,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Horizontal Node Spacing
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Horizontal Node Spacing</span>
               {config.hSpacing !== undefined && config.hSpacing !== 110 && (
                 <button
                   type="button"
@@ -307,9 +295,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Bridge Arc Radius
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Bridge Arc Radius</span>
               {config.edgeArcRadius !== undefined && config.edgeArcRadius !== 6 && (
                 <button
                   type="button"
@@ -353,9 +339,7 @@ export function LayoutSpacingSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Minimization Sweeps
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Minimization Sweeps</span>
               {config.crossingMinimizationSweeps !== undefined && config.crossingMinimizationSweeps !== 15 && (
                 <button
                   type="button"

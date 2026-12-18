@@ -51,7 +51,7 @@ export function RiskCalculatorPanel({
   return (
     <div className="space-y-4">
       {/* Mode tabs - styled as a segmented control */}
-      <div className="bg-muted/60 border border-border/60 rounded-lg p-1">
+      <div className="bg-muted/60 border border-border/60 rounded-full *:rounded-full! p-1">
         <div className="grid grid-cols-4 gap-1">
           {MODES.map((m) => (
             <button
@@ -80,7 +80,7 @@ export function RiskCalculatorPanel({
               <div className="flex justify-between items-center mb-1.5">
                 <span className="text-xs font-medium text-foreground leading-tight pr-2">{e.label}</span>
                 <span
-                  className="text-xs font-bold flex-shrink-0 px-1.5 py-0.5 rounded bg-background border border-border/50"
+                  className="text-xs font-semibold flex-shrink-0 px-1.5 py-0.5 rounded bg-background border border-border/50"
                   style={{ color: colors.text }}
                 >
                   {e.percent}
@@ -112,7 +112,7 @@ export function RiskCalculatorPanel({
 
         {result.mathSteps && result.mathSteps.length > 0 && (
           <details className="pt-2 mt-2 border-t border-border/40">
-            <summary className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground outline-none select-none">
+            <summary className="text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground outline-none select-none">
               Calculation Math Steps
             </summary>
             <div className="mt-2 pl-2 border-l border-primary/30 space-y-1.5">
@@ -255,10 +255,10 @@ export function RiskPanelSidebar({
             ] as const
           ).map(({ label, value, color }) => (
             <div key={label} className="border border-border/80 rounded-lg p-2 text-center bg-card/50">
-              <div className="text-xl font-bold" style={{ color: color ?? "inherit" }}>
+              <div className="text-xl font-semibold" style={{ color: color ?? "inherit" }}>
                 {value}
               </div>
-              <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">{label}</div>
+              <div className="text-[11px] text-muted-foreground font-medium">{label}</div>
             </div>
           ))}
         </div>
@@ -267,10 +267,7 @@ export function RiskPanelSidebar({
       {mode === "AR" && (
         <PanelSection title="Carrier Settings">
           <div className="space-y-1.5">
-            <label
-              htmlFor="carrier-rate-select"
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
-            >
+            <label htmlFor="carrier-rate-select" className="text-[11px] font-medium text-muted-foreground">
               Population Carrier Rate
             </label>
             <select
@@ -411,7 +408,7 @@ export function RiskPanelSidebar({
                       ({ id: res.nodeId, type: "unknown", label: res.label } as any),
                   )}
                 </span>
-                <span className="text-xs font-bold text-primary bg-background border border-border/50 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-semibold text-primary bg-background border border-border/50 px-1.5 py-0.5 rounded">
                   F = {(res.fValue * 100).toFixed(2)}%
                 </span>
               </div>
@@ -437,7 +434,7 @@ export function RiskPanelSidebar({
       )}
 
       <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg p-3 space-y-1 mt-4 mx-3 mb-2">
-        <div className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+        <div className="text-[11px] font-medium text-amber-600 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5" /> Clinical Disclaimer
         </div>
         <p className="text-[10px] text-muted-foreground leading-relaxed font-sans">

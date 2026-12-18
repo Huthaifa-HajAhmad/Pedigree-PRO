@@ -97,7 +97,7 @@ export function InterviewListenDeck({
               type="button"
               data-testid="button-clear-unasked-siblings"
               onClick={() => onClearUnaskedSiblings(selectedNode.id)}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-md border border-primary bg-accent text-accent-foreground text-xs font-semibold flex items-center gap-1.5 hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97]"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-full border border-primary bg-accent text-accent-foreground text-xs font-semibold flex items-center gap-1.5 hover:bg-primary hover:text-primary-foreground transition-colors active:scale-[0.97]"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Mark {unaskedSibs.length} sibs unaffected</span>

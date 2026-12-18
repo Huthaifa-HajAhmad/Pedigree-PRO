@@ -15,9 +15,7 @@ export function CanvasGridSection() {
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Grid Intensity
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Grid Intensity</span>
               {config.gridOpacity !== 0.1 && (
                 <button
                   type="button"
@@ -46,14 +44,14 @@ export function CanvasGridSection() {
 
         {/* Grid Style selector */}
         <div className="space-y-1.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Grid Style</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Grid Style</span>
           <div className="grid grid-cols-3 gap-1">
             {(["lines", "dots", "crosses"] as const).map((style) => (
               <button
                 type="button"
                 key={style}
                 onClick={() => updateConfig({ gridStyle: style })}
-                className={`px-2 py-1 text-[10px] font-semibold rounded border capitalize transition-all ${
+                className={`px-2 py-1 text-[10px] font-semibold rounded-full border capitalize transition-all ${
                   (config.gridStyle ?? "lines") === style
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card hover:bg-accent/40 text-muted-foreground"

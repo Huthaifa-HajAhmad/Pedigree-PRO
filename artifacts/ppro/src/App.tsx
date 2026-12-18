@@ -33,7 +33,7 @@ function PageLoader() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 bg-background">
       <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      <div className="text-sm font-medium text-primary tracking-wider">Loading…</div>
+      <div className="text-sm text-muted-foreground">Loading…</div>
     </div>
   );
 }

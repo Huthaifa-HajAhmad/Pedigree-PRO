@@ -176,7 +176,7 @@ export function ConnectGroup({
                   <path d="M16.2 12 v5.4 M13.8 16.2 h4.8" />
                 </svg>
                 {twinSelectMode && twinCandidateIds.size > 0 && (
-                  <span className="absolute -top-1 -right-1.5 bg-amber-500 text-white text-[9px] font-bold rounded-full min-w-[14px] h-[14px] flex items-center justify-center px-0.5">
+                  <span className="absolute -top-1 -right-1.5 bg-amber-500 text-white text-[9px] font-semibold rounded-full min-w-[14px] h-[14px] flex items-center justify-center px-0.5">
                     {twinCandidateIds.size}
                   </span>
                 )}
@@ -190,9 +190,7 @@ export function ConnectGroup({
             className="w-48 p-0 bg-popover border border-border shadow-lg rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">
-              Twin type
-            </div>
+            <div className="px-3 py-1.5 text-xs text-muted-foreground border-b border-border">Twin type</div>
             <button
               type="button"
               onClick={(e) => {
@@ -239,9 +237,7 @@ export function ConnectGroup({
             sideOffset={4}
             className="w-44 p-0 bg-popover border border-border shadow-lg rounded-lg overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
           >
-            <div className="px-3 py-1.5 text-xs text-muted-foreground uppercase tracking-widest border-b border-border">
-              More connections
-            </div>
+            <div className="px-3 py-1.5 text-xs text-muted-foreground border-b border-border">More connections</div>
             <button
               type="button"
               data-testid="button-link-couple"
@@ -276,9 +272,7 @@ export function ConnectGroup({
       </div>
 
       {!labelHidden && (
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
-          Connect
-        </div>
+        <div className="text-[11px] text-muted-foreground text-center border-t border-border/40 pt-1">Connect</div>
       )}
     </div>
   );

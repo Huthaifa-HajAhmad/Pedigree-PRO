@@ -6,16 +6,16 @@
   --glow-strong: rgba(37, 99, 235, 0.45);
   --glow-soft: rgba(37, 99, 235, 0.18);
   --glass-bdr: rgba(37, 99, 235, 0.12);
-  --button-outline: rgba(37, 99, 235, 0.12);
   --badge-outline: rgba(37, 99, 235, 0.07);
-  --ring: 221 83% 53%;
-  --primary: 221 83% 53%;
-  --primary-border: hsl(221 83% 45%);
+  --ring: 221 83% 49%;
+  --paper-primary: 221 83% 49%;
+  --primary: 221 83% 49%;
+  --primary-border: hsl(221 83% 41%);
   --accent: 221 100% 95%;
-  --accent-foreground: 221 83% 45%;
-  --sidebar-primary: 221 83% 53%;
-  --sidebar-primary-border: hsl(221 83% 45%);
-  --sidebar-ring: 221 83% 53%;
+  --accent-foreground: 221 83% 49%;
+  --sidebar-primary: 221 83% 49%;
+  --sidebar-primary-border: hsl(221 83% 41%);
+  --sidebar-ring: 221 83% 49%;
 }
 .dark [data-color="blue"],
 .dark[data-color="blue"] {
@@ -23,16 +23,15 @@
   --glow-strong: rgba(59, 130, 246, 0.5);
   --glow-soft: rgba(59, 130, 246, 0.2);
   --glass-bdr: rgba(59, 130, 246, 0.14);
-  --button-outline: rgba(59, 130, 246, 0.14);
   --badge-outline: rgba(59, 130, 246, 0.08);
-  --ring: 221 83% 60%;
-  --primary: 221 83% 60%;
-  --primary-border: hsl(221 83% 52%);
+  --ring: 221 83% 68%;
+  --primary: 221 83% 68%;
+  --primary-border: hsl(221 83% 60%);
   --accent: 221 40% 16%;
   --accent-foreground: 221 83% 75%;
-  --sidebar-primary: 221 83% 60%;
-  --sidebar-primary-border: hsl(221 83% 52%);
-  --sidebar-ring: 221 83% 60%;
+  --sidebar-primary: 221 83% 68%;
+  --sidebar-primary-border: hsl(221 83% 60%);
+  --sidebar-ring: 221 83% 68%;
 }
 
 /* 2. Sky */
@@ -41,16 +40,16 @@
   --glow-strong: rgba(2, 132, 199, 0.45);
   --glow-soft: rgba(2, 132, 199, 0.18);
   --glass-bdr: rgba(2, 132, 199, 0.12);
-  --button-outline: rgba(2, 132, 199, 0.12);
   --badge-outline: rgba(2, 132, 199, 0.07);
-  --ring: 199 89% 48%;
-  --primary: 199 89% 48%;
-  --primary-border: hsl(199 89% 40%);
+  --ring: 199 89% 31%;
+  --paper-primary: 199 89% 31%;
+  --primary: 199 89% 31%;
+  --primary-border: hsl(199 89% 23%);
   --accent: 199 100% 95%;
-  --accent-foreground: 199 89% 40%;
-  --sidebar-primary: 199 89% 48%;
-  --sidebar-primary-border: hsl(199 89% 40%);
-  --sidebar-ring: 199 89% 48%;
+  --accent-foreground: 199 89% 31%;
+  --sidebar-primary: 199 89% 31%;
+  --sidebar-primary-border: hsl(199 89% 23%);
+  --sidebar-ring: 199 89% 31%;
 }
 .dark [data-color="sky"],
 .dark[data-color="sky"] {
@@ -58,7 +57,6 @@
   --glow-strong: rgba(56, 189, 248, 0.5);
   --glow-soft: rgba(56, 189, 248, 0.2);
   --glass-bdr: rgba(56, 189, 248, 0.14);
-  --button-outline: rgba(56, 189, 248, 0.14);
   --badge-outline: rgba(56, 189, 248, 0.08);
   --ring: 199 89% 60%;
   --primary: 199 89% 60%;
@@ -76,16 +74,16 @@
   --glow-strong: rgba(13, 148, 136, 0.45);
   --glow-soft: rgba(13, 148, 136, 0.18);
   --glass-bdr: rgba(13, 148, 136, 0.12);
-  --button-outline: rgba(13, 148, 136, 0.12);
   --badge-outline: rgba(13, 148, 136, 0.07);
-  --ring: 173 80% 40%;
-  --primary: 173 80% 40%;
-  --primary-border: hsl(173 80% 32%);
+  --ring: 173 80% 24%;
+  --paper-primary: 173 80% 24%;
+  --primary: 173 80% 24%;
+  --primary-border: hsl(173 80% 16%);
   --accent: 173 100% 95%;
-  --accent-foreground: 173 80% 32%;
-  --sidebar-primary: 173 80% 40%;
-  --sidebar-primary-border: hsl(173 80% 32%);
-  --sidebar-ring: 173 80% 40%;
+  --accent-foreground: 173 80% 24%;
+  --sidebar-primary: 173 80% 24%;
+  --sidebar-primary-border: hsl(173 80% 16%);
+  --sidebar-ring: 173 80% 24%;
 }
 .dark [data-color="teal"],
 .dark[data-color="teal"] {
@@ -93,7 +91,6 @@
   --glow-strong: rgba(45, 212, 191, 0.5);
   --glow-soft: rgba(45, 212, 191, 0.2);
   --glass-bdr: rgba(45, 212, 191, 0.14);
-  --button-outline: rgba(45, 212, 191, 0.14);
   --badge-outline: rgba(45, 212, 191, 0.08);
   --ring: 173 80% 55%;
   --primary: 173 80% 55%;
@@ -111,16 +108,16 @@
   --glow-strong: rgba(217, 119, 6, 0.45);
   --glow-soft: rgba(217, 119, 6, 0.18);
   --glass-bdr: rgba(217, 119, 6, 0.12);
-  --button-outline: rgba(217, 119, 6, 0.12);
   --badge-outline: rgba(217, 119, 6, 0.07);
-  --ring: 38 92% 50%;
-  --primary: 38 92% 50%;
-  --primary-border: hsl(38 92% 42%);
+  --ring: 30 92% 31%;
+  --paper-primary: 30 92% 31%;
+  --primary: 30 92% 31%;
+  --primary-border: hsl(30 92% 23%);
   --accent: 38 100% 95%;
-  --accent-foreground: 38 92% 42%;
-  --sidebar-primary: 38 92% 50%;
-  --sidebar-primary-border: hsl(38 92% 42%);
-  --sidebar-ring: 38 92% 50%;
+  --accent-foreground: 30 92% 31%;
+  --sidebar-primary: 30 92% 31%;
+  --sidebar-primary-border: hsl(30 92% 23%);
+  --sidebar-ring: 30 92% 31%;
 }
 .dark [data-color="amber"],
 .dark[data-color="amber"] {
@@ -128,7 +125,6 @@
   --glow-strong: rgba(245, 158, 11, 0.5);
   --glow-soft: rgba(245, 158, 11, 0.2);
   --glass-bdr: rgba(245, 158, 11, 0.14);
-  --button-outline: rgba(245, 158, 11, 0.14);
   --badge-outline: rgba(245, 158, 11, 0.08);
   --ring: 38 92% 60%;
   --primary: 38 92% 60%;
@@ -146,16 +142,16 @@
   --glow-strong: rgba(99, 102, 241, 0.45);
   --glow-soft: rgba(99, 102, 241, 0.18);
   --glass-bdr: rgba(99, 102, 241, 0.12);
-  --button-outline: rgba(99, 102, 241, 0.12);
   --badge-outline: rgba(99, 102, 241, 0.07);
-  --ring: 239 84% 67%;
-  --primary: 239 84% 67%;
-  --primary-border: hsl(239 84% 59%);
+  --ring: 239 84% 61%;
+  --paper-primary: 239 84% 61%;
+  --primary: 239 84% 61%;
+  --primary-border: hsl(239 84% 53%);
   --accent: 239 100% 95%;
-  --accent-foreground: 239 84% 59%;
-  --sidebar-primary: 239 84% 67%;
-  --sidebar-primary-border: hsl(239 84% 59%);
-  --sidebar-ring: 239 84% 67%;
+  --accent-foreground: 239 84% 61%;
+  --sidebar-primary: 239 84% 61%;
+  --sidebar-primary-border: hsl(239 84% 53%);
+  --sidebar-ring: 239 84% 61%;
 }
 .dark [data-color="indigo"],
 .dark[data-color="indigo"] {
@@ -163,16 +159,15 @@
   --glow-strong: rgba(100, 117, 247, 0.55);
   --glow-soft: rgba(100, 117, 247, 0.22);
   --glass-bdr: rgba(100, 117, 247, 0.14);
-  --button-outline: rgba(100, 117, 247, 0.14);
   --badge-outline: rgba(100, 117, 247, 0.08);
-  --ring: 235 75% 62%;
-  --primary: 235 75% 62%;
-  --primary-border: hsl(235 75% 52%);
+  --ring: 235 75% 73%;
+  --primary: 235 75% 73%;
+  --primary-border: hsl(235 75% 65%);
   --accent: 235 40% 18%;
   --accent-foreground: 235 75% 75%;
-  --sidebar-primary: 235 75% 62%;
-  --sidebar-primary-border: hsl(235 75% 52%);
-  --sidebar-ring: 235 75% 62%;
+  --sidebar-primary: 235 75% 73%;
+  --sidebar-primary-border: hsl(235 75% 65%);
+  --sidebar-ring: 235 75% 73%;
 }
 
 /* 6. Rose */
@@ -181,16 +176,16 @@
   --glow-strong: rgba(225, 29, 72, 0.45);
   --glow-soft: rgba(225, 29, 72, 0.18);
   --glass-bdr: rgba(225, 29, 72, 0.12);
-  --button-outline: rgba(225, 29, 72, 0.12);
   --badge-outline: rgba(225, 29, 72, 0.07);
-  --ring: 343 89% 59%;
-  --primary: 343 89% 59%;
-  --primary-border: hsl(343 89% 51%);
+  --ring: 343 80% 42%;
+  --paper-primary: 343 80% 42%;
+  --primary: 343 80% 42%;
+  --primary-border: hsl(343 80% 34%);
   --accent: 343 100% 95%;
-  --accent-foreground: 343 89% 51%;
-  --sidebar-primary: 343 89% 59%;
-  --sidebar-primary-border: hsl(343 89% 51%);
-  --sidebar-ring: 343 89% 59%;
+  --accent-foreground: 343 80% 42%;
+  --sidebar-primary: 343 80% 42%;
+  --sidebar-primary-border: hsl(343 80% 34%);
+  --sidebar-ring: 343 80% 42%;
 }
 .dark [data-color="rose"],
 .dark[data-color="rose"] {
@@ -198,7 +193,6 @@
   --glow-strong: rgba(251, 113, 133, 0.5);
   --glow-soft: rgba(251, 113, 133, 0.2);
   --glass-bdr: rgba(251, 113, 133, 0.14);
-  --button-outline: rgba(251, 113, 133, 0.14);
   --badge-outline: rgba(251, 113, 133, 0.08);
   --ring: 343 89% 68%;
   --primary: 343 89% 68%;
@@ -216,16 +210,16 @@
   --glow-strong: rgba(168, 85, 247, 0.45);
   --glow-soft: rgba(168, 85, 247, 0.18);
   --glass-bdr: rgba(168, 85, 247, 0.12);
-  --button-outline: rgba(168, 85, 247, 0.12);
   --badge-outline: rgba(168, 85, 247, 0.07);
-  --ring: 271 91% 65%;
-  --primary: 271 91% 65%;
-  --primary-border: hsl(271 91% 57%);
+  --ring: 271 81% 53%;
+  --paper-primary: 271 81% 53%;
+  --primary: 271 81% 53%;
+  --primary-border: hsl(271 81% 45%);
   --accent: 271 100% 95%;
-  --accent-foreground: 271 91% 57%;
-  --sidebar-primary: 271 91% 65%;
-  --sidebar-primary-border: hsl(271 91% 57%);
-  --sidebar-ring: 271 91% 65%;
+  --accent-foreground: 271 81% 53%;
+  --sidebar-primary: 271 81% 53%;
+  --sidebar-primary-border: hsl(271 81% 45%);
+  --sidebar-ring: 271 81% 53%;
 }
 .dark [data-color="purple"],
 .dark[data-color="purple"] {
@@ -233,14 +227,13 @@
   --glow-strong: rgba(192, 132, 252, 0.5);
   --glow-soft: rgba(192, 132, 252, 0.2);
   --glass-bdr: rgba(192, 132, 252, 0.14);
-  --button-outline: rgba(192, 132, 252, 0.14);
   --badge-outline: rgba(192, 132, 252, 0.08);
-  --ring: 271 91% 72%;
-  --primary: 271 91% 72%;
-  --primary-border: hsl(271 91% 64%);
+  --ring: 271 91% 73%;
+  --primary: 271 91% 73%;
+  --primary-border: hsl(271 91% 65%);
   --accent: 271 40% 16%;
   --accent-foreground: 271 91% 82%;
-  --sidebar-primary: 271 91% 72%;
-  --sidebar-primary-border: hsl(271 91% 64%);
-  --sidebar-ring: 271 91% 72%;
+  --sidebar-primary: 271 91% 73%;
+  --sidebar-primary-border: hsl(271 91% 65%);
+  --sidebar-ring: 271 91% 73%;
 }

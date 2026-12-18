@@ -13,7 +13,7 @@ export function DraftBanner({ onRestore, onDismiss }: { onRestore: () => void; o
           size="sm"
           variant="outline"
           onClick={onRestore}
-          className="border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
+          className="bg-transparent border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
         >
           Restore
         </Button>

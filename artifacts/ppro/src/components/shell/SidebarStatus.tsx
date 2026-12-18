@@ -14,14 +14,14 @@ export function SidebarStatus({ isRail, isOnline, onNavigate }: SidebarStatusPro
 
   if (isRail) {
     return (
-      <div className="py-2 border-t border-sidebar-border/70 flex flex-col items-center gap-2 text-muted-foreground">
+      <div className="pb-3 flex flex-col items-center gap-2 text-muted-foreground">
         <Tooltip>
           <TooltipTrigger asChild>
             <span
               role="img"
               tabIndex={0}
               aria-label="Local encrypted vault"
-              className="w-7 h-7 rounded-md inline-flex items-center justify-center hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-7 h-7 rounded-full inline-flex items-center justify-center hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
@@ -37,7 +37,7 @@ export function SidebarStatus({ isRail, isOnline, onNavigate }: SidebarStatusPro
               role="img"
               tabIndex={0}
               aria-label={isOnline ? "Online" : "Offline"}
-              className="w-7 h-7 rounded-md inline-flex items-center justify-center hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-7 h-7 rounded-full inline-flex items-center justify-center hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isOnline ? (
                 <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function SidebarStatus({ isRail, isOnline, onNavigate }: SidebarStatusPro
               onClick={onNavigate}
               data-testid="sidebar-version-link"
               aria-label={`Version ${version} — View changelog`}
-              className="w-7 h-7 rounded-md inline-flex items-center justify-center hover:bg-sidebar-accent hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-7 h-7 rounded-full inline-flex items-center justify-center hover:bg-sidebar-accent hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Tag className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="sr-only">{version}</span>
@@ -73,7 +73,7 @@ export function SidebarStatus({ isRail, isOnline, onNavigate }: SidebarStatusPro
   }
 
   return (
-    <div className="px-3.5 py-2 border-t border-sidebar-border/70 flex items-center justify-between text-[11px] text-muted-foreground leading-none tabular-nums">
+    <div className="px-4 pt-1 pb-3.5 flex items-center justify-between text-[11px] text-muted-foreground leading-none tabular-nums">
       <span className="inline-flex items-center gap-1.5" title="Local & Encrypted">
         <Lock className="w-3 h-3 shrink-0 opacity-75" aria-hidden="true" />
         <span>Local</span>

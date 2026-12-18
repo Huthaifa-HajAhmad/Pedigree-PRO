@@ -920,7 +920,7 @@ export function PedigreeCanvasBody() {
                   ? previewVersion.label || `Version ${previewVersion.version_number}`
                   : "Historical Version"}
               </span>
-              <span className="text-[10px] text-muted-foreground uppercase bg-muted px-1.5 py-0.5 rounded font-bold">
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-medium">
                 Read-Only
               </span>
             </div>
@@ -943,14 +943,14 @@ export function PedigreeCanvasBody() {
               <button
                 type="button"
                 onClick={() => handleRestoreVersion(state.previewVersionId || 0)}
-                className="px-2.5 py-1 text-xs font-semibold rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="px-2.5 py-1 text-xs font-semibold rounded-full bg-action text-action-foreground surface-action hover:bg-action-hover transition-colors"
               >
                 Restore
               </button>
               <button
                 type="button"
                 onClick={() => dispatch({ type: "EXIT_PREVIEW" })}
-                className="px-2.5 py-1 text-xs font-semibold rounded border border-border hover:bg-accent transition-colors"
+                className="px-2.5 py-1 text-xs font-semibold rounded-full border border-border hover:bg-accent transition-colors"
               >
                 Exit Preview
               </button>

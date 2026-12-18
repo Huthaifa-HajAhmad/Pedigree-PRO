@@ -145,9 +145,7 @@ export function ValidationIssueRow({
           {issue.detail && <p className="text-xs text-muted-foreground leading-relaxed">{issue.detail}</p>}
           {affectedNames.length > 0 && (
             <div>
-              <span className="text-xs text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
-                Affected:{" "}
-              </span>
+              <span className="text-xs text-muted-foreground font-medium">Affected: </span>
               <span className="text-xs font-medium" style={{ color: severityColor }}>
                 {affectedNames.join(", ")}
               </span>
@@ -157,7 +155,7 @@ export function ValidationIssueRow({
             {issue.nodeIds.length > 0 && (
               <button
                 onClick={onFocus}
-                className="text-[11px] px-2.5 py-1 border rounded-lg transition-all duration-200 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-semibold flex-1 text-center"
+                className="text-[11px] px-2.5 py-1 border rounded-full transition-all duration-200 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-semibold flex-1 text-center"
                 style={{ borderColor: severityColor, color: severityColor }}
               >
                 Select nodes
@@ -166,7 +164,7 @@ export function ValidationIssueRow({
             {fixLabel && (
               <button
                 onClick={handleApplyFix}
-                className="text-[11px] px-2.5 py-1 bg-primary text-primary-foreground rounded-lg transition-all duration-200 hover:bg-primary/95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-semibold flex items-center justify-center gap-1 flex-1 text-center"
+                className="text-[11px] px-2.5 py-1 bg-action text-action-foreground surface-action rounded-full transition-all duration-200 hover:bg-action-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-semibold flex items-center justify-center gap-1 flex-1 text-center"
               >
                 <Wrench className="w-3 h-3" />
                 <span>{fixLabel}</span>

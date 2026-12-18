@@ -25,14 +25,18 @@ function PanelModeTabs({
   onModeChange: (mode: "listen" | "sweep") => void;
 }) {
   return (
-    <div role="tablist" aria-label="Interview mode" className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
+    <div
+      role="tablist"
+      aria-label="Interview mode"
+      className="grid grid-cols-2 gap-1 p-1 rounded-full *:rounded-full! bg-muted"
+    >
       <button
         type="button"
         role="tab"
         aria-selected={mode === "listen"}
         data-testid="tab-family-listen"
         onClick={() => onModeChange("listen")}
-        className={`min-h-[44px] rounded-md text-xs font-semibold transition-colors ${
+        className={`min-h-[44px] rounded-full text-xs font-semibold transition-colors ${
           mode === "listen" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
         }`}
       >
@@ -44,7 +48,7 @@ function PanelModeTabs({
         aria-selected={mode === "sweep"}
         data-testid="tab-family-sweep"
         onClick={() => onModeChange("sweep")}
-        className={`min-h-[44px] rounded-md text-xs font-semibold transition-colors ${
+        className={`min-h-[44px] rounded-full text-xs font-semibold transition-colors ${
           mode === "sweep" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
         }`}
       >
@@ -75,7 +79,7 @@ function SweepProgressBar({
           type="button"
           data-testid="button-next-question"
           onClick={onNextQuestion}
-          className="min-h-[44px] px-2 rounded text-primary font-semibold hover:bg-primary/10 transition-colors"
+          className="min-h-[44px] px-2 rounded-full text-primary font-semibold hover:bg-primary/10 transition-colors"
         >
           Next question ▸
         </button>

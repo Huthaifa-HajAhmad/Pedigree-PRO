@@ -3,6 +3,7 @@ import { getShareFragment } from "@workspace/api-client-react";
 import { ShieldAlert, KeyRound, Loader2, RefreshCw, Download } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import { useParams, Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
 import { ReadOnlyCanvas } from "@/features/pedigree-editor/canvas/ReadOnlyCanvas";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 
@@ -73,8 +74,8 @@ export default function PedigreeShare() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-dvh gap-3 bg-background">
-        <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        <div className="text-primary tracking-widest text-sm font-mono">Loading...</div>
+        <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
+        <div className="text-sm text-muted-foreground">Loading…</div>
       </div>
     );
   }
@@ -89,40 +90,28 @@ export default function PedigreeShare() {
     return (
       <div className="flex flex-col items-center justify-center h-dvh gap-4 bg-background px-6" key={retryKey}>
         {isEncrypted ? (
-          <>
-            <KeyRound className="w-12 h-12 text-primary/50" />
-            <div className="text-3xl font-mono text-primary">🔐</div>
-          </>
+          <KeyRound className="w-10 h-10 text-muted-foreground" aria-hidden="true" />
         ) : (
-          <div className="text-5xl font-mono text-primary">404</div>
+          <div className="text-5xl font-semibold tracking-tight text-foreground">404</div>
         )}
-        <div className="text-muted-foreground text-sm font-mono text-center max-w-md">{errorMessage}</div>
+        <div className="text-muted-foreground text-sm text-center max-w-md">{errorMessage}</div>
         {isEncrypted && (
-          <div className="flex items-start gap-2 px-3 py-2 rounded border border-primary/30 bg-primary/5 max-w-md">
-            <ShieldAlert className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-            <p className="text-xs text-primary/80">
+          <div className="flex items-start gap-2 px-3 py-2 rounded-xl border border-border bg-muted max-w-md">
+            <ShieldAlert className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <p className="text-xs text-muted-foreground">
               End-to-end encryption ensures only the intended recipient can view the data. The relay and sender's
               browser never expose plaintext.
             </p>
           </div>
         )}
         <div className="flex items-center gap-3 mt-2">
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="flex items-center gap-1.5 px-4 py-2 rounded border border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors font-mono"
-          >
-            <RefreshCw className="w-3 h-3" />
+          <Button onClick={handleRetry}>
+            <RefreshCw aria-hidden="true" />
             Retry
-          </button>
-          <Link href="/">
-            <button
-              type="button"
-              className="px-4 py-2 rounded border border-border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors font-mono"
-            >
-              ← Back to Pedigree PRO
-            </button>
-          </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/">Back to Pedigree PRO</Link>
+          </Button>
         </div>
       </div>
     );
@@ -135,18 +124,11 @@ export default function PedigreeShare() {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0 bg-card">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold tracking-widest text-primary">PEDIGREE PRO</span>
+          <span className="text-sm text-muted-foreground">Pedigree PRO</span>
           <span className="text-muted-foreground text-xs">•</span>
           <span className="text-sm font-semibold">{pedigree.title}</span>
-          <span className="px-1.5 py-0.5 rounded text-xs font-mono border text-primary border-primary/25 bg-primary/10">
-            READ-ONLY
-          </span>
-          <button
-            type="button"
-            onClick={importAndEdit}
-            disabled={importMutation.isPending}
-            className="flex items-center gap-1.5 px-3 py-1 h-7 rounded border border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20 text-xs font-bold transition-all disabled:opacity-50 disabled:pointer-events-none"
-          >
+          <span className="px-2 py-0.5 rounded-full bg-muted text-xs font-medium text-muted-foreground">Read-only</span>
+          <Button size="sm" onClick={importAndEdit} disabled={importMutation.isPending}>
             {importMutation.isPending ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -158,7 +140,7 @@ export default function PedigreeShare() {
                 Save to My Pedigrees
               </>
             )}
-          </button>
+          </Button>
         </div>
         <div className="text-xs text-muted-foreground">Shared {new Date(pedigree.updated_at).toLocaleDateString()}</div>
       </div>
@@ -168,13 +150,13 @@ export default function PedigreeShare() {
         <div className="flex items-start gap-2 px-5 py-2.5 border-b border-destructive/30 bg-destructive/5 text-destructive flex-shrink-0">
           <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div className="text-xs">
-            <p className="font-bold">Could not save this pedigree</p>
+            <p className="font-semibold">Could not save this pedigree</p>
             <p className="opacity-80 mt-0.5">{importError}</p>
           </div>
           <button
             type="button"
             onClick={() => setImportError(null)}
-            className="ml-auto text-xs font-bold opacity-70 hover:opacity-100 transition-opacity"
+            className="ml-auto text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity"
             aria-label="Dismiss import error"
           >
             ✕
@@ -192,7 +174,7 @@ export default function PedigreeShare() {
       >
         {canvas.nodes.length === 0 ? (
           <div className="flex items-center justify-center h-full">
-            <span className="text-muted-foreground text-sm font-mono">No pedigree data in this canvas.</span>
+            <span className="text-muted-foreground text-sm">No pedigree data in this canvas.</span>
           </div>
         ) : (
           <ReadOnlyCanvas canvas={canvas} />
@@ -202,7 +184,7 @@ export default function PedigreeShare() {
       {/* Notes footer */}
       {pedigree.notes && (
         <div className="px-5 py-3 border-t flex-shrink-0 bg-card">
-          <span className="text-xs text-muted-foreground mr-2 uppercase tracking-widest">Notes:</span>
+          <span className="text-xs text-muted-foreground mr-2">Notes:</span>
           <span className="text-xs text-foreground/70">{pedigree.notes}</span>
         </div>
       )}

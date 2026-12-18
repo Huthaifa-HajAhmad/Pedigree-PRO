@@ -8,9 +8,12 @@ All notable changes to the Pedigree PRO project.
 
 - **Family Interview Studio**: a bilingual (English and Arabic) pedigree interview with adaptive questions, relationship tracing and a consistency review. Select two people (Shift-click, or long press on a tablet) to see how they are related, link them as a couple, set them together, separated or divorced, add their child, or mark siblings as twins.
 - **Arabic in PDF exports**: both PDF exports are set in the Cairo font, so Arabic names, titles and notes print correctly. The clinical roster shows each person's relationship to the proband in English and Arabic.
+- **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
 
 ### Changed
 
+- **New look across the app**: neutral greys, a framed white page inside a grey shell, round buttons, near-black main buttons, and the accent colour kept for selections and data. It covers every page, dialog and editor panel, in light and dark mode.
+- **Dashboard shows the family chart**: on wide screens, selecting a pedigree in the list shows its chart, saved versions and structure issues beside it. Double-click, Enter or "Open pedigree" opens it. On narrow screens the list opens pedigrees directly, as before. Rows show how many people are marked affected, tabs separate pedigrees with and without a patient, and the preview adds people by generation and the proband. The four number cards are now one summary line.
 - **First-run setup redesigned**: one screen with linked labels, Enter-to-submit, inline errors and a live "Signed by" pedigree preview. The confirmation (sharing-key fingerprint with copy or reveal, plus a browser-only data warning) now actually stays on screen, and finishing keeps the URL you opened, such as a share link. If the local profile list can't be read, a retry screen appears instead of first-run setup.
 - **Canvas feature tour removed**: empty pedigrees now show a non-blocking "Start this pedigree" panel inside the canvas (Interview the family, Quick-build wizard, Start from a template, real shortcut hints, and All shortcuts, which opens the Help Center on Shortcuts). It disappears once the first person exists.
 
@@ -20,6 +23,9 @@ All notable changes to the Pedigree PRO project.
 - Space activates a keyboard-focused button again instead of starting a canvas pan.
 - Adding a sibling in the interview no longer stretches the sibship or moves partners apart.
 - The clinical report identifies people by their diagram label (such as II:5), shows married-in partners in the right generation, and continues long notes and annotations on the next page.
+- Small families are centred in read-only charts, such as shared links.
+- The Pedigrees list shows and sorts patients by name instead of by number, and the search boxes on the Pedigrees and Patients pages show their hint text.
+- In dark mode, the editor tabs and other controls on the light canvas are readable.
 - Export file names keep non-Latin letters and avoid names Windows cannot use.
 
 ---

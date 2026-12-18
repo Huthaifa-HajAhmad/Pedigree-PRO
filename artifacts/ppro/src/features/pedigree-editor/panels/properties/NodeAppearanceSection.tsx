@@ -414,7 +414,7 @@ export function NodeAppearanceSection({
   return (
     <div className="space-y-3" data-testid="node-appearance-section">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground uppercase tracking-wider">Appearance & Shading</span>
+        <span className="text-xs text-muted-foreground">Appearance & Shading</span>
         {hasAnyCustomization && (
           <button
             type="button"
@@ -522,14 +522,14 @@ export function NodeAppearanceSection({
           <div
             role="group"
             aria-label="Split half color target"
-            className="flex flex-1 bg-muted/50 p-0.5 rounded-lg border border-border/60"
+            className="flex flex-1 bg-muted/50 p-0.5 rounded-full *:rounded-full! border border-border/60"
           >
             <button
               type="button"
               data-testid="split-target-primary"
               aria-pressed={splitTarget === "primary"}
               onClick={() => setSplitTarget("primary")}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-md text-[10px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.96] ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-full text-[10px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.96] ${
                 splitTarget === "primary"
                   ? "bg-card text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -549,7 +549,7 @@ export function NodeAppearanceSection({
               data-testid="split-target-secondary"
               aria-pressed={splitTarget === "secondary"}
               onClick={() => setSplitTarget("secondary")}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-md text-[10px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.96] ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-full text-[10px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.96] ${
                 splitTarget === "secondary"
                   ? "bg-card text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -660,9 +660,7 @@ export function NodeAppearanceSection({
       {/* Unified Clinical Color Palette */}
       <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {paletteTitle}
-          </span>
+          <span className="text-[11px] font-medium text-muted-foreground">{paletteTitle}</span>
           {activeColorValue && (
             <button
               type="button"
@@ -748,7 +746,7 @@ export function NodeAppearanceSection({
                   boxShadow: "inset 0 0 0 1px oklch(0 0 0 / 0.12)",
                 }}
               >
-                {isSelected && <Check className="w-3 h-3 text-slate-900" strokeWidth={2.5} />}
+                {isSelected && <Check className="w-3 h-3 text-zinc-900" strokeWidth={2.5} />}
               </button>
             );
           })}

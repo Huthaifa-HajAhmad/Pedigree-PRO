@@ -153,7 +153,7 @@ export function QuickSegmented<T extends string>({
     <div className="space-y-1.5">
       <span className="text-xs font-medium text-muted-foreground block">{label}</span>
       <div
-        className="grid gap-1 p-0.5 rounded-lg bg-muted border border-border"
+        className="grid gap-1 p-0.5 rounded-full *:rounded-full! bg-muted border border-border"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         {options.map((opt) => {
@@ -164,7 +164,7 @@ export function QuickSegmented<T extends string>({
               type="button"
               onClick={() => onChange(opt.value)}
               aria-pressed={active}
-              className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] truncate ${
+              className={`px-2 py-1 rounded-full text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] truncate ${
                 active
                   ? "bg-card text-foreground border border-border/80"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
