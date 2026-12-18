@@ -29,7 +29,12 @@ export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise
   const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
   const adj = buildAdjacency(filtered.nodes, filtered.edges);
   const nodeMap = buildNodeMap(filtered.nodes);
-  const famId = safeFilename(info.title) || "FAM1";
+  // PED tools expect plain ASCII identifiers, unlike the file name.
+  const famId =
+    info.title
+      .replace(/[^a-z0-9\-_. ]/gi, "_")
+      .replace(/\s+/g, "_")
+      .slice(0, 60) || "FAM1";
 
   // PED is tab/space delimited: an individual id containing whitespace would
   // silently shift every following column.
