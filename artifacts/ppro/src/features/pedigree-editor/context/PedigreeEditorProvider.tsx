@@ -38,6 +38,7 @@ import {
   addInterviewSiblingsBatch,
   markUnaskedSiblingsUnaffected,
 } from "@/features/pedigree-editor/interview-studio/interview-batch-mutations";
+import { bakeLabels } from "@/features/pedigree-editor/utils/bake-labels";
 import { seedBaseFamily, promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
 import {
@@ -733,20 +734,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   }, [dispatch]);
 
   const bakeEmptyLabels = useCallback(() => {
-    dispatch({
-      type: "UPDATE_CANVAS",
-      updater: (p) => {
-        const labelsMap = computeAutoLabels(p.nodes, p.edges);
-        return {
-          ...p,
-          nodes: p.nodes.map((n) => {
-            if (n.isPlaceholder || (n.label && n.label.trim() !== "")) return n;
-            const computed = labelsMap.get(n.id) ?? "";
-            return { ...n, label: computed };
-          }),
-        };
-      },
-    });
+    dispatch({ type: "UPDATE_CANVAS", updater: (p) => bakeLabels(p, { onlyEmpty: true }) });
   }, [dispatch]);
 
   const openConfirm = useCallback(
@@ -763,16 +751,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   );
 
   const bakeAllLabels = useCallback(() => {
-    dispatch({
-      type: "UPDATE_CANVAS",
-      updater: (p) => {
-        const labelsMap = computeAutoLabels(p.nodes, p.edges);
-        return {
-          ...p,
-          nodes: p.nodes.map((n) => (n.isPlaceholder ? n : { ...n, label: labelsMap.get(n.id) ?? "" })),
-        };
-      },
-    });
+    dispatch({ type: "UPDATE_CANVAS", updater: (p) => bakeLabels(p, { onlyEmpty: false }) });
   }, [dispatch]);
 
   const handleCloseTab = useCallback(

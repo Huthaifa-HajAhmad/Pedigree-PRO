@@ -33,7 +33,8 @@ All notable changes to the Pedigree PRO project.
 - Relationship types are written in full (Consanguinity, Separated) instead of being cut short.
 - Export file names keep non-Latin letters and avoid names Windows cannot use.
 - A dashed relative becomes a normal one as soon as you record something about them anywhere in the editor, so risk results and exports include them. Before, this only worked inside the interview.
-- Choosing "Unaffected" in the side panel now counts as an answer. Before, risk results and PED exports could still treat the status as unknown.
+- Choosing a clinical status anywhere in the editor, including "Unaffected" in the side panel, now counts as an answer. Before, risk results and PED exports could still treat the status as unknown.
+- Lines no longer bend when only one parent of a couple is recorded: on screen they still start from the middle of the couple.
 
 ---
 

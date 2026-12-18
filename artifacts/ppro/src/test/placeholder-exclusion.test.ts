@@ -389,6 +389,10 @@ describe("Placeholder filtering and exclusion", () => {
     expect(sibPathBefore).not.toBeNull();
     expect(sibPathBefore?.getAttribute("data-placeholder-edge")).toBeNull();
     expect(sibPathBefore?.getAttribute("opacity")).toBeNull();
+    // On screen both parents are drawn, so the line drops straight from the middle of the couple
+    const dBefore = sibPathBefore?.getAttribute("d") ?? "";
+    expect(dBefore).toContain("M 150 0");
+    expect(dBefore).not.toContain("200");
 
     const { clone } = prepareSvgForExport(svgEl, nodes);
     expect(clone.querySelector('[data-placeholder="true"]')).toBeNull();
@@ -513,6 +517,113 @@ describe("Placeholder filtering and exclusion", () => {
     expect(dAttr).toContain("M 120 ");
     expect(dAttr).toContain("M 220 ");
     expect(dAttr).not.toContain("320");
+  });
+
+  it("drops straight from the couple to the sibling bar when only one sibling is recorded", () => {
+    const person = (id: string, x: number, y: number, isPlaceholder: boolean): PedigreeNode => ({
+      id,
+      type: "unknown",
+      affected: false,
+      carrier: false,
+      deceased: false,
+      proband: false,
+      label: "",
+      age: "",
+      x,
+      y,
+      isPlaceholder,
+    });
+    const nodes = [
+      person("father", 100, 0, false),
+      person("mother", 200, 0, false),
+      person("recorded", 100, 160, false),
+      person("unasked", 200, 160, true),
+    ];
+    const edges: PedigreeEdge[] = [
+      { id: "c", type: "couple", sourceId: "father", targetId: "mother" },
+      ...["recorded", "unasked"].flatMap((child) =>
+        ["father", "mother"].map((parent) => ({
+          id: `${parent}-${child}`,
+          type: "parent-child" as const,
+          sourceId: parent,
+          targetId: child,
+        })),
+      ),
+    ];
+    const { container } = render(
+      createElement(
+        "svg",
+        null,
+        createElement(SibshipGroup, {
+          parentIds: ["father", "mother"],
+          childIds: ["recorded", "unasked"],
+          nodes,
+          edges,
+          annotations: [],
+          invalid: false,
+          edgeType: "couple",
+        }),
+      ),
+    );
+    const svgEl = container.querySelector("svg") as SVGSVGElement;
+    const d = svgEl.querySelector("path")?.getAttribute("d") ?? "";
+    // One vertical line from the couple ends exactly on the horizontal bar, with no step in between
+    const barY = /M 150 0 L 150 (\S+)/.exec(d)?.[1];
+    expect(barY).toBeDefined();
+    expect(d).toContain(`M 100 ${barY} L 150 ${barY}`);
+
+    // The export has no unasked sibling, so its line must still reach the recorded one
+    const exported = prepareSvgForExport(svgEl, nodes).clone.querySelectorAll("path");
+    expect(exported).toHaveLength(1);
+    expect(exported[0]?.getAttribute("d")).not.toContain("200");
+    expect(exported[0]?.hasAttribute("data-export-d")).toBe(false);
+  });
+
+  it("exports no line towards an unasked twin, also when the lines are clickable", () => {
+    const person = (id: string, x: number, y: number, isPlaceholder = false) =>
+      ({ id, type: "male", label: "", age: "", x, y, isPlaceholder }) as PedigreeNode;
+    const nodes = [
+      person("father", 100, 0),
+      person("mother", 200, 0),
+      person("twinA", 100, 160),
+      person("twinB", 320, 160, true),
+    ];
+    const edges = ["twinA", "twinB"].flatMap((child) =>
+      ["father", "mother"].map((parent) => ({
+        id: `${parent}-${child}`,
+        type: "parent-child" as const,
+        sourceId: parent,
+        targetId: child,
+        twinGroup: "t1",
+        twinType: "m" as const,
+      })),
+    );
+    const { container } = render(
+      createElement(
+        "svg",
+        null,
+        createElement(SibshipGroup, {
+          parentIds: ["father", "mother"],
+          childIds: ["twinA", "twinB"],
+          nodes,
+          edges,
+          annotations: [],
+          invalid: false,
+          edgeType: "couple",
+          onDoubleClick: vi.fn(),
+        }),
+      ),
+    );
+    const { clone } = prepareSvgForExport(container.querySelector("svg"), nodes);
+    const paths = [...clone.querySelectorAll("path")];
+    // The visible line and the wider invisible one that catches clicks
+    expect(paths).toHaveLength(2);
+    for (const path of paths) {
+      const xs = [...(path.getAttribute("d") ?? "").matchAll(/[ML] (\S+) /g)].map((m) => Number(m[1]));
+      expect(Math.min(...xs)).toBe(100);
+      expect(Math.max(...xs)).toBe(150);
+      expect(path.hasAttribute("data-export-d")).toBe(false);
+    }
   });
 
   it("excludes placeholders from exportJSON and dataExporters.exportPED", async () => {

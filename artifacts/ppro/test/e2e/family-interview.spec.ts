@@ -79,6 +79,8 @@ async function settledCanvasWidth(page: Page): Promise<number> {
 async function focusPerson(page: Page, id: string) {
   await page.getByTestId("find-person").click();
   await page.getByTestId("person-option-" + id).click();
+  // The list fades out, and its buttons can match later steps until it is gone.
+  await expect(page.getByTestId("person-option-" + id)).toHaveCount(0);
 }
 async function openInterviewOnEmptyCanvas(page: Page, title: string) {
   const pedigreeId = await seedEmptyPedigree(page, title);
@@ -434,4 +436,20 @@ test("closing the interview explains the dashed relatives, and editing one recor
   await page.keyboard.press("Escape");
   await note.getByRole("button", { name: "Remove" }).click();
   await expect(note).toHaveCount(0);
+});
+
+test("recording a grandparent keeps every line straight down from the couple", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openInterviewOnEmptyCanvas(page, "Recorded Grandparent E2E");
+  await page.getByTestId("button-close-family-panel").click();
+  await page.locator("#node-shape-pgf").click();
+  await page.getByTestId("button-status-affected").click();
+  await expect(page.locator('g[data-placeholder="true"]')).toHaveCount(4);
+
+  // Both recorded lines (grandfather to father, father to proband) are single vertical lines.
+  const recordedLines = page.locator("svg[data-pedigree-canvas] path[data-export-d]:not([stroke='transparent'])");
+  await expect(recordedLines).toHaveCount(2);
+  for (const line of await recordedLines.all()) {
+    expect(await line.getAttribute("d")).toMatch(/^M (\S+) \S+ L \1 \S+$/);
+  }
 });

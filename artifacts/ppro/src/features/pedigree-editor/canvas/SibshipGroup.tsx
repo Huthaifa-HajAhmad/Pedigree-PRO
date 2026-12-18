@@ -613,12 +613,25 @@ function computeTwoParentAnchor(
   return { anchorX: midX, startY, coupleEdgeId: coupleEdge?.id };
 }
 
+/** The same drawing data, with twin groups reduced to the given children. One child left is no twin. */
+function withTwinsAmong(children: PedigreeNode[], ctx: DescentRenderCtx): DescentRenderCtx {
+  const ids = new Set(children.map((c) => c.id));
+  const twinGroups = new Map<string, PedigreeNode[]>();
+  for (const [group, members] of ctx.twinGroups) {
+    const kept = members.filter((m) => ids.has(m.id));
+    if (kept.length >= 2) twinGroups.set(group, kept);
+  }
+  return { ...ctx, twinGroups, twinChildIds: new Set([...twinGroups.values()].flat().map((m) => m.id)) };
+}
+
 function buildDescentPaths(
   anchorX: number,
   startY: number,
   coupleEdgeId: string | undefined,
   targetChildren: PedigreeNode[],
   ctx: DescentRenderCtx,
+  /** Everyone on the same sibling bar, when only some of them are drawn here. */
+  wholeSibship: PedigreeNode[] = targetChildren,
 ): string[] {
   if (targetChildren.length === 0) return [];
   if (targetChildren.length === 1 && Math.abs(anchorX - targetChildren[0]!.x) < 1) {
@@ -632,7 +645,8 @@ function buildDescentPaths(
   const barLeft = Math.min(...allBarXs);
   const barRight = Math.max(...allBarXs);
   const childCenter = (barLeft + barRight) / 2;
-  const isStepped = anchorX < barLeft || anchorX > barRight;
+  const sibshipXs = getBarXsForChildren(wholeSibship, ctx.twinGroups, ctx.twinChildIds);
+  const isStepped = isOutsideBar(anchorX, Math.min(...sibshipXs), Math.max(...sibshipXs));
   const dropEndY = isStepped ? ctx.barY - 15 : ctx.barY;
   const verticalCrossings = queryVerticalCrossings(anchorX, startY, dropEndY, ctx, coupleEdgeId);
 
@@ -642,7 +656,9 @@ function buildDescentPaths(
   if (isStepped) {
     paths.push(`M ${anchorX} ${dropEndY} L ${childCenter} ${dropEndY} L ${childCenter} ${ctx.barY}`);
   }
-  paths.push(`M ${barLeft} ${ctx.barY} L ${barRight} ${ctx.barY}`, ...buildChildDropPaths(targetChildren, ctx));
+  const barStart = isStepped ? barLeft : Math.min(barLeft, anchorX);
+  const barEnd = isStepped ? barRight : Math.max(barRight, anchorX);
+  paths.push(`M ${barStart} ${ctx.barY} L ${barEnd} ${ctx.barY}`, ...buildChildDropPaths(targetChildren, ctx));
   return paths;
 }
 
@@ -678,12 +694,15 @@ function renderSibshipElement(
   onShowHint?: (req: CanvasHoverHintRequest) => void,
   onHideHint?: () => void,
   key?: string,
+  /** The shape to use in exports, when it differs from the one on screen. */
+  exportD?: string,
 ) {
   if (!onDoubleClick && !onShowHint) {
     return (
       <path
         key={key}
         d={d}
+        data-export-d={exportD}
         data-placeholder-edge={isPlaceholderEdge ? "true" : undefined}
         opacity={isPlaceholderEdge ? 0.35 : undefined}
         fill="none"
@@ -700,9 +719,18 @@ function renderSibshipElement(
       data-placeholder-edge={isPlaceholderEdge ? "true" : undefined}
       opacity={isPlaceholderEdge ? 0.35 : undefined}
     >
-      <path d={d} fill="none" stroke={stroke} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="square" />
       <path
         d={d}
+        data-export-d={exportD}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={dash}
+        strokeLinecap="square"
+      />
+      <path
+        d={d}
+        data-export-d={exportD}
         fill="none"
         stroke="transparent"
         strokeWidth={12}
@@ -937,35 +965,11 @@ export const SibshipGroup = memo(function SibshipGroup({
   const confirmedChildren = children.filter((c) => !isPh(c));
   const placeholderChildren = children.filter((c) => isPh(c));
 
-  // If all parents or all children are placeholders, the entire sibship belongs to placeholders.
-  if (confirmedParents.length === 0 || confirmedChildren.length === 0) {
-    const anchor =
-      parents.length === 1
-        ? { anchorX: parents[0]!.x, startY: parents[0]!.y + (parentOffsets?.get(parents[0]!.id) ?? 0) + S / 2 }
-        : computeTwoParentAnchor(
-            parents,
-            edgeType,
-            maxBottom,
-            coupleYOffset,
-            ctx,
-            famInfo?.coupleEdge,
-            famInfo?.intermediateNodes,
-          );
-    const paths = buildDescentPaths(anchor.anchorX, anchor.startY, anchor.coupleEdgeId, children, ctx);
-    return renderSibshipElement(paths.join(" "), true, stroke, sw, dash, onDoubleClick, onShowHint, onHideHint);
-  }
-
-  // Confirmed descent uses confirmed parents only (so a placeholder co-parent's removal
-  // leaves a continuous line from the confirmed parent to confirmed children).
-  const anchor =
-    confirmedParents.length === 1
-      ? {
-          anchorX: confirmedParents[0]!.x,
-          startY: confirmedParents[0]!.y + (parentOffsets?.get(confirmedParents[0]!.id) ?? 0) + S / 2,
-          coupleEdgeId: undefined,
-        }
+  const anchorBelow = (group: PedigreeNode[]): { anchorX: number; startY: number; coupleEdgeId?: string } =>
+    group.length === 1
+      ? { anchorX: group[0]!.x, startY: group[0]!.y + (parentOffsets?.get(group[0]!.id) ?? 0) + S / 2 }
       : computeTwoParentAnchor(
-          confirmedParents,
+          group,
           edgeType,
           maxBottom,
           coupleYOffset,
@@ -973,8 +977,35 @@ export const SibshipGroup = memo(function SibshipGroup({
           famInfo?.coupleEdge,
           famInfo?.intermediateNodes,
         );
+  const anchor = anchorBelow(parents);
 
-  const confirmedPaths = buildDescentPaths(anchor.anchorX, anchor.startY, anchor.coupleEdgeId, confirmedChildren, ctx);
+  // If all parents or all children are placeholders, the entire sibship belongs to placeholders.
+  if (confirmedParents.length === 0 || confirmedChildren.length === 0) {
+    const paths = buildDescentPaths(anchor.anchorX, anchor.startY, anchor.coupleEdgeId, children, ctx);
+    return renderSibshipElement(paths.join(" "), true, stroke, sw, dash, onDoubleClick, onShowHint, onHideHint);
+  }
+
+  const confirmedPaths = buildDescentPaths(
+    anchor.anchorX,
+    anchor.startY,
+    anchor.coupleEdgeId,
+    confirmedChildren,
+    ctx,
+    children,
+  );
+  // Exports leave placeholders out, so there the line must start at a confirmed parent
+  // and reach only confirmed children.
+  const isComplete = confirmedParents.length === parents.length && placeholderChildren.length === 0;
+  const exportAnchor = isComplete ? anchor : anchorBelow(confirmedParents);
+  const exportPath = isComplete
+    ? undefined
+    : buildDescentPaths(
+        exportAnchor.anchorX,
+        exportAnchor.startY,
+        exportAnchor.coupleEdgeId,
+        confirmedChildren,
+        withTwinsAmong(confirmedChildren, ctx),
+      ).join(" ");
   const placeholderPaths = buildPlaceholderExtensionPaths(anchor.anchorX, confirmedChildren, placeholderChildren, ctx);
 
   const confirmedEl = renderSibshipElement(
@@ -987,13 +1018,13 @@ export const SibshipGroup = memo(function SibshipGroup({
     onShowHint,
     onHideHint,
     "confirmed",
+    exportPath,
   );
   // Unasked relatives have temporary positions, so their family is not marked.
   // Damaged imports can list more than two parents, and no layout can place those.
-  const isComplete =
-    parents.length <= 2 && confirmedParents.length === parents.length && placeholderChildren.length === 0;
+  const canBeMarked = isComplete && parents.length <= 2;
   const barXs = getBarXsForChildren(children, twinGroups, twinChildIds);
-  if (onBentLineOpen && isComplete && isOutsideBar(anchor.anchorX, Math.min(...barXs), Math.max(...barXs))) {
+  if (onBentLineOpen && canBeMarked && isOutsideBar(anchor.anchorX, Math.min(...barXs), Math.max(...barXs))) {
     return (
       <>
         {confirmedEl}

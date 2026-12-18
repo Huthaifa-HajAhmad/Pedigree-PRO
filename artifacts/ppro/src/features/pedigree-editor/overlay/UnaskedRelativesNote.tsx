@@ -13,7 +13,7 @@ export function UnaskedRelativesNote({
   // The wrapper lets the note react to the canvas width. On a narrow canvas the minimap fills the
   // bottom, so the note moves to the top, below the "Family" button.
   return (
-    <div className="@container pointer-events-none absolute inset-0 z-10">
+    <div data-print-hidden className="@container pointer-events-none absolute inset-0 z-10">
       <section
         aria-label="Relatives not asked about yet"
         data-testid="unasked-relatives-note"

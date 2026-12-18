@@ -155,6 +155,10 @@ export function prepareSvgForExport(
   clone
     .querySelectorAll('[data-placeholder="true"], [data-placeholder-edge="true"], [data-export-exclude="true"]')
     .forEach((el) => el.remove());
+  clone.querySelectorAll("[data-export-d]").forEach((el) => {
+    el.setAttribute("d", el.getAttribute("data-export-d") ?? "");
+    el.removeAttribute("data-export-d");
+  });
   clone.querySelectorAll('[data-spotlight-dimmed="true"]').forEach((el) => {
     el.removeAttribute("data-spotlight-dimmed");
     el.removeAttribute("opacity");

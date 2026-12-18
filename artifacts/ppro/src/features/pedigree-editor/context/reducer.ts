@@ -1,6 +1,6 @@
 import type { PedigreeEditorState, PedigreeEditorAction } from "./types";
 import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
-import { recordEditedPlaceholders } from "@/features/pedigree-editor/utils/placeholder-edits";
+import { recordEditedPlaceholders, recordStatusAnswers } from "@/features/pedigree-editor/utils/placeholder-edits";
 
 function buildParentsByChild(edges: readonly PedigreeEdge[]): Map<string, string[]> {
   const parentsByChild = new Map<string, string[]>();
@@ -139,7 +139,7 @@ function applyCanvasUpdate(
   edited: CanvasData,
   pushHistory: boolean,
 ): PedigreeEditorState {
-  const next = recordEditedPlaceholders(prev, edited);
+  const next = recordEditedPlaceholders(prev, recordStatusAnswers(prev, edited));
   const withInverted = autoDetectInvertedCouples(next.nodes, next.edges);
   const updatedEdges = next.edges !== prev.edges ? autoDetectConsanguinity(next.nodes, withInverted) : withInverted;
   const nextCanvas = updatedEdges === next.edges ? next : { ...next, edges: updatedEdges };
