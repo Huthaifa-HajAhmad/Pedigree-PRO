@@ -142,19 +142,22 @@ export function QuickSegmented<T extends string>({
   label,
   options,
   value,
+  columns = options.length,
   onChange,
 }: {
   label: string;
   options: Array<{ value: T; label: string }>;
   value: T;
+  /** Use fewer columns than options when the labels are too long for one row. */
+  columns?: number;
   onChange: (value: T) => void;
 }) {
   return (
     <div className="space-y-1.5">
       <span className="text-xs font-medium text-muted-foreground block">{label}</span>
       <div
-        className="grid gap-1 p-0.5 rounded-full *:rounded-full! bg-muted border border-border"
-        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+        className="grid gap-1 p-0.5 rounded-2xl *:rounded-full! bg-muted border border-border"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
         {options.map((opt) => {
           const active = opt.value === value;

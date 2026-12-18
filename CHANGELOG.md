@@ -9,6 +9,7 @@ All notable changes to the Pedigree PRO project.
 - **Family Interview Studio**: a bilingual (English and Arabic) pedigree interview with adaptive questions, relationship tracing and a consistency review. Select two people (Shift-click, or long press on a tablet) to see how they are related, link them as a couple, set them together, separated or divorced, add their child, or mark siblings as twins.
 - **Arabic in PDF exports**: both PDF exports are set in the Cairo font, so Arabic names, titles and notes print correctly. The clinical roster shows each person's relationship to the proband in English and Arabic.
 - **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
+- **Bent lines can be fixed with one click**: a line that cannot go straight down to a child gets a faint highlight. Click it to see the fixes that work for it: move the child, put a partner on the other side, make room, or tidy the whole chart. The highlight never appears in exports.
 
 ### Changed
 
@@ -26,6 +27,9 @@ All notable changes to the Pedigree PRO project.
 - Small families are centred in read-only charts, such as shared links.
 - The Pedigrees list shows and sorts patients by name instead of by number, and the search boxes on the Pedigrees and Patients pages show their hint text.
 - In dark mode, the editor tabs and other controls on the light canvas are readable.
+- A child's line no longer bends because a neighbour's partner is in the way: a partner without parents on the chart moves to the free side of their spouse. Pinned people never move.
+- "Arrange unpinned" and automatic layout after an edit no longer move pinned people.
+- Relationship types are written in full (Consanguinity, Separated) instead of being cut short.
 - Export file names keep non-Latin letters and avoid names Windows cannot use.
 
 ---

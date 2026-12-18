@@ -386,7 +386,7 @@ export function BulkSelectionSection({
                   }`}
                 >
                   <CoupleEdgeGlyph type="consanguinity" />
-                  <span>Consang.</span>
+                  <span>Consanguinity</span>
                 </button>
               </div>
 

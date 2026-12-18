@@ -29,6 +29,8 @@ import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingD
 import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
 import { CanvasHoverHintPill, useCanvasHoverHint } from "@/features/pedigree-editor/overlay/CanvasHoverHintPill";
 import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
+import { useBentLineFixes } from "@/features/pedigree-editor/hooks/use-bent-line-fixes";
+import { BentLinePopover } from "@/features/pedigree-editor/overlay/BentLinePopover";
 import { CanvasQuickSettingsPopover } from "@/features/pedigree-editor/overlay/CanvasQuickSettingsPopover";
 import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
 import { EmptyCanvasLaunchpad } from "@/features/pedigree-editor/overlay/EmptyCanvasLaunchpad";
@@ -229,6 +231,8 @@ export function PedigreeCanvasBody() {
   const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H } = memo;
 
   const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
+  const bentLine = useBentLineFixes(canvas, updateCanvas, state.isPreviewMode);
+  const closeBentLine = bentLine.close;
   const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
   const lastSelectionWasPointerRef = useRef(false);
   /** Until this time, node click/contextmenu events are the tail of a Studio long press. */
@@ -270,6 +274,7 @@ export function PedigreeCanvasBody() {
   const { activeHint, showHint, hideHint, markQuickSettingsUsed } = useCanvasHoverHint(
     state.isPreviewMode ||
       quickSettingsTarget !== null ||
+      bentLine.target !== null ||
       contextMenu !== null ||
       editAnnotationId !== null ||
       colorPickerNode !== null ||
@@ -284,6 +289,7 @@ export function PedigreeCanvasBody() {
     (target: QuickSettingsTarget) => {
       if (state.isPreviewMode) return;
       hideHint();
+      closeBentLine();
       markQuickSettingsUsed();
       dispatch({
         type: "SET_STATE",
@@ -297,7 +303,7 @@ export function PedigreeCanvasBody() {
       });
       setQuickSettingsTarget(target);
     },
-    [state.isPreviewMode, hideHint, markQuickSettingsUsed, dispatch, propertiesPanelReady],
+    [state.isPreviewMode, hideHint, closeBentLine, markQuickSettingsUsed, dispatch, propertiesPanelReady],
   );
 
   const handleCloseQuickSettings = useCallback(() => {
@@ -1294,6 +1300,7 @@ export function PedigreeCanvasBody() {
                   autoLabels={renderedAutoLabels}
                   familyOffsets={familyOffsets}
                   onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
+                  onBentLineOpen={state.isPreviewMode ? undefined : bentLine.open}
                   onShowHint={state.isPreviewMode ? undefined : showHint}
                   onHideHint={state.isPreviewMode ? undefined : hideHint}
                   effectivePlaceholderIds={effectivePlaceholderIds}
@@ -1623,6 +1630,17 @@ export function PedigreeCanvasBody() {
             onUpdateEdgeType={updateEdgeType}
             onRunAutoLayout={handleQuickAutoLayout}
             onClose={handleCloseQuickSettings}
+          />
+        )}
+
+        {bentLine.target && (
+          <BentLinePopover
+            target={bentLine.target}
+            fixes={bentLine.fixes}
+            hasPinned={canvas.nodes.some((n) => n.pinned)}
+            labels={renderedAutoLabels}
+            onApply={bentLine.apply}
+            onClose={bentLine.close}
           />
         )}
 

@@ -28,9 +28,9 @@ const KIND_META: Record<QuickSettingsKind, MetaEntry> = {
 
 const EDGE_TYPE_OPTIONS: Array<{ value: "couple" | "consanguinity" | "divorced" | "separated"; label: string }> = [
   { value: "couple", label: "Couple" },
-  { value: "consanguinity", label: "Consang." },
+  { value: "consanguinity", label: "Consanguinity" },
   { value: "divorced", label: "Divorced" },
-  { value: "separated", label: "Separ." },
+  { value: "separated", label: "Separated" },
 ];
 
 export interface CanvasQuickSettingsPopoverProps {
@@ -399,6 +399,7 @@ export function CanvasQuickSettingsPopover({
               <QuickSegmented
                 label="Relationship type"
                 options={EDGE_TYPE_OPTIONS}
+                columns={2}
                 value={activeRelationEdgeType}
                 onChange={(nextType) => onUpdateEdgeType(activeEdge.id, nextType)}
               />

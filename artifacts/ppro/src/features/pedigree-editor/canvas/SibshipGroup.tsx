@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { BentLineHighlight } from "./BentLineHighlight";
 import {
   getIntermediateNodes,
   computeLabelBelowHeight,
@@ -13,9 +14,11 @@ import {
 } from "./canvasUtils";
 import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { BentLineTarget } from "@/features/pedigree-editor/hooks/use-bent-line-fixes";
 import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { ROW_TOLERANCE } from "@/lib/layout-engine";
 import { buildGenerations, groupFamiliesByParents } from "@/lib/layout-shared";
+import { isOutsideBar } from "@/lib/straighten-drops";
 
 const MIN_BAR_CHILD_GAP = 30;
 
@@ -740,6 +743,7 @@ export const SibshipGroup = memo(function SibshipGroup({
   onDoubleClick,
   onShowHint,
   onHideHint,
+  onBentLineOpen,
   effectivePlaceholderIds,
   routingIndex,
 }: {
@@ -757,6 +761,8 @@ export const SibshipGroup = memo(function SibshipGroup({
   onDoubleClick?: (e: React.MouseEvent) => void;
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
+  /** Marks this line when it is bent, and opens ways to fix it. */
+  onBentLineOpen?: (target: BentLineTarget) => void;
   effectivePlaceholderIds?: ReadonlySet<string>;
   routingIndex?: CanvasRoutingIndex;
 }) {
@@ -982,6 +988,25 @@ export const SibshipGroup = memo(function SibshipGroup({
     onHideHint,
     "confirmed",
   );
+  // Unasked relatives have temporary positions, so their family is not marked.
+  // Damaged imports can list more than two parents, and no layout can place those.
+  const isComplete =
+    parents.length <= 2 && confirmedParents.length === parents.length && placeholderChildren.length === 0;
+  const barXs = getBarXsForChildren(children, twinGroups, twinChildIds);
+  if (onBentLineOpen && isComplete && isOutsideBar(anchor.anchorX, Math.min(...barXs), Math.max(...barXs))) {
+    return (
+      <>
+        {confirmedEl}
+        <BentLineHighlight
+          d={confirmedPaths.join(" ")}
+          onOpen={(at) => onBentLineOpen({ parentIds, childIds, ...at })}
+          onDoubleClick={onDoubleClick}
+          onShowHint={onShowHint}
+          onHideHint={onHideHint}
+        />
+      </>
+    );
+  }
   if (placeholderPaths.length === 0) return confirmedEl;
 
   return (

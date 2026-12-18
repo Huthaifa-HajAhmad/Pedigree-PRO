@@ -28,6 +28,7 @@ import {
   resolveTargetGenerationY,
 } from "./layout-shared";
 import type { AdjacencyMaps, LayoutNode, EdgeSubset } from "./layout-shared";
+import { straightenDrops } from "./straighten-drops";
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import type { PedigreeNode, PedigreeEdge, CanvasData } from "@/features/pedigree-editor/canvas/types";
 export { buildGenerations, resolveTargetGenerationY };
@@ -1528,6 +1529,9 @@ export function recenterAllFamilies<T extends LayoutNode>(
   // Run the post-pass optimizer to straighten any remaining kinks in parent-child lines
   currentNodes = optimizeKinks(currentNodes, edges, excludeIds, nodeGap, genGrid, genIndexOf, canvasWidth);
 
+  // optimizeKinks only moves parents. Where they cannot move, make room on the children's row.
+  currentNodes = straightenDrops(currentNodes, edges, { excludeIds, nodeGap, genGrid, canvasWidth });
+
   // Final snap to remove topological deltas (0.01) and clamp within bounds
   return currentNodes.map((n) => {
     if (n.pinned) return n;
@@ -1918,10 +1922,12 @@ export function resolveAndRecenter<T extends LayoutNode>(
     return x !== n.x || y !== n.y ? ({ ...n, x, y } as T) : n;
   });
 
-  let finalExcludeIds = excludeIds;
+  // Pinned people stay where they are, also when the caller does not list them.
+  const pinnedPeople = nodes.filter((n) => n.pinned).map((n) => n.id);
+  let finalExcludeIds = pinnedPeople.length > 0 ? new Set([...(excludeIds ?? []), ...pinnedPeople]) : excludeIds;
   if (affectedNodeIds && affectedNodeIds.size > 0) {
     const incrementalExclude = getIncrementalExcludeIds(nodes, edges, affectedNodeIds);
-    finalExcludeIds = new Set([...(excludeIds ?? []), ...incrementalExclude]);
+    finalExcludeIds = new Set([...(finalExcludeIds ?? []), ...incrementalExclude]);
   }
   const resolved = resolveAllCollisions(
     nodes,
