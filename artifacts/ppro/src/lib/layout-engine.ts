@@ -1196,9 +1196,7 @@ export function evenOutSiblingSpacing<T extends LayoutNode>(
       return ga !== undefined && gb !== undefined ? ga === gb : Math.abs(a.y - b.y) < genGrid / 2;
     };
     const sameRowPartners = (sib: T) =>
-      (adj.couplesOf.get(sib.id) ?? [])
-        .map((pid) => nodeMap.get(pid))
-        .filter((p): p is T => !!p && sameRow(p, sib));
+      (adj.couplesOf.get(sib.id) ?? []).map((pid) => nodeMap.get(pid)).filter((p): p is T => !!p && sameRow(p, sib));
     const unitExtent = (sib: T) => {
       let left = sib.x;
       let right = sib.x;

@@ -14,7 +14,12 @@ const person = (id: string, type: PedigreeNode["type"], x: number, gen: number):
   age: "",
   isPlaceholder: false,
 });
-const couple = (a: string, b: string): PedigreeEdge => ({ id: `c_${a}_${b}`, type: "couple", sourceId: a, targetId: b });
+const couple = (a: string, b: string): PedigreeEdge => ({
+  id: `c_${a}_${b}`,
+  type: "couple",
+  sourceId: a,
+  targetId: b,
+});
 const kids = (father: string, mother: string, ...children: string[]): PedigreeEdge[] =>
   children.flatMap((k) => [
     { id: `pc_${father}_${k}`, type: "parent-child" as const, sourceId: father, targetId: k },

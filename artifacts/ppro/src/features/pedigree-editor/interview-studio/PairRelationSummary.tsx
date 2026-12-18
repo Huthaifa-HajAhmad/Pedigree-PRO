@@ -51,7 +51,8 @@ export function PairRelationSummary({
                 </>
               ) : (
                 <>
-                  {who} is {whose}&rsquo;s <strong className="font-semibold text-primary">{term.en.toLowerCase()}</strong>
+                  {who} is {whose}&rsquo;s{" "}
+                  <strong className="font-semibold text-primary">{term.en.toLowerCase()}</strong>
                 </>
               )}
             </span>
@@ -62,9 +63,7 @@ export function PairRelationSummary({
         ))
       )}
       {description.via.length > 0 && (
-        <p className={`text-xs ${muted}`}>
-          Via {description.via.map((n) => personName(n, autoLabels)).join(" → ")}
-        </p>
+        <p className={`text-xs ${muted}`}>Via {description.via.map((n) => personName(n, autoLabels)).join(" → ")}</p>
       )}
       {description.kinshipLabel ? (
         <p className="text-xs font-medium text-foreground">
@@ -76,8 +75,8 @@ export function PairRelationSummary({
         </p>
       ) : description.sharedAncestry ? (
         <p className={`text-xs ${muted}`}>
-          They share recorded ancestors, but those ancestors are unconfirmed, so kinship isn&rsquo;t calculated yet.
-          A couple link will still be drawn as consanguineous.
+          They share recorded ancestors, but those ancestors are unconfirmed, so kinship isn&rsquo;t calculated yet. A
+          couple link will still be drawn as consanguineous.
         </p>
       ) : (
         lines.length > 0 && <p className={`text-xs ${muted}`}>No shared blood ancestry recorded.</p>

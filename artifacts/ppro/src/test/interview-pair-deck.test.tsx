@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { familyB } from "./fixtures/family-b";
-import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { isCoupleEdge, type PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { InterviewPairDeck } from "@/features/pedigree-editor/interview-studio/InterviewPairDeck";
 import { RelationsTab } from "@/features/pedigree-editor/interview-studio/RelationsTab";
 
@@ -184,7 +184,7 @@ describe("Review fixes in the pair panel", () => {
     const base = familyB();
     const divorced = {
       ...base,
-      edges: base.edges.map((e) => (e.id === "c_II5_II6" ? { ...e, type: "divorced" as const } : e)),
+      edges: base.edges.map((e) => (e.id === "c_II5_II6" && isCoupleEdge(e) ? { ...e, type: "divorced" as const } : e)),
     };
     renderDeck("II5", "II6", divorced);
     expect(screen.getByRole("status")).toHaveTextContent("Linked as a couple · divorced");

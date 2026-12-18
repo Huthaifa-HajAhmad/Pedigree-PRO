@@ -1,4 +1,4 @@
-import type { CanvasData, PedigreeEdge, PedigreeNode } from "../canvas/types";
+import { isCoupleEdge, type CanvasData, type CoupleEdge, type PedigreeEdge, type PedigreeNode } from "../canvas/types";
 import { familyRelations } from "./family-relations";
 import { formatInbreedingFraction } from "./interview-batch-mutations";
 import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
@@ -6,8 +6,6 @@ import { findNewValidationIssues } from "@/features/pedigree-editor/utils/consan
 import { finalizeInterviewLayout, nextInterviewId } from "@/features/pedigree-editor/utils/interview-mutations";
 import { autoDetectConsanguinity } from "@/features/pedigree-editor/context/reducer";
 import { calculateKinship } from "@/lib/inbreeding";
-
-const COUPLE_TYPES = new Set<PedigreeEdge["type"]>(["couple", "consanguinity", "divorced", "separated"]);
 
 type Term = { en: string; ar: string };
 
@@ -41,11 +39,10 @@ export interface PairDescription {
   canLink: { ok: true } | { ok: false; reason: string };
 }
 
-function unionEdge(canvas: CanvasData, aId: string, bId: string): PedigreeEdge | undefined {
+function unionEdge(canvas: CanvasData, aId: string, bId: string): CoupleEdge | undefined {
   return canvas.edges.find(
-    (e) =>
-      COUPLE_TYPES.has(e.type) &&
-      ((e.sourceId === aId && e.targetId === bId) || (e.sourceId === bId && e.targetId === aId)),
+    (e): e is CoupleEdge =>
+      isCoupleEdge(e) && ((e.sourceId === aId && e.targetId === bId) || (e.sourceId === bId && e.targetId === aId)),
   );
 }
 
@@ -169,5 +166,5 @@ export function pairTopologyKey(canvas: CanvasData): string {
 export function setPairUnionStatus(canvas: CanvasData, aId: string, bId: string, status: UnionStatus): CanvasData {
   const edge = unionEdge(canvas, aId, bId);
   if (!edge || edge.type === "consanguinity" || edge.type === status) return canvas;
-  return { ...canvas, edges: canvas.edges.map((e) => (e === edge ? { ...e, type: status } : e)) };
+  return { ...canvas, edges: canvas.edges.map((e) => (e === edge ? { ...edge, type: status } : e)) };
 }
