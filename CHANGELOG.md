@@ -10,6 +10,7 @@ All notable changes to the Pedigree PRO project.
 - **Arabic in PDF exports**: both PDF exports are set in the Cairo font, so Arabic names, titles and notes print correctly. The clinical roster shows each person's relationship to the proband in English and Arabic.
 - **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
 - **Bent lines can be fixed with one click**: a line that cannot go straight down to a child gets a faint highlight. Click it to see the fixes that work for it: move the child, put a partner on the other side, make room, or tidy the whole chart. The highlight never appears in exports.
+- **Relatives not asked about yet are explained**: after you close the Family interview, a small note says how many dashed relatives are left and that risk results and exports leave them out. Resume the interview or remove them with one click.
 
 ### Changed
 
@@ -31,6 +32,8 @@ All notable changes to the Pedigree PRO project.
 - "Arrange unpinned" and automatic layout after an edit no longer move pinned people.
 - Relationship types are written in full (Consanguinity, Separated) instead of being cut short.
 - Export file names keep non-Latin letters and avoid names Windows cannot use.
+- A dashed relative becomes a normal one as soon as you record something about them anywhere in the editor, so risk results and exports include them. Before, this only worked inside the interview.
+- Choosing "Unaffected" in the side panel now counts as an answer. Before, risk results and PED exports could still treat the status as unknown.
 
 ---
 

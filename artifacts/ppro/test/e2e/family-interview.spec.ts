@@ -397,3 +397,41 @@ test("summary explains a conflicting age and opens the parent for correction", a
   await expect(page.getByTestId("button-age-trigger")).toContainText("29y");
   await expect(marker).toHaveCount(0);
 });
+
+test("closing the interview explains the dashed relatives, and editing one records them", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openInterviewOnEmptyCanvas(page, "Unasked Relatives E2E");
+  const dashed = page.locator('g[data-placeholder="true"]');
+  const note = page.getByTestId("unasked-relatives-note");
+  await expect(note).toHaveCount(0);
+
+  await page.getByTestId("button-close-family-panel").click();
+  await expect(note).toContainText("6 relatives not asked about yet");
+
+  // The father's status is unknown, so no status is chosen until the clinician picks one.
+  await page.locator("#node-shape-father").click();
+  const unaffected = page.getByTestId("button-status-unaffected");
+  await expect(unaffected).toHaveAttribute("aria-pressed", "false");
+  await unaffected.click();
+  await expect(unaffected).toHaveAttribute("aria-pressed", "true");
+  await expect(dashed).toHaveCount(5);
+  await expect(note).toContainText("5 relatives");
+
+  await note.getByRole("button", { name: "Resume interview" }).click();
+  await expect(page.getByTestId("interview-flight-deck")).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await page.getByTestId("button-close-family-panel").click();
+
+  await note.getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator('g[role="img"]')).toHaveCount(2);
+  await expect(note).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator('g[role="img"]')).toHaveCount(7);
+  await expect(dashed).toHaveCount(5);
+
+  // On a phone the minimap must not cover the note's buttons.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press("Escape");
+  await note.getByRole("button", { name: "Remove" }).click();
+  await expect(note).toHaveCount(0);
+});

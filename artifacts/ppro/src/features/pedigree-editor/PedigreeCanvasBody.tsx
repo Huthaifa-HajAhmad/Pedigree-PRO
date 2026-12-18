@@ -36,9 +36,11 @@ import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
 import { EmptyCanvasLaunchpad } from "@/features/pedigree-editor/overlay/EmptyCanvasLaunchpad";
 import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
+import { UnaskedRelativesNote } from "@/features/pedigree-editor/overlay/UnaskedRelativesNote";
 import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
 import { computeWantsPropertiesPanelOpen } from "@/features/pedigree-editor/panels/family-interview/panel-helpers";
+import { removeUnaskedRelatives } from "@/features/pedigree-editor/utils/placeholder-edits";
 import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 import { useToast } from "@/hooks/use-toast";
 import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
@@ -1450,6 +1452,19 @@ export function PedigreeCanvasBody() {
                   onOpenTemplates={openTemplateLibrary}
                   updateCanvas={updateCanvas}
                   runAutoLayout={ops.runAutoLayout}
+                />
+              )}
+              {effectivePlaceholderIds.size > 0 && !state.familyPanelOpen && !state.isPreviewMode && (
+                <UnaskedRelativesNote
+                  count={effectivePlaceholderIds.size}
+                  onResume={ops.openFamilyPanel}
+                  onRemove={() => {
+                    updateCanvas(removeUnaskedRelatives);
+                    dispatch({
+                      type: "SET_STATE",
+                      patch: { selectedIds: new Set<string>(), selectedAnnotationId: null },
+                    });
+                  }}
                 />
               )}
             </div>

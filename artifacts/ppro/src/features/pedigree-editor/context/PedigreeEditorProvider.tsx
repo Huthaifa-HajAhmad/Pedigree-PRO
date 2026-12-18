@@ -740,7 +740,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         return {
           ...p,
           nodes: p.nodes.map((n) => {
-            if (n.label && n.label.trim() !== "") return n;
+            if (n.isPlaceholder || (n.label && n.label.trim() !== "")) return n;
             const computed = labelsMap.get(n.id) ?? "";
             return { ...n, label: computed };
           }),
@@ -769,7 +769,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         const labelsMap = computeAutoLabels(p.nodes, p.edges);
         return {
           ...p,
-          nodes: p.nodes.map((n) => ({ ...n, label: labelsMap.get(n.id) ?? "" })),
+          nodes: p.nodes.map((n) => (n.isPlaceholder ? n : { ...n, label: labelsMap.get(n.id) ?? "" })),
         };
       },
     });

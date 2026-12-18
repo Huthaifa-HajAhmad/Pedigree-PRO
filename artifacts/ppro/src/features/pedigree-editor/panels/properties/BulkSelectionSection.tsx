@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { GenotypeField } from "./GenotypeControls";
+import { clinicalStatusOf, clinicalStatusUpdate } from "./clinical-status";
 import { COUPLE_LABELS, formatNodeDisplayName } from "./types";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
@@ -102,7 +103,6 @@ export function BulkSelectionSection({
   canvasNodes,
   canvasEdges,
   autoLabels: providedAutoLabels,
-  onUpdateSelectedNode,
   onBulkUpdate,
   onDeleteSelected,
   onAlignSelected,
@@ -121,7 +121,6 @@ export function BulkSelectionSection({
   canvasNodes: PedigreeNode[];
   canvasEdges: PedigreeEdge[];
   autoLabels?: Map<string, string>;
-  onUpdateSelectedNode: (updates: Partial<PedigreeNode>) => void;
   onBulkUpdate: (updates: Partial<PedigreeNode> | ((node: PedigreeNode) => Partial<PedigreeNode>)) => void;
   onDeleteSelected: () => void;
   onAlignSelected: (axis: "x" | "y") => void;
@@ -137,19 +136,6 @@ export function BulkSelectionSection({
   onCreateParentsForGroup?: (nodeIds: string[]) => void;
 }) {
   const [genotypeRowsCount, setGenotypeRowsCount] = useState(1);
-
-  const getStatus = (node: PedigreeNode) => (node.affected ? "affected" : node.carrier ? "carrier" : "unaffected");
-  const applyStatus = (status: string) => {
-    const upd: Partial<PedigreeNode> = {
-      affected: status === "affected",
-      carrier: status === "carrier",
-    };
-    if (status !== "affected") {
-      upd.shading = undefined;
-    }
-    if (selectedIds.size === 1) onUpdateSelectedNode(upd);
-    else onBulkUpdate(upd);
-  };
 
   const siblingNodes = selectedIds.size >= 2 ? canvasNodes.filter((n) => selectedIds.has(n.id)) : null;
   const areSiblings =
@@ -456,8 +442,8 @@ export function BulkSelectionSection({
         const allProband = selectedNodes.length > 0 && selectedNodes.every((n) => n.proband);
         const allPinned = selectedNodes.length > 0 && selectedNodes.every((n) => n.pinned);
 
-        const firstStatus = selectedNodes[0] ? getStatus(selectedNodes[0]) : "";
-        const isCommonStatus = selectedNodes.every((n) => getStatus(n) === firstStatus);
+        const firstStatus = selectedNodes[0] ? clinicalStatusOf(selectedNodes[0]) : "";
+        const isCommonStatus = selectedNodes.every((n) => clinicalStatusOf(n) === firstStatus);
         const commonStatus = isCommonStatus ? firstStatus : "";
 
         const commonCondition = (() => {
@@ -490,7 +476,7 @@ export function BulkSelectionSection({
                           type="button"
                           key={opt.value}
                           aria-pressed={isActive}
-                          onClick={() => applyStatus(opt.value)}
+                          onClick={() => onBulkUpdate((node) => clinicalStatusUpdate(node, opt.value))}
                           className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-full text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] ${
                             isActive
                               ? "bg-card text-primary border-border/80 shadow-xs font-semibold"
