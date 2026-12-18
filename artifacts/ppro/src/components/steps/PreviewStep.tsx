@@ -2,6 +2,7 @@ import { FileText, X, AlertTriangle, Skull, Star, GitBranch } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SelectField } from "@/components/ui/select-field";
 import type { ParseResult } from "@/lib/import-pedigree";
 
 interface PreviewStepProps {
@@ -129,20 +130,16 @@ export function PreviewStep({
         <label htmlFor={`import-patient-${importMode}`} className="text-xs font-medium text-foreground block">
           Link to patient (optional)
         </label>
-        <select
+        <SelectField
           id={`import-patient-${importMode}`}
           data-testid="select-import-patient"
           value={patientId}
-          onChange={(e) => setPatientId(e.target.value)}
-          className="flex h-9 w-full rounded-md border border-border bg-background px-3 py-1 text-sm text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <option value="">No patient</option>
-          {patients?.map((p) => (
-            <option key={p.id} value={String(p.id)}>
-              {p.last_name}, {p.first_name}
-            </option>
-          ))}
-        </select>
+          onValueChange={setPatientId}
+          options={[
+            { value: "", label: "No patient" },
+            ...(patients ?? []).map((p) => ({ value: String(p.id), label: `${p.last_name}, ${p.first_name}` })),
+          ]}
+        />
       </div>
 
       {error && (

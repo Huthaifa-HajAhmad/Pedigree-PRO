@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { InbreedingInfoModal } from "../modals/InbreedingInfoModal";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
+import { SelectField } from "@/components/ui/select-field";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import { calculateInbreeding, createKinshipEvaluator } from "@/lib/inbreeding";
 import { computeAutoLabels } from "@/lib/pedigree-labels";
@@ -270,25 +271,13 @@ export function RiskPanelSidebar({
             <label htmlFor="carrier-rate-select" className="text-[11px] font-medium text-muted-foreground">
               Population Carrier Rate
             </label>
-            <select
+            <SelectField
               id="carrier-rate-select"
-              value={CARRIER_RATES.some((r) => Math.abs(r.value - carrierRate) < 0.0001) ? carrierRate : -1}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value);
-                if (val !== -1) {
-                  setCarrierRate(val);
-                } else {
-                  setCarrierRate(1 / 100);
-                }
-              }}
-              className="w-full text-xs bg-background border border-border/80 rounded-lg px-2.5 py-1.5 text-foreground outline-none hover:bg-accent/20 focus:border-muted-foreground/45 transition-all duration-200"
-            >
-              {CARRIER_RATES.map((r) => (
-                <option key={r.label} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
+              value={String(CARRIER_RATES.find((r) => Math.abs(r.value - carrierRate) < 0.0001)?.value ?? -1)}
+              onValueChange={(next) => setCarrierRate(next === "-1" ? 1 / 100 : Number(next))}
+              className="text-xs"
+              options={CARRIER_RATES.map((r) => ({ value: String(r.value), label: r.label }))}
+            />
 
             {!CARRIER_RATES.slice(0, 4).some((r) => Math.abs(r.value - carrierRate) < 0.0001) && (
               <div className="flex gap-2 items-center mt-1.5">
@@ -316,20 +305,20 @@ export function RiskPanelSidebar({
           <p className="text-xs text-muted-foreground italic">No individuals on canvas yet.</p>
         ) : (
           <>
-            <select
+            <SelectField
               id="risk-individual-select"
+              aria-label="Individual"
               value={effectiveFocusId ?? ""}
-              onChange={(e) => setFocusId(e.target.value || null)}
-              className="w-full text-xs bg-background border border-border/80 rounded-lg px-2.5 py-1.5 mb-2 text-foreground outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 transition-all duration-200"
-            >
-              <option value="">— select individual —</option>
-              {validNodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {getDisplayName(n)}
-                  {n.proband ? " (Proband)" : n.affected ? " (Aff)" : n.carrier ? " (Carrier)" : ""}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setFocusId(next || null)}
+              className="mb-2 text-xs"
+              options={[
+                { value: "", label: "Select individual" },
+                ...validNodes.map((n) => ({
+                  value: n.id,
+                  label: `${getDisplayName(n)}${n.proband ? " (Proband)" : n.affected ? " (Aff)" : n.carrier ? " (Carrier)" : ""}`,
+                })),
+              ]}
+            />
 
             {focusResult && focusNode && (
               <RiskCalculatorPanel result={focusResult} mode={mode} onModeChange={onModeChange} />

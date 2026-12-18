@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Onboarding from "@/components/Onboarding";
 import { EmptyCanvasLaunchpad } from "@/features/pedigree-editor/overlay/EmptyCanvasLaunchpad";
+import { GESTURE_MS, TrackpadGuide } from "@/features/pedigree-editor/overlay/launchpad/TrackpadGuide";
 import { usePedigreeKeyboard, type UsePedigreeKeyboardParams } from "@/hooks/use-pedigree-keyboard";
 
 type MutateOptions = { onSuccess?: (data: { public_key: string }) => void; onError?: (err: unknown) => void };
@@ -19,12 +20,16 @@ vi.mock("@workspace/api-client-react", () => ({
 const PUBLIC_KEY = "ed25519_9f8e7d6c5b4a39281706f5e4d3c2b1a0";
 
 beforeEach(() => {
+  // jsdom has no scrolling, and the Role list scrolls to the chosen entry.
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   mutation.isPending = false;
   mutation.mutate.mockReset();
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function createProfileSuccessfully(
@@ -37,6 +42,12 @@ function createProfileSuccessfully(
   fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Dr. Lina Haddad" } });
   fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
   return { onComplete, onCreated };
+}
+
+/** Opens the Role list the way a keyboard user does and picks an entry. */
+async function chooseRole(name: string) {
+  fireEvent.keyDown(screen.getByLabelText("Role"), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name }));
 }
 
 describe("First-run profile setup", () => {
@@ -56,37 +67,37 @@ describe("First-run profile setup", () => {
     });
   });
 
-  it("previews the signature live while typing", () => {
+  it("previews the signature live while typing", async () => {
     render(<Onboarding onComplete={vi.fn()} runtime="browser" />);
     expect(screen.getByTestId("signature-preview")).toHaveTextContent("Your name");
 
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Dr. Omar Saleh" } });
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Genetic Counselor" } });
+    await chooseRole("Genetic Counselor");
 
     const preview = screen.getByTestId("signature-preview");
     expect(preview).toHaveTextContent("Dr. Omar Saleh");
     expect(preview).toHaveTextContent("Genetic Counselor");
   });
 
-  it("requires a custom role when Other is chosen and returns focus to Role when leaving it", () => {
+  it("requires a custom role when Other is chosen and returns focus to Role when leaving it", async () => {
     render(<Onboarding onComplete={vi.fn()} runtime="browser" />);
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Dr. A" } });
     const role = screen.getByLabelText("Role");
-    fireEvent.change(role, { target: { value: "Other" } });
+    await chooseRole("Other…");
 
     const submit = screen.getByRole("button", { name: "Create profile" });
     expect(submit).toBeDisabled();
 
     const specialty = screen.getByLabelText("Your specialty");
-    expect(specialty).toHaveFocus();
+    await waitFor(() => expect(specialty).toHaveFocus());
     fireEvent.change(specialty, { target: { value: "Cardiologist" } });
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     expect(mutation.mutate.mock.calls[0]![0].role_label).toBe("Cardiologist");
 
-    fireEvent.change(role, { target: { value: "Pediatrician" } });
+    await chooseRole("Pediatrician");
     expect(screen.queryByLabelText("Your specialty")).not.toBeInTheDocument();
-    expect(role).toHaveFocus();
+    await waitFor(() => expect(role).toHaveFocus());
   });
 
   it("disables the form and reports progress while the key is being created", () => {
@@ -235,6 +246,49 @@ describe("Empty canvas launchpad", () => {
     }
     expect(addNode.mock.calls.map((c) => c[0])).toEqual(["male", "female", "unknown"]);
     expect(addContextNode.mock.calls.map((c) => c[0])).toEqual(["partner", "sibling", "child"]);
+  });
+});
+
+describe("Trackpad gestures on the empty canvas", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const pressed = () =>
+    within(screen.getByRole("group", { name: "Trackpad gestures" }))
+      .getAllByRole("button")
+      .findIndex((b) => b.getAttribute("aria-pressed") === "true");
+  const shown = () => screen.getByTestId("trackpad-drawing").getAttribute("data-gesture");
+
+  it("shows each gesture in turn until the clinician picks one", () => {
+    vi.useFakeTimers();
+    render(<TrackpadGuide />);
+    expect(shown()).toBe("pan");
+    act(() => vi.advanceTimersByTime(GESTURE_MS));
+    expect(shown()).toBe("zoom");
+
+    fireEvent.click(screen.getByRole("button", { name: /Click and drag/ }));
+    expect(shown()).toBe("select");
+    expect(pressed()).toBe(2);
+    act(() => vi.advanceTimersByTime(GESTURE_MS * 3));
+    expect(shown()).toBe("select");
+
+    // Pressing it again goes back to showing them all
+    fireEvent.click(screen.getByRole("button", { name: /Click and drag/ }));
+    act(() => vi.advanceTimersByTime(GESTURE_MS));
+    expect(shown()).toBe("menu");
+  });
+
+  it("does not change by itself when the clinician prefers less motion", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<TrackpadGuide />);
+    act(() => vi.advanceTimersByTime(GESTURE_MS * 3));
+    expect(shown()).toBe("pan");
   });
 });
 

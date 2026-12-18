@@ -11,9 +11,12 @@ All notable changes to the Pedigree PRO project.
 - **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
 - **Bent lines can be fixed with one click**: a line that cannot go straight down to a child gets a faint highlight. Click it to see the fixes that work for it: move the child, put a partner on the other side, make room, or tidy the whole chart. The highlight never appears in exports.
 - **Relatives not asked about yet are explained**: after you close the Family interview, a small note says how many dashed relatives are left and that risk results and exports leave them out. Resume the interview or remove them with one click.
+- **Keyboard and trackpad guide on an empty chart**: a small keyboard shows the drawing keys, and an animated trackpad plays each gesture the chart supports: move around, zoom, select people, open the person menu. Pick a gesture to keep it on show. It stays still if your system asks for less motion.
 
 ### Changed
 
+- **Clearer fields and dropdown lists**: text fields have a softer focus ring, and every dropdown list in the app now opens in the app's own style.
+- **Simpler sidebar status line**: it shows "Encrypted on this device" and the version. "Online" is gone, because a banner already tells you when you are offline.
 - **New look across the app**: neutral greys, a framed white page inside a grey shell, round buttons, near-black main buttons, and the accent colour kept for selections and data. It covers every page, dialog and editor panel, in light and dark mode.
 - **Dashboard shows the family chart**: on wide screens, selecting a pedigree in the list shows its chart, saved versions and structure issues beside it. Double-click, Enter or "Open pedigree" opens it. On narrow screens the list opens pedigrees directly, as before. Rows show how many people are marked affected, tabs separate pedigrees with and without a patient, and the preview adds people by generation and the proband. The four number cards are now one summary line.
 - **First-run setup redesigned**: one screen with linked labels, Enter-to-submit, inline errors and a live "Signed by" pedigree preview. The confirmation (sharing-key fingerprint with copy or reveal, plus a browser-only data warning) now actually stays on screen, and finishing keeps the URL you opened, such as a share link. If the local profile list can't be read, a retry screen appears instead of first-run setup.
@@ -21,6 +24,8 @@ All notable changes to the Pedigree PRO project.
 
 ### Fixed
 
+- Opening a shared link that is locked for someone else now says so. Before, it could show an empty pedigree. Expired links and connection problems also get a clear message.
+- The Share window no longer cuts off its buttons when the link is long.
 - Browser-mode profile creation no longer leaves an unsigned duplicate profile when the private key can't be stored.
 - Space activates a keyboard-focused button again instead of starting a canvas pan.
 - Adding a sibling in the interview no longer stretches the sibship or moves partners apart.

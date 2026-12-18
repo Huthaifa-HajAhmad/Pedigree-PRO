@@ -12,7 +12,6 @@ interface AppSidebarProps {
   isMobile: boolean;
   mobileOpen: boolean;
   collapsed: boolean;
-  isOnline: boolean;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   onNavigate: (href: string) => void;
@@ -26,7 +25,6 @@ export function AppSidebar({
   isMobile,
   mobileOpen,
   collapsed,
-  isOnline,
   onToggleCollapse,
   onCloseMobile,
   onNavigate,
@@ -137,7 +135,7 @@ export function AppSidebar({
             onNavigate(href);
           }}
         />
-        <SidebarStatus isRail={isRail} isOnline={isOnline} onNavigate={isMobile ? onCloseMobile : undefined} />
+        <SidebarStatus isRail={isRail} onNavigate={isMobile ? onCloseMobile : undefined} />
       </div>
     </aside>
   );

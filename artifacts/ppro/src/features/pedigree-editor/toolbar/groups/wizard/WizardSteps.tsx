@@ -1,4 +1,12 @@
-import { ChevronsUpDown } from "lucide-react";
+import { SelectField } from "@/components/ui/select-field";
+
+type BiologicalSex = "male" | "female" | "unknown";
+
+const SEX_OPTIONS: readonly { value: BiologicalSex; label: string }[] = [
+  { value: "male", label: "Male (Square)" },
+  { value: "female", label: "Female (Circle)" },
+  { value: "unknown", label: "Unknown (Diamond)" },
+];
 
 function NumberInput({
   label,
@@ -169,21 +177,12 @@ export function WizardSteps({
               <label htmlFor="wizard-proband-sex" className="text-xs font-medium text-foreground block">
                 Proband Biological Sex
               </label>
-              <div className="relative">
-                <select
-                  id="wizard-proband-sex"
-                  value={config.probandSex}
-                  onChange={(e) => config.setProbandSex(e.target.value as "male" | "female" | "unknown")}
-                  className="w-full bg-muted border border-border rounded-lg pl-3 pr-9 py-2 text-xs text-foreground outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
-                >
-                  <option value="male">Male (Square)</option>
-                  <option value="female">Female (Circle)</option>
-                  <option value="unknown">Unknown (Diamond)</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground">
-                  <ChevronsUpDown className="w-4 h-4" aria-hidden="true" />
-                </div>
-              </div>
+              <SelectField
+                id="wizard-proband-sex"
+                value={config.probandSex}
+                onValueChange={(next) => config.setProbandSex(next as BiologicalSex)}
+                options={SEX_OPTIONS}
+              />
             </div>
 
             <div className="flex items-center gap-2.5 pt-1">
@@ -232,21 +231,12 @@ export function WizardSteps({
                   <label htmlFor="wizard-partner-sex" className="text-xs font-medium text-foreground block">
                     Partner Biological Sex
                   </label>
-                  <div className="relative">
-                    <select
-                      id="wizard-partner-sex"
-                      value={config.partnerSex}
-                      onChange={(e) => config.setPartnerSex(e.target.value as "male" | "female" | "unknown")}
-                      className="w-full bg-muted border border-border rounded-lg pl-3 pr-9 py-2 text-xs text-foreground outline-none focus:border-primary transition-colors appearance-none cursor-pointer font-medium"
-                    >
-                      <option value="male">Male (Square)</option>
-                      <option value="female">Female (Circle)</option>
-                      <option value="unknown">Unknown (Diamond)</option>
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted-foreground">
-                      <ChevronsUpDown className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                  </div>
+                  <SelectField
+                    id="wizard-partner-sex"
+                    value={config.partnerSex}
+                    onValueChange={(next) => config.setPartnerSex(next as BiologicalSex)}
+                    options={SEX_OPTIONS}
+                  />
                 </div>
 
                 <div className="space-y-3">

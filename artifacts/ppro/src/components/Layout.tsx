@@ -117,7 +117,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           isMobile={isMobile}
           mobileOpen={sidebarOpen}
           collapsed={collapsed}
-          isOnline={isOnline}
           onToggleCollapse={toggleCollapsed}
           onCloseMobile={() => closeMobileDrawer(true)}
           onNavigate={navigate}

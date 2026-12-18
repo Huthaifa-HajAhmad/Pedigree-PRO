@@ -1,6 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SelectField } from "@/components/ui/select-field";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { MoveHandle } from "@/features/pedigree-editor/interview-studio/MoveHandle";
 import { RelationshipModalPopover } from "@/features/pedigree-editor/panels/family-interview/RelationshipModalPopover";
@@ -141,19 +142,18 @@ export function InterviewListenMorePopover({
         {siblings.length > 0 && onMarkAsTwins && (
           <div className="space-y-1.5">
             {siblings.length > 1 && (
-              <select
+              <SelectField
                 aria-label="Select twin sibling"
                 value={resolvedTwinId}
-                onChange={(e) => setSelectedTwinId(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-border bg-background px-2.5 text-xs text-foreground"
-              >
-                {siblings.map((sib, idx) => (
-                  <option key={sib.id} value={sib.id}>
-                    {sib.label?.trim() ||
-                      `${sib.type === "female" ? "Sister" : sib.type === "male" ? "Brother" : "Sibling"} ${idx + 1}`}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedTwinId}
+                className="min-h-[44px] text-xs"
+                options={siblings.map((sib, idx) => ({
+                  value: sib.id,
+                  label:
+                    sib.label?.trim() ||
+                    `${sib.type === "female" ? "Sister" : sib.type === "male" ? "Brother" : "Sibling"} ${idx + 1}`,
+                }))}
+              />
             )}
             <div className="grid grid-cols-2 gap-1.5">
               <button

@@ -894,7 +894,7 @@ export function PedigreeCanvasBody() {
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
-      {isNarrowViewport && !state.familyPanelOpen && !state.isPreviewMode && (
+      {isNarrowViewport && canvas.nodes.length > 0 && !state.familyPanelOpen && !state.isPreviewMode && (
         <button
           type="button"
           data-testid="button-family-drawer-pill"

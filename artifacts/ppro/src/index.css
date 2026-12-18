@@ -202,6 +202,97 @@ body {
   animation: ppro-ink 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--ppro-delay, 0ms) forwards;
 }
 
+/* On a small canvas the keyboard and trackpad drawings give way to their text. */
+@container (max-height: 600px) or (max-width: 24rem) {
+  .launchpad-drawing {
+    display: none;
+  }
+
+  /* Without its drawing, the list of gestures has nothing to switch between. */
+  .launchpad-gesture {
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+}
+
+@container (max-width: 24rem) {
+  .launchpad-trackpad {
+    display: none;
+  }
+}
+
+/* Trackpad guide on the empty canvas. Each gesture starts and ends in its resting drawing. */
+.gesture-anim {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: 2600ms cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+@keyframes gesture-pan {
+  30% {
+    transform: translate(-24px, 0);
+  }
+  65% {
+    transform: translate(24px, 0);
+  }
+}
+
+@keyframes gesture-spread {
+  15%,
+  100% {
+    transform: translate(0, 0);
+  }
+  60%,
+  75% {
+    transform: translate(var(--spread-x), var(--spread-y));
+  }
+}
+
+@keyframes gesture-drag {
+  0%,
+  10% {
+    transform: translate(-64px, -40px);
+  }
+  70%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes gesture-marquee {
+  0%,
+  10% {
+    transform: scale(0);
+  }
+  70%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes gesture-tap {
+  20%,
+  34% {
+    transform: scale(0.78);
+  }
+  48% {
+    transform: scale(1);
+  }
+}
+
+@keyframes gesture-appear {
+  0%,
+  34% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  48%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ppro-draw,
   .ppro-ink {
