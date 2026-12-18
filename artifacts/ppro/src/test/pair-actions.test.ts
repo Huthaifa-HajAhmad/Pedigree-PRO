@@ -6,6 +6,7 @@ import { formatInbreedingFraction } from "@/features/pedigree-editor/interview-s
 import {
   describePair,
   linkPairAsCouple,
+  pairDescriptionKey,
   setPairUnionStatus,
 } from "@/features/pedigree-editor/interview-studio/pair-actions";
 import { makeSiblingSpace } from "@/features/pedigree-editor/utils/sibling-space";
@@ -192,5 +193,62 @@ describe("Linking two selected people as a couple", () => {
 
     const existing = linkPairAsCouple(base, "II3", "II4");
     expect(existing).toMatchObject({ ok: false, reason: "They are already linked as a couple." });
+  });
+});
+
+describe("Twins, linking and the cached description", () => {
+  it("treats people with the same recorded parents as siblings, even with only one recorded", () => {
+    const base = familyB();
+    const without = (parent: string, child: string) => ({
+      ...base,
+      edges: base.edges.filter((e) => !(e.sourceId === parent && e.targetId === child)),
+    });
+    // III2 and III3 both keep only their father.
+    const fatherOnly = {
+      ...base,
+      edges: base.edges.filter((e) => !(e.sourceId === "II4" && ["III2", "III3"].includes(e.targetId))),
+    };
+    expect(describePair(fatherOnly, "III2", "III3").fullSiblings).toBe(true);
+    // One has both parents and the other only one: they may be half-siblings.
+    expect(describePair(without("II4", "III3"), "III2", "III3").fullSiblings).toBe(false);
+  });
+
+  it("links a pair without moving people outside their two households", () => {
+    const base = familyB();
+    // An unrelated couple drawn on top of each other, which a whole-pedigree layout would separate.
+    const stranger = (id: string, type: "male" | "female") => ({
+      ...base.nodes[0]!,
+      id,
+      type,
+      x: 30 * NODE_GAP,
+      proband: false,
+    });
+    const messy: CanvasData = {
+      ...base,
+      // Moved right, clear of the left margin the layout always enforces.
+      nodes: [
+        ...base.nodes.map((n) => ({ ...n, x: n.x + 3 * NODE_GAP })),
+        stranger("S1", "male"),
+        stranger("S2", "female"),
+      ],
+      edges: [...base.edges, { id: "c_S1_S2", type: "couple", sourceId: "S1", targetId: "S2" }],
+    };
+    const result = linkPairAsCouple(messy, "III4", "III5");
+    expect(result.ok).toBe(true);
+    const at = (canvas: CanvasData, id: string) => canvas.nodes.find((n) => n.id === id)!;
+    for (const id of ["S1", "S2", "II1", "II3", "III1"]) {
+      expect(at(result.canvas, id).x, id).toBeCloseTo(at(messy, id).x, 6);
+      expect(at(result.canvas, id).y, id).toBeCloseTo(at(messy, id).y, 6);
+    }
+  });
+
+  it("recomputes the description after a rename, but not after a move", () => {
+    const base = familyB();
+    const edit = (change: Partial<PedigreeNode>) => ({
+      ...base,
+      nodes: base.nodes.map((n) => (n.id === "II5" ? { ...n, ...change } : n)),
+    });
+    expect(pairDescriptionKey(edit({ label: "Khaled" }))).not.toBe(pairDescriptionKey(base));
+    expect(pairDescriptionKey(edit({ x: 9999 }))).toBe(pairDescriptionKey(base));
   });
 });

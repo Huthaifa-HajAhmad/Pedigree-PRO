@@ -29,7 +29,7 @@ export interface PairDescription {
   partners: boolean;
   /** The edge type joining them when they are partners. */
   unionType: PedigreeEdge["type"] | null;
-  /** Both people have the same two recorded parents. */
+  /** Both people have the same recorded parents, the rule the side panel uses for siblings. */
   fullSiblings: boolean;
   /** Twin type when they are already recorded as twins of each other. */
   twinType: "m" | "d" | null;
@@ -54,9 +54,10 @@ function siblingFacts(canvas: CanvasData, aId: string, bId: string) {
   const pa = parentEdges(canvas, aId);
   const pb = parentEdges(canvas, bId);
   const parentsA = new Set(pa.map((e) => e.sourceId));
-  const fullSiblings = parentsA.size === 2 && pb.length === 2 && pb.every((e) => parentsA.has(e.sourceId));
+  const fullSiblings = parentsA.size > 0 && pb.length === parentsA.size && pb.every((e) => parentsA.has(e.sourceId));
   const groupA = pa.find((e) => e.twinGroup)?.twinGroup;
   const shared = groupA ? pb.find((e) => e.twinGroup === groupA) : undefined;
+  // A twin link with no type is drawn like fraternal twins, so it is shown as that here.
   return { fullSiblings, twinType: shared ? (shared.twinType ?? "d") : null };
 }
 
@@ -128,13 +129,13 @@ export type LinkCoupleResult =
   | { ok: true; canvas: CanvasData; consanguineous: boolean; kinshipLabel: string | null }
   | { ok: false; reason: string; canvas: CanvasData };
 
-/** Links two existing people as a couple in one undoable step. No one is added, so the
- * incremental interview layout keeps the clinician's arrangement instead of a full re-layout. */
+/** Links two existing people as a couple in one undoable step. No one is added, so only
+ * the two households may move; the rest of the clinician's arrangement stays. */
 export function linkPairAsCouple(canvas: CanvasData, aId: string, bId: string): LinkCoupleResult {
   const kinship = calculateKinship(aId, bId, canvas.nodes, canvas.edges);
   const plan = planCouple(canvas, aId, bId, kinship > 0 || sharesAncestor(canvas, aId, bId));
   if (!plan.ok) return { ok: false, reason: plan.reason, canvas };
-  const laidOut = finalizeInterviewLayout(plan.canvas.nodes, plan.canvas.edges, plan.canvas);
+  const laidOut = finalizeInterviewLayout(plan.canvas.nodes, plan.canvas.edges, plan.canvas, new Set([aId, bId]));
   return {
     ok: true,
     canvas: laidOut,
@@ -146,12 +147,13 @@ export function linkPairAsCouple(canvas: CanvasData, aId: string, bId: string): 
 export type UnionStatus = "couple" | "separated" | "divorced";
 
 /**
- * Identity of everything `describePair` reads: people, their sex and placeholder
- * state, and every link. Positions are excluded, so dragging a symbol while two
- * people are selected does not re-run the relation, kinship and validation passes.
+ * Identity of everything `describePair` reads: people, their sex, name and
+ * placeholder state, and every link. Positions are excluded, so dragging a symbol
+ * while two people are selected does not re-run the relation, kinship and
+ * validation passes.
  */
-export function pairTopologyKey(canvas: CanvasData): string {
-  const people = canvas.nodes.map((n) => `${n.id}:${n.type}:${n.isPlaceholder ? 1 : 0}`).join("|");
+export function pairDescriptionKey(canvas: CanvasData): string {
+  const people = canvas.nodes.map((n) => `${n.id}:${n.type}:${n.isPlaceholder ? 1 : 0}:${n.label}`).join("|");
   const links = canvas.edges
     .map((e) => `${e.type}:${e.sourceId}>${e.targetId}:${e.twinGroup ?? ""}:${e.twinType ?? ""}`)
     .join("|");

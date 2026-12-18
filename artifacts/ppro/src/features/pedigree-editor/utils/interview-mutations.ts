@@ -63,9 +63,15 @@ function getPartnerIds(edges: readonly PedigreeEdge[], nodeId: string): string[]
   return result;
 }
 
-export function finalizeInterviewLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: CanvasData): CanvasData {
+/** `affected` limits which households may move; without it the whole pedigree can. */
+export function finalizeInterviewLayout(
+  nodes: PedigreeNode[],
+  edges: PedigreeEdge[],
+  canvas: CanvasData,
+  affected?: Set<string>,
+): CanvasData {
   const genIndexOf = buildGenerations(nodes, edges);
-  let resolved = resolveAndRecenter(nodes, edges, undefined, genIndexOf, undefined, undefined, NODE_GAP, GEN_GRID);
+  let resolved = resolveAndRecenter(nodes, edges, undefined, genIndexOf, undefined, affected, NODE_GAP, GEN_GRID);
   const minY = resolved.reduce((min, n) => Math.min(min, n.y), Infinity);
   if (Number.isFinite(minY) && minY < GEN_GRID) {
     const shiftY = GEN_GRID - minY;
