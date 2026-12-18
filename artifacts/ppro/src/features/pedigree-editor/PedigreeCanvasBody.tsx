@@ -144,7 +144,10 @@ export function PedigreeCanvasBody() {
   const prevSelectedCountRef = useRef(0);
   useEffect(() => {
     const currentCount = state.selectedIds?.size ?? 0;
-    if (currentCount >= 2 && prevSelectedCountRef.current < 2) {
+    // In the interview Studio a two-person selection opens its own pair panel, and
+    // there is no side panel to point to, so this hint would be wrong there.
+    const inStudioPair = state.familyPanelOpen && !state.isPreviewMode && currentCount === 2;
+    if (currentCount >= 2 && prevSelectedCountRef.current < 2 && !inStudioPair) {
       toast({
         title: "Multi-Node Selection Active",
         description: "Use the side panel to edit bulk properties, align, or define relationships.",
@@ -152,7 +155,7 @@ export function PedigreeCanvasBody() {
       });
     }
     prevSelectedCountRef.current = currentCount;
-  }, [state.selectedIds?.size, toast]);
+  }, [state.selectedIds?.size, state.familyPanelOpen, state.isPreviewMode, toast]);
 
   const {
     canvas,
@@ -228,6 +231,8 @@ export function PedigreeCanvasBody() {
   const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
   const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
   const lastSelectionWasPointerRef = useRef(false);
+  /** Until this time, node click/contextmenu events are the tail of a Studio long press. */
+  const suppressNodePointerUntilRef = useRef(0);
 
   const wantsPropertiesPanelOpen = computeWantsPropertiesPanelOpen({
     selectedIds,
@@ -506,9 +511,24 @@ export function PedigreeCanvasBody() {
     ),
     onNodeContextMenu: useCallback(
       (nid: string, clientX: number, clientY: number) => {
+        // Studio has no context menu workflow and tablets have no Shift key: a long
+        // press adds (or removes) the person from the selection, so two people can
+        // be picked for the pair actions with touch alone.
+        if (state.familyPanelOpen && !state.isPreviewMode) {
+          const next = new Set(state.selectedIds);
+          if (next.has(nid)) next.delete(nid);
+          else next.add(nid);
+          // Lifting the finger after a long press makes the browser send a click
+          // (or, on Android, a contextmenu) to the node, which would re-select only
+          // that person and drop the pair. Swallow it briefly.
+          suppressNodePointerUntilRef.current = Date.now() + 900;
+          dispatch({ type: "SET_STATE", patch: { selectedIds: next, selectedAnnotationId: null } });
+          navigator.vibrate?.(12);
+          return;
+        }
         handleNodeContextMenu(nid, fakeMouseEvent(clientX, clientY));
       },
-      [handleNodeContextMenu, fakeMouseEvent],
+      [handleNodeContextMenu, fakeMouseEvent, state.familyPanelOpen, state.isPreviewMode, state.selectedIds, dispatch],
     ),
   });
 
@@ -665,6 +685,7 @@ export function PedigreeCanvasBody() {
     if (!handlers) {
       handlers = {
         onClick: (e) => {
+          if (Date.now() < suppressNodePointerUntilRef.current) return;
           lastSelectionWasPointerRef.current = true;
           latestNodeOpsRef.current.handleNodeClick(nodeId, e);
         },
@@ -672,7 +693,14 @@ export function PedigreeCanvasBody() {
           lastSelectionWasPointerRef.current = true;
           latestNodeOpsRef.current.handleDragStart(e, nodeId);
         },
-        onContextMenu: (e) => latestNodeOpsRef.current.handleNodeContextMenu(nodeId, e),
+        onContextMenu: (e) => {
+          if (Date.now() < suppressNodePointerUntilRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          latestNodeOpsRef.current.handleNodeContextMenu(nodeId, e);
+        },
         onDoubleClick: (e) => {
           if (!latestNodeOpsRef.current.handleNodeDoubleClick(nodeId, e)) return;
           latestNodeOpsRef.current.openQuickSettings({
@@ -796,6 +824,12 @@ export function PedigreeCanvasBody() {
     isStudioOpen,
     singleSelectedId,
     singleSelectedNode,
+    selectedPair,
+    handleLinkPair,
+    handleSelectPair,
+    handleClearSelection,
+    handleSetUnionStatus,
+    handleAddPairChild,
     studioMode,
     activeSweepQuestion,
     sweepTargetNode,
@@ -1467,6 +1501,13 @@ export function PedigreeCanvasBody() {
                   canvas={canvas}
                   mode={studioMode}
                   selectedNode={singleSelectedNode}
+                  selectedPair={selectedPair}
+                  onLinkCouple={handleLinkPair}
+                  onSelectPair={handleSelectPair}
+                  onClearSelection={handleClearSelection}
+                  onSetUnionStatus={handleSetUnionStatus}
+                  onOpenLoom={handleStudioOpenCoupleLoom}
+                  onAddPairChild={handleAddPairChild}
                   autoLabels={renderedAutoLabels}
                   answeredCount={sweepCounts.answeredCount}
                   totalCount={sweepCounts.totalCount}

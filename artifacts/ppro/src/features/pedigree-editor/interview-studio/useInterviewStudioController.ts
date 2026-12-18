@@ -1,6 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ConsanguinityPreviewResult } from "./interview-batch-mutations";
+import { useInterviewPairActions } from "./useInterviewPairActions";
 import { useInterviewSpotlightCamera } from "./useInterviewSpotlightCamera";
 import { usePedigreeFlipAnimation } from "./usePedigreeFlipAnimation";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
@@ -84,6 +85,8 @@ export function useInterviewStudioController({
       if (undoNoticeTimerRef.current) clearTimeout(undoNoticeTimerRef.current);
     };
   }, []);
+
+  const pairActions = useInterviewPairActions({ canvas, selectedIds, ops, dispatch, showStudioNotice });
 
   const singleSelectedId = selectedIds.size === 1 ? ([...selectedIds][0] ?? undefined) : undefined;
   const singleSelectedNode = useMemo(
@@ -270,6 +273,7 @@ export function useInterviewStudioController({
     isStudioOpen,
     singleSelectedId,
     singleSelectedNode,
+    ...pairActions,
     studioMode,
     activeSweepQuestion,
     sweepTargetNode,

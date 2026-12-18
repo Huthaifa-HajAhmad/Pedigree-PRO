@@ -1,25 +1,43 @@
-import { ChevronRight, Languages, Route } from "lucide-react";
+import { ChevronRight, HeartHandshake, Languages, Route } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PedigreeSymbolGlyph } from "../panels/family-interview/PedigreeSymbolGlyph";
 import { ConnectionExplorer } from "./ConnectionExplorer";
 import type { InterviewFlightDeckProps } from "./InterviewFlightDeck";
+import { PairRelationSummary } from "./PairRelationSummary";
 import { familyRelations } from "./family-relations";
 import { getInterviewClinicalStatus } from "./interview-status";
+import { usePairDescription } from "./usePairDescription";
+
+const NO_ROWS: ReturnType<typeof familyRelations> = new Map();
 
 export function RelationsTab({
   canvas,
   selectedNode,
+  selectedPair = null,
   autoLabels,
   onSelectNode,
+  onSelectPair,
+  onOpenPairActions,
   arabic,
   onTrace,
   toggle,
-}: Pick<InterviewFlightDeckProps, "canvas" | "selectedNode" | "autoLabels" | "onSelectNode" | "onTrace"> & {
+}: Pick<
+  InterviewFlightDeckProps,
+  "canvas" | "selectedNode" | "selectedPair" | "autoLabels" | "onSelectNode" | "onTrace"
+> & {
   arabic: boolean;
   toggle: () => void;
+  /** Selects the pair so its actions (link, twins, children) are one tab away; keyboard-reachable via Paths. */
+  onSelectPair?: (aId: string, bId: string) => void;
+  onOpenPairActions?: () => void;
 }) {
-  const source = selectedNode ?? canvas.nodes.find((n) => n.proband) ?? canvas.nodes[0];
-  const rows = useMemo(() => familyRelations(canvas, source?.id ?? ""), [canvas, source?.id]);
+  const source = selectedPair?.[0] ?? selectedNode ?? canvas.nodes.find((n) => n.proband) ?? canvas.nodes[0];
+  const pairDescription = usePairDescription(canvas, selectedPair?.[0].id ?? null, selectedPair?.[1].id ?? null);
+  // Pair mode never shows the single-person list, so skip building its relation table.
+  const rows = useMemo(
+    () => (selectedPair ? NO_ROWS : familyRelations(canvas, source?.id ?? "")),
+    [canvas, source?.id, selectedPair],
+  );
   const pointerRow = useRef<string | null>(null);
   const [query, setQuery] = useState("");
   useEffect(() => () => onTrace?.([]), [source?.id, onTrace, query]);
@@ -32,6 +50,32 @@ export function RelationsTab({
     );
   }
   const target = pair?.from === source.id ? canvas.nodes.find((n) => n.id === pair.to) : undefined;
+  if (selectedPair && pairDescription)
+    return (
+      <section className="space-y-3">
+        <PairRelationSummary pair={selectedPair} description={pairDescription} autoLabels={autoLabels} />
+        {onOpenPairActions && (
+          <button
+            type="button"
+            data-testid="button-pair-actions"
+            onClick={onOpenPairActions}
+            className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent"
+          >
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            Link, twins or children
+          </button>
+        )}
+        <ConnectionExplorer
+          source={selectedPair[0]}
+          target={selectedPair[1]}
+          canvas={canvas}
+          autoLabels={autoLabels}
+          arabic
+          onTrace={onTrace}
+          onBack={() => onSelectNode(selectedPair[0].id)}
+        />
+      </section>
+    );
   if (target)
     return (
       <ConnectionExplorer
@@ -172,7 +216,8 @@ export function RelationsTab({
                     className="flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-teal-700 hover:bg-teal-500/10 dark:text-teal-300"
                     onClick={() => {
                       onTrace?.([]);
-                      setPair({ from: source.id, to: n.id });
+                      if (onSelectPair) onSelectPair(source.id, n.id);
+                      else setPair({ from: source.id, to: n.id });
                     }}
                   >
                     <Route size={16} />

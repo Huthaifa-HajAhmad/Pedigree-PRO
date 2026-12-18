@@ -58,9 +58,14 @@ function describe(path: Path, half: boolean) {
       return name("grandchild", last.node);
     case "ud": {
       const label = name("sibling", last.node);
-      return half
-        ? term("Half-" + label.en.toLowerCase(), label.ar + " غير شقيق" + (last.node.type === "female" ? "ة" : ""))
-        : label;
+      if (!half) return label;
+      const halfAr =
+        last.node.type === "female"
+          ? label.ar + " غير شقيقة"
+          : last.node.type === "male"
+            ? label.ar + " غير شقيق"
+            : "أخ أو أخت من أحد الوالدين";
+      return term("Half-" + label.en.toLowerCase(), halfAr);
     }
     case "uud":
     case "uudd":

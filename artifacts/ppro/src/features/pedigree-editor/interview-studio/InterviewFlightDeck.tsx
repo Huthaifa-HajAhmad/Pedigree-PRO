@@ -2,10 +2,12 @@ import { Languages, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BranchLegend, type BranchMap } from "./InterviewBranchOverlay";
 import { InterviewListenDeck } from "./InterviewListenDeck";
+import { InterviewPairDeck } from "./InterviewPairDeck";
 import { InterviewReview } from "./InterviewReview";
 import { InterviewSummaryFinale } from "./InterviewSummaryFinale";
 import { QuestionTranslation } from "./QuestionTranslation";
 import { RelationsTab } from "./RelationsTab";
+import type { UnionStatus } from "./pair-actions";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { SweepCard } from "@/features/pedigree-editor/panels/family-interview/SweepCard";
 import type { SweepQuestion } from "@/features/pedigree-editor/utils/sweep-queue";
@@ -19,6 +21,14 @@ export interface InterviewFlightDeckProps {
   canvas: CanvasData;
   mode: (typeof STUDIO_MODES)[number];
   selectedNode: PedigreeNode | null;
+  /** Exactly two selected people, in selection order. */
+  selectedPair?: readonly [PedigreeNode, PedigreeNode] | null;
+  onLinkCouple?: (aId: string, bId: string) => void;
+  onSelectPair?: (aId: string, bId: string) => void;
+  onSetUnionStatus?: (aId: string, bId: string, status: UnionStatus) => void;
+  onOpenLoom?: (aId: string, bId: string) => void;
+  onAddPairChild?: (sourceId: string, sex: PedigreeNode["type"], otherPartnerId: string) => void;
+  onClearSelection?: () => void;
   autoLabels: Map<string, string>;
   answeredCount: number;
   totalCount: number;
@@ -61,6 +71,13 @@ export function InterviewFlightDeck({
   canvas,
   mode,
   selectedNode,
+  selectedPair = null,
+  onLinkCouple,
+  onSelectPair,
+  onSetUnionStatus,
+  onOpenLoom,
+  onAddPairChild,
+  onClearSelection,
   autoLabels,
   answeredCount,
   totalCount,
@@ -238,7 +255,10 @@ export function InterviewFlightDeck({
             canvas={canvas}
             autoLabels={autoLabels}
             selectedNode={selectedNode}
+            selectedPair={selectedPair}
             onSelectNode={onSelectNode}
+            onSelectPair={onSelectPair}
+            onOpenPairActions={onLinkCouple ? () => onModeChange("listen") : undefined}
             arabic={arabic}
             toggle={() => setArabic((v) => !v)}
           />
@@ -259,9 +279,28 @@ export function InterviewFlightDeck({
           />
         )}
 
-        {mode === "listen" && !selectedNode && (
+        {mode === "listen" && !selectedNode && selectedPair && onLinkCouple && (
+          <InterviewPairDeck
+            canvas={canvas}
+            pair={selectedPair}
+            autoLabels={autoLabels}
+            onLinkCouple={onLinkCouple}
+            onShowPaths={() => onModeChange("relations")}
+            onClearSelection={() => onClearSelection?.()}
+            onSetUnionStatus={onSetUnionStatus}
+            onOpenLoom={onOpenLoom}
+            onAddChild={onAddPairChild}
+            onMarkAsTwins={onMarkAsTwins}
+            onUnmarkTwins={onUnmarkTwins}
+          />
+        )}
+
+        {mode === "listen" && !selectedNode && !(selectedPair && onLinkCouple) && (
           <div className="flex items-center justify-between gap-2 py-1 text-xs text-muted-foreground">
-            <span>Select a person to add relatives or record their answers.</span>
+            <span>
+              Select a person to add relatives or record their answers. Shift-click (or long-press on a tablet) a second
+              person to link them, mark twins or see how they&rsquo;re related.
+            </span>
             <button
               type="button"
               data-testid="button-family-advanced"
