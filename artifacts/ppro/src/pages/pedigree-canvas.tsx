@@ -26,6 +26,7 @@ import {
   exportJSON,
   exportPED,
 } from "@/lib/export-pedigree";
+import { ReportFontError } from "@/lib/exporters/report-font";
 export type { PedigreeNode, PedigreeEdge, PedigreeAnnotation, CanvasData, DragState };
 import { buildTemplate, getTemplateOptions } from "@/features/pedigree-editor/utils/templates";
 import { ThemeContext, THEMES, applyThemeDom } from "@/lib/theme";
@@ -204,7 +205,8 @@ function PedigreeCanvasInner() {
       console.error(`Export to ${fmt} failed:`, err);
       toast({
         title: "Export Failed",
-        description: `Unable to export pedigree as ${fmt}. Please try again.`,
+        description:
+          err instanceof ReportFontError ? err.message : `Unable to export pedigree as ${fmt}. Please try again.`,
         variant: "destructive",
       });
     } finally {
