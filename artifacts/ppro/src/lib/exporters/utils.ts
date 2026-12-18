@@ -2,7 +2,7 @@ import type { ExportNode, ExportEdge } from "./types";
 
 export function safeFilename(title: string): string {
   return title
-    .replace(/[^a-z0-9\-_. ]/gi, "_")
+    .replace(/[^\p{L}\p{M}\p{N}\-_. ]/gu, "_")
     .replace(/\s+/g, "_")
     .slice(0, 60);
 }
