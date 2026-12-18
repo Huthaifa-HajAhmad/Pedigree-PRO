@@ -102,6 +102,12 @@ export function isGzipCompressed(data: Uint8Array): boolean {
   return data.length >= 2 && data[0] === 0x1f && data[1] === 0x8b;
 }
 
+/** Shown when no key on this device opens the share. Some browsers throw decryption errors with no text. */
+export const SHARE_LOCKED_MESSAGE =
+  "This link is locked for another person, or part of it is missing. Open the complete link, including everything after #, or ask the sender for a new one.";
+
+const SHARE_EXPIRED_MESSAGE = "This link has expired or was revoked. Ask the sender for a new one.";
+
 function looksLikeRelayToken(token: string): boolean {
   return /^[A-Za-z0-9]{9,40}$/.test(token);
 }
@@ -164,22 +170,44 @@ async function decryptSharedRaw(raw: string, symKeyBase64url?: string): Promise<
 
   const { sodiumOpenSealedBox } = await import("@workspace/crypto");
   const privateKeys = await listProfilePrivateKeys();
-  let lastError: Error | null = null;
 
   for (const { privateKey } of privateKeys) {
     try {
       return await sodiumOpenSealedBox(raw, privateKey);
-    } catch (e) {
-      lastError = e instanceof Error ? e : new Error(String(e));
+    } catch {
+      // Sealed for a different profile: try the next one.
     }
   }
 
-  try {
-    JSON.parse(raw);
-    return raw;
-  } catch {}
+  if (parsePproForView(raw)) return raw;
+  throw new Error(SHARE_LOCKED_MESSAGE);
+}
 
-  throw lastError ?? new Error("This share is encrypted. Decryption key or matching profile private key not found.");
+/** Fetches a share from the relay and returns its still encrypted payload. */
+async function fetchRelayPayload(shareToken: string): Promise<string> {
+  let ciphertext: string;
+  try {
+    ({ ciphertext } = await relay_receive({ share_token: shareToken }));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    throw new Error(
+      /expired|consumed/.test(message)
+        ? SHARE_EXPIRED_MESSAGE
+        : "The sharing service could not be reached. Check your connection, then retry.",
+    );
+  }
+  return decompressBytes(base64ToBytes(fromBase64urlToBase64(ciphertext)));
+}
+
+function unreadableShare(err: unknown, encrypted: boolean): SharedPedigreeView {
+  return {
+    title: "",
+    canvas_data: null,
+    notes: null,
+    updated_at: new Date().toISOString(),
+    encrypted,
+    decryptError: (err instanceof Error && err.message) || "Unable to read this share.",
+  };
 }
 
 export async function share_pedigree(args: { pedigree_id: number; recipient_key: string }): Promise<ShareResult> {
@@ -267,16 +295,8 @@ export async function import_shared(args: {
   }
 
   if (looksLikeRelayToken(token)) {
-    try {
-      const relayData = await relay_receive({ share_token: token });
-      const compressedBytes = base64ToBytes(fromBase64urlToBase64(relayData.ciphertext));
-      const raw = await decompressBytes(compressedBytes);
-      const decrypted = await decryptSharedRaw(raw, symKey);
-      return import_pedigree_native({ path: decrypted, importer_key: args.importer_key ?? "imported" });
-    } catch (e) {
-      if (e instanceof Error && e.message.includes("Invalid share link")) throw e;
-      // Continue to local decode fallback
-    }
+    const decrypted = await decryptSharedRaw(await fetchRelayPayload(token), symKey);
+    return import_pedigree_native({ path: decrypted, importer_key: args.importer_key ?? "imported" });
   }
 
   let raw: string;
@@ -315,6 +335,17 @@ function parsePproForView(raw: string): Omit<SharedPedigreeView, "encrypted" | "
   }
 }
 
+async function viewSharedPayload(raw: string, symKey?: string): Promise<SharedPedigreeView> {
+  try {
+    const view = parsePproForView(await decryptSharedRaw(raw, symKey));
+    return view
+      ? { ...view, encrypted: false }
+      : unreadableShare(new Error("This link does not contain a pedigree."), false);
+  } catch (err) {
+    return unreadableShare(err, true);
+  }
+}
+
 export async function decode_shared_pedigree(args: {
   share_token: string;
   fallback_token?: string;
@@ -342,28 +373,13 @@ export async function decode_shared_pedigree(args: {
   }
 
   if (looksLikeRelayToken(token)) {
+    let payload: string;
     try {
-      const relayData = await relay_receive({ share_token: token });
-      const compressedBytes = base64ToBytes(fromBase64urlToBase64(relayData.ciphertext));
-      const raw = await decompressBytes(compressedBytes);
-
-      try {
-        const decrypted = await decryptSharedRaw(raw, symKey);
-        const view = parsePproForView(decrypted);
-        if (view) return { ...view, encrypted: false };
-      } catch (err) {
-        return {
-          title: "",
-          canvas_data: null,
-          notes: null,
-          updated_at: new Date().toISOString(),
-          encrypted: true,
-          decryptError: err instanceof Error ? err.message : "Unable to decrypt share",
-        };
-      }
-    } catch {
-      // Relay failed
+      payload = await fetchRelayPayload(token);
+    } catch (err) {
+      return unreadableShare(err, false);
     }
+    return viewSharedPayload(payload, symKey);
   }
 
   let raw: string;
@@ -386,29 +402,7 @@ export async function decode_shared_pedigree(args: {
     };
   }
 
-  try {
-    const decrypted = await decryptSharedRaw(raw, symKey);
-    const view = parsePproForView(decrypted);
-    if (view) return { ...view, encrypted: false };
-  } catch (err) {
-    return {
-      title: "",
-      canvas_data: null,
-      notes: null,
-      updated_at: new Date().toISOString(),
-      encrypted: true,
-      decryptError: err instanceof Error ? err.message : "Unable to decrypt share",
-    };
-  }
-
-  return {
-    title: "",
-    canvas_data: null,
-    notes: null,
-    updated_at: new Date().toISOString(),
-    encrypted: true,
-    decryptError: "This share is encrypted. Decryption key or matching profile private key not found.",
-  };
+  return viewSharedPayload(raw, symKey);
 }
 
 export async function relay_share(args: {

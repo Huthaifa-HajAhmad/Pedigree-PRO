@@ -86,6 +86,7 @@ export {
   decompressBytes,
   isGzipCompressed,
   MAX_SHARE_INFLATED_BYTES,
+  SHARE_LOCKED_MESSAGE,
 } from "./commands";
 
 export type {

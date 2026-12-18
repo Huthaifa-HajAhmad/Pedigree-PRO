@@ -240,7 +240,7 @@ export function ShareModal({
           footerText="Encrypted locally before upload. Zero-knowledge relays keep clinical records confidential."
         />
 
-        <div className="min-h-0 flex-1 flex flex-col">
+        <div className="min-h-0 min-w-0 flex-1 flex flex-col">
           <div className="shrink-0 border-b border-border px-6 py-4 pr-12">
             <DialogTitle>Share & Collaborate</DialogTitle>
             <DialogDescription className="mt-0.5">
