@@ -22,12 +22,13 @@ export function useRevokeShareLink() {
   return useMutation({ mutationFn: revokeShareLink });
 }
 
-/** Prepares a pasted link, so the share page can open it at `/share/<token>`. */
+/** Prepares a pasted share or invite link, so its page can open it at `/share/<token>` or `/invite/<token>`. */
 export function useOpenShareLink() {
   const queryClient = useQueryClient();
   return ({ token, fragment }: ShareLinkParts) => {
     rememberShareFragment(token, fragment);
     queryClient.removeQueries({ queryKey: queryKeys.shared(token) });
+    queryClient.removeQueries({ queryKey: queryKeys.invite(token) });
   };
 }
 

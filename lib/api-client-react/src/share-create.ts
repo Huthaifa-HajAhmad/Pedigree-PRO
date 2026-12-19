@@ -27,7 +27,7 @@ export interface RevokeShareLinkInput {
 }
 
 /** Turns an error from the relay into something a clinician can act on. Both backends only send text. */
-function relayFailureMessage(err: unknown): string {
+export function relayFailureMessage(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   if (/exceeds maximum|413/i.test(message)) {
     return "This pedigree is too large to share as a link (the limit is 2 MB).";

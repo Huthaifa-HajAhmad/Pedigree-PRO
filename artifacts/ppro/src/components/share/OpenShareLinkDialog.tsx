@@ -1,4 +1,4 @@
-import { parseShareLink, useOpenShareLink } from "@workspace/api-client-react";
+import { parseInviteLink, parseShareLink, useOpenShareLink } from "@workspace/api-client-react";
 import { Link2 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation } from "wouter";
@@ -35,14 +35,15 @@ export function OpenShareLinkDialog({ children }: { children: ReactNode }) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const link = parseShareLink(text);
+    const share = parseShareLink(text);
+    const link = share ?? parseInviteLink(text);
     if (!link) {
       setIsInvalid(true);
       return;
     }
     prepareLink(link);
     changeOpen(false);
-    navigate(`/share/${link.token}`);
+    navigate(`/${share ? "share" : "invite"}/${link.token}`);
   };
 
   return (
@@ -54,7 +55,7 @@ export function OpenShareLinkDialog({ children }: { children: ReactNode }) {
             <Link2 className="w-4 h-4 text-primary" aria-hidden="true" />
             Open shared link
           </DialogTitle>
-          <DialogDescription>Paste the link a colleague sent you to see their pedigree.</DialogDescription>
+          <DialogDescription>Paste the pedigree link or the invite a colleague sent you.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -80,7 +81,7 @@ export function OpenShareLinkDialog({ children }: { children: ReactNode }) {
               className={`text-xs leading-relaxed ${isInvalid ? "text-destructive" : "text-muted-foreground"}`}
             >
               {isInvalid
-                ? "This is not a complete Pedigree PRO share link. Copy the whole link from the message and paste it again."
+                ? "This is not a complete Pedigree PRO link. Copy the whole link from the message and paste it again."
                 : "Paste the whole link, including everything after #."}
             </p>
           </div>

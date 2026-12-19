@@ -47,12 +47,12 @@ pub struct RelayReceiveResponse {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct RelayErrorResponse {
-    error: String,
+pub(crate) struct RelayErrorResponse {
+    pub(crate) error: String,
 }
 
 /// Determines the relay base URL from runtime environment, compile-time override, or default.
-fn relay_base_url() -> String {
+pub(crate) fn relay_base_url() -> String {
     std::env::var("RELAY_URL")
         .ok()
         .filter(|s| !s.trim().is_empty())

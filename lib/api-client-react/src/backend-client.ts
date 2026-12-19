@@ -9,7 +9,7 @@
  * Per ADR-004 §3.1: The adapter routes to the appropriate backend automatically.
  */
 
-import type { ShareEventInput } from "@workspace/browser-backend";
+import type { Colleague, SaveColleagueInput, ShareEventInput } from "@workspace/browser-backend";
 import { apiCall, detectApiMode } from "./adapter";
 
 // =============================================================================
@@ -368,6 +368,26 @@ export function relayReceive(shareToken: string): Promise<RelayPayload> {
 
 export function relayRevoke(shareToken: string, revokeToken?: string): Promise<void> {
   return apiCall("relay_revoke", { share_token: shareToken, revoke_token: revokeToken });
+}
+
+export function relayReply(shareToken: string, ciphertext: string): Promise<void> {
+  return apiCall("relay_reply", { share_token: shareToken, ciphertext });
+}
+
+export function relayReadReply(shareToken: string, revokeToken: string): Promise<string | null> {
+  return apiCall("relay_read_reply", { share_token: shareToken, revoke_token: revokeToken });
+}
+
+export function listColleagues(): Promise<Colleague[]> {
+  return apiCall("list_colleagues");
+}
+
+export function saveColleague(input: SaveColleagueInput): Promise<Colleague> {
+  return apiCall("save_colleague", { input });
+}
+
+export function deleteColleague(id: number): Promise<void> {
+  return apiCall("delete_colleague", { id });
 }
 
 export function exportPedigreePpro(pedigreeId: number, exporterKey: string): Promise<string> {

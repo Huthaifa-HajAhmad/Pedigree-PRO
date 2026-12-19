@@ -179,6 +179,8 @@ For colleague-to-colleague sharing without a central server:
 **Cost:** $0/month  
 **Encryption:** hybrid envelope encryption — an ephemeral Ed25519 keypair derives an AES-256-GCM key that seals the payload (`encryptForRecipient` in `@workspace/crypto`). The relay never holds private keys and stores ciphertext only.  
 **Discovery:** Share tokens are short, revocable URLs; the symmetric key travels in the URL fragment (`#key=…`), which browsers never send to a server.  
+**Colleague invites:** An invite is a share that holds only the sender's name and public key. The colleague leaves one encrypted reply of at most 8 KB (`/api/relay/reply`), and only the sender, who has the revoke token, can collect it (`/api/relay/reply/read`). Both are encrypted with the key in the link's fragment. The reply is deleted with the invite or expires with it. Someone who intercepts the link could answer first, so both people compare a 24-digit code by phone (`colleague-code.ts`).  
+**Deployment order:** Invites need a relay that has the reply routes. Deploy the relay before or together with the app; self-hosted relays must be updated too.  
 **Alternative:** For same-network collaboration without any relay, direct WebRTC LAN sharing connects peers locally.
 
 ### 3.5 Cost Analysis Matrix

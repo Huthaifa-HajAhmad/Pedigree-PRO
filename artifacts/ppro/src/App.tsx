@@ -23,6 +23,8 @@ const PatientDetail = lazy(() => import("@/pages/patient-detail"));
 const Pedigrees = lazy(() => import("@/pages/pedigrees"));
 const PedigreeCanvas = lazy(() => import("@/pages/pedigree-canvas"));
 const PedigreeShare = lazy(() => import("@/pages/pedigree-share"));
+const Colleagues = lazy(() => import("@/pages/colleagues"));
+const Invite = lazy(() => import("@/pages/invite"));
 const Profiles = lazy(() => import("@/pages/profiles"));
 const Settings = lazy(() => import("@/pages/settings"));
 const About = lazy(() => import("@/pages/about"));
@@ -122,6 +124,8 @@ function Router() {
                 <Route path="/patients" component={Patients} />
                 <Route path="/patients/:id" component={PatientDetail} />
                 <Route path="/pedigrees" component={Pedigrees} />
+                <Route path="/colleagues" component={Colleagues} />
+                <Route path="/invite/:token" component={Invite} />
                 <Route path="/profiles" component={Profiles} />
                 <Route path="/settings" component={Settings} />
                 <Route path="/whats-new" component={WhatsNew} />

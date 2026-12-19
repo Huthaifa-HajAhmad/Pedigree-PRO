@@ -8,7 +8,7 @@ const CORS = {
 
 /** An in-memory stand-in for the relay, so no test data ever reaches the real one. */
 export class FakeRelay {
-  readonly shares = new Map<string, { ciphertext: string; revokeToken: string }>();
+  readonly shares = new Map<string, { ciphertext: string; revokeToken: string; reply?: string }>();
   online = true;
 
   private answer(path: string, body: Record<string, string>): { status: number; json?: unknown } {
@@ -22,7 +22,13 @@ export class FakeRelay {
     const share = this.shares.get(body.share_token!);
     if (!share) return { status: 404, json: { error: "Share token not found or expired" } };
     if (path === "receive") return { status: 200, json: { ciphertext: share.ciphertext, encrypted_key: "" } };
+    if (path === "reply") {
+      if (share.reply) return { status: 409, json: { error: "This share already has a reply" } };
+      share.reply = body.ciphertext;
+      return { status: 200, json: { saved: true } };
+    }
     if (body.revoke_token !== share.revokeToken) return { status: 401, json: { error: "Unauthorized" } };
+    if (path === "read") return { status: 200, json: { ciphertext: share.reply ?? null } };
     this.shares.delete(body.share_token!);
     return { status: 204 };
   }

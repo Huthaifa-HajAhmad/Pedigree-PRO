@@ -1,4 +1,5 @@
 import { Heart, Sparkles } from "lucide-react";
+import { RELEASE_SHARING } from "@/data/release-sharing";
 import { RELEASE_SINCE_1_5_1, type ReleaseEntry, type ReleaseSection } from "@/data/release-since-1-5-1";
 import { getAppVersion } from "@/lib/version";
 
@@ -12,6 +13,7 @@ const TAG_STYLES: Record<NonNullable<ReleaseEntry["tag"]>, string> = {
 };
 
 const CHANGELOG_RELEASES: ReleaseSection[] = [
+  RELEASE_SHARING,
   RELEASE_SINCE_1_5_1,
   {
     version: "Version 1.5.1",

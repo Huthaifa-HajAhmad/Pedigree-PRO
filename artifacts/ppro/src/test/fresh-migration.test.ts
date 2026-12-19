@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { MIGRATIONS } from "../../../../lib/browser-backend/src/db";
 
 describe("Browser Database Migrations (Fresh Install)", () => {
-  it("executes migrations 001 through 007 sequentially without duplicate column errors", async () => {
+  it("executes migrations 001 through 008 sequentially without duplicate column errors", async () => {
     const SQL = await initSqlJs();
     const db = new SQL.Database();
 
@@ -24,9 +24,9 @@ describe("Browser Database Migrations (Fresh Install)", () => {
       }).not.toThrow();
     }
 
-    // Verify all 7 migrations are marked as applied
+    // Verify all 8 migrations are marked as applied
     const appliedRes = db.exec("SELECT version, name FROM _migrations ORDER BY version ASC");
-    expect(appliedRes[0]?.values).toHaveLength(7);
+    expect(appliedRes[0]?.values).toHaveLength(8);
 
     // Verify clinician_key index from 001/007 exists
     const idxRes = db.exec(

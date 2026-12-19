@@ -203,3 +203,23 @@ export interface PproExport {
   pedigree: PproPedigreeData | null;
   provenance: PproProvenance;
 }
+
+// Colleague Types
+export interface Colleague {
+  id: number;
+  display_name: string;
+  /** Null while the invite has not been accepted. */
+  public_key: string | null;
+  /** The key of my profile that this colleague received. */
+  own_key: string;
+  /** True after both people compared the check code. */
+  verified: boolean;
+  /** Secrets of an invite that is still open, as JSON. */
+  invite: string | null;
+  created_at: string;
+}
+
+export interface SaveColleagueInput extends Omit<Colleague, "id" | "created_at"> {
+  /** Missing for a new colleague. */
+  id?: number;
+}

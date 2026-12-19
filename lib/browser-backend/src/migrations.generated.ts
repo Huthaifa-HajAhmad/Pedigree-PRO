@@ -24,6 +24,9 @@ export const MIGRATION_006 = "ALTER TABLE pedigree_versions ADD COLUMN nodes_cou
 // Source: lib/db/migrations/007_patients_clinician_key_index.sql
 export const MIGRATION_007 = "-- Ensure clinician_key index exists on browser databases created before migration unification\nCREATE INDEX IF NOT EXISTS idx_patients_clinician_key ON patients(clinician_key);\n";
 
+// Source: lib/db/migrations/008_colleagues.sql
+export const MIGRATION_008 = "-- Colleagues the clinician shares pedigrees with.\n--\n-- A row starts as an invite: `invite` holds its secrets (JSON) and `public_key` is\n-- empty. When the colleague accepts, `public_key` is filled and `invite` is cleared.\n-- `own_key` is the profile key the colleague received, needed for the check code.\n-- `verified` is 1 after both people compared that code.\n\nCREATE TABLE IF NOT EXISTS colleagues (\n  id            INTEGER PRIMARY KEY AUTOINCREMENT,\n  display_name  TEXT NOT NULL,\n  public_key    TEXT UNIQUE,\n  own_key       TEXT NOT NULL,\n  verified      INTEGER NOT NULL DEFAULT 0,\n  invite        TEXT,\n  created_at    TEXT NOT NULL DEFAULT (datetime('now'))\n);\n";
+
 export const MIGRATIONS: [number, string, string][] = [
   [1, "001_initial", MIGRATION_001],
   [2, "002_clinical_annotations", MIGRATION_002],
@@ -32,4 +35,5 @@ export const MIGRATIONS: [number, string, string][] = [
   [5, "005_share_links", MIGRATION_005],
   [6, "006_nodes_couple_counts", MIGRATION_006],
   [7, "007_patients_clinician_key_index", MIGRATION_007],
+  [8, "008_colleagues", MIGRATION_008],
 ];

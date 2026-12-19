@@ -6,10 +6,13 @@
 //   export.rs         — Encrypted Export (Ed25519 + AES-256-GCM)
 //   signatures.rs     — Ed25519 Keypair Generation & Signature Verification
 //   relay.rs          — Zero-Knowledge Relay Client (libsodium sealed box)
+//   relay_replies.rs  — Replies to colleague invites on the relay
+//   colleagues.rs     — Saved colleagues and their sharing keys
 //   share.rs          — Share Link Contents & Share Log
 //   import_native.rs  — Native .ppro Import (same format as export)
 //   import_legacy.rs  — Legacy SQLite migration
 
+mod colleagues;
 mod commands;
 mod db;
 mod export;
@@ -17,6 +20,7 @@ mod import_common;
 mod import_legacy;
 mod import_native;
 mod relay;
+mod relay_replies;
 mod share;
 mod signatures;
 
@@ -112,6 +116,12 @@ pub fn run() {
             commands::relay_share,
             commands::relay_receive,
             commands::relay_revoke,
+            relay_replies::relay_reply,
+            relay_replies::relay_read_reply,
+            // ─── Colleagues ───────────────────────────────────
+            colleagues::list_colleagues,
+            colleagues::save_colleague,
+            colleagues::delete_colleague,
             commands::import_shared,
             // ─── Dashboard ────────────────────────────────────
             commands::get_dashboard_stats,

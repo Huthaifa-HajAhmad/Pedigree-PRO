@@ -5,9 +5,21 @@ export { apiCall, detectApiMode, isTauriRuntime, getBackendInitError } from "./a
 export type { ApiMode, CommandName, IpcArgs, IpcContract, IpcResult } from "./adapter";
 export { IPC_COMMAND_NAMES } from "./ipc-contract";
 export { getShareFragment, rememberShareFragment } from "./share-fragment";
-export { parseShareLink } from "./share-link";
+export { parseInviteLink, parseShareLink } from "./share-link";
 export { createShareLink, revokeShareLink } from "./share-create";
 export type { CreatedShareLink } from "./share-create";
+export { colleagueCheckCode } from "./colleague-code";
+export { inviteUrl, openInviteOf } from "./colleague-invites";
+export type { ColleagueInvite, InviteReply } from "./colleague-invites";
+export {
+  useAcceptInvite,
+  useCreateInvite,
+  useDeleteColleague,
+  useInvite,
+  useInviteReplies,
+  useListColleagues,
+  useSaveColleague,
+} from "./colleague-hooks";
 
 // Direct API functions (for imperative calls, not React Query)
 export {
@@ -121,4 +133,4 @@ export {
   useGetSharedPedigree,
   useImportShared,
 } from "./share-hooks";
-export type { SharedPedigreeView } from "@workspace/browser-backend";
+export type { Colleague, SharedPedigreeView } from "@workspace/browser-backend";

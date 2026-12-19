@@ -10,7 +10,7 @@ Zero-server, local-first clinical pedigree editor running identically in **Tauri
 | `lib/api-client-react` | `IpcContract`, unified `adapter.ts`, typed wrappers (`backend-client.ts`), React Query hooks                   |
 | `lib/browser-backend`  | `sql.js` WASM backend, Web Crypto key store, generated SQL migrations (`migrations.generated.ts`), Zod schemas |
 | `lib/crypto`           | Shared `@noble/ed25519` signing, SHA-256, AES-GCM, sealed-box primitives                                       |
-| `lib/db/migrations`    | Canonical SQLite migrations (`001`–`007*.sql`), synced to browser via `scripts/sync-migrations.mjs`            |
+| `lib/db/migrations`    | Canonical SQLite migrations (`001`–`008*.sql`), synced to browser via `scripts/sync-migrations.mjs`            |
 | `services/relay`       | Stateless Cloudflare Workers zero-knowledge ciphertext relay                                                   |
 
 ## Build & Verification Commands
