@@ -1,8 +1,11 @@
 import { computeLegendItems } from "./legend";
 import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { formatAgeLabel } from "@/lib/ageFormatting";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 
 export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
   let PptxGenJs: typeof import("pptxgenjs").default;
@@ -47,12 +50,23 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     align: "right",
   });
 
+  const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
+  const keptIds = new Set(filtered.nodes.map((n) => n.id));
+  const exportCanvas: ExportCanvas = {
+    ...canvas,
+    nodes: filtered.nodes,
+    edges: filtered.edges,
+    ...(canvas.annotations
+      ? { annotations: canvas.annotations.filter((a) => !a.nodeId || keptIds.has(a.nodeId)) }
+      : {}),
+  };
+
   const margin = 0.6;
   const dw = SW - 2 * margin;
   const dh = SH - 2 * margin - 0.8;
 
-  const xs = canvas.nodes.map((n) => n.x);
-  const ys = canvas.nodes.map((n) => n.y);
+  const xs = exportCanvas.nodes.length > 0 ? exportCanvas.nodes.map((n) => n.x) : [0];
+  const ys = exportCanvas.nodes.length > 0 ? exportCanvas.nodes.map((n) => n.y) : [0];
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
@@ -72,7 +86,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
   const nodeSize = Math.max(0.38, Math.min(44 * scale, 0.8));
 
   const nodePosMap = new Map<string, { px: number; py: number }>();
-  for (const n of canvas.nodes) {
+  for (const n of exportCanvas.nodes) {
     const px = margin + (dw - boxW * scale) / 2 + (n.x - boxMinX) * scale;
     const py = 0.8 + (dh - boxH * scale) / 2 + (n.y - boxMinY) * scale;
     nodePosMap.set(n.id, { px, py });
@@ -189,16 +203,22 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       });
     }
 
-    const runs: Array<{ text: string; options?: { italic?: boolean; breakLine?: boolean } }> = [];
-    if (n.label) runs.push({ text: n.label, options: { breakLine: true } });
-    if (n.age) {
-      const ageText = n.age.toLowerCase();
-      runs.push({
-        text: ageText.endsWith("m") || ageText.endsWith("y") ? n.age : `${n.age}y`,
-        options: { breakLine: true },
-      });
+    const runs: Array<{ text: string; options?: { italic?: boolean; bold?: boolean; breakLine?: boolean } }> = [];
+    if (n.interview?.statusUnknown && !n.affected) {
+      runs.push({ text: "?", options: { bold: true, breakLine: true } });
     }
-    if (n.condition) runs.push({ text: n.condition, options: { breakLine: true } });
+    if (n.label) runs.push({ text: n.label, options: { breakLine: true } });
+    const formattedAge = formatAgeLabel(n.age);
+    if (formattedAge) {
+      runs.push({ text: formattedAge, options: { breakLine: true } });
+    }
+    const features = getNodeFeatures(n);
+    for (const f of features.slice(0, 3)) {
+      runs.push({ text: f.text, options: { breakLine: true } });
+    }
+    if (features.length > 3) {
+      runs.push({ text: `+${features.length - 3} more`, options: { breakLine: true } });
+    }
     const genotypes = [n.genotype, n.genotype2, ...(n.additionalGenotypes ?? [])].filter(
       (g): g is string => typeof g === "string" && g.trim() !== "",
     );
@@ -233,7 +253,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     }
   }
 
-  const coupleEdges = canvas.edges.filter(
+  const coupleEdges = exportCanvas.edges.filter(
     (e) => e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated",
   );
   for (const edge of coupleEdges) {
@@ -279,9 +299,9 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     }
   }
 
-  const childEdges = canvas.edges.filter((e) => e.type === "parent-child");
+  const childEdges = exportCanvas.edges.filter((e) => e.type === "parent-child");
   const parentPairMap = new Map<string, string[]>();
-  for (const n of canvas.nodes) {
+  for (const n of exportCanvas.nodes) {
     const parents = childEdges
       .filter((e) => e.targetId === n.id)
       .map((e) => e.sourceId)
@@ -297,7 +317,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
     const parentIds = parentKey.split(",");
     const children = childrenIds
       .map((id) => {
-        const n = canvas.nodes.find((node) => node.id === id);
+        const n = exportCanvas.nodes.find((node) => node.id === id);
         const pos = nodePosMap.get(id);
         return n && pos ? { node: n, ...pos } : null;
       })
@@ -366,7 +386,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
 
   const legY = SH - 0.7;
   const legW = 1.3;
-  const legendItems = computeLegendItems(canvas);
+  const legendItems = computeLegendItems(exportCanvas);
 
   legendItems.forEach((item, i) => {
     const lx = 0.6 + i * legW;
@@ -393,6 +413,27 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       shapeOpts.line = { color: "64748B", width: 1 };
     } else if (item.shape === "filled") {
       shapeOpts.fill = { color: "0F172A" };
+    } else if (item.shape === "question") {
+      slide.addShape(pptx.ShapeType.ellipse, {
+        x: lx + lSize * 0.15,
+        y: ly - lSize * 0.45,
+        w: lSize * 0.7,
+        h: lSize * 0.7,
+        fill: { color: "FFFFFF" },
+        line: { color: "0F172A", width: 1 },
+      });
+      slide.addText("?", {
+        x: lx,
+        y: ly + lSize * 0.1,
+        w: lSize,
+        h: lSize * 0.5,
+        fontSize: 7,
+        bold: true,
+        color: "0F172A",
+        fontFace: "Arial",
+        align: "center",
+        valign: "middle",
+      });
     } else if (item.shape === "carrier") {
       slide.addShape(pptx.ShapeType.ellipse, {
         x: lx,
@@ -568,7 +609,13 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
       });
     }
 
-    if (item.shape !== "carrier" && item.shape !== "slash" && item.shape !== "arrow" && item.shape !== "dbl-line") {
+    if (
+      item.shape !== "carrier" &&
+      item.shape !== "slash" &&
+      item.shape !== "arrow" &&
+      item.shape !== "dbl-line" &&
+      item.shape !== "question"
+    ) {
       slide.addShape(shapeType, shapeOpts);
     }
 
@@ -602,7 +649,7 @@ export async function exportPPTX(info: ExportInfo, canvas: ExportCanvas): Promis
   });
 
   // Canvas annotations (free-floating annotations have no anchor and are skipped)
-  for (const ann of canvas.annotations ?? []) {
+  for (const ann of exportCanvas.annotations ?? []) {
     const pos = ann.nodeId ? nodePosMap.get(ann.nodeId) : undefined;
     const annText = (ann.text ?? "").trim();
     if (!pos || !annText) continue;

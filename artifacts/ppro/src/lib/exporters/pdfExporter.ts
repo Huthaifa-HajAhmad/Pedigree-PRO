@@ -3,6 +3,7 @@ import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 
 export function drawShadedCircleInPdf(doc: any, lx: number, LYc: number, LS: number, style: string): void {
   const r = LS / 2;
@@ -75,7 +76,9 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
     throw new Error("PDF export requires the jspdf library. Run: pnpm add jspdf");
   }
 
-  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes);
+  const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
+  const exportCanvas: ExportCanvas = { ...canvas, nodes: filtered.nodes, edges: filtered.edges };
+  const { dataUrl, vb } = await capturePedigreeImage(exportCanvas.nodes, exportCanvas.edges);
   const usePortrait = vb.h / vb.w > 1.3;
   const doc = new jsPDF({ orientation: usePortrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const PW = usePortrait ? 210 : 297;
@@ -151,7 +154,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   doc.setLineWidth(0.35);
   doc.roundedRect(M, LEGEND_Y, CW, LEGEND_H, 2, 2, "FD");
 
-  const legendItems = computeLegendItems(canvas);
+  const legendItems = computeLegendItems(exportCanvas);
   let lx = M + 4;
   const LYc = LEGEND_Y + LEGEND_H / 2;
   const LS = 4;
@@ -198,6 +201,14 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
     } else if (item.shape === "filled") {
       doc.setFillColor(225, 29, 72);
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
+    } else if (item.shape === "question") {
+      doc.circle(lx + LS / 2, LYc - 0.6, LS / 3, "FD");
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(6);
+      doc.setFont("helvetica", "bold");
+      doc.text("?", lx + LS / 2, LYc + 2.1, { align: "center" });
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "normal");
     } else if (item.shape === "carrier") {
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
       doc.setFillColor(13, 148, 136);

@@ -6,6 +6,8 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { Button } from "@/components/ui/button";
+import { FamilyInterviewPanel } from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
+import { seedBaseFamily } from "@/features/pedigree-editor/utils/base-family";
 
 async function checkA11y(container: HTMLElement) {
   const results = await axe.run(container);
@@ -52,6 +54,48 @@ describe("ConfirmDialog a11y", () => {
         message="Are you sure?"
         onConfirm={() => {}}
         onCancel={() => {}}
+      />,
+    );
+    await checkA11y(container);
+  });
+});
+
+describe("FamilyInterviewPanel a11y", () => {
+  it("has no violations in Listen mode", async () => {
+    const { canvas, probandId } = seedBaseFamily();
+    const { container } = render(
+      <FamilyInterviewPanel
+        open
+        mode="listen"
+        width={360}
+        onResizeMouseDown={() => {}}
+        onModeChange={() => {}}
+        onClose={() => {}}
+        onOpenAdvanced={() => {}}
+        selectedCount={1}
+        canvas={canvas}
+        nodes={canvas.nodes}
+        selectedIds={new Set([probandId])}
+      />,
+    );
+    await checkA11y(container);
+  });
+
+  it("has no violations in Sweep mode", async () => {
+    const { canvas, probandId } = seedBaseFamily();
+    const { container } = render(
+      <FamilyInterviewPanel
+        open
+        mode="sweep"
+        width={360}
+        onResizeMouseDown={() => {}}
+        onModeChange={() => {}}
+        onClose={() => {}}
+        onOpenAdvanced={() => {}}
+        selectedCount={1}
+        canvas={canvas}
+        nodes={canvas.nodes}
+        selectedIds={new Set([probandId])}
       />,
     );
     await checkA11y(container);

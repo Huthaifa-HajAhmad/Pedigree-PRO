@@ -49,6 +49,8 @@ describe("validatePedigree", () => {
     const result = validatePedigree({ nodes, edges });
     const dup = result.issues.find((i) => i.type === "duplicate_edge");
     expect(dup).toBeTruthy();
+    expect(result.invalidEdgeIds.has("e1")).toBe(true);
+    expect(result.invalidEdgeIds.has("e2")).toBe(true);
   });
 
   it("detects orphaned edges (edge references nonexistent node)", () => {
@@ -144,6 +146,7 @@ describe("validatePedigree", () => {
     const sameSexCouple = result.issues.find((i) => i.type === "same_sex_couple");
     expect(sameSexCouple).toBeTruthy();
     expect(sameSexCouple?.severity).toBe("warning");
+    expect(result.invalidEdgeIds.has("e1")).toBe(true);
   });
 
   it("flags sibling marriage", () => {
@@ -164,6 +167,9 @@ describe("validatePedigree", () => {
     const siblingMarriage = result.issues.find((i) => i.type === "sibling_marriage");
     expect(siblingMarriage).toBeTruthy();
     expect(siblingMarriage?.severity).toBe("error");
+    expect(result.invalidEdgeIds.has("e5")).toBe(true);
+    expect(result.invalidNodeIds.has("s1")).toBe(true);
+    expect(result.invalidNodeIds.has("s2")).toBe(true);
   });
 
   it("flags direct lineage incest (parent-child)", () => {
@@ -177,9 +183,12 @@ describe("validatePedigree", () => {
     expect(incestUnion).toBeTruthy();
     expect(incestUnion?.severity).toBe("error");
     expect(incestUnion?.detail).toContain("direct lineage");
+    expect(result.invalidEdgeIds.has("e2")).toBe(true);
+    expect(result.invalidNodeIds.has("father")).toBe(true);
+    expect(result.invalidNodeIds.has("daughter")).toBe(true);
   });
 
-  it("flags avuncular incest (uncle-niece)", () => {
+  it("warns for avuncular union (uncle-niece) without invalidating nodes or edge", () => {
     const nodes = [
       makeNode("grandfather", { type: "male" }),
       makeNode("grandmother", { type: "female" }),
@@ -201,13 +210,54 @@ describe("validatePedigree", () => {
       makeEdge("e7", "uncle", "niece", "couple"),
     ];
     const result = validatePedigree({ nodes, edges });
-    const incestUnion = result.issues.find((i) => i.type === "incest_union");
-    expect(incestUnion).toBeTruthy();
-    expect(incestUnion?.severity).toBe("error");
-    expect(incestUnion?.detail).toContain("avuncular");
+    const avuncular = result.issues.find((i) => i.type === "avuncular_union");
+    expect(avuncular).toBeTruthy();
+    expect(avuncular?.severity).toBe("warning");
+    expect(avuncular?.message.toLowerCase()).toContain("autosomal-recessive");
+    expect(avuncular?.detail).toContain("avuncular");
+    expect(avuncular?.detail).toContain("full");
+    expect(avuncular?.detail).toContain("1/4");
+    expect(avuncular?.detail).toContain("1/8");
+    expect(result.errorCount).toBe(0);
+    expect(result.issues.find((i) => i.type === "incest_union")).toBeFalsy();
+    expect(result.invalidEdgeIds.has("e7")).toBe(false);
+    expect(result.invalidNodeIds.has("uncle")).toBe(false);
+    expect(result.invalidNodeIds.has("niece")).toBe(false);
   });
 
-  it("does not flag cousin marriages as incest_union", () => {
+  it("classifies aunt-nephew union with children as avuncular warning via biological ancestor depth", () => {
+    const nodes = [
+      makeNode("grandfather", { type: "male" }),
+      makeNode("grandmother", { type: "female" }),
+      makeNode("aunt", { type: "female" }),
+      makeNode("father", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("nephew", { type: "male" }),
+      makeNode("child", { type: "female" }),
+    ];
+    const edges = [
+      makeEdge("e1", "grandfather", "aunt", "parent-child"),
+      makeEdge("e2", "grandmother", "aunt", "parent-child"),
+      makeEdge("e3", "grandfather", "father", "parent-child"),
+      makeEdge("e4", "grandmother", "father", "parent-child"),
+      makeEdge("e5", "father", "nephew", "parent-child"),
+      makeEdge("e6", "mother", "nephew", "parent-child"),
+      makeEdge("e7", "aunt", "nephew", "consanguinity"),
+      makeEdge("e8", "aunt", "child", "parent-child"),
+      makeEdge("e9", "nephew", "child", "parent-child"),
+    ];
+    const result = validatePedigree({ nodes, edges });
+    const avuncular = result.issues.find((i) => i.type === "avuncular_union");
+    expect(avuncular).toBeTruthy();
+    expect(avuncular?.severity).toBe("warning");
+    expect(result.errorCount).toBe(0);
+    expect(result.issues.find((i) => i.type === "incest_union")).toBeFalsy();
+    expect(result.invalidEdgeIds.has("e7")).toBe(false);
+    expect(result.invalidNodeIds.has("aunt")).toBe(false);
+    expect(result.invalidNodeIds.has("nephew")).toBe(false);
+  });
+
+  it("does not flag cousin marriages as incest_union or avuncular_union", () => {
     const nodes = [
       makeNode("grandfather", { type: "male" }),
       makeNode("grandmother", { type: "female" }),
@@ -230,8 +280,8 @@ describe("validatePedigree", () => {
       makeEdge("e7", "cousin1", "cousin2", "couple"),
     ];
     const result = validatePedigree({ nodes, edges });
-    const incestUnion = result.issues.find((i) => i.type === "incest_union");
-    expect(incestUnion).toBeFalsy();
+    expect(result.issues.find((i) => i.type === "incest_union")).toBeFalsy();
+    expect(result.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
   });
 
   it("flags stillbirths as invalid parents", () => {
@@ -274,5 +324,163 @@ describe("validatePedigree", () => {
     expect(issue).toBeTruthy();
     expect(issue?.severity).toBe("error");
     expect(issue?.detail).toContain("stillbirth");
+  });
+
+  it("flags half-uncle-niece union as half avuncular warning (F = 1/16)", () => {
+    const nodes = [
+      makeNode("gf", { type: "male" }),
+      makeNode("gm1", { type: "female" }),
+      makeNode("gm2", { type: "female" }),
+      makeNode("halfUncle", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("father", { type: "male" }),
+      makeNode("niece", { type: "female" }),
+    ];
+    const edges = [
+      makeEdge("e1", "gf", "halfUncle", "parent-child"),
+      makeEdge("e2", "gm1", "halfUncle", "parent-child"),
+      makeEdge("e3", "gf", "mother", "parent-child"),
+      makeEdge("e4", "gm2", "mother", "parent-child"),
+      makeEdge("e5", "mother", "niece", "parent-child"),
+      makeEdge("e6", "father", "niece", "parent-child"),
+      makeEdge("e7", "halfUncle", "niece", "consanguinity"),
+    ];
+    const result = validatePedigree({ nodes, edges });
+    const issue = result.issues.find((i) => i.type === "avuncular_union");
+    expect(issue).toBeTruthy();
+    expect(issue?.severity).toBe("warning");
+    expect(issue?.detail?.toLowerCase()).toContain("half");
+    expect(issue?.detail).toContain("1/16");
+    expect(result.errorCount).toBe(0);
+    expect(result.invalidEdgeIds.has("e7")).toBe(false);
+  });
+
+  it("does not flag uncle by marriage or great-uncle-great-niece as avuncular_union", () => {
+    // Uncle by marriage: aunt is mother's sister, married to unrelated uncleByMarriage
+    const nodesMarriage = [
+      makeNode("gf", { type: "male" }),
+      makeNode("gm", { type: "female" }),
+      makeNode("aunt", { type: "female" }),
+      makeNode("uncleByMarriage", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("niece", { type: "female" }),
+    ];
+    const edgesMarriage = [
+      makeEdge("e1", "gf", "aunt", "parent-child"),
+      makeEdge("e2", "gm", "aunt", "parent-child"),
+      makeEdge("e3", "gf", "mother", "parent-child"),
+      makeEdge("e4", "gm", "mother", "parent-child"),
+      makeEdge("e5", "aunt", "uncleByMarriage", "couple"),
+      makeEdge("e6", "mother", "niece", "parent-child"),
+      makeEdge("e7", "uncleByMarriage", "niece", "couple"),
+    ];
+    const resMarriage = validatePedigree({ nodes: nodesMarriage, edges: edgesMarriage });
+    expect(resMarriage.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
+    expect(resMarriage.issues.find((i) => i.type === "incest_union")).toBeFalsy();
+
+    // Great-uncle-great-niece: greatUncle is sibling of grandparent
+    const nodesGreat = [
+      makeNode("ggf", { type: "male" }),
+      makeNode("ggm", { type: "female" }),
+      makeNode("greatUncle", { type: "male" }),
+      makeNode("gf", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("greatNiece", { type: "female" }),
+    ];
+    const edgesGreat = [
+      makeEdge("g1", "ggf", "greatUncle", "parent-child"),
+      makeEdge("g2", "ggm", "greatUncle", "parent-child"),
+      makeEdge("g3", "ggf", "gf", "parent-child"),
+      makeEdge("g4", "ggm", "gf", "parent-child"),
+      makeEdge("g5", "gf", "mother", "parent-child"),
+      makeEdge("g6", "mother", "greatNiece", "parent-child"),
+      makeEdge("g7", "greatUncle", "greatNiece", "couple"),
+    ];
+    const resGreat = validatePedigree({ nodes: nodesGreat, edges: edgesGreat });
+    expect(resGreat.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
+    expect(resGreat.issues.find((i) => i.type === "incest_union")).toBeFalsy();
+  });
+
+  it("keeps sibling or direct-lineage errors when also avuncular", () => {
+    // Sibling + avuncular: gf+gm -> uncle, mother; gf+mother -> halfSibNiece; uncle+halfSibNiece share gf (sibling) and uncle is mother's brother (avuncular)
+    const sibNodes = [
+      makeNode("gf", { type: "male" }),
+      makeNode("gm", { type: "female" }),
+      makeNode("uncle", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("halfSibNiece", { type: "female" }),
+    ];
+    const sibEdges = [
+      makeEdge("e1", "gf", "uncle", "parent-child"),
+      makeEdge("e2", "gm", "uncle", "parent-child"),
+      makeEdge("e3", "gf", "mother", "parent-child"),
+      makeEdge("e4", "gm", "mother", "parent-child"),
+      makeEdge("e5", "gf", "halfSibNiece", "parent-child"),
+      makeEdge("e6", "mother", "halfSibNiece", "parent-child"),
+      makeEdge("e7", "uncle", "halfSibNiece", "couple"),
+    ];
+    const sibRes = validatePedigree({ nodes: sibNodes, edges: sibEdges });
+    expect(sibRes.issues.find((i) => i.type === "sibling_marriage")?.severity).toBe("error");
+    expect(sibRes.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
+    expect(sibRes.invalidEdgeIds.has("e7")).toBe(true);
+
+    // Direct-lineage + avuncular: gf+gm -> uncle, mother; uncle+mother -> daughter; uncle+daughter is parent-child AND avuncular
+    const dirNodes = [
+      makeNode("gf", { type: "male" }),
+      makeNode("gm", { type: "female" }),
+      makeNode("uncle", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("daughter", { type: "female" }),
+    ];
+    const dirEdges = [
+      makeEdge("d1", "gf", "uncle", "parent-child"),
+      makeEdge("d2", "gm", "uncle", "parent-child"),
+      makeEdge("d3", "gf", "mother", "parent-child"),
+      makeEdge("d4", "gm", "mother", "parent-child"),
+      makeEdge("d5", "uncle", "daughter", "parent-child"),
+      makeEdge("d6", "mother", "daughter", "parent-child"),
+      makeEdge("d7", "uncle", "daughter", "couple"),
+    ];
+    const dirRes = validatePedigree({ nodes: dirNodes, edges: dirEdges });
+    expect(dirRes.issues.find((i) => i.type === "incest_union")?.severity).toBe("error");
+    expect(dirRes.issues.find((i) => i.type === "avuncular_union")).toBeFalsy();
+    expect(dirRes.invalidEdgeIds.has("d7")).toBe(true);
+  });
+
+  it("classifies avuncular union as indeterminate when only one grandparent is recorded", () => {
+    // Neither uncle nor mother has a second recorded grandparent
+    const nodesBothMissing = [
+      makeNode("gf", { type: "male" }),
+      makeNode("uncle", { type: "male" }),
+      makeNode("mother", { type: "female" }),
+      makeNode("father", { type: "male" }),
+      makeNode("niece", { type: "female" }),
+    ];
+    const edgesBothMissing = [
+      makeEdge("e1", "gf", "uncle", "parent-child"),
+      makeEdge("e2", "gf", "mother", "parent-child"),
+      makeEdge("e3", "mother", "niece", "parent-child"),
+      makeEdge("e4", "father", "niece", "parent-child"),
+      makeEdge("e5", "uncle", "niece", "couple"),
+    ];
+    const res1 = validatePedigree({ nodes: nodesBothMissing, edges: edgesBothMissing });
+    const issue1 = res1.issues.find((i) => i.type === "avuncular_union");
+    expect(issue1).toBeTruthy();
+    expect(issue1?.severity).toBe("warning");
+    expect(issue1?.detail).toContain(
+      "avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8)",
+    );
+    expect(res1.errorCount).toBe(0);
+    expect(res1.invalidEdgeIds.has("e5")).toBe(false);
+
+    // Uncle has 2 recorded parents, but mother has only 1 recorded parent -> still indeterminate
+    const nodesOneMissing = [...nodesBothMissing, makeNode("gm1", { type: "female" })];
+    const edgesOneMissing = [...edgesBothMissing, makeEdge("e6", "gm1", "uncle", "parent-child")];
+    const res2 = validatePedigree({ nodes: nodesOneMissing, edges: edgesOneMissing });
+    const issue2 = res2.issues.find((i) => i.type === "avuncular_union");
+    expect(issue2?.severity).toBe("warning");
+    expect(issue2?.detail).toContain(
+      "avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8)",
+    );
   });
 });

@@ -1,6 +1,25 @@
 import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import type { ThemeId } from "@/lib/theme";
 
+export interface PedigreeFeature {
+  id: string;
+  text: string;
+  hpoId?: string;
+  onsetAge?: string;
+}
+
+export interface NodeInterviewMeta {
+  statusUnknown?: boolean;
+  /** True once a clinician has explicitly answered clinical status (even if Unknown). */
+  statusAsked?: boolean;
+  sexUnknown?: boolean;
+  ageUnknown?: boolean;
+  featuresUnknown?: boolean;
+  sibsAsked?: "none" | "unknown" | "done";
+  childrenAsked?: "none" | "unknown" | "done";
+  parentsUnknown?: boolean;
+}
+
 export interface PedigreeNode {
   id: string;
   type: "male" | "female" | "unknown" | "pregnancy" | "sab";
@@ -30,6 +49,9 @@ export interface PedigreeNode {
   genotype2?: string;
   additionalGenotypes?: string[];
   stillbirth?: boolean;
+  features?: PedigreeFeature[];
+  isPlaceholder?: boolean;
+  interview?: NodeInterviewMeta;
 }
 
 export type CoupleEdgeType = "couple" | "consanguinity" | "divorced" | "separated";
@@ -99,6 +121,7 @@ export interface CanvasData {
     themeId?: ThemeId;
     config?: Partial<CanvasConfig>;
   };
+  familyFeatureChips?: Array<{ text: string; hpoId?: string }>;
 }
 
 export interface DragState {

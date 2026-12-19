@@ -108,6 +108,8 @@ export interface RibbonToolbarProps {
   pedigreeTitle: string;
   onDeletePedigree: () => void;
   clearSelection?: () => void;
+  familyPanelOpen?: boolean;
+  onToggleFamilyPanel?: () => void;
 }
 
 export function RibbonToolbar(props: RibbonToolbarProps) {
@@ -271,6 +273,8 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
           labelHidden={hideLabels || compactSecondaries}
           onClearSelection={props.clearSelection}
           runAutoLayout={props.runAutoLayout}
+          familyPanelOpen={props.familyPanelOpen}
+          onToggleFamilyPanel={props.onToggleFamilyPanel}
         />
 
         <FileGroup

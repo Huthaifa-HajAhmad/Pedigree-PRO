@@ -81,6 +81,9 @@ export interface PedigreeEditorState {
   railX: number;
   showGenerationRail: boolean;
   generationRailMode: "per-family" | "global";
+  familyPanelOpen: boolean;
+  familyPanelMode: "listen" | "sweep";
+  forcePropertiesPanel: boolean;
 }
 
 export const INITIAL_STATE: PedigreeEditorState = {
@@ -148,12 +151,20 @@ export const INITIAL_STATE: PedigreeEditorState = {
   railX: 44,
   showGenerationRail: true,
   generationRailMode: "per-family",
+  familyPanelOpen: false,
+  familyPanelMode: "listen",
+  forcePropertiesPanel: false,
 };
 
 export type PedigreeEditorAction =
   | { type: "SET_STATE"; patch: Partial<PedigreeEditorState> }
   | { type: "SET_CANVAS"; canvas: CanvasData }
   | { type: "UPDATE_CANVAS"; updater: (prev: CanvasData) => CanvasData; pushHistory?: boolean }
+  | {
+      type: "UPDATE_CANVAS_AND_SELECT";
+      run: (prev: CanvasData) => { canvas: CanvasData; selectedId?: string | null };
+      pushHistory?: boolean;
+    }
   | { type: "UNDO" }
   | { type: "REDO" }
   | { type: "REMOVE_EDGES"; edgeIds: string[] }
@@ -237,6 +248,13 @@ export interface PedigreeEditorOps {
   clearTwinCandidates: () => void;
   handleDeletePedigree: (tabId: number, tabTitle: string) => void;
   backgroundSaveVersion: (label: string) => Promise<void>;
+  openFamilyPanel: () => void;
+  toggleFamilyPanel: () => void;
+  interviewAddSibling: (sourceId: string, sex: "female" | "male") => void;
+  interviewAddChild: (sourceId: string, sex?: PedigreeNode["type"], otherPartnerId?: string) => void;
+  interviewAddPartner: (sourceId: string) => void;
+  interviewAddParents: (sourceId: string) => void;
+  interviewUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
 }
 
 export interface PedigreeEditorMemo {

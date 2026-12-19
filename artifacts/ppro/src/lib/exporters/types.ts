@@ -1,3 +1,5 @@
+import type { NodeInterviewMeta, PedigreeFeature } from "@/features/pedigree-editor/canvas/types";
+
 export interface ExportNode {
   id: string;
   type: "male" | "female" | "unknown" | "pregnancy" | "sab";
@@ -26,6 +28,9 @@ export interface ExportNode {
   genotype?: string;
   genotype2?: string;
   additionalGenotypes?: string[];
+  features?: PedigreeFeature[];
+  isPlaceholder?: boolean;
+  interview?: NodeInterviewMeta;
 }
 
 export interface ExportEdge {

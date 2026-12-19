@@ -6,6 +6,7 @@ import { PanelShell } from "@/components/shared/panels/PanelShell";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import { calculateInbreeding } from "@/lib/inbreeding";
 import { computeAutoLabels } from "@/lib/pedigree-labels";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 import { computeRisk, type InheritanceMode, type RiskResult } from "@/lib/risk-calculator";
 
 export const MODES: { id: InheritanceMode; label: string; title: string }[] = [
@@ -154,17 +155,20 @@ export function RiskPanelSidebar({
   const [carrierRate, setCarrierRate] = useState<number>(1 / 50);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
 
-  const proband = canvas.nodes.find((n) => n.proband);
-  const effectiveFocusId = focusId ?? proband?.id ?? null;
-  const focusNode = effectiveFocusId ? (canvas.nodes.find((n) => n.id === effectiveFocusId) ?? null) : null;
+  const filteredCanvas = useMemo(() => stripPlaceholders(canvas.nodes, canvas.edges), [canvas.nodes, canvas.edges]);
+
+  const proband = filteredCanvas.nodes.find((n) => n.proband);
+  const effectiveFocusId =
+    focusId && filteredCanvas.nodes.some((n) => n.id === focusId) ? focusId : (proband?.id ?? null);
+  const focusNode = effectiveFocusId ? (filteredCanvas.nodes.find((n) => n.id === effectiveFocusId) ?? null) : null;
 
   const inbreedingCoefficients = useMemo(() => {
-    return calculateInbreeding(canvas.nodes, canvas.edges);
-  }, [canvas.nodes, canvas.edges]);
+    return calculateInbreeding(filteredCanvas.nodes, filteredCanvas.edges);
+  }, [filteredCanvas.nodes, filteredCanvas.edges]);
 
   const autoLabels = useMemo(() => {
-    return computeAutoLabels(canvas.nodes, canvas.edges);
-  }, [canvas.nodes, canvas.edges]);
+    return computeAutoLabels(filteredCanvas.nodes, filteredCanvas.edges);
+  }, [filteredCanvas.nodes, filteredCanvas.edges]);
 
   const getDisplayName = (n: PedigreeNode) => {
     const roman = autoLabels.get(n.id);
@@ -173,33 +177,36 @@ export function RiskPanelSidebar({
   };
 
   const summary = useMemo(() => {
-    const valid = canvas.nodes.filter((n) => n.type !== "sab" && n.type !== "pregnancy");
+    const valid = filteredCanvas.nodes.filter((n) => n.type !== "sab" && n.type !== "pregnancy");
     return {
       total: valid.length,
       affected: valid.filter((n) => n.affected).length,
       carriers: valid.filter((n) => n.carrier && !n.affected).length,
       proband: valid.filter((n) => n.proband).length,
     };
-  }, [canvas.nodes]);
+  }, [filteredCanvas.nodes]);
 
   const focusResult = useMemo(
-    () => (effectiveFocusId ? computeRisk(canvas.nodes, canvas.edges, effectiveFocusId, mode, carrierRate) : null),
-    [canvas.nodes, canvas.edges, effectiveFocusId, mode, carrierRate],
+    () =>
+      effectiveFocusId
+        ? computeRisk(filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate)
+        : null,
+    [filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate],
   );
 
   const memberRisks = useMemo(
     () =>
-      canvas.nodes
+      filteredCanvas.nodes
         .filter((n) => n.type !== "sab" && n.type !== "pregnancy")
         .map((n) => {
-          const result = computeRisk(canvas.nodes, canvas.edges, n.id, mode, carrierRate);
+          const result = computeRisk(filteredCanvas.nodes, filteredCanvas.edges, n.id, mode, carrierRate);
           return { node: n, topEntry: result.entries[0] ?? null };
         })
         .sort((a, b) => (b.topEntry?.value ?? 0) - (a.topEntry?.value ?? 0)),
-    [canvas.nodes, canvas.edges, mode, carrierRate],
+    [filteredCanvas.nodes, filteredCanvas.edges, mode, carrierRate],
   );
 
-  const validNodes = canvas.nodes.filter((n) => n.type !== "sab" && n.type !== "pregnancy");
+  const validNodes = filteredCanvas.nodes.filter((n) => n.type !== "sab" && n.type !== "pregnancy");
 
   return (
     <PanelShell title="Risk Calculator" icon={<TrendingUp className="w-4 h-4" />} onClose={onClose} width={width}>
@@ -386,7 +393,7 @@ export function RiskPanelSidebar({
               >
                 <span className="text-xs font-medium text-foreground">
                   {getDisplayName(
-                    canvas.nodes.find((n) => n.id === res.nodeId) ||
+                    filteredCanvas.nodes.find((n) => n.id === res.nodeId) ||
                       ({ id: res.nodeId, type: "unknown", label: res.label } as any),
                   )}
                 </span>

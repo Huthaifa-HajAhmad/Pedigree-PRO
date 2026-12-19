@@ -1,22 +1,34 @@
 import { exportPedigreePpro } from "@workspace/api-client-react";
 import { buildAdjacency, buildNodeMap } from "../layout-shared";
+import { stripPlaceholders } from "../placeholderFilter";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
 
 export async function exportJSON(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
+  const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
+  const keptIds = new Set(filtered.nodes.map((n) => n.id));
+  const filteredCanvas: ExportCanvas = {
+    ...canvas,
+    nodes: filtered.nodes,
+    edges: filtered.edges,
+    ...(canvas.annotations
+      ? { annotations: canvas.annotations.filter((a) => !a.nodeId || keptIds.has(a.nodeId)) }
+      : {}),
+  };
   const payload = {
     format: "pedigree-pro-v1",
     exportedAt: new Date().toISOString(),
     pedigree: { title: info.title, patientId: info.patientId ?? null, notes: info.notes ?? null },
-    canvas,
+    canvas: filteredCanvas,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   await triggerDownload(blob, `${safeFilename(info.title)}.json`);
 }
 
 export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
-  const adj = buildAdjacency(canvas.nodes, canvas.edges);
-  const nodeMap = buildNodeMap(canvas.nodes);
+  const filtered = stripPlaceholders(canvas.nodes, canvas.edges);
+  const adj = buildAdjacency(filtered.nodes, filtered.edges);
+  const nodeMap = buildNodeMap(filtered.nodes);
   const famId = safeFilename(info.title) || "FAM1";
 
   // PED is tab/space delimited: an individual id containing whitespace would
@@ -24,7 +36,7 @@ export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise
   const pedId = (id: string) => id.replace(/[\s\t\n\r]+/g, "_") || "0";
 
   const lines: string[] = [];
-  for (const node of canvas.nodes) {
+  for (const node of filtered.nodes) {
     const pIds = adj.parentsOf.get(node.id) ?? [];
     let fatherId = "0";
     let motherId = "0";
@@ -42,7 +54,7 @@ export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise
     // Pregnancy/SAB nodes are not individuals; PED has no representation for
     // them, so they degrade to "unknown sex" rather than being dropped.
     const sexCode = node.type === "male" ? "1" : node.type === "female" ? "2" : "0";
-    const phenoCode = node.affected ? "2" : "1";
+    const phenoCode = node.affected ? "2" : node.interview?.statusUnknown ? "0" : "1";
 
     lines.push(`${famId}\t${pedId(node.id)}\t${fatherId}\t${motherId}\t${sexCode}\t${phenoCode}`);
   }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import largePedigreeFixture from "./fixtures/large-pedigree.json";
+import multiloopFixture from "./fixtures/consanguineous-multiloop-4gen.json";
 import {
   NODE_SIZE,
   type PedigreeEdge,
@@ -90,6 +91,20 @@ describe("Clinical Risk, Validation Precision/Recall, & Layout C4 Evaluation Sui
     expect(laidOutWide).toHaveLength(100);
     assertNoRowOverlaps(laidOutWide, wideEdges);
     expect(wideMs).toBeLessThan(1500);
+
+    // Multi-loop 4+ gen consanguineous fixture (same-row uncle-niece + stacked loops)
+    const multiNodes = multiloopFixture.nodes as PedigreeNode[];
+    const multiEdges = (multiloopFixture.edges as RawPedigreeEdge[]).map(toDomainEdge);
+    const t3 = performance.now();
+    const laidOutMulti = computeAutoLayout(multiNodes, multiEdges, false);
+    const multiGenOf = buildGenerations(laidOutMulti, multiEdges);
+    const resolvedMulti = resolveAndRecenter(laidOutMulti, multiEdges, undefined, multiGenOf);
+    const multiMs = performance.now() - t3;
+    expect(resolvedMulti).toHaveLength(multiNodes.length);
+    assertNoRowOverlaps(resolvedMulti, multiEdges);
+    const multiById = new Map(resolvedMulti.map((n) => [n.id, n]));
+    expect(multiById.get("G1_U")!.y).toBe(multiById.get("G2_N")!.y);
+    expect(multiMs).toBeLessThan(1500);
   });
 
   it("matches analytical Mendelian risk benchmarks across AD, AR, XLR, and XLD", () => {
@@ -248,5 +263,12 @@ describe("Clinical Risk, Validation Precision/Recall, & Layout C4 Evaluation Sui
       ],
     });
     expect(cycle.issues.some((i) => i.type === "cycle")).toBe(true);
+
+    const multiValidation = validatePedigree({
+      nodes: multiloopFixture.nodes as PedigreeNode[],
+      edges: (multiloopFixture.edges as RawPedigreeEdge[]).map(toDomainEdge),
+    });
+    expect(multiValidation.errorCount).toBe(0);
+    expect(multiValidation.issues.some((i) => i.type === "avuncular_union" && i.severity === "warning")).toBe(true);
   });
 });

@@ -34,7 +34,14 @@ import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { usePedigreeCanvas, resolveNodeClickSelection } from "@/features/pedigree-editor/hooks/use-pedigree-canvas";
+import { seedBaseFamily, promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { parseCanvas } from "@/features/pedigree-editor/utils/helpers";
+import {
+  addInterviewChild,
+  addInterviewParents,
+  addInterviewPartner,
+  addInterviewSibling,
+} from "@/features/pedigree-editor/utils/interview-mutations";
 import { usePedigreeDraft } from "@/hooks/use-pedigree-draft";
 import { usePedigreeKeyboard } from "@/hooks/use-pedigree-keyboard";
 import { usePedigreeTabs, resolveNextLocationAfterCloseTab } from "@/hooks/use-pedigree-tabs";
@@ -291,7 +298,12 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
           (n.label && n.label.toLowerCase().includes(q)) ||
           autoLabel.toLowerCase().includes(q) ||
           (n.condition && n.condition.toLowerCase().includes(q)) ||
-          (n.notes && n.notes.toLowerCase().includes(q))
+          (n.notes && n.notes.toLowerCase().includes(q)) ||
+          Boolean(
+            n.features?.some(
+              (f) => f.text.toLowerCase().includes(q) || Boolean(f.hpoId && f.hpoId.toLowerCase().includes(q)),
+            ),
+          )
         );
       })
       .map((n) => n.id);
@@ -316,6 +328,9 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
 
     if (state.canvas.nodes.some((n) => n.affected && (!n.shading || n.shading === "solid") && !n.condition)) {
       list.push({ key: "affected", label: "Affected" });
+    }
+    if (state.canvas.nodes.some((n) => n.interview?.statusUnknown && !n.affected)) {
+      list.push({ key: "statusUnknown", label: "Unknown affected status" });
     }
     if (state.canvas.nodes.some((n) => n.carrier && !n.affected)) list.push({ key: "carrier", label: "Carrier" });
     if (state.canvas.nodes.some((n) => n.deceased)) list.push({ key: "deceased", label: "Deceased" });
@@ -494,6 +509,104 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       void persistCanvasRef.current(stateRef.current.canvas);
     }, 450);
   }, [state.canvas, state.isPreviewMode]);
+
+  const openFamilyPanel = useCallback(() => {
+    if (stateRef.current.canvas.nodes.length === 0 && !stateRef.current.isPreviewMode) {
+      const { canvas: seeded, probandId } = seedBaseFamily();
+      const xs = seeded.nodes.map((n) => n.x);
+      const ys = seeded.nodes.map((n) => n.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      dispatch({ type: "UPDATE_CANVAS", updater: () => seeded });
+      dispatch({
+        type: "SET_STATE",
+        patch: {
+          familyPanelOpen: true,
+          selectedIds: new Set([probandId]),
+          selectedAnnotationId: null,
+          viewBox: { x: cx - W / 2, y: cy - H / 2, zoom: 1 },
+        },
+      });
+      return;
+    }
+    dispatch({ type: "SET_STATE", patch: { familyPanelOpen: true } });
+  }, [dispatch]);
+
+  const toggleFamilyPanel = useCallback(() => {
+    if (stateRef.current.familyPanelOpen) {
+      dispatch({ type: "SET_STATE", patch: { familyPanelOpen: false } });
+    } else {
+      openFamilyPanel();
+    }
+  }, [dispatch, openFamilyPanel]);
+
+  const interviewAddSibling = useCallback(
+    (sourceId: string, sex: "female" | "male") => {
+      dispatch({
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
+          const res = addInterviewSibling(prev, sourceId, sex);
+          return { canvas: res.canvas, selectedId: res.createdId };
+        },
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewAddChild = useCallback(
+    (sourceId: string, sex: PedigreeNode["type"] = "unknown", otherPartnerId?: string) => {
+      dispatch({
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
+          const res = addInterviewChild(prev, sourceId, sex, otherPartnerId);
+          return { canvas: res.canvas, selectedId: res.createdId };
+        },
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewAddPartner = useCallback(
+    (sourceId: string) => {
+      dispatch({
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
+          const res = addInterviewPartner(prev, sourceId);
+          return { canvas: res.canvas, selectedId: res.createdId };
+        },
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewAddParents = useCallback(
+    (sourceId: string) => {
+      dispatch({
+        type: "UPDATE_CANVAS_AND_SELECT",
+        run: (prev) => {
+          const res = addInterviewParents(prev, sourceId);
+          return { canvas: res.canvas, selectedId: res.createdIds[0] ?? null };
+        },
+      });
+    },
+    [dispatch],
+  );
+
+  const interviewUpdateNode = useCallback(
+    (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => {
+      dispatch({
+        type: "UPDATE_CANVAS",
+        updater: (prev) => {
+          const promoted = promoteNodeAndPathToProband(prev, nodeId);
+          return {
+            ...promoted,
+            nodes: promoted.nodes.map((n) => (n.id === nodeId ? updater(n) : n)),
+          };
+        },
+      });
+    },
+    [dispatch],
+  );
 
   const updateCanvas = useCallback(
     (updater: (prev: CanvasData) => CanvasData, opts?: { skipHistory?: boolean }) => {
@@ -1181,6 +1294,13 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
         backgroundSaveVersion,
         copySelectedNodes,
         pasteNodes,
+        openFamilyPanel,
+        toggleFamilyPanel,
+        interviewAddSibling,
+        interviewAddChild,
+        interviewAddPartner,
+        interviewAddParents,
+        interviewUpdateNode,
       },
       memo: {
         autoLabels,
@@ -1292,6 +1412,13 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
       deleteVersionMutation.isPending,
       copySelectedNodes,
       pasteNodes,
+      openFamilyPanel,
+      toggleFamilyPanel,
+      interviewAddSibling,
+      interviewAddChild,
+      interviewAddPartner,
+      interviewAddParents,
+      interviewUpdateNode,
     ],
   );
 

@@ -22,6 +22,7 @@ export type IssueType =
   | "same_sex_parents"
   | "same_sex_couple"
   | "sibling_marriage"
+  | "avuncular_union"
   | "incest_union";
 
 export interface ValidationIssue {
@@ -42,88 +43,56 @@ export interface ValidationResult {
   invalidEdgeIds: Set<string>;
 }
 
-function getGenLevels(nodes: PedigreeNode[], edges: PedigreeEdge[]): Map<string, number> {
-  const genOf = new Map<string, number>();
-  const parentsOf = new Map<string, string[]>();
-  const childrenOf = new Map<string, string[]>();
-  const couplesOf = new Map<string, string[]>();
-  for (const n of nodes) {
-    parentsOf.set(n.id, []);
-    childrenOf.set(n.id, []);
-    couplesOf.set(n.id, []);
-  }
-  for (const e of edges) {
-    if (!parentsOf.has(e.sourceId) || !parentsOf.has(e.targetId)) continue;
-    if (e.type === "parent-child") {
-      parentsOf.get(e.targetId)!.push(e.sourceId);
-      childrenOf.get(e.sourceId)!.push(e.targetId);
-    } else if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-      couplesOf.get(e.sourceId)!.push(e.targetId);
-      couplesOf.get(e.targetId)!.push(e.sourceId);
+type AvuncularKind = "full" | "half" | "indeterminate";
+
+function classifyDirectedAvuncular(
+  uncleParents: string[],
+  nieceParents: string[],
+  childParentIds: Map<string, string[]>,
+): AvuncularKind | null {
+  const uncleGpSet = new Set(uncleParents);
+  let best: AvuncularKind | null = null;
+  for (const parentId of nieceParents) {
+    const parentGpSet = new Set(childParentIds.get(parentId) ?? []);
+    let shared = 0;
+    for (const gpId of parentGpSet) {
+      if (uncleGpSet.has(gpId)) shared++;
+    }
+    if (shared >= 2) return "full";
+    if (shared === 1) {
+      // Classify "half" only when both uncle/aunt and niece/nephew's parent have two recorded parents.
+      best = uncleGpSet.size >= 2 && parentGpSet.size >= 2 ? "half" : (best ?? "indeterminate");
     }
   }
+  return best;
+}
 
-  // Seed roots
-  const queue: string[] = [];
-  for (const n of nodes) {
-    if (parentsOf.get(n.id)!.length === 0) {
-      genOf.set(n.id, 0);
-      queue.push(n.id);
-    }
+/**
+ * Classifies an uncle–niece or aunt–nephew pairing by biological parent-child depth
+ * as "full" (2+ shared grandparents), "half" (1 shared grandparent with both parents having 2 recorded parents),
+ * or "indeterminate" (1 shared grandparent when a grandparent is missing), without couple-collapsed generations.
+ */
+function classifyAvuncularPair(id1: string, id2: string, childParentIds: Map<string, string[]>): AvuncularKind | null {
+  const parents1 = childParentIds.get(id1) ?? [];
+  const parents2 = childParentIds.get(id2) ?? [];
+  if (parents1.length === 0 || parents2.length === 0) return null;
+  const k1 = classifyDirectedAvuncular(parents1, parents2, childParentIds);
+  const k2 = classifyDirectedAvuncular(parents2, parents1, childParentIds);
+  const rank: Record<AvuncularKind, number> = { full: 3, half: 2, indeterminate: 1 };
+  if (!k1) return k2;
+  if (!k2) return k1;
+  return rank[k1] >= rank[k2] ? k1 : k2;
+}
+
+function formatAvuncularDetail(kind: AvuncularKind, n1: string, n2: string): string {
+  switch (kind) {
+    case "full":
+      return `"${n1}" and "${n2}" have a full avuncular relationship (uncle–niece or aunt–nephew; shares 1/4 of genes, offspring inbreeding coefficient F = 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`;
+    case "half":
+      return `"${n1}" and "${n2}" have a half-avuncular relationship (half-uncle–niece or half-aunt–nephew; offspring inbreeding coefficient F = 1/16, same as first cousins). Offspring have an elevated risk of autosomal-recessive conditions.`;
+    case "indeterminate":
+      return `"${n1}" and "${n2}" have an avuncular relationship (only one shared grandparent recorded; full vs half cannot be determined, offspring F between 1/16 and 1/8). Offspring have an elevated risk of autosomal-recessive conditions.`;
   }
-
-  let head = 0;
-  while (head < queue.length) {
-    const entry = queue[head];
-    if (!entry) break;
-    head++;
-    const curr = entry;
-    const currGen = genOf.get(curr) ?? 0;
-
-    // Spouses
-    for (const partnerId of couplesOf.get(curr) ?? []) {
-      if (!genOf.has(partnerId)) {
-        genOf.set(partnerId, currGen);
-        queue.push(partnerId);
-      }
-    }
-    // Children
-    for (const childId of childrenOf.get(curr) ?? []) {
-      if (!genOf.has(childId)) {
-        genOf.set(childId, currGen + 1);
-        queue.push(childId);
-      }
-    }
-  }
-
-  // Handle unassigned nodes (disconnected components/cycles)
-  for (const n of nodes) {
-    if (!genOf.has(n.id)) {
-      genOf.set(n.id, 0);
-      queue.push(n.id);
-      while (head < queue.length) {
-        const entry = queue[head];
-        if (!entry) break;
-        head++;
-        const curr = entry;
-        const currGen = genOf.get(curr) ?? 0;
-        for (const partnerId of couplesOf.get(curr) ?? []) {
-          if (!genOf.has(partnerId)) {
-            genOf.set(partnerId, currGen);
-            queue.push(partnerId);
-          }
-        }
-        for (const childId of childrenOf.get(curr) ?? []) {
-          if (!genOf.has(childId)) {
-            genOf.set(childId, currGen + 1);
-            queue.push(childId);
-          }
-        }
-      }
-    }
-  }
-
-  return genOf;
 }
 
 function collectAncestors(startId: string, childParentIds: Map<string, string[]>): Set<string> {
@@ -452,11 +421,11 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
     }
   }
 
-  // ── 11. Same-sex couples & Sibling marriages & Incestuous unions ──
+  // ── 11. Same-sex couples, sibling marriages, direct-lineage incest, & avuncular unions ──
   const reportedSameSexCouples = new Set<string>();
   const reportedSiblingMarriages = new Set<string>();
   const reportedIncestUnions = new Set<string>();
-  const genOf = getGenLevels(nodes, edges);
+  const reportedAvuncularUnions = new Set<string>();
 
   for (const edge of edges) {
     if (
@@ -509,55 +478,41 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
           }
         }
 
-        // Incestuous unions (direct lineage across all ancestor generations, or avuncular)
+        // Direct-lineage incest (error) vs. avuncular unions (clinical warning)
         const coupleKey = [p1.id, p2.id].sort().join(":");
         if (!reportedSiblingMarriages.has(coupleKey) && !reportedIncestUnions.has(coupleKey)) {
           const allAncestors1 = collectAncestors(p1.id, childParentIds);
           const allAncestors2 = collectAncestors(p2.id, childParentIds);
-
           const isDirectLineage = allAncestors1.has(p2.id) || allAncestors2.has(p1.id);
 
-          let isAvuncular = false;
-          if (!isDirectLineage) {
-            const ancestors1_d1 = new Set(parents1);
-            const ancestors1_d2 = new Set(parents1.flatMap((pId) => childParentIds.get(pId) || []));
-            const ancestors1_d3 = new Set(Array.from(ancestors1_d2).flatMap((pId) => childParentIds.get(pId) || []));
-
-            const ancestors2_d1 = new Set(parents2);
-            const ancestors2_d2 = new Set(parents2.flatMap((pId) => childParentIds.get(pId) || []));
-            const ancestors2_d3 = new Set(Array.from(ancestors2_d2).flatMap((pId) => childParentIds.get(pId) || []));
-
-            const shallowAncestors1 = new Set([...ancestors1_d1, ...ancestors1_d2, ...ancestors1_d3]);
-            const shallowAncestors2 = new Set([...ancestors2_d1, ...ancestors2_d2, ...ancestors2_d3]);
-
-            const sharedAncestors = Array.from(shallowAncestors1).filter((a) => shallowAncestors2.has(a));
-            if (sharedAncestors.length > 0) {
-              const gen1 = genOf.get(p1.id) ?? 0;
-              const gen2 = genOf.get(p2.id) ?? 0;
-              // Avuncular scope: limited to uncle-niece / aunt-nephew pairings where gen difference is <= 1.
-              // Deeper relations like great-uncle / great-niece (gen difference = 2) are out of scope.
-              if (Math.abs(gen1 - gen2) <= 1) {
-                const hasSharedAsParent = sharedAncestors.some((a) => ancestors1_d1.has(a) || ancestors2_d1.has(a));
-                if (hasSharedAsParent) {
-                  isAvuncular = true;
-                }
-              }
-            }
-          }
-
-          if (isDirectLineage || isAvuncular) {
+          if (isDirectLineage) {
             reportedIncestUnions.add(coupleKey);
             issues.push({
               id: `incest-union-${edge.id}`,
               type: "incest_union",
               severity: "error",
               message: "Incompatible Familial Union",
-              detail: isDirectLineage
-                ? `"${p1.label || p1.id}" and "${p2.label || p2.id}" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.`
-                : `"${p1.label || p1.id}" and "${p2.label || p2.id}" have an avuncular relationship. Close biological family pairings are restricted in pedigrees.`,
+              detail: `"${p1.label || p1.id}" and "${p2.label || p2.id}" have a direct lineage relationship (parent-child or grandparent-grandchild). Direct lineage pairings are restricted.`,
               nodeIds: [p1.id, p2.id],
               edgeIds: [edge.id],
             });
+          } else if (!reportedAvuncularUnions.has(coupleKey)) {
+            const avuncularKind = classifyAvuncularPair(p1.id, p2.id, childParentIds);
+            if (avuncularKind) {
+              reportedAvuncularUnions.add(coupleKey);
+              const n1 = p1.label || p1.id;
+              const n2 = p2.label || p2.id;
+              const detail = formatAvuncularDetail(avuncularKind, n1, n2);
+              issues.push({
+                id: `avuncular-union-${edge.id}`,
+                type: "avuncular_union",
+                severity: "warning",
+                message: "Avuncular union (elevated autosomal-recessive risk)",
+                detail,
+                nodeIds: [p1.id, p2.id],
+                edgeIds: [edge.id],
+              });
+            }
           }
         }
       }
@@ -565,8 +520,10 @@ export function validatePedigree(canvas: CanvasData): ValidationResult {
   }
 
   // ── Aggregate results ──────────────────────────────────────────────────────
-  const invalidNodeIds = new Set<string>(issues.flatMap((i) => i.nodeIds));
-  const invalidEdgeIds = new Set<string>(issues.flatMap((i) => i.edgeIds));
+  // Exclude avuncular_union from both invalid sets so partners and couple edges are not painted red.
+  const highlightableIssues = issues.filter((i) => i.type !== "avuncular_union");
+  const invalidNodeIds = new Set<string>(highlightableIssues.flatMap((i) => i.nodeIds));
+  const invalidEdgeIds = new Set<string>(highlightableIssues.flatMap((i) => i.edgeIds));
   const errorCount = issues.filter((i) => i.severity === "error").length;
   const warningCount = issues.filter((i) => i.severity === "warning").length;
 
@@ -588,5 +545,6 @@ export const ISSUE_TYPE_LABELS: Record<IssueType, string> = {
   same_sex_parents: "Same-Sex Biological Parents",
   same_sex_couple: "Same-Sex Couple",
   sibling_marriage: "Incompatible Sibling Relationship",
+  avuncular_union: "Avuncular Union",
   incest_union: "Incompatible Familial Union",
 };

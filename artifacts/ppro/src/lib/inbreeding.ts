@@ -1,4 +1,5 @@
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 
 export interface InbreedingResult {
   nodeId: string;
@@ -6,7 +7,7 @@ export interface InbreedingResult {
   fValue: number;
 }
 
-type KinshipNode = Pick<PedigreeNode, "id">;
+type KinshipNode = Pick<PedigreeNode, "id" | "isPlaceholder">;
 type KinshipEdge = Pick<PedigreeEdge, "type" | "sourceId" | "targetId">;
 
 interface KinshipGraph {
@@ -143,13 +144,15 @@ export function calculateKinship(
   nodes: readonly KinshipNode[],
   edges: readonly KinshipEdge[],
 ): number {
-  const graph = createKinshipEvaluator(nodes, edges);
+  const filtered = stripPlaceholders(nodes, edges);
+  const graph = createKinshipEvaluator(filtered.nodes, filtered.edges);
   return graph.phi(nodeAId, nodeBId);
 }
 
 export function calculateInbreeding(nodes: PedigreeNode[], edges: PedigreeEdge[]): InbreedingResult[] {
-  const graph = createKinshipEvaluator(nodes, edges);
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const filtered = stripPlaceholders(nodes, edges);
+  const graph = createKinshipEvaluator(filtered.nodes, filtered.edges);
+  const byId = new Map(filtered.nodes.map((n) => [n.id, n]));
   const results: InbreedingResult[] = [];
 
   for (const nodeId of graph.topoOrder) {

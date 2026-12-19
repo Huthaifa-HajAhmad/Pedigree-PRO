@@ -25,11 +25,18 @@ import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
 import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
+import {
+  FamilyInterviewPanel,
+  computeWantsPropertiesPanelOpen,
+} from "@/features/pedigree-editor/panels/family-interview/FamilyInterviewPanel";
+import { panViewBoxToNode } from "@/features/pedigree-editor/utils/base-family";
+import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreatePedigree, queryKeys, getProfilePrivateKey } from "@workspace/api-client-react";
 import { computeHash } from "@workspace/crypto";
 import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
+import { getEffectivePlaceholderIds } from "@/lib/placeholderFilter";
 
 export function PedigreeCanvasBody() {
   const ctx = usePedigreeEditor();
@@ -76,7 +83,18 @@ export function PedigreeCanvasBody() {
   }, [createPedigree, queryClient, ops, navigate, toast]);
 
   const [sidePanelWidth, setSidePanelWidth] = useState(320);
+  const [familyPanelWidth, setFamilyPanelWidth] = useState(360);
+  const [isNarrowViewport, setIsNarrowViewport] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 1024,
+  );
   const isResizingRef = useRef(false);
+  const isResizingFamilyRef = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setIsNarrowViewport(window.innerWidth < 1024);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -85,18 +103,31 @@ export function PedigreeCanvasBody() {
     document.body.style.userSelect = "none";
   }, []);
 
+  const handleFamilyResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingFamilyRef.current = true;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }, []);
+
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizingRef.current) return;
-      const newWidth = window.innerWidth - e.clientX;
-      if (newWidth >= 240 && newWidth <= 600) {
-        setSidePanelWidth(newWidth);
+      if (isResizingRef.current) {
+        const newWidth = window.innerWidth - e.clientX;
+        if (newWidth >= 240 && newWidth <= 600) {
+          setSidePanelWidth(newWidth);
+        }
+      }
+      if (isResizingFamilyRef.current) {
+        const clamped = Math.max(300, Math.min(480, e.clientX));
+        setFamilyPanelWidth(clamped);
       }
     };
 
     const handleMouseUp = () => {
-      if (isResizingRef.current) {
+      if (isResizingRef.current || isResizingFamilyRef.current) {
         isResizingRef.current = false;
+        isResizingFamilyRef.current = false;
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
       }
@@ -192,21 +223,24 @@ export function PedigreeCanvasBody() {
     unmarkTwins,
   } = ops;
 
-  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H, anySelected } =
-    memo;
+  const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H } = memo;
 
   const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
   const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
   const lastSelectionWasPointerRef = useRef(false);
 
-  const wantsPropertiesPanelOpen =
-    (anySelected || selectedAnnotationId !== null) &&
-    !showRiskPanel &&
-    !showValidation &&
-    !showVersions &&
-    !showSettings &&
-    !editModalNodeId &&
-    !quickSettingsTarget;
+  const wantsPropertiesPanelOpen = computeWantsPropertiesPanelOpen({
+    selectedIds,
+    selectedAnnotationId,
+    showRiskPanel,
+    showValidation,
+    showVersions,
+    showSettings,
+    editModalNodeId,
+    familyPanelOpen: state.familyPanelOpen,
+    forcePropertiesPanel: state.forcePropertiesPanel,
+    hasQuickSettingsTarget: quickSettingsTarget !== null,
+  });
 
   useEffect(() => {
     if (!wantsPropertiesPanelOpen) {
@@ -580,6 +614,19 @@ export function PedigreeCanvasBody() {
     [canvas.nodes, canvas.edges, familyOffsets],
   );
 
+  const effectivePlaceholderIds = useMemo(
+    () => getEffectivePlaceholderIds(canvas.nodes, canvas.edges),
+    [canvas.nodes, canvas.edges],
+  );
+
+  const liveEffectivePlaceholderIds = useMemo(
+    () =>
+      state.isPreviewMode && state.showVisualDiff && state.liveCanvasCache
+        ? getEffectivePlaceholderIds(state.liveCanvasCache.nodes, state.liveCanvasCache.edges)
+        : EMPTY_SET,
+    [state.isPreviewMode, state.showVisualDiff, state.liveCanvasCache],
+  );
+
   const diffs = useMemo(() => {
     if (!state.isPreviewMode || !state.showVisualDiff || !state.liveCanvasCache) {
       return { added: new Set<string>(), deleted: new Set<string>(), modified: new Set<string>() };
@@ -614,7 +661,10 @@ export function PedigreeCanvasBody() {
             ln.deceased !== pn.deceased ||
             ln.proband !== pn.proband ||
             ln.label !== pn.label ||
-            ln.age !== pn.age
+            ln.age !== pn.age ||
+            JSON.stringify(ln.features ?? []) !== JSON.stringify(pn.features ?? []) ||
+            Boolean(ln.isPlaceholder) !== Boolean(pn.isPlaceholder) ||
+            Boolean(ln.interview?.statusUnknown) !== Boolean(pn.interview?.statusUnknown)
           ) {
             modified.add(pn.id);
           }
@@ -652,14 +702,91 @@ export function PedigreeCanvasBody() {
     [getSVGCoords, addFreeAnnotation],
   );
 
+  const sweepCounts = useMemo(() => buildSweepQueue(canvas), [canvas]);
+
+  // On a narrow screen the clinician closes the drawer to see the canvas, so clear the
+  // selection too. Otherwise the Properties panel opens for the selected person and
+  // takes back the space the drawer just gave up.
+  const closeFamilyPanel = () =>
+    dispatch({
+      type: "SET_STATE",
+      patch: isNarrowViewport
+        ? { familyPanelOpen: false, selectedIds: new Set<string>(), selectedAnnotationId: null }
+        : { familyPanelOpen: false },
+    });
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
+      {isNarrowViewport && state.familyPanelOpen && (
+        <div
+          data-testid="family-drawer-backdrop"
+          aria-hidden="true"
+          onClick={closeFamilyPanel}
+          className="absolute inset-0 z-20 bg-black/30"
+        />
+      )}
+      {isNarrowViewport && !state.familyPanelOpen && !state.isPreviewMode && (
+        <button
+          type="button"
+          data-testid="button-family-drawer-pill"
+          onClick={ops.openFamilyPanel}
+          className="absolute top-3 left-3 z-20 min-h-[44px] px-3 rounded-full border border-border bg-background/95 shadow-md text-xs font-semibold text-foreground hover:bg-accent transition-colors"
+        >
+          Family · {sweepCounts.answeredCount}/{sweepCounts.totalCount}
+        </button>
+      )}
+      <FamilyInterviewPanel
+        open={state.familyPanelOpen}
+        mode={state.familyPanelMode}
+        width={familyPanelWidth}
+        isOverlay={isNarrowViewport}
+        onResizeMouseDown={handleFamilyResizeMouseDown}
+        onModeChange={(mode) => dispatch({ type: "SET_STATE", patch: { familyPanelMode: mode } })}
+        onClose={closeFamilyPanel}
+        onOpenAdvanced={() =>
+          dispatch({
+            type: "SET_STATE",
+            patch: {
+              forcePropertiesPanel: true,
+              showRiskPanel: false,
+              showValidation: false,
+              showVersions: false,
+              showSettings: false,
+            },
+          })
+        }
+        selectedCount={selectedIds.size}
+        canvas={canvas}
+        nodes={canvas.nodes}
+        autoLabels={renderedAutoLabels}
+        selectedIds={selectedIds}
+        onSelectNode={(nodeId) => {
+          const target = canvas.nodes.find((n) => n.id === nodeId);
+          const nextViewBox = target ? panViewBoxToNode(viewBox, target, vbW, vbH) : null;
+          dispatch({
+            type: "SET_STATE",
+            patch: {
+              selectedIds: new Set([nodeId]),
+              selectedAnnotationId: null,
+              ...(nextViewBox ? { viewBox: nextViewBox } : {}),
+            },
+          });
+        }}
+        onUpdateNode={ops.interviewUpdateNode}
+        onUpdateCanvas={updateCanvas}
+        onMarkAsTwins={markAsTwins}
+        onUnmarkTwins={unmarkTwins}
+        onAddSibling={ops.interviewAddSibling}
+        onAddChild={ops.interviewAddChild}
+        onAddPartner={ops.interviewAddPartner}
+        onAddParents={ops.interviewAddParents}
+      />
       <div
         className="flex-1 overflow-hidden relative canvas-spared flex items-center justify-center pt-2 pb-4 transition-[padding] duration-300 ease-in-out"
         style={{
           touchAction: "none",
           overscrollBehavior: "none",
-          paddingLeft: "16px",
+          paddingLeft: state.familyPanelOpen && !isNarrowViewport ? `${familyPanelWidth + 6}px` : "16px",
           paddingRight: isSidePanelOpen ? `${sidePanelWidth + 6}px` : "16px",
         }}
       >
@@ -1017,6 +1144,7 @@ export function PedigreeCanvasBody() {
                       onDoubleClick={state.isPreviewMode ? undefined : handleEdgeDoubleClick}
                       onShowHint={state.isPreviewMode ? undefined : showHint}
                       onHideHint={state.isPreviewMode ? undefined : hideHint}
+                      effectivePlaceholderIds={effectivePlaceholderIds}
                     />
                   ))}
               </g>
@@ -1032,6 +1160,7 @@ export function PedigreeCanvasBody() {
                 onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
                 onShowHint={state.isPreviewMode ? undefined : showHint}
                 onHideHint={state.isPreviewMode ? undefined : hideHint}
+                effectivePlaceholderIds={effectivePlaceholderIds}
               />
 
               <g>
@@ -1068,6 +1197,7 @@ export function PedigreeCanvasBody() {
                     onSubElementDoubleClick={state.isPreviewMode ? undefined : handleSubElementDoubleClick}
                     onShowHint={state.isPreviewMode ? undefined : showHint}
                     onHideHint={state.isPreviewMode ? undefined : hideHint}
+                    isPlaceholder={effectivePlaceholderIds.has(node.id)}
                     diffStatus={
                       state.isPreviewMode && state.showVisualDiff
                         ? diffs.deleted.has(node.id)
@@ -1100,6 +1230,7 @@ export function PedigreeCanvasBody() {
                         onDragStart={() => {}}
                         onContextMenu={() => {}}
                         onDoubleClick={() => {}}
+                        isPlaceholder={liveEffectivePlaceholderIds.has(node.id)}
                         diffStatus="added"
                       />
                     ))}
@@ -1142,6 +1273,23 @@ export function PedigreeCanvasBody() {
                 </text>
               )}
             </svg>
+            {canvas.nodes.length === 0 && !state.familyPanelOpen && !state.isPreviewMode && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center z-10 px-4">
+                <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm">
+                  <div className="text-xs text-muted-foreground">
+                    Take family history by tapping relatives in conversation order.
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="button-start-family-interview"
+                    onClick={ops.openFamilyPanel}
+                    className="min-h-[44px] px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap"
+                  >
+                    Start Family Interview
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

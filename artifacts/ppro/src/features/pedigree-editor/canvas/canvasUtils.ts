@@ -1,5 +1,6 @@
 import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
 import { getModuleCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { ROW_TOLERANCE, buildAdjacency } from "@/lib/layout-engine";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
 
@@ -57,17 +58,19 @@ export function computeLabelBelowHeight(
   const showAgeSetting = cfg.showAge ?? true;
   const ageFontSize = cfg.ageFontSize ?? autoLabelFontSize;
   const ageH = ageFontSize + 3;
-  let h = 0;
+  let h = node.interview?.statusUnknown && !node.affected ? 12 : 0;
   if (autoLabel) {
-    h = autoLabelFontSize + 5;
+    h += autoLabelFontSize + 5;
   } else if (node.label) {
-    h = 14;
+    h += 14;
   }
   if (showAgeSetting && (node.age || node.dob)) {
     h = h > 0 ? h + ageH : ageH + 3;
   }
-  if (node.condition) {
-    h = h > 0 ? h + 11 : 14;
+  const features = getNodeFeatures(node);
+  const featureLineCount = Math.min(features.length, 3) + (features.length > 3 ? 1 : 0);
+  if (featureLineCount > 0) {
+    h = h > 0 ? h + featureLineCount * 11 : 14 + (featureLineCount - 1) * 11;
   }
   if (cfg.showGenotypes) {
     const genotypes = [node.genotype, node.genotype2, ...(node.additionalGenotypes || [])].filter(

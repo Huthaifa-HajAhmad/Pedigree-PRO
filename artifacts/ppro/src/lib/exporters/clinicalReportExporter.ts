@@ -3,9 +3,22 @@ import { drawShadedCircleInPdf } from "./pdfExporter";
 import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload, computeGenerations, toRoman } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 import { computeRisk } from "@/lib/risk-calculator";
 
-export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanvas): Promise<void> {
+export async function exportClinicalReport(info: ExportInfo, rawCanvas: ExportCanvas): Promise<void> {
+  const filtered = stripPlaceholders(rawCanvas.nodes, rawCanvas.edges);
+  const keptIds = new Set(filtered.nodes.map((n) => n.id));
+  const canvas: ExportCanvas = {
+    ...rawCanvas,
+    nodes: filtered.nodes,
+    edges: filtered.edges,
+    ...(rawCanvas.annotations
+      ? { annotations: rawCanvas.annotations.filter((a) => !a.nodeId || keptIds.has(a.nodeId)) }
+      : {}),
+  };
+
   let jsPDF: typeof import("jspdf").jsPDF;
   try {
     jsPDF = (await import("jspdf")).jsPDF;
@@ -19,7 +32,7 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
   const M = 12;
   const CW = PW - 2 * M;
 
-  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes);
+  const { dataUrl, vb } = await capturePedigreeImage(canvas.nodes, canvas.edges);
 
   const genMap = computeGenerations(canvas.nodes, canvas.edges);
   const maxGen = Math.max(0, ...Array.from(genMap.values()));
@@ -251,6 +264,14 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
     } else if (item.shape === "filled") {
       doc.setFillColor(225, 29, 72);
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
+    } else if (item.shape === "question") {
+      doc.circle(lx + LS / 2, LYc - 0.6, LS / 3, "FD");
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(5.5);
+      doc.setFont("helvetica", "bold");
+      doc.text("?", lx + LS / 2, LYc + 2.0, { align: "center" });
+      doc.setFontSize(6.5);
+      doc.setFont("helvetica", "normal");
     } else if (item.shape === "carrier") {
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
       doc.setFillColor(13, 148, 136);
@@ -540,7 +561,16 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
     cy += 10;
   }
 
-  const clinicalNodes = canvas.nodes.filter((n) => n.affected || n.carrier || n.condition || n.notes || n.proband);
+  const clinicalNodes = canvas.nodes.filter(
+    (n) =>
+      n.affected ||
+      n.carrier ||
+      n.condition ||
+      (n.features?.length ?? 0) > 0 ||
+      n.notes ||
+      n.proband ||
+      n.interview?.statusUnknown,
+  );
   if (clinicalNodes.length > 0) {
     if (cy > PH - 35) {
       pageFooter(pageNum);
@@ -584,12 +614,22 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
       const genNum = genMap.get(n.id) ?? 1;
       const genStr = toRoman(genNum);
 
+      const statusUnknown = Boolean(n.interview?.statusUnknown) && !n.affected;
       const statusParts =
-        [n.proband && "Proband", n.affected && "Affected", n.carrier && "Carrier", n.deceased && "Deceased"]
+        [
+          n.proband && "Proband",
+          n.affected && "Affected",
+          statusUnknown && "Unknown",
+          n.carrier && "Carrier",
+          n.deceased && "Deceased",
+        ]
           .filter(Boolean)
           .join(", ") || "Normal";
 
-      const condStr = n.condition || "-";
+      const condStr =
+        getNodeFeatures(n)
+          .map((f) => f.text)
+          .join(", ") || "-";
       const notesStr = n.notes || "-";
 
       const wrappedNotes = doc.splitTextToSize(notesStr, colWs[4] - 4);
@@ -648,7 +688,7 @@ export async function exportClinicalReport(info: ExportInfo, canvas: ExportCanva
 
       doc.setFont("helvetica", "normal");
       doc.setTextColor(15, 23, 42);
-      if (n.condition) {
+      if (condStr !== "-") {
         doc.setFont("helvetica", "bolditalic");
         doc.setTextColor(180, 120, 20);
       }

@@ -104,6 +104,51 @@ describe("exportPED", () => {
     expect(createdElement.download).toBe("My_test_pedigree.ped");
     expect(clicked).toBe(true);
   });
+
+  it("emits missing phenotype code 0 for statusUnknown nodes in dataExporters.exportPED", async () => {
+    const canvas: ExportCanvas = {
+      nodes: [
+        {
+          id: "u1",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "UnknownFather",
+          age: "",
+          x: 0,
+          y: 0,
+          interview: { statusUnknown: true },
+        },
+        {
+          id: "m1",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "UnaffectedMother",
+          age: "",
+          x: 100,
+          y: 0,
+        },
+      ],
+      edges: [],
+    };
+
+    let passedBlob: Blob | null = null;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      passedBlob = blob;
+      return "blob:mock-url";
+    });
+
+    await exportPED({ title: "StatusUnknown", patientId: null, notes: null }, canvas);
+    const text = await (passedBlob as unknown as Blob).text();
+    const lines = text.trim().split("\n");
+    expect(lines[0]).toBe("StatusUnknown\tu1\t0\t0\t1\t0");
+    expect(lines[1]).toBe("StatusUnknown\tm1\t0\t0\t2\t1");
+  });
 });
 
 describe("exportPED (batch format, string output)", () => {
@@ -171,5 +216,44 @@ describe("exportPED (batch format, string output)", () => {
     const cols = child.split("\t");
     expect(cols[2]).toBe(ids[0]);
     expect(cols[3]).toBe(ids[1]);
+  });
+
+  it("emits missing phenotype code 0 for statusUnknown nodes in export-formats.exportPED", () => {
+    const unknownCanvas: ExportCanvas = {
+      nodes: [
+        {
+          id: "u1",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "UnknownAunt",
+          age: "",
+          x: 0,
+          y: 0,
+          interview: { statusUnknown: true },
+        },
+        {
+          id: "c1",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "ConfirmedUnaffected",
+          age: "",
+          x: 100,
+          y: 0,
+        },
+      ],
+      edges: [],
+    };
+
+    const rows = exportPEDString({ title: "Fam", patientId: null, notes: null }, unknownCanvas)
+      .split("\n")
+      .filter((l) => !l.startsWith("#"));
+    expect(rows[0]?.split("\t")[5]).toBe("0");
+    expect(rows[1]?.split("\t")[5]).toBe("1");
   });
 });

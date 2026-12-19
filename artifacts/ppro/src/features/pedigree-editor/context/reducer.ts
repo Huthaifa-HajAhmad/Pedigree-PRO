@@ -1,5 +1,5 @@
 import type { PedigreeEditorState, PedigreeEditorAction } from "./types";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasData, PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 
 // Helper function to traverse and collect all ancestors of a node
 function getAncestors(nodeId: string, edges: PedigreeEdge[]): Set<string> {
@@ -74,10 +74,36 @@ export function autoDetectInvertedCouples(nodes: PedigreeNode[], edges: Pedigree
   });
 }
 
+function applyCanvasUpdate(
+  state: PedigreeEditorState,
+  prev: CanvasData,
+  next: CanvasData,
+  pushHistory: boolean,
+): PedigreeEditorState {
+  const withInverted = autoDetectInvertedCouples(next.nodes, next.edges);
+  const updatedEdges = autoDetectConsanguinity(next.nodes, withInverted);
+  const nextWithInverted = { ...next, edges: updatedEdges };
+
+  return {
+    ...state,
+    canvas: nextWithInverted,
+    history: pushHistory ? [...state.history.slice(-49), prev] : state.history,
+    future: pushHistory ? [] : state.future,
+  };
+}
+
 export function pedigreeEditorReducer(state: PedigreeEditorState, action: PedigreeEditorAction): PedigreeEditorState {
   switch (action.type) {
-    case "SET_STATE":
-      return { ...state, ...action.patch };
+    case "SET_STATE": {
+      const selectionChanged =
+        ("selectedIds" in action.patch || "selectedAnnotationId" in action.patch) &&
+        !("forcePropertiesPanel" in action.patch);
+      return {
+        ...state,
+        ...action.patch,
+        ...(selectionChanged ? { forcePropertiesPanel: false } : {}),
+      };
+    }
 
     case "SET_CANVAS": {
       const canvas = { ...action.canvas };
@@ -119,19 +145,18 @@ export function pedigreeEditorReducer(state: PedigreeEditorState, action: Pedigr
     }
 
     case "UPDATE_CANVAS": {
-      const prev = state.canvas;
-      const next = action.updater(prev);
-      const pushHistory = action.pushHistory !== false;
+      return applyCanvasUpdate(state, state.canvas, action.updater(state.canvas), action.pushHistory !== false);
+    }
 
-      const withInverted = autoDetectInvertedCouples(next.nodes, next.edges);
-      const updatedEdges = autoDetectConsanguinity(next.nodes, withInverted);
-      const nextWithInverted = { ...next, edges: updatedEdges };
-
+    case "UPDATE_CANVAS_AND_SELECT": {
+      const { canvas: next, selectedId } = action.run(state.canvas);
+      const updated = applyCanvasUpdate(state, state.canvas, next, action.pushHistory !== false);
+      if (!selectedId) return updated;
       return {
-        ...state,
-        canvas: nextWithInverted,
-        history: pushHistory ? [...state.history.slice(-49), prev] : state.history,
-        future: pushHistory ? [] : state.future,
+        ...updated,
+        selectedIds: new Set([selectedId]),
+        selectedAnnotationId: null,
+        forcePropertiesPanel: false,
       };
     }
 

@@ -1,6 +1,6 @@
 import { create_pedigree, export_pedigree_ppro, initDb, wipe_all_data } from "@workspace/browser-backend";
 import { computeHash } from "@workspace/crypto";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { exportHaploPainterCSV, exportPED } from "@/lib/export-formats";
 import { computeLegendItems } from "@/lib/exporters/legend";
@@ -211,6 +211,30 @@ describe("Golden Exporter Outputs", () => {
     expect(gens.get("twin")).toBe(3);
   });
 
+  it("includes Unknown affected status (?) legend item when statusUnknown node is present", () => {
+    const withUnknown: CanvasData = {
+      ...GOLDEN_CANVAS,
+      nodes: [
+        ...GOLDEN_CANVAS.nodes,
+        {
+          id: "u1",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "III:3",
+          age: "",
+          x: 300,
+          y: 360,
+          interview: { statusUnknown: true },
+        },
+      ],
+    };
+    const legend = computeLegendItems(withUnknown);
+    expect(legend).toContainEqual({ shape: "question", label: "Unknown affected status" });
+  });
+
   it("emits canonical .ppro envelope matching SHA-256 content hash", () => {
     const canvasJson = JSON.stringify(GOLDEN_CANVAS);
     const created = create_pedigree({
@@ -230,5 +254,84 @@ describe("Golden Exporter Outputs", () => {
     expect(parsed.pedigree.canvas_hash).toBe(computeHash(canvasJson));
     expect(parsed.pedigree.canvas_data.nodes).toHaveLength(6);
     expect(parsed.pedigree.canvas_data.edges).toHaveLength(8);
+  });
+
+  it("emits Unknown status and structured features in clinical report roster", async () => {
+    const renderedTexts: string[] = [];
+    vi.doMock("jspdf", () => ({
+      jsPDF: class MockJsPDF {
+        setFillColor() {}
+        rect() {}
+        setDrawColor() {}
+        setLineWidth() {}
+        line() {}
+        setTextColor() {}
+        setFontSize() {}
+        setFont() {}
+        text(txt: string | string[]) {
+          if (Array.isArray(txt)) renderedTexts.push(...txt);
+          else renderedTexts.push(txt);
+        }
+        roundedRect() {}
+        circle() {}
+        triangle() {}
+        lines() {}
+        addImage() {}
+        addPage() {}
+        getTextWidth(txt: string) {
+          return txt.length * 1.5;
+        }
+        splitTextToSize(txt: string) {
+          return [txt];
+        }
+        output() {
+          return new Blob(["pdf"], { type: "application/pdf" });
+        }
+      },
+    }));
+    vi.doMock("@/lib/exporters/svgCapture", () => ({
+      capturePedigreeImage: async () => ({ dataUrl: "data:image/png;base64,", vb: { x: 0, y: 0, w: 600, h: 400 } }),
+    }));
+    vi.doMock("@/lib/exporters/utils", async (importOriginal) => {
+      const orig = await importOriginal<typeof import("@/lib/exporters/utils")>();
+      return { ...orig, triggerDownload: vi.fn(async () => {}) };
+    });
+
+    try {
+      vi.resetModules();
+      const { exportClinicalReport } = await import("@/lib/exporters/clinicalReportExporter");
+      const reportCanvas: CanvasData = {
+        nodes: [
+          {
+            id: "n_unknown",
+            type: "female",
+            affected: false,
+            carrier: false,
+            deceased: false,
+            proband: false,
+            label: "Aunt",
+            age: "",
+            x: 100,
+            y: 100,
+            interview: { statusUnknown: true },
+            features: [
+              { id: "f1", text: "Sensorineural hearing loss", hpoId: "HP:0000407" },
+              { id: "f2", text: "Ataxia" },
+            ],
+          },
+        ],
+        edges: [],
+        annotations: [],
+      };
+      await exportClinicalReport(GOLDEN_INFO, reportCanvas);
+      expect(renderedTexts).toContain("Unknown");
+      expect(renderedTexts).not.toContain("Normal");
+      expect(renderedTexts).toContain("Sensorineural hearing loss, Ataxia");
+    } finally {
+      vi.doUnmock("jspdf");
+      vi.doUnmock("@/lib/exporters/svgCapture");
+      vi.doUnmock("@/lib/exporters/utils");
+      vi.resetModules();
+    }
   });
 });

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import multiloopFixture from "./fixtures/consanguineous-multiloop-4gen.json";
+import type { PedigreeNode, PedigreeEdge, RawPedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import { toDomainEdge } from "@/features/pedigree-editor/utils/helpers";
 import { calculateInbreeding, calculateKinship } from "@/lib/inbreeding";
 
 describe("calculateInbreeding", () => {
@@ -526,5 +528,25 @@ describe("calculateInbreeding", () => {
 
     const results = calculateInbreeding(nodes, edges);
     expect(results).toHaveLength(0);
+  });
+
+  it("computes exact analytical F values across multi-loop 4+ gen consanguineous pedigree including (1 + F_A) compounding", () => {
+    const nodes = multiloopFixture.nodes as PedigreeNode[];
+    const edges = (multiloopFixture.edges as RawPedigreeEdge[]).map(toDomainEdge);
+
+    const results = calculateInbreeding(nodes, edges);
+    const fById = new Map(results.map((r) => [r.nodeId, r.fValue]));
+
+    // Double first cousins (G2_DFC1 + G2_DFC2) -> F = 0.125
+    expect(fById.get("G3_DFC_CHILD")).toBeCloseTo(0.125, 8);
+    // First cousins (G2_FC1 + G2_FC2) -> F = 0.0625
+    expect(fById.get("G3_FC_CHILD")).toBeCloseTo(0.0625, 8);
+    // Uncle-niece (G1_U + G2_N) -> F = 0.125
+    expect(fById.get("G3_UN_CHILD")).toBeCloseTo(0.125, 8);
+    // Stacked loop (G3_DFC_CHILD + G3_FC_CHILD) -> F = 0.125
+    expect(fById.get("G4_STACKED")).toBeCloseTo(0.125, 8);
+    // Compounded (1 + F_A): first cousins sharing inbred grandmother G3_UN_CHILD (F_A = 0.125)
+    // F = (1/32)*(1 + 0.125) + (1/32)*(1 + 0) = 0.06640625
+    expect(fById.get("G6_PROBAND")).toBeCloseTo(0.06640625, 8);
   });
 });

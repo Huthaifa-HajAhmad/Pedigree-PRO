@@ -1691,7 +1691,12 @@ export function findInsertPosition(
 
 // ── Convenience: resolve and recenter in one call ──────────────────────────
 
-export function swapCouplePartners<T extends LayoutNode>(nodes: T[], edges: EdgeSubset[], nodeGap = NODE_GAP): T[] {
+export function swapCouplePartners<T extends LayoutNode>(
+  nodes: T[],
+  edges: EdgeSubset[],
+  nodeGap = NODE_GAP,
+  excludeIds?: ReadonlySet<string>,
+): T[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const result = nodes.map((n) => ({ ...n }));
   const adj = buildAdjacency(nodes, edges);
@@ -1710,8 +1715,13 @@ export function swapCouplePartners<T extends LayoutNode>(nodes: T[], edges: Edge
       const n2 = nodeMap.get(e.targetId);
       if (!n1 || !n2) continue;
 
-      // Skip swapping if either partner is involved in multiple couple relationships
-      if ((coupleCount.get(n1.id) ?? 0) > 1 || (coupleCount.get(n2.id) ?? 0) > 1) {
+      // Skip swapping if either partner is pinned/excluded or involved in multiple couple relationships
+      if (
+        excludeIds?.has(n1.id) ||
+        excludeIds?.has(n2.id) ||
+        (coupleCount.get(n1.id) ?? 0) > 1 ||
+        (coupleCount.get(n2.id) ?? 0) > 1
+      ) {
         continue;
       }
 
@@ -1790,9 +1800,11 @@ export function swapCouplePartners<T extends LayoutNode>(nodes: T[], edges: Edge
             if (coords[1]!.id !== node.id) {
               const currentMid = coords[1]!;
               const midNodeObj = result.find((rn) => rn.id === currentMid.id)!;
-              const tempX = nObj.x;
-              nObj.x = midNodeObj.x;
-              midNodeObj.x = tempX;
+              if (!excludeIds?.has(nObj.id) && !excludeIds?.has(midNodeObj.id)) {
+                const tempX = nObj.x;
+                nObj.x = midNodeObj.x;
+                midNodeObj.x = tempX;
+              }
             }
           }
         }
@@ -1889,7 +1901,10 @@ export function resolveAndRecenter<T extends LayoutNode>(
     twinGapMono,
     twinGapDizygotic,
   );
-  const swapped = swapCouplePartners(resolved2, edges, nodeGap);
+  // Only pinned people block the partner swap. Callers also exclude unpinned couples to keep
+  // them still (for example when toggling a couple's order), and those must still swap.
+  const pinnedIds = new Set(resolved2.filter((n) => n.pinned).map((n) => n.id));
+  const swapped = swapCouplePartners(resolved2, edges, nodeGap, pinnedIds);
   const result = recenterAllFamilies(
     swapped,
     edges,

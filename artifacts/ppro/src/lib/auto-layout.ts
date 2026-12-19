@@ -718,7 +718,7 @@ export function computeAutoLayout<T extends LayoutNode>(
   // ── Overlap resolution: use shared collision resolver for horizontal overlaps ──
   const resolvedNodes = resolveAllCollisions(minimizedNodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth);
 
-  const swappedNodes = swapCouplePartners(resolvedNodes, edges, nodeGap);
+  const swappedNodes = swapCouplePartners(resolvedNodes, edges, nodeGap, pinnedIds);
 
   const result = recenterAllFamilies(swappedNodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth) as T[];
 

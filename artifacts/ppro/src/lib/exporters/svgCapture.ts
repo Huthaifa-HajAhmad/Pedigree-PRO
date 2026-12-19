@@ -1,7 +1,9 @@
-import type { ExportNode, ExportCanvas, ExportInfo } from "./types";
+import type { ExportNode, ExportEdge, ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
+import { stripPlaceholders } from "@/lib/placeholderFilter";
 
-export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: number; w: number; h: number } {
+function computeViewBoxFromFilteredNodes(nodes: ExportNode[]): { x: number; y: number; w: number; h: number } {
   if (nodes.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
 
   let maxBelowCenter = 0;
@@ -9,12 +11,15 @@ export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: numbe
   for (const n of nodes) {
     const hasLabel = !!n.label;
     const hasAge = !!(n.age || n.dob);
-    const hasCondition = !!n.condition;
+    const hasUnknownStatus = Boolean(n.interview?.statusUnknown) && !n.affected;
+    const features = getNodeFeatures(n);
+    const featureRows = Math.min(features.length, 3) + (features.length > 3 ? 1 : 0);
 
-    let rows = 1;
-    if (hasLabel) rows = 1;
-    if (hasAge) rows = Math.max(rows, 2);
-    if (hasCondition) rows = Math.max(rows, hasAge ? 3 : 2);
+    const labelRows = hasLabel ? 1 : 0;
+    const unknownRows = hasUnknownStatus ? 1 : 0;
+    const ageRows = hasAge ? 1 : 0;
+    const needsLeadingPad = labelRows === 0 && unknownRows === 0 && (ageRows > 0 || featureRows > 0) ? 1 : 0;
+    const rows = Math.max(1, labelRows + unknownRows + ageRows + featureRows + needsLeadingPad);
 
     const textBelow = 22 + 13 + (rows - 1) * 11;
     maxBelowCenter = Math.max(maxBelowCenter, textBelow);
@@ -55,6 +60,14 @@ export function computeExportViewBox(nodes: ExportNode[]): { x: number; y: numbe
   }
 
   return { x, y, w, h };
+}
+
+export function computeExportViewBox(
+  rawNodes: ExportNode[],
+  edges?: readonly ExportEdge[],
+): { x: number; y: number; w: number; h: number } {
+  const nodes = edges ? stripPlaceholders(rawNodes, edges).nodes : rawNodes.filter((n) => !n.isPlaceholder);
+  return computeViewBoxFromFilteredNodes(nodes);
 }
 
 export function inlineComputedStyles(original: SVGSVGElement, clone: SVGSVGElement): void {
@@ -103,10 +116,17 @@ export function inlineComputedStyles(original: SVGSVGElement, clone: SVGSVGEleme
 
 export function prepareSvgForExport(
   svgEl: SVGSVGElement | null,
-  nodes: ExportNode[],
-  options?: { transparentBg?: boolean },
+  rawNodes: ExportNode[],
+  options?: { transparentBg?: boolean; edges?: readonly ExportEdge[] },
 ): { clone: SVGSVGElement; vb: { x: number; y: number; w: number; h: number } } {
   if (!svgEl) throw new Error("No pedigree canvas SVG found on the page.");
+  const nodes = options?.edges
+    ? stripPlaceholders(rawNodes, options.edges).nodes
+    : rawNodes.filter((n) => {
+        if (!n.isPlaceholder) return true;
+        const shapeEl = svgEl.querySelector(`[id="node-shape-${n.id.replace(/"/g, '\\"')}"]`);
+        return Boolean(shapeEl) && shapeEl!.getAttribute("data-placeholder") !== "true";
+      });
 
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
 
@@ -132,6 +152,7 @@ export function prepareSvgForExport(
   clone.querySelectorAll('rect[data-canvas-background="true"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[fill="url(#grid-pattern)"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[data-grid-rect="true"]').forEach((el) => el.remove());
+  clone.querySelectorAll('[data-placeholder="true"], [data-placeholder-edge="true"]').forEach((el) => el.remove());
 
   clone.querySelectorAll("line").forEach((el) => {
     const dash = el.getAttribute("stroke-dasharray");
@@ -164,13 +185,13 @@ export function prepareSvgForExport(
     document.body.appendChild(clone);
     const b = clone.getBBox();
     if (b.width < 10 || b.height < 10) {
-      vb = computeExportViewBox(nodes);
+      vb = computeViewBoxFromFilteredNodes(nodes);
     } else {
       const PAD = Math.max(16, Math.min(40, Math.min(b.width, b.height) * 0.15));
       vb = { x: b.x - PAD, y: b.y - PAD, w: b.width + PAD * 2, h: b.height + PAD * 2 };
     }
   } catch {
-    vb = computeExportViewBox(nodes);
+    vb = computeViewBoxFromFilteredNodes(nodes);
   } finally {
     if (clone.parentNode) document.body.removeChild(clone);
     clone.removeAttribute("style");
@@ -215,9 +236,10 @@ export function prepareSvgForExport(
 
 export async function capturePedigreeImage(
   nodes: ExportNode[],
+  edges?: readonly ExportEdge[],
 ): Promise<{ dataUrl: string; vb: { x: number; y: number; w: number; h: number } }> {
   const svgEl = document.querySelector('svg[data-canvas-svg="true"]') ?? document.querySelector("svg");
-  const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, nodes);
+  const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, nodes, edges ? { edges } : undefined);
 
   const serializer = new XMLSerializer();
   const svgString = serializer.serializeToString(clone);
@@ -258,7 +280,10 @@ export async function exportSVG(
   if (!svgEl) {
     throw new Error("No pedigree canvas SVG element found on the page.");
   }
-  const { clone } = prepareSvgForExport(svgEl as SVGSVGElement, canvas.nodes, { transparentBg: options?.transparent });
+  const { clone } = prepareSvgForExport(svgEl as SVGSVGElement, canvas.nodes, {
+    transparentBg: options?.transparent,
+    edges: canvas.edges,
+  });
   const serializer = new XMLSerializer();
   const svgString = serializer.serializeToString(clone);
   const blob = new Blob([svgString], { type: "image/svg+xml" });
@@ -278,6 +303,7 @@ export async function exportPNG(
   try {
     const { clone, vb } = prepareSvgForExport(svgEl as SVGSVGElement, canvas.nodes, {
       transparentBg: options?.transparent,
+      edges: canvas.edges,
     });
     const serializer = new XMLSerializer();
     const svgString = serializer.serializeToString(clone);

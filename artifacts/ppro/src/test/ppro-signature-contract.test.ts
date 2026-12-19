@@ -2,8 +2,13 @@ import { describe, it, expect, beforeAll } from "vitest";
 import {
   export_pedigree_ppro,
   import_pedigree_native,
+  validatePproExport,
 } from "../../../../lib/browser-backend/src/commands/importExportCommands";
-import { create_pedigree, get_pedigree } from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
+import {
+  create_pedigree,
+  delete_pedigree,
+  get_pedigree,
+} from "../../../../lib/browser-backend/src/commands/pedigreeCommands";
 import { initDb } from "../../../../lib/browser-backend/src/db";
 import { computeHash, generateEd25519Keypair, signData } from "../../../../lib/crypto/src/index";
 
@@ -164,5 +169,144 @@ describe(".ppro export/import signature contract", () => {
     expect(imported.creator_signature).toBe(parsedSigned.provenance.creator_signature);
 
     await expect(import_pedigree_native({ path: tamperedRaw })).rejects.toThrow(/does not match its recorded hash/);
+  });
+
+  it("preserves interview fields and empty values across export, validation, and import without losing signature", async () => {
+    const interviewCanvas = {
+      nodes: [
+        {
+          id: "p1",
+          type: "female",
+          affected: true,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "31",
+          x: 100,
+          y: 100,
+          isPlaceholder: false,
+          features: [
+            { id: "f1", text: "Sensorineural hearing loss", hpoId: "HP:0000407", onsetAge: "14" },
+            { id: "f2", text: "Retinitis pigmentosa" },
+          ],
+          interview: {
+            statusUnknown: false,
+            ageUnknown: false,
+            featuresUnknown: false,
+            sibsAsked: "done",
+            childrenAsked: "none",
+            parentsUnknown: false,
+          },
+        },
+        {
+          id: "p2",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "",
+          age: "",
+          x: 240,
+          y: 100,
+          isPlaceholder: true,
+          features: [],
+          interview: { statusUnknown: true, sibsAsked: "none" },
+        },
+        {
+          id: "p3",
+          type: "female",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: false,
+          label: "Aunt",
+          age: "",
+          x: 380,
+          y: 100,
+          interview: {},
+        },
+      ],
+      edges: [{ id: "e1", type: "couple", sourceId: "p1", targetId: "p2" }],
+      annotations: [],
+      familyFeatureChips: [
+        { text: "Sensorineural hearing loss", hpoId: "HP:0000407" },
+        { text: "Retinitis pigmentosa" },
+      ],
+    };
+
+    const jsonStr = JSON.stringify(interviewCanvas);
+    const hash = computeHash(jsonStr);
+    const sig = await signData(hash, keypair.privateKey);
+
+    const created = create_pedigree({
+      title: "Interview Provenance",
+      canvas_data: jsonStr,
+      creator_key: keypair.publicKey,
+      creator_signature: sig,
+    });
+    const exported = export_pedigree_ppro({ pedigree_id: created.id, exporter_key: keypair.publicKey });
+    // Delete the original row so import_pedigree_native cannot short-circuit on duplicate hash lookup.
+    delete_pedigree({ id: created.id });
+
+    const validated = validatePproExport(JSON.parse(exported));
+    const validatedCanvas = validated.pedigree?.canvas_data as typeof interviewCanvas;
+    expect(validatedCanvas.familyFeatureChips).toEqual(interviewCanvas.familyFeatureChips);
+    expect(validatedCanvas.nodes[0]?.features).toEqual(interviewCanvas.nodes[0]?.features);
+    expect(validatedCanvas.nodes[0]?.isPlaceholder).toBe(false);
+    expect(validatedCanvas.nodes[0]?.interview).toEqual(interviewCanvas.nodes[0]?.interview);
+    expect(validatedCanvas.nodes[1]?.isPlaceholder).toBe(true);
+    expect(validatedCanvas.nodes[1]?.features).toEqual([]);
+    expect(validatedCanvas.nodes[1]?.interview).toEqual({ statusUnknown: true, sibsAsked: "none" });
+    expect(validatedCanvas.nodes[2]?.interview).toEqual({});
+
+    const imported = await import_pedigree_native({ path: exported });
+    expect(imported.canvas_hash).toBe(hash);
+    expect(imported.creator_signature).toBe(sig);
+    expect(JSON.parse(imported.canvas_data!)).toEqual(interviewCanvas);
+  });
+
+  it("preserves empty familyFeatureChips array across export, validation, and import without losing signature", async () => {
+    const emptyChipsCanvas = {
+      nodes: [
+        {
+          id: "n1",
+          type: "male",
+          affected: false,
+          carrier: false,
+          deceased: false,
+          proband: true,
+          label: "Proband",
+          age: "20",
+          x: 100,
+          y: 100,
+        },
+      ],
+      edges: [],
+      annotations: [],
+      familyFeatureChips: [],
+    };
+
+    const jsonStr = JSON.stringify(emptyChipsCanvas);
+    const hash = computeHash(jsonStr);
+    const sig = await signData(hash, keypair.privateKey);
+
+    const created = create_pedigree({
+      title: "Empty Chips Provenance",
+      canvas_data: jsonStr,
+      creator_key: keypair.publicKey,
+      creator_signature: sig,
+    });
+    const exported = export_pedigree_ppro({ pedigree_id: created.id, exporter_key: keypair.publicKey });
+    delete_pedigree({ id: created.id });
+
+    const validated = validatePproExport(JSON.parse(exported));
+    expect((validated.pedigree?.canvas_data as typeof emptyChipsCanvas).familyFeatureChips).toEqual([]);
+
+    const imported = await import_pedigree_native({ path: exported });
+    expect(imported.canvas_hash).toBe(hash);
+    expect(imported.creator_signature).toBe(sig);
+    expect(JSON.parse(imported.canvas_data!)).toEqual(emptyChipsCanvas);
   });
 });

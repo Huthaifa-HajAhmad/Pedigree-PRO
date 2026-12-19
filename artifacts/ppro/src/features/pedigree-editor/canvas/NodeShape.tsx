@@ -2,7 +2,9 @@ import { memo, useCallback } from "react";
 import type { PedigreeNode } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
+import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { getQuadrantsForStyle } from "@/features/pedigree-editor/utils/helpers";
+import { formatAgeLabel } from "@/lib/ageFormatting";
 import { parseGenotypeSegments } from "@/lib/genotypeFormatting";
 
 interface NodeShapeProps {
@@ -22,6 +24,7 @@ interface NodeShapeProps {
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
   diffStatus?: "added" | "deleted" | "modified" | null;
+  isPlaceholder?: boolean;
 }
 
 export const NodeShape = memo(function NodeShape({
@@ -41,7 +44,9 @@ export const NodeShape = memo(function NodeShape({
   onShowHint,
   onHideHint,
   diffStatus,
+  isPlaceholder: isPlaceholderProp,
 }: NodeShapeProps) {
+  const isEffectivePlaceholder = isPlaceholderProp ?? Boolean(node.isPlaceholder);
   const cfg = useCanvasConfig();
 
   const handleMouseEnter = useCallback(
@@ -115,7 +120,11 @@ export const NodeShape = memo(function NodeShape({
         ? { filter: `drop-shadow(0 0 7px ${highlight})` }
         : {};
 
-  const strokeDash = diffStatus === "deleted" || diffStatus === "added" ? "4 3" : undefined;
+  const strokeDash = isEffectivePlaceholder
+    ? "6 3"
+    : diffStatus === "deleted" || diffStatus === "added"
+      ? "4 3"
+      : undefined;
 
   const renderShadingOverlay = () => {
     if (
@@ -264,6 +273,8 @@ export const NodeShape = memo(function NodeShape({
   return (
     <g
       id={`node-shape-${node.id}`}
+      data-placeholder={isEffectivePlaceholder ? "true" : undefined}
+      opacity={isEffectivePlaceholder ? 0.35 : undefined}
       role="img"
       aria-label={`${node.type}${node.label ? `: ${node.label}` : ""}${node.affected ? " (affected)" : ""}${node.carrier ? " (carrier)" : ""}`}
       transform={`translate(${node.x}, ${node.y + renderOffsetY})`}
@@ -525,11 +536,14 @@ export const NodeShape = memo(function NodeShape({
       {/* Labels */}
       {(() => {
         const autoLabelSize = cfg.config.autoLabelFontSize ?? 12;
-        let labelHeight = 0;
+        const showStatusUnknown = Boolean(node.interview?.statusUnknown) && !node.affected;
+        const unknownH = showStatusUnknown ? 12 : 0;
+        const labelStartY = S / 2 + unknownH;
+        let labelHeight = unknownH;
         if (autoLabel) {
-          labelHeight = autoLabelSize + 5;
+          labelHeight += autoLabelSize + 5;
         } else if (node.label) {
-          labelHeight = 14;
+          labelHeight += 14;
         }
 
         const showAgeSetting = cfg.config.showAge ?? true;
@@ -541,9 +555,16 @@ export const NodeShape = memo(function NodeShape({
           labelHeight = labelHeight > 0 ? labelHeight + ageH : ageH + 3;
         }
 
-        const conditionY = S / 2 + (labelHeight > 0 ? labelHeight + 11 : 14);
-        if (node.condition) {
-          labelHeight = labelHeight > 0 ? labelHeight + 11 : 14;
+        const nodeFeatures = getNodeFeatures(node);
+        const featureLines = nodeFeatures
+          .slice(0, 3)
+          .map((f) => (f.text.length > 18 ? f.text.slice(0, 17) + "…" : f.text));
+        if (nodeFeatures.length > 3) {
+          featureLines.push(`+${nodeFeatures.length - 3} more`);
+        }
+        const featureStartY = S / 2 + (labelHeight > 0 ? labelHeight + 11 : 14);
+        if (featureLines.length > 0) {
+          labelHeight = labelHeight > 0 ? labelHeight + featureLines.length * 11 : 14 + (featureLines.length - 1) * 11;
         }
 
         const genotypeOffset = cfg.config.genotypeOffset ?? 3;
@@ -599,16 +620,24 @@ export const NodeShape = memo(function NodeShape({
         const maxGenotypeChars = genotypesToRender.reduce((max, g) => Math.max(max, g.length), 0);
         const genoHitW = Math.max(56, maxGenotypeChars * genotypeFontSize * 0.68 + 16);
 
-        const formattedAge =
-          node.age && (node.age.toLowerCase().endsWith("m") || node.age.toLowerCase().endsWith("y"))
-            ? node.age
-            : node.age
-              ? `${node.age}y`
-              : "";
+        const formattedAge = formatAgeLabel(node.age);
         const formattedDob = node.dob ? (node.dob.length >= 4 ? `b.${node.dob.slice(0, 4)}` : node.dob) : "";
 
         return (
           <>
+            {showStatusUnknown && (
+              <text
+                x={0}
+                y={S / 2 + 11}
+                textAnchor="middle"
+                fontSize={10}
+                fontWeight="bold"
+                fill="hsl(var(--foreground) / 0.75)"
+                style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace" }}
+              >
+                ?
+              </text>
+            )}
             {autoLabel && (
               <g
                 id={`node-label-${node.id}`}
@@ -625,7 +654,7 @@ export const NodeShape = memo(function NodeShape({
                 {onSubElementDoubleClick && (
                   <rect
                     x={-Math.max(24, (autoLabel.length * autoLabelSize * 0.68 + 12) / 2)}
-                    y={S / 2 + 2}
+                    y={labelStartY + 2}
                     width={Math.max(48, autoLabel.length * autoLabelSize * 0.68 + 12)}
                     height={autoLabelSize + 8}
                     rx={3}
@@ -635,7 +664,7 @@ export const NodeShape = memo(function NodeShape({
                 )}
                 <text
                   x={0}
-                  y={S / 2 + autoLabelSize + 5}
+                  y={labelStartY + autoLabelSize + 5}
                   textAnchor="middle"
                   fontSize={autoLabelSize}
                   fill={cfg.config.autoLabelColor || "hsl(var(--foreground) / 0.45)"}
@@ -665,7 +694,7 @@ export const NodeShape = memo(function NodeShape({
                 {onSubElementDoubleClick && (
                   <rect
                     x={-Math.max(24, (node.label.length * 9 * 0.68 + 12) / 2)}
-                    y={S / 2 + 3}
+                    y={labelStartY + 3}
                     width={Math.max(48, node.label.length * 9 * 0.68 + 12)}
                     height={16}
                     rx={3}
@@ -675,7 +704,7 @@ export const NodeShape = memo(function NodeShape({
                 )}
                 <text
                   x={0}
-                  y={S / 2 + 14}
+                  y={labelStartY + 14}
                   textAnchor="middle"
                   fontSize={9}
                   fill="hsl(var(--foreground))"
@@ -721,18 +750,19 @@ export const NodeShape = memo(function NodeShape({
                 </text>
               </g>
             )}
-            {node.condition && (
+            {featureLines.map((line, idx) => (
               <text
+                key={idx}
                 x={0}
-                y={conditionY}
+                y={featureStartY + idx * 11}
                 textAnchor="middle"
                 fontSize={8}
                 fill="hsl(var(--foreground) / 0.65)"
                 style={{ userSelect: "none", fontFamily: "JetBrains Mono, monospace", fontStyle: "italic" }}
               >
-                {node.condition.length > 18 ? node.condition.slice(0, 17) + "…" : node.condition}
+                {line}
               </text>
-            )}
+            ))}
             {cfg.config.showGenotypes && genotypesToRender.length > 0 && (
               <g
                 id={`node-genotype-${node.id}`}

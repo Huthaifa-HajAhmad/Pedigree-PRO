@@ -1,9 +1,14 @@
+import type { CanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
+import type { ThemeId } from "@/lib/theme";
 import type {
   CanvasData,
   CoupleEdge,
   CoupleEdgeType,
+  NodeInterviewMeta,
   ParentChildEdge,
+  PedigreeAnnotation,
   PedigreeEdge,
+  PedigreeFeature,
   PedigreeNode,
   RawPedigreeEdge,
 } from "../canvas/types";
@@ -47,20 +52,77 @@ export function toDomainEdge(raw: RawPedigreeEdge): PedigreeEdge {
   return edge;
 }
 
+const ASKED_STATES = new Set(["none", "unknown", "done"]);
+
+function parseNodeFeatures(raw: unknown): PedigreeFeature[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: PedigreeFeature[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const feature: PedigreeFeature = {
+      id: String(rec.id ?? ""),
+      text: String(rec.text ?? ""),
+    };
+    if (rec.hpoId !== undefined && rec.hpoId !== null) feature.hpoId = String(rec.hpoId);
+    if (rec.onsetAge !== undefined && rec.onsetAge !== null) feature.onsetAge = String(rec.onsetAge);
+    out.push(feature);
+  }
+  return out;
+}
+
+function parseNodeInterview(raw: unknown): NodeInterviewMeta | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const rec = raw as Record<string, unknown>;
+  const meta: NodeInterviewMeta = {};
+  if (typeof rec.statusUnknown === "boolean") meta.statusUnknown = rec.statusUnknown;
+  if (typeof rec.statusAsked === "boolean") meta.statusAsked = rec.statusAsked;
+  if (typeof rec.sexUnknown === "boolean") meta.sexUnknown = rec.sexUnknown;
+  if (typeof rec.ageUnknown === "boolean") meta.ageUnknown = rec.ageUnknown;
+  if (typeof rec.featuresUnknown === "boolean") meta.featuresUnknown = rec.featuresUnknown;
+  if (typeof rec.sibsAsked === "string" && ASKED_STATES.has(rec.sibsAsked)) {
+    meta.sibsAsked = rec.sibsAsked as NodeInterviewMeta["sibsAsked"];
+  }
+  if (typeof rec.childrenAsked === "string" && ASKED_STATES.has(rec.childrenAsked)) {
+    meta.childrenAsked = rec.childrenAsked as NodeInterviewMeta["childrenAsked"];
+  }
+  if (typeof rec.parentsUnknown === "boolean") meta.parentsUnknown = rec.parentsUnknown;
+  return meta;
+}
+
+function parseFamilyFeatureChips(raw: unknown): Array<{ text: string; hpoId?: string }> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Array<{ text: string; hpoId?: string }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const chip: { text: string; hpoId?: string } = { text: String(rec.text ?? "") };
+    if (rec.hpoId !== undefined && rec.hpoId !== null) chip.hpoId = String(rec.hpoId);
+    out.push(chip);
+  }
+  return out;
+}
+
 export function parseCanvas(raw: string | null | undefined): CanvasData {
   if (!raw) return DEFAULT_CANVAS;
   try {
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw) as {
+      nodes?: Record<string, unknown>[];
+      edges?: RawPedigreeEdge[];
+      annotations?: Record<string, unknown>[];
+      settings?: { themeId?: unknown; config?: Record<string, unknown> };
+      familyFeatureChips?: unknown;
+    } | null;
     if (!parsed || !parsed.nodes) return DEFAULT_CANVAS;
-    return {
-      nodes: (parsed.nodes ?? []).map((n: any, i: number) => {
+    const result: CanvasData = {
+      nodes: (parsed.nodes ?? []).map((n: Record<string, unknown>, i: number) => {
         const rawX = Number(n.x ?? 0);
         const rawY = Number(n.y ?? 0);
         const x = isFinite(rawX) ? rawX : (i + 1) * NODE_GAP;
         const y = isFinite(rawY) ? rawY : GEN_GRID;
-        return {
+        const node: PedigreeNode = {
           id: String(n.id ?? ""),
-          type: n.type || "unknown",
+          type: (n.type as PedigreeNode["type"]) || "unknown",
           affected: Boolean(n.affected ?? false),
           affectedLevel: typeof n.affectedLevel === "number" ? n.affectedLevel : undefined,
           carrier: Boolean(n.carrier ?? false),
@@ -82,15 +144,21 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
           genotype2: n.genotype2 !== undefined ? String(n.genotype2) : undefined,
           additionalGenotypes: Array.isArray(n.additionalGenotypes) ? n.additionalGenotypes.map(String) : undefined,
         };
+        const features = parseNodeFeatures(n.features);
+        if (features !== undefined) node.features = features;
+        if (typeof n.isPlaceholder === "boolean") node.isPlaceholder = n.isPlaceholder;
+        const interview = parseNodeInterview(n.interview);
+        if (interview !== undefined) node.interview = interview;
+        return node;
       }),
       edges: (Array.isArray(parsed.edges) ? parsed.edges : []).map((e: RawPedigreeEdge) => toDomainEdge(e)),
-      annotations: (parsed.annotations ?? []).map((a: any) => ({
+      annotations: (parsed.annotations ?? []).map((a: Record<string, unknown>) => ({
         id: String(a.id ?? ""),
         nodeId: String(a.nodeId ?? ""),
         text: String(a.text ?? ""),
         color: String(a.color ?? ""),
         fontSize: Number(a.fontSize ?? 12),
-        position: a.position || "below",
+        position: (a.position as PedigreeAnnotation["position"]) || "below",
         offsetX: typeof a.offsetX === "number" ? a.offsetX : undefined,
         offsetY: typeof a.offsetY === "number" ? a.offsetY : undefined,
         hidden: a.hidden !== undefined ? Boolean(a.hidden) : undefined,
@@ -102,7 +170,7 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
       })),
       settings: parsed.settings
         ? {
-            themeId: parsed.settings.themeId !== undefined ? (String(parsed.settings.themeId) as any) : undefined,
+            themeId: parsed.settings.themeId !== undefined ? (String(parsed.settings.themeId) as ThemeId) : undefined,
             config: parsed.settings.config
               ? {
                   nodeSize:
@@ -137,7 +205,7 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
                       : undefined,
                   annDefaultPos:
                     typeof parsed.settings.config.annDefaultPos === "string"
-                      ? (parsed.settings.config.annDefaultPos as any)
+                      ? (parsed.settings.config.annDefaultPos as CanvasConfig["annDefaultPos"])
                       : undefined,
                   toolbarHeight:
                     typeof parsed.settings.config.toolbarHeight === "number" &&
@@ -149,6 +217,9 @@ export function parseCanvas(raw: string | null | undefined): CanvasData {
           }
         : undefined,
     };
+    const familyFeatureChips = parseFamilyFeatureChips(parsed.familyFeatureChips);
+    if (familyFeatureChips !== undefined) result.familyFeatureChips = familyFeatureChips;
+    return result;
   } catch {
     return DEFAULT_CANVAS;
   }
