@@ -34,6 +34,8 @@ All notable changes to the Pedigree PRO project.
 
 - When the sharing service cannot be used, the Share window now says so and offers a .ppro file. Before, it made a link that never expired and could not be revoked. Links already sent that way still open.
 - Those older links, when made in the browser, can now be opened on another device.
+- Signed pedigrees shared or exported from the desktop app can be saved again. Before, the app reported a failed integrity check.
+- Saving a shared pedigree in the browser keeps the creator's key together with the creator's signature, so the saved copy can be shared again.
 - The Share window has room for its form on a phone.
 - Opening a shared link that is locked for someone else now says so. Before, it could show an empty pedigree. Expired links and connection problems also get a clear message.
 - The Share window no longer cuts off its buttons when the link is long.

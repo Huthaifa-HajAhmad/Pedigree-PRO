@@ -153,6 +153,24 @@ mod tests {
     }
 
     #[test]
+    fn a_signed_pedigree_can_be_shared_and_saved_again() {
+        let (db, id) = db_with_signed_pedigree();
+        let json = build_share_json(&db, id, "sender_pk", None, false).unwrap();
+        let recipient = setup_in_memory_db();
+        let saved = import_pedigree_ppro(&recipient, &json, "recipient_pk").unwrap();
+        let signature: Option<String> = recipient
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT creator_signature FROM pedigrees WHERE id = ?1",
+                params![saved],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(signature.is_some());
+    }
+
+    #[test]
     fn share_events_are_written_to_the_log() {
         let (db, id) = db_with_signed_pedigree();
         let conn = db.lock().unwrap();

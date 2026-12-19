@@ -3,6 +3,7 @@ import {
   decode_shared_pedigree,
   delete_pedigree,
   export_pedigree_ppro,
+  import_pedigree_native,
   import_shared,
   initDb,
   log_share_event,
@@ -10,8 +11,15 @@ import {
   share_pedigree,
   compressString,
 } from "@workspace/browser-backend";
-import { bytesToBase64url, encryptAesGcm, generateSymmetricKey } from "@workspace/crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import {
+  bytesToBase64url,
+  computeHash,
+  encryptAesGcm,
+  generateEd25519Keypair,
+  generateSymmetricKey,
+  signData,
+} from "@workspace/crypto";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { query } from "../../../../lib/browser-backend/src/db";
 
 function canvasWith(label: string): string {
@@ -124,5 +132,31 @@ describe("links that carry the whole pedigree, made by older versions", () => {
     const view = await decode_shared_pedigree({ share_token: token, fallback_token: `key=${key}` });
     expect(view.title).toBe("Old desktop link");
     expect(view.sender_name).toBe("Dr. Ada Example");
+  });
+});
+
+describe("saving a shared pedigree", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the signature valid, so the saved copy can be shared again", async () => {
+    const author = await generateEd25519Keypair();
+    const canvas = canvasWith("Signed chart");
+    const original = create_pedigree({
+      title: "Signed",
+      canvas_data: canvas,
+      creator_key: author.publicKey,
+      creator_signature: await signData(computeHash(canvas), author.privateKey),
+    });
+    const firstShare = share_pedigree({ pedigree_id: original.id, ...sender });
+    delete_pedigree({ id: original.id });
+
+    const saved = await import_pedigree_native({ path: firstShare, importer_key: "recipient-key" });
+    expect(saved.creator_signature).not.toBeNull();
+    const secondShare = share_pedigree({ pedigree_id: saved.id, ...sender });
+    delete_pedigree({ id: saved.id });
+
+    await expect(import_pedigree_native({ path: secondShare, importer_key: "third-key" })).resolves.toMatchObject({
+      title: "Signed",
+    });
   });
 });

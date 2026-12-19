@@ -10,6 +10,7 @@
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::sync::Mutex;
 
 use crate::AppState;
@@ -30,7 +31,9 @@ pub struct PproExport {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PproPedigreeData {
     pub title: String,
-    pub canvas_data: Option<serde_json::Value>,
+    /// The stored text, byte for byte. The creator's signature covers exactly these
+    /// bytes, and parsing would sort the keys and break it.
+    pub canvas_data: Option<Box<RawValue>>,
     pub canvas_hash: Option<String>,
     pub notes: Option<String>,
     pub node_annotations: Vec<serde_json::Value>,
@@ -98,10 +101,7 @@ pub fn build_ppro_export(
 
     let (title, canvas_data_raw, canvas_hash, notes, creator_key, creator_signature) = ped_row;
 
-    // Parse canvas_data JSON
-    let canvas_data: Option<serde_json::Value> = canvas_data_raw
-        .as_ref()
-        .and_then(|d| serde_json::from_str(d).ok());
+    let canvas_data = canvas_data_raw.and_then(|d| RawValue::from_string(d).ok());
 
     // Load version history
     let mut ver_stmt = conn

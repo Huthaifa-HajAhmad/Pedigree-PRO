@@ -687,7 +687,10 @@ export async function import_pedigree_native(args: { path: string; importer_key?
       patient_id: null,
       canvas_data: canvasStr,
       notes: ped.notes ?? null,
-      creator_key: args.importer_key ?? data.provenance?.creator_key ?? "imported",
+      // A signature only checks out against the key that made it, so both stay together.
+      creator_key: signatureStillValid
+        ? data.provenance!.creator_key
+        : (args.importer_key ?? data.provenance?.creator_key ?? "imported"),
       creator_signature: signatureStillValid ? data.provenance!.creator_signature : null,
     });
 
