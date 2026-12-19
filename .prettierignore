@@ -6,6 +6,7 @@ pnpm-lock.yaml
 **/test-results/**
 **/.wrangler/**
 lib/browser-backend/src/migrations.generated.ts
+artifacts/ppro/src/data/hpo-terms.json
 artifacts/ppro/src-tauri/target/**
 artifacts/ppro/src-tauri/database/target/**
 artifacts/ppro/src-tauri/database/native/**

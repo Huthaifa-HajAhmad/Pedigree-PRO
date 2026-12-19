@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { AgeKeypadPopover } from "./AgeKeypadPopover";
+import { HpoSuggestionsDropdown, useHpoAutocomplete } from "./HpoSuggestions";
 import type { CanvasData, PedigreeFeature, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { promoteNodeAndPathToProband } from "@/features/pedigree-editor/utils/base-family";
 import { getNodeFeatures, syncConditionSummary } from "@/features/pedigree-editor/utils/features";
@@ -53,6 +54,8 @@ export function FeatureChipsEditor({
   onUpdateCanvas,
 }: FeatureChipsEditorProps) {
   const [draft, setDraft] = useState("");
+  const listboxId = useId();
+  const comboContainerRef = useRef<HTMLDivElement>(null);
   const currentFeatures = getNodeFeatures(node);
 
   const commitFeatures = (nextFeatures: PedigreeFeature[], newChip?: FamilyFeatureChip) => {
@@ -93,6 +96,8 @@ export function FeatureChipsEditor({
     commitFeatures(nextFeatures, chip);
     setDraft("");
   };
+
+  const hpo = useHpoAutocomplete({ draft, onCommit: handleAddFeature });
 
   const handleUpdateOnset = (featureId: string, onsetAge: string | undefined) => {
     const nextFeatures = currentFeatures.map((f) => {
@@ -172,29 +177,56 @@ export function FeatureChipsEditor({
         </div>
       )}
 
-      <div className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              handleAddFeature(draft);
+      <div
+        ref={comboContainerRef}
+        className="relative"
+        onBlur={(e) => {
+          if (!comboContainerRef.current?.contains(e.relatedTarget as Node | null)) {
+            hpo.close();
+          }
+        }}
+      >
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={hpo.isOpen}
+            aria-controls={hpo.isOpen ? listboxId : undefined}
+            aria-activedescendant={
+              hpo.isOpen && hpo.activeIndex >= 0 ? `${listboxId}-opt-${hpo.activeIndex}` : undefined
             }
-          }}
-          placeholder="+ Add feature"
-          aria-label="Add phenotype or feature"
-          className="min-h-[44px] flex-1 rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
-        />
-        <button
-          type="button"
-          onClick={() => handleAddFeature(draft)}
-          aria-label="Add feature"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md border border-border bg-card hover:bg-accent"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
+            value={draft}
+            onFocus={hpo.onInputFocus}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDraft(next);
+              hpo.onInputChange(next);
+            }}
+            onKeyDown={hpo.handleKeyDown}
+            placeholder="+ Add feature"
+            aria-label="Add phenotype or feature"
+            className="min-h-[44px] flex-1 rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
+          />
+          <button
+            type="button"
+            onClick={() => handleAddFeature(draft)}
+            aria-label="Add feature"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md border border-border bg-card hover:bg-accent"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        {hpo.isOpen && (
+          <HpoSuggestionsDropdown
+            listboxId={listboxId}
+            suggestions={hpo.suggestions}
+            activeIndex={hpo.activeIndex}
+            version={hpo.version}
+            licenseUrl={hpo.licenseUrl}
+            onSelect={hpo.selectSuggestion}
+          />
+        )}
       </div>
     </div>
   );

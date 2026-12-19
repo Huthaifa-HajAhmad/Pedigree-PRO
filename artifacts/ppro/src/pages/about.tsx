@@ -11,6 +11,7 @@ import {
   GitBranch,
   CloudOff,
   Dna,
+  BookOpen,
 } from "lucide-react";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { getAppVersion } from "@/lib/version";
@@ -118,6 +119,47 @@ export default function AboutPage() {
                 <Fingerprint className="w-3.5 h-3.5 text-muted-foreground" />
                 <span className="text-xs font-medium">AES-256-GCM + noble-crypto</span>
               </div>
+            </div>
+          </PanelSection>
+
+          <PanelSection title="Third-Party Licenses &amp; Attribution" icon={<BookOpen className="w-3.5 h-3.5" />}>
+            <div className="p-3 rounded-lg border border-border bg-card space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-medium">Human Phenotype Ontology (HPO) — v2026-12-09</div>
+                <a
+                  href="https://hpo.jax.org/app/license"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-primary underline hover:text-primary/80 shrink-0"
+                >
+                  HPO License
+                </a>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                This service/product uses the Human Phenotype Ontology (version 2026-12-09). Find out more at{" "}
+                <a
+                  href="http://www.human-phenotype-ontology.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-foreground"
+                >
+                  http://www.human-phenotype-ontology.org
+                </a>
+                .
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Citation: Gargano MA, Matentzoglu N, Coleman B, et al. The Human Phenotype Ontology in 2024: phenotypes
+                around the world. <span className="italic">Nucleic Acids Res.</span> 2024;52(D1):D1333–D1346.{" "}
+                <a
+                  href="https://doi.org/10.1093/nar/gkad1005"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-foreground"
+                >
+                  doi:10.1093/nar/gkad1005
+                </a>
+                . Bundled HPO terms remain under the HPO License and are not relicensed under Apache-2.0.
+              </p>
             </div>
           </PanelSection>
 
