@@ -1,62 +1,37 @@
 /**
- * Pedigree PRO — Share link fragment cache
+ * Pedigree PRO — Share link keys, kept in memory
  *
- * A share link carries its decryption material in the URL fragment, e.g.
- * `#key=<base64url>` for relay links or `#token=<token>&key=<base64url>` for
- * offline links. Once the pedigree has been decrypted we strip the fragment from
- * the address bar so the secret does not linger in browser history, but the same
- * value is still needed if the recipient later clicks "Save to My Pedigrees".
+ * A share link carries its decryption key after the `#` sign, for example
+ * `#key=<base64url>`. The page removes that part from the address bar once the
+ * pedigree is open, so the key does not stay in the browser history. "Save to My
+ * Pedigrees" still needs it later, so it is kept here.
  *
- * The first fragment observed for this document is cached in memory only — never
- * in web storage — so scrubbing the URL does not break a follow-up import.
+ * Each link has its own entry, so opening a second link never uses the key of
+ * the first one. The entries are never written to web storage.
  */
 
-let cachedFragment: string | undefined;
-let captured = false;
+const fragments = new Map<string, string>();
 
-/**
- * Returns the URL fragment without the leading `#`, or `undefined` when the page
- * was opened without one. The value is captured on first call and reused
- * afterwards so it survives `history.replaceState` scrubbing.
- */
-export function getShareFragment(): string | undefined {
-  if (!captured) {
-    captured = true;
-    if (typeof window !== "undefined") {
-      const hash = window.location.hash;
-      if (hash.length > 1) {
-        try {
-          cachedFragment = decodeURIComponent(hash.slice(1)) || undefined;
-        } catch {
-          // Malformed percent-encoding — fall back to the raw fragment.
-          cachedFragment = hash.slice(1) || undefined;
-        }
-      }
-    }
-  }
-  return cachedFragment;
+/** Stores the part after `#` for a link that was pasted into the app. */
+export function rememberShareFragment(token: string, fragment: string | undefined): void {
+  if (fragment) fragments.set(token, fragment);
+  else fragments.delete(token);
 }
 
-/**
- * Extracts the symmetric decryption key from the cached fragment, accepting both
- * `key=<k>` and bare/parametrised fragments. Mirrors the parsing used by the
- * browser backend so desktop and standalone share links behave identically.
- */
-export function getShareSymmetricKey(): string | undefined {
-  const fragment = getShareFragment();
-  if (!fragment) return undefined;
+function fragmentInAddressBar(token: string): string | undefined {
+  if (typeof window === "undefined" || window.location.hash.length < 2) return undefined;
+  if (!window.location.pathname.endsWith(`/share/${token}`)) return undefined;
+  const raw = window.location.hash.slice(1);
   try {
-    const key = new URLSearchParams(fragment).get("key");
-    if (key) return key;
+    return decodeURIComponent(raw);
   } catch {
-    // ignore malformed fragments
+    return raw;
   }
-  if (fragment.startsWith("key=")) return fragment.slice(4) || undefined;
-  return undefined;
 }
 
-/** Test-only: forget the cached fragment. */
-export function resetShareFragmentCache(): void {
-  cachedFragment = undefined;
-  captured = false;
+/** Returns the part after `#` for this link, without the `#`. The address bar wins over the stored value. */
+export function getShareFragment(token: string): string | undefined {
+  const current = fragmentInAddressBar(token);
+  if (current) fragments.set(token, current);
+  return fragments.get(token);
 }

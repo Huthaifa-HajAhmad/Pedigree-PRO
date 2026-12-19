@@ -8,6 +8,7 @@ interface SetupConfirmationProps {
   name: string;
   publicKey: string | null;
   runtime: AppRuntime;
+  continueLabel?: string;
   onComplete: () => void;
 }
 
@@ -17,7 +18,13 @@ type CopyState = "idle" | "copied" | "failed";
  * Shown after the profile exists. Focus moves to the heading so screen readers
  * announce the result; the sharing key can be copied or revealed in full.
  */
-export function SetupConfirmation({ name, publicKey, runtime, onComplete }: SetupConfirmationProps) {
+export function SetupConfirmation({
+  name,
+  publicKey,
+  runtime,
+  continueLabel = "Open workspace",
+  onComplete,
+}: SetupConfirmationProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copyState, setCopyState] = useState<CopyState>("idle");
@@ -127,7 +134,7 @@ export function SetupConfirmation({ name, publicKey, runtime, onComplete }: Setu
       )}
 
       <Button type="button" size="lg" className="mt-8 h-11 w-full gap-2" onClick={onComplete}>
-        Open workspace
+        {continueLabel}
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Button>
     </div>

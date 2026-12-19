@@ -8,7 +8,6 @@ import {
   useRestoreVersion,
   useDeleteVersion,
   useListProfiles,
-  useDeletePedigree,
   queryKeys,
   getProfilePrivateKey,
 } from "@workspace/api-client-react";
@@ -19,6 +18,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useState,
   createContext,
   type Dispatch,
   type SetStateAction,
@@ -30,6 +30,7 @@ import { usePedigreeGraphOperations } from "../hooks/use-pedigree-graph-operatio
 import { usePedigreeMutations } from "../hooks/use-pedigree-mutations";
 import { pedigreeEditorReducer } from "./reducer";
 import { INITIAL_STATE, type PedigreeEditorContextValue, type PedigreeEditorAction } from "./types";
+import { DeletePedigreeDialog } from "@/components/share/DeletePedigreeDialog";
 import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
 import { NODE_SIZE, NODE_GAP, GEN_GRID } from "@/features/pedigree-editor/canvas/types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -70,7 +71,7 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
   const { data: versions, isLoading: versionsLoading } = useListVersions(id);
   const { data: profiles } = useListProfiles();
   const updatePedigree = useUpdatePedigree();
-  const deletePedigree = useDeletePedigree();
+  const [pedigreeToDelete, setPedigreeToDelete] = useState<{ id: number; title: string } | null>(null);
   const saveVersionMutation = useSaveVersion();
   const restoreVersionMutation = useRestoreVersion();
   const deleteVersionMutation = useDeleteVersion();
@@ -1049,23 +1050,9 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     dispatch({ type: "SET_STATE", patch: { twinCandidateIds: new Set<string>() } });
   }, [dispatch]);
 
-  const handleDeletePedigree = useCallback(
-    (tabId: number, tabTitle: string) => {
-      openConfirm(
-        "Delete Pedigree",
-        `Delete "${tabTitle}"? This cannot be undone.`,
-        () => {
-          deletePedigree.mutate(tabId, {
-            onSuccess: () => {
-              handleCloseTab(tabId);
-            },
-          });
-        },
-        "destructive",
-      );
-    },
-    [openConfirm, deletePedigree, handleCloseTab],
-  );
+  const handleDeletePedigree = useCallback((tabId: number, tabTitle: string) => {
+    setPedigreeToDelete({ id: tabId, title: tabTitle });
+  }, []);
 
   const navigateArrow = useCallback(
     (dir: "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight") => {
@@ -1514,5 +1501,19 @@ export function PedigreeEditorProvider({ id, children }: { id: number; children:
     ],
   );
 
-  return <PedigreeEditorContext.Provider value={value}>{children}</PedigreeEditorContext.Provider>;
+  return (
+    <PedigreeEditorContext.Provider value={value}>
+      {children}
+      {pedigreeToDelete && (
+        <DeletePedigreeDialog
+          pedigree={pedigreeToDelete}
+          onClose={() => setPedigreeToDelete(null)}
+          onDeleted={(deletedId) => {
+            setPedigreeToDelete(null);
+            void handleCloseTab(deletedId);
+          }}
+        />
+      )}
+    </PedigreeEditorContext.Provider>
+  );
 }

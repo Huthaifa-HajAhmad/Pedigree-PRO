@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { ImportingStep } from "@/components/steps/ImportingStep";
 import { PreviewStep } from "@/components/steps/PreviewStep";
+import { UnlockStep } from "@/components/steps/UnlockStep";
 import { UploadStep } from "@/components/steps/UploadStep";
 import {
   Dialog,
@@ -25,18 +26,21 @@ import {
 import { usePedigreeTabs } from "@/hooks/use-pedigree-tabs";
 import { recordDiagnostic } from "@/lib/diagnostics";
 import { parseFile, type ParseResult } from "@/lib/import-pedigree";
+import { isProtectedPpro, unlockPpro } from "@/lib/ppro-password";
 
 interface Props {
   children: React.ReactNode;
 }
 
-type Step = "upload" | "preview" | "importing";
+type Step = "upload" | "unlock" | "preview" | "importing";
 type ImportMode = "ped" | "ppro";
 
 export function ImportDialog({ children }: Props) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("upload");
   const [result, setResult] = useState<ParseResult | null>(null);
+  /** A protected .ppro file that still needs its password. */
+  const [lockedFile, setLockedFile] = useState<unknown>(null);
   const [filename, setFilename] = useState("");
   const [title, setTitle] = useState("");
   const [patientId, setPatientId] = useState<string>("");
@@ -68,6 +72,7 @@ export function ImportDialog({ children }: Props) {
   const reset = () => {
     setStep("upload");
     setResult(null);
+    setLockedFile(null);
     setFilename("");
     setTitle("");
     setPatientId("");
@@ -91,6 +96,24 @@ export function ImportDialog({ children }: Props) {
     return "ped";
   };
 
+  const showPpro = (parsed: unknown, name: string) => {
+    const { pedigree } = validatePproExport(parsed);
+    const canvasData = (pedigree?.canvas_data as any) || { nodes: [], edges: [], annotations: [] };
+    const suggestedTitle = pedigree?.title || name.replace(".ppro", "");
+    setResult({ canvasData, familyIds: [], warnings: [], suggestedTitle });
+    recordDiagnostic("import_parsed", { isPpro: true, nodeCount: canvasData.nodes?.length ?? 0 });
+    setTitle(suggestedTitle);
+    setStep("preview");
+  };
+
+  const handleUnlock = async (password: string) => {
+    const sessionId = sessionIdRef.current;
+    const content = await unlockPpro(lockedFile, password);
+    if (!isOpenRef.current || sessionIdRef.current !== sessionId) return;
+    showPpro(JSON.parse(content), filename);
+    setLockedFile(null);
+  };
+
   const processFile = (file: File) => {
     const sessionId = sessionIdRef.current;
     setError(null);
@@ -108,22 +131,13 @@ export function ImportDialog({ children }: Props) {
         const content = e.target?.result as string;
         try {
           const parsed = JSON.parse(content);
-          const validated = validatePproExport(parsed);
-          setResult({
-            canvasData: (validated.pedigree?.canvas_data as any) || { nodes: [], edges: [], annotations: [] },
-            familyIds: [],
-            warnings: [],
-            suggestedTitle: validated.pedigree?.title || file.name.replace(".ppro", ""),
-          });
-          recordDiagnostic("import_parsed", {
-            isPpro: true,
-            nodeCount: validated.pedigree?.canvas_data
-              ? ((validated.pedigree.canvas_data as { nodes?: unknown[] }).nodes?.length ?? 0)
-              : 0,
-          });
           setFilename(file.name);
-          setTitle(validated.pedigree?.title || file.name.replace(".ppro", ""));
-          setStep("preview");
+          if (isProtectedPpro(parsed)) {
+            setLockedFile(parsed);
+            setStep("unlock");
+          } else {
+            showPpro(parsed, file.name);
+          }
         } catch (err) {
           setError(`Invalid .ppro file: ${err instanceof Error ? err.message : String(err)}`);
         }
@@ -170,6 +184,13 @@ export function ImportDialog({ children }: Props) {
       setError("Failed to read file.");
     };
     reader.readAsText(file, "UTF-8");
+  };
+
+  const handleBack = () => {
+    setStep("upload");
+    setResult(null);
+    setLockedFile(null);
+    setError(null);
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -289,6 +310,8 @@ export function ImportDialog({ children }: Props) {
           />
         )}
 
+        {step === "unlock" && <UnlockStep filename={filename} onUnlock={handleUnlock} onBack={handleBack} />}
+
         {step === "preview" && result && (
           <PreviewStep
             importMode={importMode}
@@ -300,11 +323,7 @@ export function ImportDialog({ children }: Props) {
             result={result}
             error={error}
             patients={patients}
-            onBack={() => {
-              setStep("upload");
-              setResult(null);
-              setError(null);
-            }}
+            onBack={handleBack}
             onImport={handleImport}
           />
         )}

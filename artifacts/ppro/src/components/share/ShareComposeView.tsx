@@ -1,155 +1,159 @@
-import { AlertTriangle, Check, Copy, Key, Link2, Loader2 } from "lucide-react";
+import { useCreateShareLink } from "@workspace/api-client-react";
+import { Key, Link2, Loader2 } from "lucide-react";
+import { useId, useState } from "react";
+import { OwnSharingKey } from "./OwnSharingKey";
+import { ShareFailureNotice } from "./ShareFailureNotice";
+import type { ShareLinkRecord } from "./share-storage";
+import { shareAppUrl, validateRecipientPublicKey } from "./share-utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/ui/select-field";
+
+const EXPIRY_OPTIONS = [
+  { value: "1", label: "1 hour" },
+  { value: "24", label: "1 day" },
+  { value: "168", label: "7 days" },
+  { value: "720", label: "30 days" },
+] as const;
+const DEFAULT_EXPIRY_HOURS = "168";
 
 interface ShareComposeViewProps {
-  recipientKey: string;
-  onRecipientKeyChange: (value: string) => void;
-  ownPublicKey?: string;
-  myKeyCopied: boolean;
-  onCopyOwnKey: () => void;
-  validationError: string | null;
-  revokeSuccess: boolean;
-  isGenerating: boolean;
-  generateCooldown: boolean;
-  mutationError: string | null;
-  hasActiveShare: boolean;
-  onBackToActiveShare: () => void;
-  onGenerate: () => void;
+  pedigreeId: number;
+  sender: { key: string; name?: string };
+  /** Saves a checkpoint of the chart first, so the link holds what is on screen. */
+  onBeforeShare: () => Promise<void>;
+  onCreated: (link: ShareLinkRecord) => void;
+  onExportFile: (password?: string) => void;
+  onBusyChange: (busy: boolean) => void;
 }
 
 export function ShareComposeView({
-  recipientKey,
-  onRecipientKeyChange,
-  ownPublicKey,
-  myKeyCopied,
-  onCopyOwnKey,
-  validationError,
-  revokeSuccess,
-  isGenerating,
-  generateCooldown,
-  mutationError,
-  hasActiveShare,
-  onBackToActiveShare,
-  onGenerate,
+  pedigreeId,
+  sender,
+  onBeforeShare,
+  onCreated,
+  onExportFile,
+  onBusyChange,
 }: ShareComposeViewProps) {
-  const isEncrypted = Boolean(recipientKey.trim());
+  const id = useId();
+  const createLink = useCreateShareLink();
+  const [recipientKey, setRecipientKey] = useState("");
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [expiryHours, setExpiryHours] = useState(DEFAULT_EXPIRY_HOURS);
+  const [includeVersions, setIncludeVersions] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const changeBusy = (busy: boolean) => {
+    setIsBusy(busy);
+    onBusyChange(busy);
+  };
+
+  const handleCreate = async () => {
+    const recipient = validateRecipientPublicKey(recipientKey, sender.key);
+    setKeyError(recipient.ok ? null : recipient.error);
+    if (!recipient.ok || isBusy) return;
+
+    changeBusy(true);
+    await onBeforeShare();
+    createLink.mutate(
+      {
+        pedigreeId,
+        recipientKey: recipient.key,
+        sender,
+        includeVersions,
+        ttlHours: Number(expiryHours),
+        appUrl: shareAppUrl(),
+      },
+      {
+        onSettled: () => changeBusy(false),
+        onSuccess: (link) =>
+          onCreated({ ...link, createdAt: new Date().toISOString(), recipientKey: recipient.key || undefined }),
+      },
+    );
+  };
 
   return (
-    <div className="space-y-4">
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleCreate();
+      }}
+    >
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="share-recipient-key"
-            className="text-xs font-medium text-foreground flex items-center gap-1.5"
-          >
-            <Key className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>Recipient public key (optional)</span>
-          </label>
-          {hasActiveShare && (
-            <button
-              type="button"
-              onClick={onBackToActiveShare}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1 cursor-pointer"
-            >
-              Back to active link
-            </button>
-          )}
-        </div>
-        <input
-          id="share-recipient-key"
+        <Label htmlFor={`${id}-key`} className="text-xs flex items-center gap-1.5">
+          <Key className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+          Recipient&rsquo;s sharing key (optional)
+        </Label>
+        <Input
+          id={`${id}-key`}
           value={recipientKey}
-          onChange={(e) => onRecipientKeyChange(e.target.value)}
-          placeholder="Paste colleague's Ed25519 public key…"
-          aria-invalid={Boolean(validationError)}
-          aria-describedby={validationError ? "share-recipient-key-error" : "share-recipient-key-hint"}
-          className={`w-full rounded-lg border bg-background px-3 py-2 text-xs font-mono text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors ${
-            validationError ? "border-destructive" : "border-border"
-          }`}
+          onChange={(e) => {
+            setRecipientKey(e.target.value);
+            setKeyError(null);
+          }}
+          placeholder="Paste your colleague's key…"
+          autoComplete="off"
+          aria-invalid={Boolean(keyError)}
+          aria-describedby={`${id}-key-hint`}
+          className="font-mono text-xs"
         />
-        {validationError ? (
-          <p id="share-recipient-key-error" className="text-xs text-destructive leading-relaxed" role="alert">
-            {validationError}
-          </p>
-        ) : (
-          <p id="share-recipient-key-hint" className="text-[11px] text-muted-foreground leading-relaxed">
-            {hasActiveShare
-              ? "Generating a new link replaces it in this panel; revoke the previous link first if you want it deleted immediately."
-              : "Leave blank for an open link with the decryption key in the URL fragment, or paste a colleague's key to seal the pedigree for their profile only."}
-          </p>
-        )}
+        <p
+          id={`${id}-key-hint`}
+          role={keyError ? "alert" : undefined}
+          className={`text-[11px] leading-relaxed ${keyError ? "text-destructive" : "text-muted-foreground"}`}
+        >
+          {keyError ??
+            (recipientKey.trim()
+              ? "Only the person who owns this key can open the link."
+              : "Without a key, anyone who has the link can open it.")}
+        </p>
       </div>
 
-      {ownPublicKey && (
-        <div className="rounded-lg border border-border bg-muted/40 p-3.5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-              <span>Your sharing key</span>
-            </span>
-            <Button type="button" variant="outline" size="sm" onClick={onCopyOwnKey} className="h-7 px-2.5 text-xs">
-              {myKeyCopied ? (
-                <>
-                  <Check className="w-3 h-3 mr-1 text-primary" aria-hidden="true" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3 mr-1" aria-hidden="true" />
-                  Copy
-                </>
-              )}
-            </Button>
-          </div>
-          <code className="block text-[11px] font-mono text-muted-foreground break-all leading-relaxed select-all">
-            {ownPublicKey}
-          </code>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Share this public key with colleagues so they can encrypt pedigrees specifically for you.
-          </p>
-        </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-expiry`} className="text-xs">
+          Link expires after
+        </Label>
+        <SelectField
+          id={`${id}-expiry`}
+          value={expiryHours}
+          onValueChange={setExpiryHours}
+          options={EXPIRY_OPTIONS}
+          className="sm:w-48"
+        />
+      </div>
+
+      <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+        <input
+          type="checkbox"
+          checked={includeVersions}
+          onChange={(e) => setIncludeVersions(e.target.checked)}
+          className="mt-0.5 w-4 h-4 rounded border-border accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+        />
+        <span className="space-y-0.5">
+          <span className="block font-medium text-foreground">Include earlier versions</span>
+          <span className="block text-[11px] leading-relaxed text-muted-foreground">
+            They can hold names or notes you have since removed. Leave this off to share only the current chart.
+          </span>
+        </span>
+      </label>
+
+      {createLink.isError && !isBusy && (
+        <ShareFailureNotice message={createLink.error.message} onExportFile={onExportFile} />
       )}
 
-      {revokeSuccess && (
-        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5 text-xs text-foreground">
-          <Check className="w-4 h-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-          <span>Previous sharing link revoked and deleted from the relay service.</span>
-        </div>
-      )}
-
-      {mutationError && (
-        <div
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-xs text-destructive"
-          role="alert"
-        >
-          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">{mutationError}</p>
-            <p className="text-muted-foreground mt-0.5">
-              Verify the recipient public key or export a .ppro backup file instead.
-            </p>
-          </div>
-        </div>
-      )}
-
-      <Button
-        type="button"
-        variant="default"
-        onClick={onGenerate}
-        disabled={isGenerating || generateCooldown}
-        className="w-full"
-      >
-        {isGenerating ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            <span>{isEncrypted ? "Encrypting…" : "Generating…"}</span>
-          </>
-        ) : (
-          <>
-            <Link2 className="w-4 h-4" aria-hidden="true" />
-            <span>{isEncrypted ? "Generate encrypted link" : "Generate share link"}</span>
-          </>
-        )}
+      <Button type="submit" disabled={isBusy} className="w-full">
+        {isBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+        {isBusy ? "Creating link…" : "Create link"}
       </Button>
-    </div>
+      {sender.name && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          The recipient sees your name, {sender.name}, with the pedigree.
+        </p>
+      )}
+
+      {sender.key && <OwnSharingKey publicKey={sender.key} />}
+    </form>
   );
 }

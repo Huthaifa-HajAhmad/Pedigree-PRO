@@ -96,7 +96,7 @@ A privacy-first pedigree drawing tool for clinical geneticists and researchers. 
 ### Sharing & Collaboration
 
 - **Zero-knowledge relay** — encrypted blob relay for secure asynchronous sharing (tokens auto-expire)
-- **Self-contained encrypted links** — compressed base64url share URLs requiring zero server infrastructure
+- **Open shared link** — paste a link in the desktop or web app to view it; links expire after 1 hour to 30 days and can be revoked one by one
 - **Hybrid encryption** — Ed25519 keypairs + AES-256-GCM envelopes per recipient
 - Share log for HIPAA audit trail
 

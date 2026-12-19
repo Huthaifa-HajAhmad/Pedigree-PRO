@@ -1,8 +1,9 @@
 import type { LocalProfile } from "@workspace/api-client-react";
-import { Lock, Plus, Upload, UserPlus } from "lucide-react";
+import { Link2, Lock, Plus, Upload, UserPlus } from "lucide-react";
 import { Fragment } from "react";
 import { Link } from "wouter";
 import { ImportDialog } from "@/components/ImportDialog";
+import { OpenShareLinkDialog } from "@/components/share/OpenShareLinkDialog";
 import { Button } from "@/components/ui/button";
 
 export interface WorkspaceTotals {
@@ -64,6 +65,13 @@ export function DashboardHeader({ activeProfile, totals, onNewPedigree }: Dashbo
             Import
           </Button>
         </ImportDialog>
+
+        <OpenShareLinkDialog>
+          <Button variant="outline" data-testid="quick-open-share">
+            <Link2 aria-hidden="true" />
+            Open shared link
+          </Button>
+        </OpenShareLinkDialog>
 
         <Button asChild variant="outline">
           <Link href="/patients" data-testid="quick-new-patient">

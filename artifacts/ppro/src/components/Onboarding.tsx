@@ -26,7 +26,7 @@ const TRUST_FACTS = [
     text: "Patient records stay on this device. No account needed; nothing leaves it unless you share.",
   },
   { icon: PenLine, text: "Saves are signed with a key created for you here." },
-  { icon: Send, text: "Shared pedigrees are encrypted for one recipient you choose." },
+  { icon: Send, text: "Shared pedigrees are encrypted on this device before they are sent." },
 ] as const;
 
 interface OnboardingProps {
@@ -34,11 +34,24 @@ interface OnboardingProps {
   onCreated?: () => void;
   /** Called when the clinician leaves the confirmation and enters the workspace. */
   onComplete: () => void;
+  /** Replaces the text under the heading when setup is needed for one task, such as saving a shared pedigree. */
+  intro?: string;
+  /** Label of the button that calls `onComplete`. */
+  continueLabel?: string;
+  /** Shows a way back when the clinician can continue without a profile. */
+  onCancel?: () => void;
   /** Overrides runtime detection (tests). */
   runtime?: AppRuntime;
 }
 
-export default function Onboarding({ onCreated, onComplete, runtime = detectRuntime() }: OnboardingProps) {
+export default function Onboarding({
+  onCreated,
+  onComplete,
+  intro = "Your name and role appear on every pedigree you save here. You can edit them later in Profiles.",
+  continueLabel,
+  onCancel,
+  runtime = detectRuntime(),
+}: OnboardingProps) {
   const [name, setName] = useState("");
   const [role, setRole] = useState<string>(ROLES[0]);
   const [customRole, setCustomRole] = useState("");
@@ -96,15 +109,19 @@ export default function Onboarding({ onCreated, onComplete, runtime = detectRunt
         <div className="flex flex-1 items-center">
           <div className="mx-auto w-full max-w-[26rem] py-12 lg:mx-0">
             {done ? (
-              <SetupConfirmation name={name.trim()} publicKey={publicKey} runtime={runtime} onComplete={onComplete} />
+              <SetupConfirmation
+                name={name.trim()}
+                publicKey={publicKey}
+                runtime={runtime}
+                continueLabel={continueLabel}
+                onComplete={onComplete}
+              />
             ) : (
               <>
                 <h1 className="text-balance text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">
                   Set up your clinician profile
                 </h1>
-                <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-                  Your name and role appear on every pedigree you save here. You can edit them later in Profiles.
-                </p>
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground">{intro}</p>
 
                 <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
                   <div className="space-y-2">
@@ -178,6 +195,11 @@ export default function Onboarding({ onCreated, onComplete, runtime = detectRunt
                       </>
                     )}
                   </Button>
+                  {onCancel && (
+                    <Button type="button" variant="ghost" className="w-full" onClick={onCancel}>
+                      Back to the shared pedigree
+                    </Button>
+                  )}
                 </form>
 
                 <ul className="mt-10 space-y-3 border-t border-border pt-6">

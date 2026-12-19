@@ -18,7 +18,7 @@ function readTauriHandlerCommands(): string[] {
     .join("\n");
 
   const names = new Set<string>();
-  for (const m of withoutComments.matchAll(/(?:commands|export)::([a-z0-9_]+)/g)) {
+  for (const m of withoutComments.matchAll(/[a-z_]+::([a-z0-9_]+)/g)) {
     names.add(m[1]!);
   }
   return [...names].sort();
@@ -41,7 +41,7 @@ describe("3-Way IPC Contract Parity (IpcContract === Browser Backend === Tauri R
     const tauriCommands = readTauriHandlerCommands();
 
     expect(contractCommands).toEqual(tauriCommands);
-    expect(contractCommands.length).toBe(44);
+    expect(contractCommands.length).toBe(45);
   });
 
   it("exports the sharing and key commands directly from @workspace/browser-backend", () => {

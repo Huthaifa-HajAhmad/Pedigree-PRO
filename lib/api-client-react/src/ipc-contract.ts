@@ -85,9 +85,10 @@ export interface IpcContract {
 
   // ─── Sharing ─────────────────────────────────────────────────────────────
   share_pedigree: IpcCommandDef<
-    { pedigree_id: number; recipient_key: string },
-    Promise<BrowserBackend.ShareResult> | string
+    { pedigree_id: number; exporter_key: string; sender_name?: string; include_versions?: boolean },
+    string
   >;
+  log_share_event: IpcCommandDef<BrowserBackend.ShareEventInput, Promise<void>>;
   relay_share: IpcCommandDef<
     { ciphertext: string; encrypted_key: string; ttl_hours?: number },
     Promise<BrowserBackend.ShareResult>
@@ -149,6 +150,7 @@ const COMMAND_NAME_SET: Record<CommandName, true> = {
   rotate_key: true,
   wipe_all_data: true,
   share_pedigree: true,
+  log_share_event: true,
   relay_share: true,
   relay_receive: true,
   relay_revoke: true,

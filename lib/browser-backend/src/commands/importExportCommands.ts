@@ -134,7 +134,7 @@ export function canvasHashCandidates(canvas: unknown): string[] {
   return [...candidates];
 }
 
-export function export_pedigree_ppro(args: { pedigree_id: number; exporter_key: string }): string {
+export function buildPproExport(args: { pedigree_id: number; exporter_key: string }): PproExport {
   const ped = get_pedigree({ id: args.pedigree_id });
 
   const canvas_data = ped.canvas_data ? JSON.parse(ped.canvas_data) : null;
@@ -154,7 +154,7 @@ export function export_pedigree_ppro(args: { pedigree_id: number; exporter_key: 
     [args.pedigree_id],
   );
 
-  const exportDoc: PproExport = {
+  return {
     format_version: "1.0",
     export_type: "pedigree",
     pedigree: {
@@ -174,8 +174,10 @@ export function export_pedigree_ppro(args: { pedigree_id: number; exporter_key: 
       export_signature: null,
     },
   };
+}
 
-  return JSON.stringify(exportDoc, null, 2);
+export function export_pedigree_ppro(args: { pedigree_id: number; exporter_key: string }): string {
+  return JSON.stringify(buildPproExport(args), null, 2);
 }
 
 /**
@@ -685,7 +687,10 @@ export async function import_pedigree_native(args: { path: string; importer_key?
       patient_id: null,
       canvas_data: canvasStr,
       notes: ped.notes ?? null,
-      creator_key: args.importer_key ?? data.provenance?.creator_key ?? "imported",
+      // A signature only checks out against the key that made it, so both stay together.
+      creator_key: signatureStillValid
+        ? data.provenance!.creator_key
+        : (args.importer_key ?? data.provenance?.creator_key ?? "imported"),
       creator_signature: signatureStillValid ? data.provenance!.creator_signature : null,
     });
 
@@ -753,7 +758,7 @@ export function import_pedigree_legacy(args: { path: string }): LegacyImportSumm
 export async function backup_database(args?: { passphrase?: string }): Promise<string> {
   const { exportDb } = await import("../db");
   const { getOrCreateDbKey, encryptDbBlob, deriveKeyFromPassphrase } = await import("../crypto-store");
-  const { bytesToBase64 } = await import("./sharingCommands");
+  const { bytesToBase64 } = await import("./shareCodec");
   const data = await exportDb();
 
   if (args?.passphrase && args.passphrase.trim().length > 0) {
@@ -791,7 +796,7 @@ export async function restore_database(args: { backup_data: string; passphrase?:
   try {
     const parsed = JSON.parse(args.backup_data);
     const { getOrCreateDbKey, decryptDbBlob, deriveKeyFromPassphrase } = await import("../crypto-store");
-    const { base64ToBytes } = await import("./sharingCommands");
+    const { base64ToBytes } = await import("./shareCodec");
 
     if (parsed?.v === "ppro-encrypted-backup-v2" && parsed.ciphertext && parsed.iv) {
       if (!parsed.salt) {

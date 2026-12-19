@@ -1,5 +1,6 @@
 import { exportPedigreePpro } from "@workspace/api-client-react";
 import { buildAdjacency, buildNodeMap } from "../layout-shared";
+import { protectPpro } from "../ppro-password";
 import { stripPlaceholders } from "../placeholderFilter";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
@@ -69,8 +70,14 @@ export async function exportPED(info: ExportInfo, canvas: ExportCanvas): Promise
   await triggerDownload(blob, `${safeFilename(info.title)}.ped`);
 }
 
-export async function exportPPRO(pedigreeId: number, exporterKey: string, title: string): Promise<void> {
+/** Saves a .ppro file. With a password the file is encrypted; without one anyone can read it. */
+export async function exportPPRO(
+  pedigreeId: number,
+  exporterKey: string,
+  title: string,
+  password?: string,
+): Promise<void> {
   const pproJson = await exportPedigreePpro(pedigreeId, exporterKey);
-  const blob = new Blob([pproJson], { type: "application/json" });
+  const blob = new Blob([password ? await protectPpro(pproJson, password) : pproJson], { type: "application/json" });
   await triggerDownload(blob, `${safeFilename(title)}.ppro`);
 }

@@ -121,7 +121,7 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     expect(commandCount).toBeGreaterThan(30);
   });
 
-  it("ensures relay_share and share_pedigree return revoke_token and expires_at shape (G6)", async () => {
+  it("ensures relay_share returns revoke_token and expires_at shape (G6)", async () => {
     // Mock global fetch to return a realistic relay worker response
     const originalFetch = global.fetch;
     const fakeExpiresAt = new Date(Date.now() + 168 * 3600 * 1000).toISOString();
@@ -142,8 +142,7 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
     };
 
     try {
-      const { relay_share, share_pedigree } =
-        await import("../../../../lib/browser-backend/src/commands/sharingCommands");
+      const { relay_share } = await import("../../../../lib/browser-backend/src/commands/relayCommands");
 
       // Test relay_share return shape
       const relayRes = await relay_share({ ciphertext: "test_cipher", encrypted_key: "", ttl_hours: 168 });
@@ -151,14 +150,6 @@ describe("Desktop / Browser IPC Command Parity (C1)", () => {
       expect(relayRes).toHaveProperty("revoke_token", "test_revoke_tok_456");
       expect(relayRes).toHaveProperty("expires_at", fakeExpiresAt);
       expect(relayRes.share_url).toContain("test_share_tok_123");
-
-      // Test share_pedigree return shape
-      const p = create_pedigree({ title: "Test Tree", creator_key: "ed25519_key" });
-      const shareRes = await share_pedigree({ pedigree_id: p.id, recipient_key: "" });
-      expect(shareRes).toHaveProperty("share_token", "test_share_tok_123");
-      expect(shareRes).toHaveProperty("revoke_token", "test_revoke_tok_456");
-      expect(shareRes).toHaveProperty("expires_at", fakeExpiresAt);
-      expect(shareRes.share_url).toContain("test_share_tok_123");
     } finally {
       global.fetch = originalFetch;
     }

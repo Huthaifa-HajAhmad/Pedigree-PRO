@@ -3,7 +3,7 @@ import { bytesToBase64url } from "@workspace/crypto";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
-import { formatRemainingExpiry, validateRecipientPublicKey } from "@/components/share/share-storage";
+import { formatRemainingExpiry, validateRecipientPublicKey } from "@/components/share/share-utils";
 import { AutoLockModal } from "@/components/shared/AutoLockModal";
 import { FormLayout } from "@/components/shared/FormLayout";
 import { InbreedingInfoModal } from "@/features/pedigree-editor/modals/InbreedingInfoModal";

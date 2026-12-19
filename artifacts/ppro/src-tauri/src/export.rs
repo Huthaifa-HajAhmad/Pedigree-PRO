@@ -10,6 +10,7 @@
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::sync::Mutex;
 
 use crate::AppState;
@@ -30,7 +31,9 @@ pub struct PproExport {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PproPedigreeData {
     pub title: String,
-    pub canvas_data: Option<serde_json::Value>,
+    /// The stored text, byte for byte. The creator's signature covers exactly these
+    /// bytes, and parsing would sort the keys and break it.
+    pub canvas_data: Option<Box<RawValue>>,
     pub canvas_hash: Option<String>,
     pub notes: Option<String>,
     pub node_annotations: Vec<serde_json::Value>,
@@ -55,6 +58,9 @@ pub struct PproProvenance {
     pub creator_signature: Option<String>,
     pub exported_at: String,
     pub exported_by_key: String,
+    /// Only in share links: the name the sender gives. It is a claim, not proof.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exported_by_name: Option<String>,
     pub export_signature: Option<String>,
 }
 
@@ -62,16 +68,16 @@ pub struct PproProvenance {
 // Pedigree Export
 // =============================================================================
 
-/// Exports a pedigree to the .ppro JSON format.
+/// Collects a pedigree in the .ppro format.
 ///
 /// Serializes the pedigree record, its version history, clinical annotations,
-/// and phenotypes into a structured JSON document with cryptographic provenance.
+/// and phenotypes into a structured document with cryptographic provenance.
 /// Core export logic (not a Tauri command — callable from other Rust code).
-pub fn export_pedigree_ppro_inner(
+pub fn build_ppro_export(
     db: &Mutex<rusqlite::Connection>,
     pedigree_id: i64,
     exporter_key: &str,
-) -> Result<String, String> {
+) -> Result<PproExport, String> {
     let conn = db.lock().map_err(|e| e.to_string())?;
 
     // Load pedigree core data
@@ -95,10 +101,7 @@ pub fn export_pedigree_ppro_inner(
 
     let (title, canvas_data_raw, canvas_hash, notes, creator_key, creator_signature) = ped_row;
 
-    // Parse canvas_data JSON
-    let canvas_data: Option<serde_json::Value> = canvas_data_raw
-        .as_ref()
-        .and_then(|d| serde_json::from_str(d).ok());
+    let canvas_data = canvas_data_raw.and_then(|d| RawValue::from_string(d).ok());
 
     // Load version history
     let mut ver_stmt = conn
@@ -195,7 +198,7 @@ pub fn export_pedigree_ppro_inner(
     let exported_at = chrono::Utc::now().to_rfc3339();
 
     // Build the export document
-    let export = PproExport {
+    Ok(PproExport {
         format_version: "1.0".to_string(),
         export_type: "pedigree".to_string(),
         pedigree: Some(PproPedigreeData {
@@ -212,10 +215,18 @@ pub fn export_pedigree_ppro_inner(
             creator_signature,
             exported_at,
             exported_by_key: exporter_key.to_string(),
+            exported_by_name: None,
             export_signature: None, // Frontend signs the export before writing to disk
         },
-    };
+    })
+}
 
+pub fn export_pedigree_ppro_inner(
+    db: &Mutex<rusqlite::Connection>,
+    pedigree_id: i64,
+    exporter_key: &str,
+) -> Result<String, String> {
+    let export = build_ppro_export(db, pedigree_id, exporter_key)?;
     serde_json::to_string_pretty(&export).map_err(|e| format!("Failed to serialize export: {}", e))
 }
 

@@ -1794,6 +1794,7 @@ export function PedigreeCanvasBody() {
 
       {showShareModal && pedigree && (
         <ShareModal
+          key={pedigree.id}
           pedigreeId={pedigree.id}
           pedigreeTitle={pedigree.title}
           canvasNodes={canvas.nodes}

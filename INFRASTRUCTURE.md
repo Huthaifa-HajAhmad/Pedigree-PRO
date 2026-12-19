@@ -59,12 +59,12 @@ The shipped application reads no configuration from the environment at runtime:
 storage and encryption are device-local. The only environment variables anyone
 needs to set are optional build-time overrides for the static web build.
 
-| Variable                | Used In                                               | Purpose                                                                 | Required?                  |
-| ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------- |
-| `VITE_RELAY_URL`        | `lib/browser-backend/src/commands/sharingCommands.ts` | Endpoint of the self-hostable zero-knowledge relay used for share links | Optional (bundled default) |
-| `VITE_PUBLIC_APP_URL`   | `artifacts/ppro/src/components/ShareModal.tsx`        | Base URL printed into generated share links                             | Optional                   |
-| `BASE_URL`              | Vite (read via `import.meta.env.BASE_URL`)            | Static asset base path when hosted under a sub-path                     | Optional (Vite default)    |
-| `npm_config_user_agent` | `scripts/preinstall.js`                               | Enforces pnpm as the package manager                                    | Build-time                 |
+| Variable                | Used In                                              | Purpose                                                                 | Required?                  |
+| ----------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------- |
+| `VITE_RELAY_URL`        | `lib/browser-backend/src/commands/relayCommands.ts`  | Endpoint of the self-hostable zero-knowledge relay used for share links | Optional (bundled default) |
+| `VITE_PUBLIC_APP_URL`   | `artifacts/ppro/src/components/share/share-utils.ts` | Base URL printed into generated share links                             | Optional                   |
+| `BASE_URL`              | Vite (read via `import.meta.env.BASE_URL`)           | Static asset base path when hosted under a sub-path                     | Optional (Vite default)    |
+| `npm_config_user_agent` | `scripts/preinstall.js`                              | Enforces pnpm as the package manager                                    | Build-time                 |
 
 `lib/db/` still contains a Drizzle/better-sqlite3 adapter that reads
 `DATABASE_URL`/`SQLITE_FILE`, but nothing in the application imports it; the SQL

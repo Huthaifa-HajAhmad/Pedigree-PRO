@@ -54,6 +54,7 @@ export {
   save_preferences,
   disable_zoom,
   share_pedigree,
+  log_share_event,
   import_shared,
   decode_shared_pedigree,
   import_pedigree_native,
@@ -86,7 +87,8 @@ export {
   decompressBytes,
   isGzipCompressed,
   MAX_SHARE_INFLATED_BYTES,
-  SHARE_LOCKED_MESSAGE,
+  readSharedPedigree,
+  viewSharedPedigree,
 } from "./commands";
 
 export type {
@@ -104,6 +106,9 @@ export type {
   Preferences,
   ShareResult,
   SharedPedigreeView,
+  ShareEventInput,
+  ShareLinkParts,
+  ShareAccess,
   LegacyImportSummary,
   SafetySnapshot,
   PproExport,

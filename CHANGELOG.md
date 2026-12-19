@@ -11,12 +11,22 @@ All notable changes to the Pedigree PRO project.
 - **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
 - **Bent lines can be fixed with one click**: a line that cannot go straight down to a child gets a faint highlight. Click it to see the fixes that work for it: move the child, put a partner on the other side, make room, or tidy the whole chart. The highlight never appears in exports.
 - **Relatives not asked about yet are explained**: after you close the Family interview, a small note says how many dashed relatives are left and that risk results and exports leave them out. Resume the interview or remove them with one click.
+- **Open shared link**: paste a share link on the dashboard or the Pedigrees page to open it inside the app. Desktop users need this for links locked to their key, which a web browser cannot open.
+- **Every active share link is listed**: the Share window shows each link with its own expiry and its own Revoke button. Creating another link no longer makes you lose the earlier one.
+- **Choose when a share link expires**: 1 hour, 1 day, 7 days (as before) or 30 days.
+- **The recipient sees who sent the pedigree**: the sender's name is inside the encrypted link and is shown as "not verified".
+- **Password for .ppro files**: choose "PRO Backup with password" in the Export window to encrypt the file. The Share window offers it too when a link cannot be made. Import asks for the password. Nobody can recover a forgotten password, and older versions of the app cannot open these files.
+- **Share log**: the app's database now records each new link and each revoked link, on desktop and in the browser.
 - **Keyboard and trackpad guide on an empty chart**: a small keyboard shows the drawing keys, and an animated trackpad plays each gesture the chart supports: move around, zoom, select people, open the person menu. Pick a gesture to keep it on show. It stays still if your system asks for less motion.
 
 - **Symptom suggestions that work offline**: adding a feature in the interview suggests terms from the Human Phenotype Ontology (HPO, release v2026-12-09). Nothing typed leaves the device.
 
 ### Changed
 
+- **Share links leave out earlier versions**: tick "Include earlier versions" to send them. A .ppro file export still includes them.
+- **Deleting a pedigree turns its share links off**: the delete window says how many links still work. Tick "Keep the links working" to leave them open until they expire. If a link cannot be turned off, the pedigree is not deleted.
+- **Viewing a shared pedigree needs no profile**: the app asks for one only when you save the pedigree.
+- **The .ppro export is described correctly**: without a password the file is not encrypted, and the Export window now says so.
 - **Some risk results differ from 1.5.1**: in recessive mode an affected parent now always passes the variant on, and an unaffected parent whose own parents are both carriers counts as a 2 in 3 carrier. People with unknown status are no longer treated as unaffected. Uncle–niece and aunt–nephew couples are accepted, with a warning.
 - **Faster large charts**: dragging, panning, automatic layout and risk results are much quicker on large families.
 - **Clearer fields and dropdown lists**: text fields have a softer focus ring, and every dropdown list in the app now opens in the app's own style.
@@ -28,6 +38,11 @@ All notable changes to the Pedigree PRO project.
 
 ### Fixed
 
+- When the sharing service cannot be used, the Share window now says so and offers a .ppro file. Before, it made a link that never expired and could not be revoked. Links already sent that way still open.
+- Those older links, when made in the browser, can now be opened on another device.
+- Signed pedigrees shared or exported from the desktop app can be saved again. Before, the app reported a failed integrity check.
+- Saving a shared pedigree in the browser keeps the creator's key together with the creator's signature, so the saved copy can be shared again.
+- The Share window has room for its form on a phone.
 - Opening a shared link that is locked for someone else now says so. Before, it could show an empty pedigree. Expired links and connection problems also get a clear message.
 - The Share window no longer cuts off its buttons when the link is long.
 - Browser-mode profile creation no longer leaves an unsigned duplicate profile when the private key can't be stored.
