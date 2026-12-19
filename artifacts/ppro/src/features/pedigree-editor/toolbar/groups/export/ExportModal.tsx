@@ -1,6 +1,16 @@
-import { FileCode, FileJson, FileText, Image as ImageIcon, Loader2, Presentation, ShieldCheck } from "lucide-react";
+import {
+  FileCode,
+  FileJson,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Lock,
+  Presentation,
+  ShieldCheck,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PedigreeSummaryPanel } from "@/components/shared/PedigreeSummaryPanel";
+import { ProtectFileDialog } from "@/components/shared/ProtectFileDialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { PedigreeEdge, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { countPlaceholders, stripPlaceholders } from "@/lib/placeholderFilter";
@@ -14,7 +24,8 @@ export interface ExportModalProps {
   handleExportPPTX: () => void;
   handleExportPNG: (options?: { transparent?: boolean }) => void;
   handleExportSVG: (options?: { transparent?: boolean }) => void;
-  handleExportPPRO: () => void;
+  /** With a password the file is encrypted. */
+  handleExportPPRO: (password?: string) => void;
   handleExportJSON: () => void;
   handleExportPED: () => void;
   pedigreeTitle: string;
@@ -40,6 +51,7 @@ export function ExportModal({
 }: ExportModalProps) {
   const [pngTransparent, setPngTransparent] = useState(false);
   const [svgTransparent, setSvgTransparent] = useState(false);
+  const [isProtecting, setIsProtecting] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -110,7 +122,14 @@ export function ExportModal({
           name: "PRO Backup (.ppro)",
           description: "The full chart with earlier versions and notes. Not encrypted.",
           icon: FileJson,
-          action: handleExportPPRO,
+          action: () => handleExportPPRO(),
+        },
+        {
+          id: "ppro-protected",
+          name: "PRO Backup with password",
+          description: "The same .ppro file, encrypted. It opens only with the password you choose.",
+          icon: Lock,
+          action: () => setIsProtecting(true),
         },
         {
           id: "json",
@@ -225,6 +244,7 @@ export function ExportModal({
             ))}
           </div>
         </div>
+        <ProtectFileDialog open={isProtecting} onOpenChange={setIsProtecting} onSave={handleExportPPRO} />
       </DialogContent>
     </Dialog>
   );

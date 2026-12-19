@@ -15,6 +15,7 @@ All notable changes to the Pedigree PRO project.
 - **Every active share link is listed**: the Share window shows each link with its own expiry and its own Revoke button. Creating another link no longer makes you lose the earlier one.
 - **Choose when a share link expires**: 1 hour, 1 day, 7 days (as before) or 30 days.
 - **The recipient sees who sent the pedigree**: the sender's name is inside the encrypted link and is shown as "not verified".
+- **Password for .ppro files**: choose "PRO Backup with password" in the Export window to encrypt the file. The Share window offers it too when a link cannot be made. Import asks for the password. Nobody can recover a forgotten password, and older versions of the app cannot open these files.
 - **Share log**: the app's database now records each new link and each revoked link, on desktop and in the browser.
 - **Keyboard and trackpad guide on an empty chart**: a small keyboard shows the drawing keys, and an animated trackpad plays each gesture the chart supports: move around, zoom, select people, open the person menu. Pick a gesture to keep it on show. It stays still if your system asks for less motion.
 

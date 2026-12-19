@@ -125,10 +125,30 @@ test.describe("Sharing a pedigree by link", () => {
     await expect(page.getByTestId("share-link-row")).toHaveCount(0);
 
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save .ppro file" }).click();
+    await page.getByRole("button", { name: "Save without a password" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe("Offline.ppro");
     expect(JSON.parse(readFileSync(await file.path(), "utf8")).pedigree.title).toBe("Offline");
+
+    // The same file with a password: nothing readable inside, and it imports again.
+    const password = "four quiet green rivers";
+    const lockedDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save with a password" }).click();
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByLabel("Repeat the password").fill(password);
+    await page.getByRole("button", { name: "Save file" }).click();
+    const locked = readFileSync(await (await lockedDownload).path());
+    expect(locked.toString()).not.toContain("Offline");
+
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => window.history.pushState(null, "", "/pedigrees"));
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await page
+      .getByTestId("file-input")
+      .setInputFiles({ name: "locked.ppro", mimeType: "application/json", buffer: locked });
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await expect(page.getByRole("dialog").locator('input[value="Offline"]')).toBeVisible();
   });
 
   test("a new visitor sees the pedigree without a profile and creates one only to save it", async ({

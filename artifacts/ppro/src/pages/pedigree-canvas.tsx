@@ -387,10 +387,10 @@ function PedigreeCanvasInner() {
             handleExportPPTX={he(() => exportPPTX(getExportInfo(), state.canvas), "PPTX")}
             handleExportPNG={he((opts) => exportPNG(getExportInfo(), state.canvas, opts), "PNG")}
             handleExportSVG={he((opts) => exportSVG(getExportInfo(), state.canvas, opts), "SVG")}
-            handleExportPPRO={he(async () => {
+            handleExportPPRO={he(async (password?: string) => {
               const firstProfile = profiles && profiles.length > 0 ? profiles[0] : null;
               const exporterKey = firstProfile ? firstProfile.public_key : "";
-              await exportPPRO(pedigree?.id ?? 0, exporterKey, getExportInfo().title);
+              await exportPPRO(pedigree?.id ?? 0, exporterKey, getExportInfo().title, password);
             }, "PPRO")}
             handleExportJSON={he(() => exportJSON(getExportInfo(), state.canvas), "JSON")}
             handleExportPED={he(() => exportPED(getExportInfo(), state.canvas), "PED")}

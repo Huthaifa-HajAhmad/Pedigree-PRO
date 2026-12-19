@@ -24,7 +24,7 @@ interface ShareComposeViewProps {
   /** Saves a checkpoint of the chart first, so the link holds what is on screen. */
   onBeforeShare: () => Promise<void>;
   onCreated: (link: ShareLinkRecord) => void;
-  onExportFile: () => void;
+  onExportFile: (password?: string) => void;
   onBusyChange: (busy: boolean) => void;
 }
 

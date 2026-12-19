@@ -247,7 +247,7 @@ export const COLLABORATE_SECTIONS: CollaborateSection[] = [
     icon: FileDown,
     title: "Export Formats",
     items: [
-      "PRO (.ppro) — signed archive containing nodes, edges, history, and notes.",
+      "PRO (.ppro) — signed archive containing nodes, edges, history, and notes. Add a password to encrypt it.",
       "Clinical Report — 2-page PDF with chart, summary counts, and validation notes.",
       "Diagrams — Landscape PDF, PNG/SVG (with optional transparent background), and editable PowerPoint (.pptx).",
       "Interchange — Standard JSON and Linkage PED (.ped).",

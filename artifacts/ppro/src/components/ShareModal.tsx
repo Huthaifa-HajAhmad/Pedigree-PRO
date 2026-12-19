@@ -43,8 +43,8 @@ export function ShareModal({
     [],
   );
 
-  const exportFile = () => {
-    void exportPPRO(pedigreeId, sender.key, pedigreeTitle).catch(() =>
+  const exportFile = (password?: string) => {
+    void exportPPRO(pedigreeId, sender.key, pedigreeTitle, password).catch(() =>
       toast({ title: "The file could not be saved", description: "Try again.", variant: "destructive" }),
     );
   };
