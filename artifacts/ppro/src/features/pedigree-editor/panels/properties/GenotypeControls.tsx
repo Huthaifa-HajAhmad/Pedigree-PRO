@@ -63,7 +63,7 @@ export function GenotypePresetPicker({
     <div
       role="group"
       aria-label="Genotype presets"
-      className="flex items-stretch gap-1 rounded-lg border border-border/60 bg-muted/45 p-1"
+      className="flex items-stretch gap-1 rounded-full *:rounded-full! border border-border/60 bg-muted/45 p-1"
     >
       {presets.map((preset, idx) => {
         const isActive = value === preset;
@@ -123,10 +123,7 @@ export function GenotypeField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 min-h-4">
-        <label
-          htmlFor={inputId}
-          className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider truncate"
-        >
+        <label htmlFor={inputId} className="text-[11px] font-medium text-muted-foreground truncate">
           {label}
         </label>
         {onAdd && (
@@ -134,7 +131,7 @@ export function GenotypeField({
             type="button"
             onClick={onAdd}
             title="Add genotype row"
-            className="inline-flex items-center gap-0.5 text-[10px] font-medium text-primary/85 hover:text-primary rounded-md px-1.5 py-0.5 -my-0.5 hover:bg-primary/10 transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex items-center gap-0.5 text-[10px] font-medium text-primary/85 hover:text-primary rounded-full px-1.5 py-0.5 -my-0.5 hover:bg-primary/10 transition-[transform,background-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Plus className="w-3 h-3" /> Add row
           </button>

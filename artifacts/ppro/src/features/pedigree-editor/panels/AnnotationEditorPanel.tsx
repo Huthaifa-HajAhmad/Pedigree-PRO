@@ -124,9 +124,7 @@ export function AnnotationEditorPanel({
       {isSelected && (
         <div className="space-y-3 pt-2.5 border-t border-border/50 text-xs">
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-              Note Text
-            </label>
+            <label className="text-[11px] font-medium text-muted-foreground block mb-1">Note Text</label>
             <input
               type="text"
               value={annotation.text}
@@ -138,10 +136,8 @@ export function AnnotationEditorPanel({
 
           {/* Position Segmented Control */}
           <div>
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-              Position
-            </span>
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-muted/50 border border-border/60">
+            <span className="text-[11px] font-medium text-muted-foreground block mb-1">Position</span>
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-full *:rounded-full! bg-muted/50 border border-border/60">
               {ANNOTATION_POSITIONS.map((p) => {
                 const isActive = annotation.position === p;
                 return (
@@ -165,10 +161,8 @@ export function AnnotationEditorPanel({
 
           {/* Size Segmented Control */}
           <div>
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
-              Size
-            </span>
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-muted/50 border border-border/60">
+            <span className="text-[11px] font-medium text-muted-foreground block mb-1">Size</span>
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-full *:rounded-full! bg-muted/50 border border-border/60">
               {ANNOTATION_SIZES.map((sz) => {
                 const isActive = annotation.fontSize === sz.value;
                 return (
@@ -192,9 +186,7 @@ export function AnnotationEditorPanel({
 
           {/* Color Swatches */}
           <div>
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Color
-            </span>
+            <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">Color</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {ANNOTATION_COLORS.map((c) => {
                 const isActive = annotation.color?.toLowerCase() === c.toLowerCase();
@@ -216,7 +208,7 @@ export function AnnotationEditorPanel({
                   >
                     {isActive && (
                       <Check
-                        className={`w-3 h-3 ${isLightSwatch(c) ? "text-slate-900" : "text-white"}`}
+                        className={`w-3 h-3 ${isLightSwatch(c) ? "text-zinc-900" : "text-white"}`}
                         strokeWidth={2.5}
                       />
                     )}

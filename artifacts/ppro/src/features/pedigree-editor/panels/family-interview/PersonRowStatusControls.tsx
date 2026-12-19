@@ -41,7 +41,7 @@ export function SexPillsGroup({
           data-testid={`button-family-sex-${pill.value}`}
           aria-pressed={selected === pill.value}
           onClick={() => onUpdateNode(node.id, (n) => applySexChoice(n, pill.value))}
-          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border text-xs font-medium transition-colors active:scale-[0.97] ${
             selected === pill.value
               ? "border-primary bg-primary text-primary-foreground font-semibold"
               : "border-border bg-card text-foreground hover:bg-accent"
@@ -80,7 +80,7 @@ export function ClinicalStatusGroup({
         data-testid="button-family-status-unaffected"
         aria-pressed={isUnaffected}
         onClick={() => onUpdateNode(node.id, (n) => applyInterviewClinicalStatus(n, "unaffected"))}
-        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-full border text-xs font-medium transition-colors active:scale-[0.97] ${
           isUnaffected
             ? "border-foreground bg-foreground text-background font-semibold"
             : "border-border bg-card text-foreground hover:bg-accent"
@@ -95,7 +95,7 @@ export function ClinicalStatusGroup({
         onClick={() =>
           onUpdateNode(node.id, (n) => applyInterviewClinicalStatus(n, n.affected ? "unaffected" : "affected"))
         }
-        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-full border text-xs font-medium transition-colors active:scale-[0.97] ${
           node.affected
             ? "border-foreground bg-foreground text-background font-semibold"
             : "border-border bg-card text-foreground hover:bg-accent"
@@ -113,7 +113,7 @@ export function ClinicalStatusGroup({
             return applyInterviewClinicalStatus(n, nextUnknown ? "unknown" : "unaffected");
           })
         }
-        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-full border text-xs font-medium transition-colors active:scale-[0.97] ${
           isStatusUnknown
             ? "border-amber-600 bg-amber-500/20 text-amber-950 dark:text-amber-100 font-semibold"
             : "border-border bg-card text-foreground hover:bg-accent"
@@ -126,7 +126,7 @@ export function ClinicalStatusGroup({
         data-testid="button-family-status-deceased"
         aria-pressed={node.deceased}
         onClick={() => onUpdateNode(node.id, toggleDeceased)}
-        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-full border text-xs font-medium transition-colors active:scale-[0.97] ${
           node.deceased
             ? "border-foreground bg-foreground text-background font-semibold"
             : "border-border bg-card text-foreground hover:bg-accent"
@@ -154,7 +154,7 @@ export function PersonRowStatusControls({ node, isStatusUnknown, onUpdateNode }:
         value={node.label}
         placeholder="Name / label (optional)"
         onChange={(e) => onUpdateNode(node.id, (n) => ({ ...n, label: e.target.value, isPlaceholder: false }))}
-        className="min-h-[44px] w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
+        className="min-h-[44px] w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
       />
       <ClinicalStatusGroup node={node} isStatusUnknown={isStatusUnknown} onUpdateNode={onUpdateNode} />
     </>

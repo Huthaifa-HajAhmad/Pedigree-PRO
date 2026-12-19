@@ -2,6 +2,7 @@ import { User, Dna, MessageSquare, Stethoscope, Trash2, Plus, Pin, ArrowUpRight,
 import React, { useState, useEffect, useRef } from "react";
 import { GenotypeField } from "./GenotypeControls";
 import { NodeAppearanceSection } from "./NodeAppearanceSection";
+import { clinicalStatusOf, clinicalStatusUpdate } from "./clinical-status";
 import { calculateAgeFromDob, formatNodeDisplayName } from "./types";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
@@ -72,17 +73,7 @@ export function SingleNodeSection({
     return () => cancelAnimationFrame(frame);
   }, [genotypeRowsCount]);
 
-  const getStatus = (node: PedigreeNode) => (node.affected ? "affected" : node.carrier ? "carrier" : "unaffected");
-  const applyStatus = (status: string) => {
-    const upd: Partial<PedigreeNode> = {
-      affected: status === "affected",
-      carrier: status === "carrier",
-    };
-    if (status !== "affected") {
-      upd.shading = undefined;
-    }
-    onUpdateSelectedNode(upd);
-  };
+  const currentStatus = clinicalStatusOf(singleSelected);
 
   const displayTitle = formatNodeDisplayName(singleSelected, autoLabel);
   const sexBadge = SEX_OPTIONS.find((s) => s.value === singleSelected.type)?.label ?? singleSelected.type;
@@ -103,10 +94,7 @@ export function SingleNodeSection({
       <PanelSection title="Identity" icon={<User className="w-3.5 h-3.5" />}>
         <div className="space-y-2.5">
           <div>
-            <label
-              htmlFor="prop-node-label"
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
-            >
+            <label htmlFor="prop-node-label" className="text-[11px] font-medium text-muted-foreground block mb-1">
               Name / Label
             </label>
             <input
@@ -121,10 +109,7 @@ export function SingleNodeSection({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label
-                htmlFor="prop-node-age"
-                className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
-              >
+              <label htmlFor="prop-node-age" className="text-[11px] font-medium text-muted-foreground block mb-1">
                 Age
               </label>
               <input
@@ -140,7 +125,7 @@ export function SingleNodeSection({
             <div>
               <label
                 htmlFor="prop-node-inside-text"
-                className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
+                className="text-[11px] font-medium text-muted-foreground block mb-1"
               >
                 Inside Text
               </label>
@@ -156,10 +141,7 @@ export function SingleNodeSection({
           </div>
 
           <div>
-            <label
-              htmlFor="prop-node-dob"
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1"
-            >
+            <label htmlFor="prop-node-dob" className="text-[11px] font-medium text-muted-foreground block mb-1">
               Date of Birth
             </label>
             <input
@@ -185,16 +167,13 @@ export function SingleNodeSection({
         <div className="space-y-4">
           {/* Sex / Symbol Grid */}
           <div>
-            <span
-              id="prop-node-sex-label"
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5"
-            >
+            <span id="prop-node-sex-label" className="text-[11px] font-medium text-muted-foreground block mb-1.5">
               Symbol / Sex
             </span>
             <div
               role="group"
               aria-labelledby="prop-node-sex-label"
-              className="grid grid-cols-5 gap-1 p-1 rounded-lg bg-muted/45 border border-border/60"
+              className="grid grid-cols-5 gap-1 p-1 rounded-full *:rounded-full! bg-muted/45 border border-border/60"
             >
               {SEX_OPTIONS.map((opt) => {
                 const t = opt.value;
@@ -268,24 +247,22 @@ export function SingleNodeSection({
 
           {/* Clinical Status & Flags */}
           <div className="space-y-2">
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-              Clinical Status
-            </span>
+            <span className="text-[11px] font-medium text-muted-foreground block">Clinical Status</span>
             <div
               role="group"
               aria-label="Clinical status"
-              className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-muted/45 border border-border/60"
+              className="grid grid-cols-3 gap-1 p-1 rounded-full *:rounded-full! bg-muted/45 border border-border/60"
             >
               {STATUS_OPTIONS.map((opt) => {
-                const isActive = getStatus(singleSelected) === opt.value;
+                const isActive = currentStatus === opt.value;
                 return (
                   <button
                     type="button"
                     key={opt.value}
                     data-testid={`button-status-${opt.value}`}
                     aria-pressed={isActive}
-                    onClick={() => applyStatus(opt.value)}
-                    className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-md text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                    onClick={() => onUpdateSelectedNode(clinicalStatusUpdate(singleSelected, opt.value))}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-1.5 rounded-full text-[10.5px] font-medium border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                       isActive
                         ? "bg-card text-primary border-border/80 shadow-xs font-semibold"
                         : "border-transparent text-muted-foreground hover:text-foreground hover:bg-card/45"
@@ -376,10 +353,7 @@ export function SingleNodeSection({
           {(singleSelected.shading || singleSelected.affected) && (
             <div className="pt-1">
               <div className="flex items-center justify-between mb-1">
-                <label
-                  htmlFor="prop-node-condition"
-                  className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
-                >
+                <label htmlFor="prop-node-condition" className="text-[11px] font-medium text-muted-foreground">
                   Phenotype / Condition
                 </label>
                 <span className="text-[9.5px] font-medium text-muted-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded-md">

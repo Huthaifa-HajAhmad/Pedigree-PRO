@@ -155,9 +155,7 @@ export function FileGroup({
         </button>
       </div>
       {!labelHidden && (
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center border-t border-border/40 pt-1">
-          File
-        </div>
+        <div className="text-[11px] text-muted-foreground text-center border-t border-border/40 pt-1">File</div>
       )}
     </div>
   );

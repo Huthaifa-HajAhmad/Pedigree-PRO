@@ -246,23 +246,23 @@ export function LegendPanel({
   };
 
   const renderPublicationModal = () => (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-6 animate-in fade-in duration-200">
-      <div className="bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-100 max-w-4xl w-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-zinc-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-6 animate-in fade-in duration-200">
+      <div className="bg-white text-zinc-900 rounded-xl shadow-2xl border border-zinc-100 max-w-4xl w-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50">
           <div>
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <h3 className="text-sm font-semibold text-zinc-800 flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-primary" />
               Publication-Ready Legend
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-zinc-500">
               Optimized layout for presentation slides, publication figures, or screenshots.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowPubModal(false)}
-            className="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-200/50"
+            className="text-zinc-400 hover:text-zinc-600 transition-colors p-1.5 rounded-lg hover:bg-zinc-200/50"
             aria-label="Close publication legend"
           >
             <X className="w-4.5 h-4.5" />
@@ -273,95 +273,89 @@ export function LegendPanel({
         <div className="p-8 grid grid-cols-4 gap-8 bg-white overflow-y-auto max-h-[70vh]">
           {/* Column 1: Sex & Shapes */}
           <div className="space-y-4">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Sex &amp; Shapes
-            </h4>
+            <h4 className="text-[11px] font-medium text-zinc-400 border-b border-zinc-100 pb-2">Sex &amp; Shapes</h4>
             {categories.shapes.length > 0 ? (
               <div className="space-y-3">
                 {categories.shapes.map((e) => (
                   <div key={e.key} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-slate-50 border border-slate-100 shadow-xs">
+                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-zinc-50 border border-zinc-100 shadow-xs">
                       <LegendSymbol k={e.key} isPublication={true} />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-700">{e.label}</span>
+                    <span className="text-[11px] font-semibold text-zinc-700">{e.label}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <span className="text-[10px] text-slate-400 italic block pt-1">None active</span>
+              <span className="text-[10px] text-zinc-400 italic block pt-1">None active</span>
             )}
           </div>
 
           {/* Column 2: Status & Flags */}
           <div className="space-y-4">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Status & Flags
-            </h4>
+            <h4 className="text-[11px] font-medium text-zinc-400 border-b border-zinc-100 pb-2">Status & Flags</h4>
             {categories.status.length > 0 ? (
               <div className="space-y-3">
                 {categories.status.map((e) => (
                   <div key={e.key} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-slate-50 border border-slate-100 shadow-xs">
+                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-zinc-50 border border-zinc-100 shadow-xs">
                       <LegendSymbol k={e.key} isPublication={true} />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-700">{e.label}</span>
+                    <span className="text-[11px] font-semibold text-zinc-700">{e.label}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <span className="text-[10px] text-slate-400 italic block pt-1">None active</span>
+              <span className="text-[10px] text-zinc-400 italic block pt-1">None active</span>
             )}
           </div>
 
           {/* Column 3: Phenotypes / Shading */}
           <div className="space-y-4">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2">
+            <h4 className="text-[11px] font-medium text-zinc-400 border-b border-zinc-100 pb-2">
               Phenotypes / Shading
             </h4>
             {categories.shading.length > 0 ? (
               <div className="space-y-3">
                 {categories.shading.map((e) => (
                   <div key={e.key} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-slate-50 border border-slate-100 shadow-xs">
+                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-zinc-50 border border-zinc-100 shadow-xs">
                       <LegendSymbol k={e.key} isPublication={true} />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-700">{e.label}</span>
+                    <span className="text-[11px] font-semibold text-zinc-700">{e.label}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <span className="text-[10px] text-slate-400 italic block pt-1">None active</span>
+              <span className="text-[10px] text-zinc-400 italic block pt-1">None active</span>
             )}
           </div>
 
           {/* Column 4: Relationships */}
           <div className="space-y-4">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Relationships
-            </h4>
+            <h4 className="text-[11px] font-medium text-zinc-400 border-b border-zinc-100 pb-2">Relationships</h4>
             {categories.relations.length > 0 ? (
               <div className="space-y-3">
                 {categories.relations.map((e) => (
                   <div key={e.key} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-slate-50 border border-slate-100 shadow-xs">
+                    <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded bg-zinc-50 border border-zinc-100 shadow-xs">
                       <LegendSymbol k={e.key} isPublication={true} />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-700">{e.label}</span>
+                    <span className="text-[11px] font-semibold text-zinc-700">{e.label}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <span className="text-[10px] text-slate-400 italic block pt-1">None active</span>
+              <span className="text-[10px] text-zinc-400 italic block pt-1">None active</span>
             )}
           </div>
         </div>
 
         {/* Footer hint */}
-        <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-[10px] text-slate-400">
+        <div className="px-6 py-3 border-t border-zinc-100 bg-zinc-50 flex items-center justify-between text-[10px] text-zinc-400">
           <span>
             Press{" "}
-            <kbd className="bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-mono text-[9px] shadow-xs">Esc</kbd>{" "}
-            to close modal
+            <kbd className="bg-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded font-mono text-[9px] shadow-xs">Esc</kbd> to
+            close modal
           </span>
           <span className="font-semibold text-primary/80">Pedigree PRO Publication Suite</span>
         </div>
@@ -391,7 +385,7 @@ export function LegendPanel({
         className={`absolute bottom-4 left-4 z-10 rounded-lg border border-border/50 bg-popover/95 backdrop-blur-sm shadow-lg p-2 w-[180px] overflow-hidden ${className}`}
       >
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50">Legend</span>
+          <span className="text-xs font-medium text-muted-foreground/50">Legend</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"

@@ -44,7 +44,7 @@ export default function PedigreeCanvas() {
   if (isLoading)
     return (
       <div className="flex items-center justify-center h-dvh" role="status" aria-live="polite">
-        <div className="text-primary animate-pulse tracking-widest">LOADING...</div>
+        <div className="text-sm text-muted-foreground">Loading…</div>
       </div>
     );
 

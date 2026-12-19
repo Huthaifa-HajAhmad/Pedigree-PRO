@@ -128,7 +128,7 @@ export function ConnectionExplorer({ canvas, source, target, autoLabels, arabic,
         <button
           type="button"
           onClick={more}
-          className="min-h-11 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
+          className="min-h-11 w-full rounded-full bg-action surface-action text-sm font-medium text-action-foreground hover:bg-action-hover"
         >
           {paused ? "Continue searching" : "Find more paths"}
           {arabic && (

@@ -75,6 +75,9 @@ function KeyboardHarness({
       <button type="button" data-testid="outside-panel-btn">
         Outside Panel
       </button>
+      <button type="button" role="combobox" aria-expanded="false" aria-controls="none">
+        Closed dropdown
+      </button>
       <div data-family-panel="true">
         <button type="button" data-testid="inside-panel-btn">
           Inside Panel
@@ -342,6 +345,21 @@ describe("Listen outline UI, AgeKeypadPopover, and keyboard guard (Task 5.2a)", 
     fireEvent.keyDown(outsideBtn, { key: "v", ctrlKey: true });
     expect(onCopy).toHaveBeenCalledTimes(1);
     expect(onPaste).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not add a person when a letter is typed on a closed dropdown", () => {
+    const onAddNode = vi.fn();
+    render(<KeyboardHarness onAddNode={onAddNode} onUndo={vi.fn()} onRedo={vi.fn()} onSpaceHeld={vi.fn()} />);
+
+    const outsideBtn = screen.getByTestId("outside-panel-btn");
+    outsideBtn.focus();
+    fireEvent.keyDown(outsideBtn, { key: "m" });
+    expect(onAddNode).toHaveBeenCalledTimes(1);
+
+    const dropdown = screen.getByRole("combobox");
+    dropdown.focus();
+    fireEvent.keyDown(dropdown, { key: "m" });
+    expect(onAddNode).toHaveBeenCalledTimes(1);
   });
 
   it("adds free-text features, syncs condition & family chips, toggles chips on another node, sets onsetAge, and expands More", () => {

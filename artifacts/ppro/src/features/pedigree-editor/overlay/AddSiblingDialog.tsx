@@ -173,7 +173,7 @@ export function AddSiblingDialog({ sourceNode, onConfirm, onCancel, autoLabel }:
             <button
               type="button"
               aria-label="Close"
-              className="-mr-1.5 -mt-0.5 w-7 h-7 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-[background-color,color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="-mr-1.5 -mt-0.5 w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-[background-color,color,transform] duration-150 active:scale-[0.92] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

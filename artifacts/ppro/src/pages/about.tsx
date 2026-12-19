@@ -22,11 +22,11 @@ export default function AboutPage() {
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-2xl mx-auto px-6 py-6 space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/[0.08] flex items-center justify-center shadow-sm shadow-primary/4 p-2">
-              <Dna className="w-full h-full text-primary" />
+            <div className="w-10 h-10 rounded-[12px] bg-action text-action-foreground surface-action flex items-center justify-center p-2">
+              <Dna className="w-full h-full" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold">Pedigree PRO</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Pedigree PRO</h1>
               <p className="text-sm text-muted-foreground">Local-first clinical pedigree editor</p>
             </div>
           </div>

@@ -85,6 +85,8 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         (document.activeElement as HTMLElement)?.isContentEditable
       )
         return;
+      // On a closed dropdown, typed letters jump to a matching option. Keep them there.
+      if (document.activeElement?.getAttribute("role") === "combobox") return;
       // Do not steal keystrokes when focus is inside an open dialog, menu, popover, or tablist
       // (ignore overlays already playing a Radix exit transition with data-state="closed").
       // IMPORTANT: Inspect the overlay container itself, never activeEl, because idle Radix

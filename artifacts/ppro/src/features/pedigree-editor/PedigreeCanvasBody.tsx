@@ -29,14 +29,18 @@ import { AddSiblingDialog } from "@/features/pedigree-editor/overlay/AddSiblingD
 import { AnnotationQuickEditPopover } from "@/features/pedigree-editor/overlay/AnnotationQuickEditPopover";
 import { CanvasHoverHintPill, useCanvasHoverHint } from "@/features/pedigree-editor/overlay/CanvasHoverHintPill";
 import { CanvasOverlayManager } from "@/features/pedigree-editor/overlay/CanvasOverlayManager";
+import { useBentLineFixes } from "@/features/pedigree-editor/hooks/use-bent-line-fixes";
+import { BentLinePopover } from "@/features/pedigree-editor/overlay/BentLinePopover";
 import { CanvasQuickSettingsPopover } from "@/features/pedigree-editor/overlay/CanvasQuickSettingsPopover";
 import { ContextMenu } from "@/features/pedigree-editor/overlay/ContextMenu";
 import { EmptyCanvasLaunchpad } from "@/features/pedigree-editor/overlay/EmptyCanvasLaunchpad";
 import { FindBar } from "@/features/pedigree-editor/overlay/FindBar";
 import { NodeColorPicker } from "@/features/pedigree-editor/overlay/NodeColorPicker";
+import { UnaskedRelativesNote } from "@/features/pedigree-editor/overlay/UnaskedRelativesNote";
 import type { QuickSettingsTarget } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { TabBar } from "@/features/pedigree-editor/panels/TabBar";
 import { computeWantsPropertiesPanelOpen } from "@/features/pedigree-editor/panels/family-interview/panel-helpers";
+import { removeUnaskedRelatives } from "@/features/pedigree-editor/utils/placeholder-edits";
 import { buildSweepQueue } from "@/features/pedigree-editor/utils/sweep-queue";
 import { useToast } from "@/hooks/use-toast";
 import { computeAutoLabels, computeGenerationRailEntries } from "@/lib/pedigree-labels";
@@ -229,6 +233,8 @@ export function PedigreeCanvasBody() {
   const { autoLabels, validation, searchMatches, legendEntries, visibleGenRows, vbW, vbH, MM_W, MM_H } = memo;
 
   const [quickSettingsTarget, setQuickSettingsTarget] = useState<QuickSettingsTarget | null>(null);
+  const bentLine = useBentLineFixes(canvas, updateCanvas, state.isPreviewMode);
+  const closeBentLine = bentLine.close;
   const [propertiesPanelReady, setPropertiesPanelReady] = useState(false);
   const lastSelectionWasPointerRef = useRef(false);
   /** Until this time, node click/contextmenu events are the tail of a Studio long press. */
@@ -270,6 +276,7 @@ export function PedigreeCanvasBody() {
   const { activeHint, showHint, hideHint, markQuickSettingsUsed } = useCanvasHoverHint(
     state.isPreviewMode ||
       quickSettingsTarget !== null ||
+      bentLine.target !== null ||
       contextMenu !== null ||
       editAnnotationId !== null ||
       colorPickerNode !== null ||
@@ -284,6 +291,7 @@ export function PedigreeCanvasBody() {
     (target: QuickSettingsTarget) => {
       if (state.isPreviewMode) return;
       hideHint();
+      closeBentLine();
       markQuickSettingsUsed();
       dispatch({
         type: "SET_STATE",
@@ -297,7 +305,7 @@ export function PedigreeCanvasBody() {
       });
       setQuickSettingsTarget(target);
     },
-    [state.isPreviewMode, hideHint, markQuickSettingsUsed, dispatch, propertiesPanelReady],
+    [state.isPreviewMode, hideHint, closeBentLine, markQuickSettingsUsed, dispatch, propertiesPanelReady],
   );
 
   const handleCloseQuickSettings = useCallback(() => {
@@ -886,7 +894,7 @@ export function PedigreeCanvasBody() {
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative" data-print-area>
-      {isNarrowViewport && !state.familyPanelOpen && !state.isPreviewMode && (
+      {isNarrowViewport && canvas.nodes.length > 0 && !state.familyPanelOpen && !state.isPreviewMode && (
         <button
           type="button"
           data-testid="button-family-drawer-pill"
@@ -920,7 +928,7 @@ export function PedigreeCanvasBody() {
                   ? previewVersion.label || `Version ${previewVersion.version_number}`
                   : "Historical Version"}
               </span>
-              <span className="text-[10px] text-muted-foreground uppercase bg-muted px-1.5 py-0.5 rounded font-bold">
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-medium">
                 Read-Only
               </span>
             </div>
@@ -943,14 +951,14 @@ export function PedigreeCanvasBody() {
               <button
                 type="button"
                 onClick={() => handleRestoreVersion(state.previewVersionId || 0)}
-                className="px-2.5 py-1 text-xs font-semibold rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="px-2.5 py-1 text-xs font-semibold rounded-full bg-action text-action-foreground surface-action hover:bg-action-hover transition-colors"
               >
                 Restore
               </button>
               <button
                 type="button"
                 onClick={() => dispatch({ type: "EXIT_PREVIEW" })}
-                className="px-2.5 py-1 text-xs font-semibold rounded border border-border hover:bg-accent transition-colors"
+                className="px-2.5 py-1 text-xs font-semibold rounded-full border border-border hover:bg-accent transition-colors"
               >
                 Exit Preview
               </button>
@@ -1294,6 +1302,7 @@ export function PedigreeCanvasBody() {
                   autoLabels={renderedAutoLabels}
                   familyOffsets={familyOffsets}
                   onSibshipDoubleClick={state.isPreviewMode ? undefined : handleSibshipDoubleClick}
+                  onBentLineOpen={state.isPreviewMode ? undefined : bentLine.open}
                   onShowHint={state.isPreviewMode ? undefined : showHint}
                   onHideHint={state.isPreviewMode ? undefined : hideHint}
                   effectivePlaceholderIds={effectivePlaceholderIds}
@@ -1443,6 +1452,19 @@ export function PedigreeCanvasBody() {
                   onOpenTemplates={openTemplateLibrary}
                   updateCanvas={updateCanvas}
                   runAutoLayout={ops.runAutoLayout}
+                />
+              )}
+              {effectivePlaceholderIds.size > 0 && !state.familyPanelOpen && !state.isPreviewMode && (
+                <UnaskedRelativesNote
+                  count={effectivePlaceholderIds.size}
+                  onResume={ops.openFamilyPanel}
+                  onRemove={() => {
+                    updateCanvas(removeUnaskedRelatives);
+                    dispatch({
+                      type: "SET_STATE",
+                      patch: { selectedIds: new Set<string>(), selectedAnnotationId: null },
+                    });
+                  }}
                 />
               )}
             </div>
@@ -1623,6 +1645,17 @@ export function PedigreeCanvasBody() {
             onUpdateEdgeType={updateEdgeType}
             onRunAutoLayout={handleQuickAutoLayout}
             onClose={handleCloseQuickSettings}
+          />
+        )}
+
+        {bentLine.target && (
+          <BentLinePopover
+            target={bentLine.target}
+            fixes={bentLine.fixes}
+            hasPinned={canvas.nodes.some((n) => n.pinned)}
+            labels={renderedAutoLabels}
+            onApply={bentLine.apply}
+            onClose={bentLine.close}
           />
         )}
 

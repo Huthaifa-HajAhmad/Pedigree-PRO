@@ -29,19 +29,19 @@ export function InterviewSummaryFinale({
     <div data-testid="interview-summary-finale" className="space-y-2.5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         <div className="rounded-xl border border-border bg-muted/40 px-2.5 py-2">
-          <div className="text-sm font-bold text-foreground tabular-nums">{summary.generationCount}</div>
+          <div className="text-sm font-semibold text-foreground tabular-nums">{summary.generationCount}</div>
           <div className="text-[11px] text-muted-foreground">Generations</div>
         </div>
         <div className="rounded-xl border border-border bg-muted/40 px-2.5 py-2">
-          <div className="text-sm font-bold text-foreground tabular-nums">{summary.confirmedCount}</div>
+          <div className="text-sm font-semibold text-foreground tabular-nums">{summary.confirmedCount}</div>
           <div className="text-[11px] text-muted-foreground">Confirmed relatives</div>
         </div>
         <div className="rounded-xl border border-border bg-muted/40 px-2.5 py-2">
-          <div className="text-sm font-bold text-foreground tabular-nums">{summary.affectedCount}</div>
+          <div className="text-sm font-semibold text-foreground tabular-nums">{summary.affectedCount}</div>
           <div className="text-[11px] text-muted-foreground">Affected</div>
         </div>
         <div className="rounded-xl border border-border bg-muted/40 px-2.5 py-2">
-          <div className="text-sm font-bold text-foreground font-mono tabular-nums">
+          <div className="text-sm font-semibold text-foreground font-mono tabular-nums">
             {primaryLoop ? primaryLoop.fLabel : "None"}
           </div>
           <div className="text-[11px] text-muted-foreground">
@@ -69,7 +69,7 @@ export function InterviewSummaryFinale({
               type="button"
               data-testid="button-review-skipped"
               onClick={onReviewSkipped}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-accent flex items-center gap-1.5 active:scale-[0.97]"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-full border border-border bg-card text-xs font-semibold hover:bg-accent flex items-center gap-1.5 active:scale-[0.97]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Review {skippedCount} skipped</span>
@@ -80,7 +80,7 @@ export function InterviewSummaryFinale({
               type="button"
               data-testid="button-summary-run-risk"
               onClick={onOpenRiskPanel}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-accent flex items-center gap-1.5 active:scale-[0.97]"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-full border border-border bg-card text-xs font-semibold hover:bg-accent flex items-center gap-1.5 active:scale-[0.97]"
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Run risk</span>
@@ -91,7 +91,7 @@ export function InterviewSummaryFinale({
               type="button"
               data-testid="button-summary-export"
               onClick={onOpenExportModal}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 active:scale-[0.97]"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-action text-action-foreground surface-action text-xs font-semibold hover:bg-action-hover flex items-center gap-1.5 active:scale-[0.97]"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export</span>

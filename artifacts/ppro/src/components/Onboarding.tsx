@@ -1,11 +1,12 @@
 import { useCreateProfile } from "@workspace/api-client-react";
 import { AlertCircle, ArrowRight, Dna, HardDrive, Loader2, PenLine, Send } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { SetupConfirmation } from "@/components/onboarding/SetupConfirmation";
 import { SignaturePreview } from "@/components/onboarding/SignaturePreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { detectRuntime, type AppRuntime } from "@/lib/runtime";
 
 const ROLES = [
@@ -28,10 +29,6 @@ const TRUST_FACTS = [
   { icon: Send, text: "Shared pedigrees are encrypted for one recipient you choose." },
 ] as const;
 
-// Matches components/ui/input so the native select sits in the same visual system.
-const SELECT_CLASS =
-  "flex h-11 w-full cursor-pointer rounded-md border border-input bg-transparent px-3 text-base text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
 interface OnboardingProps {
   /** Called once the profile exists, so the app keeps setup open for the confirmation. */
   onCreated?: () => void;
@@ -48,17 +45,25 @@ export default function Onboarding({ onCreated, onComplete, runtime = detectRunt
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
-  const roleRef = useRef<HTMLSelectElement>(null);
+  const specialtyRef = useRef<HTMLInputElement>(null);
+  const choseOtherRef = useRef(false);
   const createProfile = useCreateProfile();
 
   const roleLabel = role === OTHER_ROLE ? customRole.trim() : role;
   const canSubmit = name.trim().length > 0 && roleLabel.length > 0 && !createProfile.isPending;
 
-  const handleRoleChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const leavingOther = role === OTHER_ROLE && e.target.value !== OTHER_ROLE;
-    setRole(e.target.value);
-    // The specialty field unmounts when leaving "Other"; keep focus on Role instead of <body>.
-    if (leavingOther) roleRef.current?.focus();
+  const handleRoleChange = (next: string) => {
+    choseOtherRef.current = next === OTHER_ROLE;
+    setRole(next);
+  };
+
+  // A closing list gives focus back to Role. After choosing "Other", the next thing to fill in
+  // is the specialty, so focus goes there instead.
+  const handleRoleListClosed = (e: Event) => {
+    if (!choseOtherRef.current) return;
+    choseOtherRef.current = false;
+    e.preventDefault();
+    specialtyRef.current?.focus();
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -119,21 +124,19 @@ export default function Onboarding({ onCreated, onComplete, runtime = detectRunt
 
                   <div className="space-y-2">
                     <Label htmlFor="onboarding-role">Role</Label>
-                    <select
-                      id="onboarding-role"
-                      ref={roleRef}
-                      value={role}
-                      onChange={handleRoleChange}
-                      disabled={createProfile.isPending}
-                      className={SELECT_CLASS}
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                      <option value={OTHER_ROLE}>Other…</option>
-                    </select>
+                    <Select value={role} onValueChange={handleRoleChange} disabled={createProfile.isPending}>
+                      <SelectTrigger id="onboarding-role" className="h-11 text-base md:text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent onCloseAutoFocus={handleRoleListClosed}>
+                        {ROLES.map((r) => (
+                          <SelectItem key={r} value={r}>
+                            {r}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value={OTHER_ROLE}>Other…</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {role === OTHER_ROLE && (
@@ -141,10 +144,10 @@ export default function Onboarding({ onCreated, onComplete, runtime = detectRunt
                       <Label htmlFor="onboarding-custom-role">Your specialty</Label>
                       <Input
                         id="onboarding-custom-role"
+                        ref={specialtyRef}
                         value={customRole}
                         onChange={(e) => setCustomRole(e.target.value)}
                         placeholder="e.g. Cardiologist"
-                        autoFocus
                         required
                         disabled={createProfile.isPending}
                         className="h-11"

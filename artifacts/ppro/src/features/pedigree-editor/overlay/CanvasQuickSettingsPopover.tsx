@@ -28,9 +28,9 @@ const KIND_META: Record<QuickSettingsKind, MetaEntry> = {
 
 const EDGE_TYPE_OPTIONS: Array<{ value: "couple" | "consanguinity" | "divorced" | "separated"; label: string }> = [
   { value: "couple", label: "Couple" },
-  { value: "consanguinity", label: "Consang." },
+  { value: "consanguinity", label: "Consanguinity" },
   { value: "divorced", label: "Divorced" },
-  { value: "separated", label: "Separ." },
+  { value: "separated", label: "Separated" },
 ];
 
 export interface CanvasQuickSettingsPopoverProps {
@@ -256,7 +256,7 @@ export function CanvasQuickSettingsPopover({
             onClick={handleResetSection}
             title="Reset section defaults"
             aria-label="Reset defaults"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>Reset</span>
@@ -399,6 +399,7 @@ export function CanvasQuickSettingsPopover({
               <QuickSegmented
                 label="Relationship type"
                 options={EDGE_TYPE_OPTIONS}
+                columns={2}
                 value={activeRelationEdgeType}
                 onChange={(nextType) => onUpdateEdgeType(activeEdge.id, nextType)}
               />

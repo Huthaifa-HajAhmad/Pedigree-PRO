@@ -417,7 +417,7 @@ async function decryptRelayPayload(
 
   // Decompress if gzip-compressed
   let raw: string;
-  const { isGzipCompressed, decompressBytes } = await import("@workspace/browser-backend");
+  const { isGzipCompressed, decompressBytes, SHARE_LOCKED_MESSAGE } = await import("@workspace/browser-backend");
   if (isGzipCompressed(rawBytes)) {
     raw = await decompressBytes(rawBytes);
   } else {
@@ -447,29 +447,16 @@ async function decryptRelayPayload(
   const { sodiumOpenSealedBox } = await import("@workspace/crypto");
 
   const privateKeys = await listProfilePrivateKeys();
-  if (privateKeys.length === 0) {
-    return {
-      raw: "",
-      encrypted: true,
-      decryptError: "This share is encrypted. Decryption key or matching profile private key not found.",
-    };
-  }
-
-  let lastError: Error | null = null;
   for (const { privateKey } of privateKeys) {
     try {
       const decrypted = await sodiumOpenSealedBox(raw, privateKey);
       return { raw: decrypted, encrypted: false };
-    } catch (e) {
-      lastError = e instanceof Error ? e : new Error(String(e));
+    } catch {
+      // Sealed for a different profile: try the next one.
     }
   }
 
-  return {
-    raw: "",
-    encrypted: true,
-    decryptError: lastError?.message ?? "This share is encrypted. Matching profile private key not found.",
-  };
+  return { raw: "", encrypted: true, decryptError: SHARE_LOCKED_MESSAGE };
 }
 
 export function useImportShared() {

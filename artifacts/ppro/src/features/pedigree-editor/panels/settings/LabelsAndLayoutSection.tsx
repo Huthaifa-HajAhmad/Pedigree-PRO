@@ -23,8 +23,8 @@ export function LabelsAndLayoutSection() {
             {/* Size Slider */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground font-semibold uppercase tracking-wider">Label Size</span>
-                <span className="font-mono text-primary font-bold">{config.autoLabelFontSize ?? 12}px</span>
+                <span className="text-muted-foreground font-medium">Label Size</span>
+                <span className="text-foreground font-medium tabular-nums">{config.autoLabelFontSize ?? 12}px</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-[10px] text-muted-foreground">6px</span>
@@ -47,9 +47,7 @@ export function LabelsAndLayoutSection() {
             {/* Colorpicker */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
-                  Label Color
-                </span>
+                <span className="text-[11px] text-muted-foreground font-medium block">Label Color</span>
                 {config.autoLabelColor && (
                   <button
                     type="button"
@@ -98,8 +96,8 @@ export function LabelsAndLayoutSection() {
             {/* Size Slider */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground font-semibold uppercase tracking-wider">Age Font Size</span>
-                <span className="font-mono text-primary font-bold">{config.ageFontSize ?? 10}px</span>
+                <span className="text-muted-foreground font-medium">Age Font Size</span>
+                <span className="text-foreground font-medium tabular-nums">{config.ageFontSize ?? 10}px</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-[10px] text-muted-foreground">6px</span>
@@ -127,16 +125,14 @@ export function LabelsAndLayoutSection() {
         {state.showGenerationRail && (
           <div className="pl-6 border-l border-border/40 space-y-2 mt-1 select-none">
             <div className="space-y-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                Rail Layout Mode
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium">Rail Layout Mode</span>
               <div className="grid grid-cols-2 gap-1">
                 {(["per-family", "global"] as const).map((mode) => (
                   <button
                     type="button"
                     key={mode}
                     onClick={() => dispatch({ type: "SET_STATE", patch: { generationRailMode: mode } })}
-                    className={`px-2 py-1.5 text-[10px] font-semibold rounded border transition-all ${
+                    className={`px-2 py-1.5 text-[10px] font-semibold rounded-full border transition-all ${
                       state.generationRailMode === mode
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-card hover:bg-accent/40 text-muted-foreground"

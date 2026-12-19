@@ -67,7 +67,7 @@ export default function PatientDetail() {
 
   const Detail = ({ label, value }: { label: string; value: string | null | undefined }) => (
     <div className="py-2 border-b border-border last:border-0">
-      <div className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{label}</div>
+      <div className="text-xs text-muted-foreground mb-0.5">{label}</div>
       <div className="text-sm">{value ?? "—"}</div>
     </div>
   );
@@ -88,16 +88,14 @@ export default function PatientDetail() {
       ) : patient ? (
         <>
           <div className="mb-8">
-            <h1 className="text-2xl font-bold tracking-tight mb-1">
+            <h1 className="text-2xl font-semibold tracking-tight mb-1">
               {patient.last_name}, {patient.first_name}
             </h1>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="border border-border rounded bg-card p-5">
-              <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-4">
-                Demographics
-              </h2>
+            <div className="border border-border rounded-2xl bg-card surface-raised p-5">
+              <h2 className="text-sm font-semibold text-foreground mb-4">Demographics</h2>
               <Detail label="Date of Birth" value={patient.date_of_birth} />
               <Detail label="Sex" value={patient.sex} />
               <Detail label="Ethnicity" value={patient.ethnicity} />
@@ -113,11 +111,9 @@ export default function PatientDetail() {
               />
             </div>
 
-            <div className="lg:col-span-2 border border-border rounded bg-card">
+            <div className="lg:col-span-2 border border-border rounded-2xl bg-card surface-raised">
               <div className="p-4 border-b border-border flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-                  Pedigrees ({pedigrees?.length ?? 0})
-                </h2>
+                <h2 className="text-sm font-semibold text-foreground">Pedigrees ({pedigrees?.length ?? 0})</h2>
                 <FormLayout
                   open={open}
                   onOpenChange={setOpen}

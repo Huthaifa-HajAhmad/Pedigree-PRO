@@ -113,9 +113,7 @@ export function FeatureChipsEditor({
 
   return (
     <div className="space-y-2 pt-1">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Phenotypes / Features
-      </div>
+      <div className="text-[11px] font-medium text-muted-foreground">Phenotypes / Features</div>
 
       {familyFeatureChips.length > 0 && (
         <div className="flex flex-wrap gap-1" role="group" aria-label="Family feature chips">
@@ -169,7 +167,7 @@ export function FeatureChipsEditor({
                 type="button"
                 aria-label={`Remove ${feat.text}`}
                 onClick={() => commitFeatures(currentFeatures.filter((f) => f.id !== feat.id))}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -207,13 +205,13 @@ export function FeatureChipsEditor({
             onKeyDown={hpo.handleKeyDown}
             placeholder="+ Add feature"
             aria-label="Add phenotype or feature"
-            className="min-h-[44px] flex-1 rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
+            className="min-h-[44px] flex-1 rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
           />
           <button
             type="button"
             onClick={() => handleAddFeature(draft)}
             aria-label="Add feature"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md border border-border bg-card hover:bg-accent"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full border border-border bg-card hover:bg-accent"
           >
             <Plus className="w-4 h-4" />
           </button>

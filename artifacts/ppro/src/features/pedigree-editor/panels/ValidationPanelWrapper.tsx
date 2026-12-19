@@ -75,7 +75,7 @@ export function ValidationPanelWrapper({
         )}
 
         <div className="pt-4 border-t border-sidebar-border space-y-1.5 mt-auto flex-shrink-0 bg-sidebar">
-          <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Legend</div>
+          <div className="text-xs text-muted-foreground mb-2">Legend</div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" /> Error — structural impossibility
           </div>

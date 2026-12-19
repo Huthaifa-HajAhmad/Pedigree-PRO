@@ -28,12 +28,12 @@ export function ActivityFeed({
   const dayGroups = useMemo(() => groupActivityByDay(visibleItems), [visibleItems]);
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="rounded-2xl border border-border bg-card surface-raised overflow-hidden">
       <div className="h-12 px-4 border-b border-border flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-sm font-semibold text-foreground truncate">Recent Activity</h2>
           {items.length > 0 && (
-            <span className="text-[11px] font-medium text-muted-foreground border border-border bg-muted px-1.5 py-0.5 rounded-md tabular-nums">
+            <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">
               {items.length}
             </span>
           )}
@@ -44,7 +44,7 @@ export function ActivityFeed({
             type="button"
             data-testid="clear-activity-button"
             onClick={onRequestClear}
-            className="h-7 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-muted inline-flex items-center gap-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            className="h-7 px-2 rounded-full text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-muted inline-flex items-center gap-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <Trash2 className="w-3 h-3" aria-hidden="true" />
             Clear
@@ -56,7 +56,7 @@ export function ActivityFeed({
         <div className="divide-y divide-border/70">
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="px-4 py-3 flex items-center gap-3 animate-pulse">
-              <div className="w-7 h-7 rounded-lg bg-muted shrink-0" />
+              <div className="w-8 h-8 rounded-full bg-muted shrink-0" />
               <div className="flex-1 space-y-1.5">
                 <div className="h-3 w-36 rounded bg-muted" />
                 <div className="h-2.5 w-20 rounded bg-muted" />
@@ -68,9 +68,7 @@ export function ActivityFeed({
         <div className="px-5 py-9 text-center">
           <History className="w-5 h-5 text-muted-foreground/60 mx-auto mb-2" aria-hidden="true" />
           <p className="text-xs font-medium text-foreground">No recent activity</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Edits, new pedigrees, and profile updates appear here.
-          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">Edits, new pedigrees, and profile updates appear here.</p>
         </div>
       ) : (
         <>
@@ -78,7 +76,7 @@ export function ActivityFeed({
             {dayGroups.map((group, groupIndex) => (
               <div key={group.label} data-testid="activity-day-group">
                 <h3
-                  className={`px-4 py-1.5 bg-muted/50 border-b border-border/70 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground ${
+                  className={`px-4 py-1.5 bg-muted/50 border-b border-border/70 text-xs font-medium text-muted-foreground ${
                     groupIndex > 0 ? "border-t" : ""
                   }`}
                 >
@@ -90,8 +88,8 @@ export function ActivityFeed({
                       <>
                         <ActivityToneIcon tone={item.tone} />
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs font-medium text-foreground truncate">{item.target.title}</div>
-                          <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                          <div className="text-[13px] font-medium text-foreground truncate">{item.target.title}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
                             <span>{item.actionLabel}</span>
                             {item.count > 1 && (
                               <span className="px-1.5 py-0.5 rounded border border-border bg-muted text-[10px] font-medium text-muted-foreground tabular-nums">
@@ -101,7 +99,7 @@ export function ActivityFeed({
                           </div>
                         </div>
                         <span
-                          className="text-[11px] text-muted-foreground tabular-nums text-right shrink-0"
+                          className="text-xs text-muted-foreground tabular-nums text-right shrink-0"
                           title={formatExactTimestamp(item.timestamp)}
                         >
                           {formatRelativeTime(item.timestamp)}

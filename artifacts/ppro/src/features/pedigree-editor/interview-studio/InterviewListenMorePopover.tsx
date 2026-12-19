@@ -1,6 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SelectField } from "@/components/ui/select-field";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import { MoveHandle } from "@/features/pedigree-editor/interview-studio/MoveHandle";
 import { RelationshipModalPopover } from "@/features/pedigree-editor/panels/family-interview/RelationshipModalPopover";
@@ -59,7 +60,7 @@ export function InterviewListenMorePopover({
         <button
           type="button"
           data-testid="button-more-details"
-          className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-accent transition-colors active:scale-[0.97]"
+          className="min-h-[44px] min-w-[44px] px-3 rounded-full border border-border bg-card text-xs font-semibold hover:bg-accent transition-colors active:scale-[0.97]"
         >
           More
         </button>
@@ -78,7 +79,7 @@ export function InterviewListenMorePopover({
             type="button"
             aria-pressed={selectedNode.carrier}
             onClick={() => onUpdateNode(selectedNode.id, (n) => ({ ...n, carrier: !n.carrier, isPlaceholder: false }))}
-            className={`min-h-[44px] rounded-md border text-xs font-medium ${
+            className={`min-h-[44px] rounded-full border text-xs font-medium ${
               selectedNode.carrier
                 ? "border-foreground bg-foreground text-background font-semibold"
                 : "border-border bg-card hover:bg-accent"
@@ -90,7 +91,7 @@ export function InterviewListenMorePopover({
             type="button"
             aria-pressed={Boolean(selectedNode.adopted)}
             onClick={() => onUpdateNode(selectedNode.id, (n) => ({ ...n, adopted: !n.adopted, isPlaceholder: false }))}
-            className={`min-h-[44px] rounded-md border text-xs font-medium ${
+            className={`min-h-[44px] rounded-full border text-xs font-medium ${
               selectedNode.adopted
                 ? "border-foreground bg-foreground text-background font-semibold"
                 : "border-border bg-card hover:bg-accent"
@@ -107,7 +108,7 @@ export function InterviewListenMorePopover({
                 return { ...n, stillbirth: next, deceased: next ? true : n.deceased, isPlaceholder: false };
               })
             }
-            className={`min-h-[44px] ${parentCount < 2 || selectedNode.interview?.parentsUnknown ? "" : "col-span-2"} rounded-md border text-xs font-medium ${
+            className={`min-h-[44px] ${parentCount < 2 || selectedNode.interview?.parentsUnknown ? "" : "col-span-2"} rounded-full border text-xs font-medium ${
               selectedNode.stillbirth
                 ? "border-foreground bg-foreground text-background font-semibold"
                 : "border-border bg-card hover:bg-accent"
@@ -127,7 +128,7 @@ export function InterviewListenMorePopover({
                   interview: { ...n.interview, parentsUnknown: !n.interview?.parentsUnknown },
                 }))
               }
-              className={`min-h-[44px] rounded-md border text-xs font-medium ${
+              className={`min-h-[44px] rounded-full border text-xs font-medium ${
                 selectedNode.interview?.parentsUnknown
                   ? "border-foreground bg-foreground text-background font-semibold"
                   : "border-border bg-card hover:bg-accent"
@@ -141,19 +142,18 @@ export function InterviewListenMorePopover({
         {siblings.length > 0 && onMarkAsTwins && (
           <div className="space-y-1.5">
             {siblings.length > 1 && (
-              <select
+              <SelectField
                 aria-label="Select twin sibling"
                 value={resolvedTwinId}
-                onChange={(e) => setSelectedTwinId(e.target.value)}
-                className="min-h-[44px] w-full rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
-              >
-                {siblings.map((sib, idx) => (
-                  <option key={sib.id} value={sib.id}>
-                    {sib.label?.trim() ||
-                      `${sib.type === "female" ? "Sister" : sib.type === "male" ? "Brother" : "Sibling"} ${idx + 1}`}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedTwinId}
+                className="min-h-[44px] text-xs"
+                options={siblings.map((sib, idx) => ({
+                  value: sib.id,
+                  label:
+                    sib.label?.trim() ||
+                    `${sib.type === "female" ? "Sister" : sib.type === "male" ? "Brother" : "Sibling"} ${idx + 1}`,
+                }))}
+              />
             )}
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -161,7 +161,7 @@ export function InterviewListenMorePopover({
                 disabled={isOppositeSex || !resolvedTwinId}
                 title={isOppositeSex ? "Monozygotic twins share the same biological sex" : undefined}
                 onClick={() => resolvedTwinId && onMarkAsTwins([selectedNode.id, resolvedTwinId], "m")}
-                className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs hover:bg-accent disabled:opacity-45 disabled:pointer-events-none"
+                className="min-h-[44px] px-2 rounded-full border border-border bg-card text-xs hover:bg-accent disabled:opacity-45 disabled:pointer-events-none"
               >
                 MZ twin
               </button>
@@ -169,7 +169,7 @@ export function InterviewListenMorePopover({
                 type="button"
                 disabled={!resolvedTwinId}
                 onClick={() => resolvedTwinId && onMarkAsTwins([selectedNode.id, resolvedTwinId], "d")}
-                className="min-h-[44px] px-2 rounded-md border border-border bg-card text-xs hover:bg-accent disabled:opacity-45 disabled:pointer-events-none"
+                className="min-h-[44px] px-2 rounded-full border border-border bg-card text-xs hover:bg-accent disabled:opacity-45 disabled:pointer-events-none"
               >
                 DZ twin
               </button>
@@ -177,7 +177,7 @@ export function InterviewListenMorePopover({
                 <button
                   type="button"
                   onClick={() => onUnmarkTwins([selectedNode.id])}
-                  className="min-h-[44px] col-span-2 px-2 rounded-md border border-border bg-card text-xs hover:bg-accent"
+                  className="min-h-[44px] col-span-2 px-2 rounded-full border border-border bg-card text-xs hover:bg-accent"
                 >
                   Unmark twin
                 </button>
@@ -232,7 +232,7 @@ export function InterviewListenMorePopover({
             setMoreOpen(false);
             onOpenAdvanced();
           }}
-          className="min-h-[44px] w-full flex items-center justify-center gap-2 px-3 rounded-md border border-border text-xs font-medium hover:bg-accent"
+          className="min-h-[44px] w-full flex items-center justify-center gap-2 px-3 rounded-full border border-border text-xs font-medium hover:bg-accent"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           Advanced properties

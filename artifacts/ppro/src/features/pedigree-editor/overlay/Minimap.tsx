@@ -480,7 +480,7 @@ export const Minimap = memo(function Minimap({
             onClick={onFitToScreen}
             title="Fit pedigree to screen"
             aria-label="Fit pedigree to screen"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Maximize2 className="w-2.5 h-2.5" aria-hidden="true" />
             <span>Fit</span>

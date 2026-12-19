@@ -341,10 +341,10 @@ export function ContextMenu({
 
   const chipCls = (active: boolean, disabled?: boolean) =>
     disabled
-      ? "px-2 py-1.5 rounded-lg border border-border/50 bg-muted/30 text-[11px] text-muted-foreground opacity-45 cursor-not-allowed flex items-center gap-1.5 min-w-0"
+      ? "px-2.5 py-1.5 rounded-full border border-border/50 bg-muted/30 text-[11px] text-muted-foreground opacity-45 cursor-not-allowed flex items-center gap-1.5 min-w-0"
       : active
-        ? "px-2 py-1.5 rounded-lg border border-primary/35 bg-primary/10 text-primary font-medium text-[11px] hover:bg-primary/15 transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        : "px-2 py-1.5 rounded-lg border border-border/70 bg-background/80 text-foreground text-[11px] hover:bg-accent hover:border-border transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+        ? "px-2.5 py-1.5 rounded-full border border-primary/35 bg-primary/10 text-primary font-medium text-[11px] hover:bg-primary/15 transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        : "px-2.5 py-1.5 rounded-full border border-border/70 bg-background/80 text-foreground text-[11px] hover:bg-accent hover:border-border transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] flex items-center gap-1.5 min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
   const sep = <div className="border-t border-border/60 my-1" />;
 
@@ -534,7 +534,7 @@ export function ContextMenu({
             {/* Inline 1-Click Quick Color Strip */}
             <div className="px-2 py-1.5">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] font-medium text-muted-foreground">
                   {isMultiSelect ? "Fill Selected" : "Fill Color"}
                 </span>
                 <button
@@ -596,9 +596,7 @@ export function ContextMenu({
 
             {/* Compact 2-Column Clinical Status Toggle Grid */}
             <div className="px-1.5 pt-1 pb-1">
-              <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Clinical Status
-              </div>
+              <div className="px-1 pb-1 text-[11px] font-medium text-muted-foreground">Clinical Status</div>
               <div className="grid grid-cols-2 gap-1">
                 <button
                   type="button"

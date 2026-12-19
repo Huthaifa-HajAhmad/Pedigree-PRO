@@ -99,11 +99,11 @@ export function ProfileDock({ isRail, onNavigate }: ProfileDockProps) {
       aria-label={`Profile menu for ${activeProfile.display_name}`}
       className={
         isRail
-          ? "mx-auto flex items-center justify-center w-9 h-9 rounded-lg transition-[transform,background-color] duration-150 active:scale-[0.98] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-          : "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left group transition-[transform,background-color] duration-150 active:scale-[0.98] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          ? "mx-auto flex items-center justify-center w-9 h-9 rounded-full transition-[transform,background-color] duration-150 active:scale-[0.98] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          : "w-full flex items-center gap-2.5 px-2 py-2 rounded-full text-left group transition-[transform,background-color] duration-150 active:scale-[0.98] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       }
     >
-      <span className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 text-xs font-semibold tracking-tight">
+      <span className="w-8 h-8 rounded-full bg-secondary border border-secondary-border text-foreground flex items-center justify-center shrink-0 text-xs font-semibold tracking-tight">
         {getProfileInitials(activeProfile.display_name)}
       </span>
       {!isRail && (

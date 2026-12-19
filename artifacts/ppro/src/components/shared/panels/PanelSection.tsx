@@ -14,19 +14,17 @@ export function PanelSection({ title, icon, defaultOpen = true, actions, badge, 
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="border border-border/70 rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="border border-border rounded-2xl overflow-hidden bg-card surface-raised">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`w-full flex items-center gap-2 px-3 py-2 text-left bg-muted/30 hover:bg-muted/50 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring ${
+        className={`w-full flex items-center gap-2 px-4 py-2.5 text-left hover:bg-muted transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring ${
           open ? "border-b border-border/60" : ""
         }`}
       >
-        {icon && <span className="flex-shrink-0 text-muted-foreground/85">{icon}</span>}
-        <span className="text-[11px] font-semibold text-foreground/90 uppercase tracking-[0.06em] flex-1 truncate">
-          {title}
-        </span>
+        {icon && <span className="flex-shrink-0 text-muted-foreground">{icon}</span>}
+        <span className="text-[13px] font-semibold text-foreground flex-1 truncate">{title}</span>
         {badge && <span className="flex items-center flex-shrink-0">{badge}</span>}
         {actions && (
           <div onClick={(e) => e.stopPropagation()} className="flex items-center flex-shrink-0">

@@ -60,7 +60,7 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
             key={d}
             type="button"
             onClick={() => onUpdateDraft((prev) => ({ ...prev, age: appendDigit(prev.age, d), ageUnknown: false }))}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+            className="min-h-[44px] min-w-[44px] rounded-full border border-border bg-card text-sm font-semibold hover:bg-accent"
           >
             {d}
           </button>
@@ -69,14 +69,14 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
           type="button"
           onClick={() => onUpdateDraft((prev) => ({ ...prev, age: toggleApproxPrefix(prev.age), ageUnknown: false }))}
           title="Approximate age"
-          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+          className="min-h-[44px] min-w-[44px] rounded-full border border-border bg-card text-sm font-semibold hover:bg-accent"
         >
           ~
         </button>
         <button
           type="button"
           onClick={() => onUpdateDraft((prev) => ({ ...prev, age: appendDigit(prev.age, "0"), ageUnknown: false }))}
-          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+          className="min-h-[44px] min-w-[44px] rounded-full border border-border bg-card text-sm font-semibold hover:bg-accent"
         >
           0
         </button>
@@ -84,7 +84,7 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
           type="button"
           aria-label="Backspace"
           onClick={() => onUpdateDraft((prev) => ({ ...prev, age: backspaceAge(prev.age), ageUnknown: false }))}
-          className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-sm font-semibold hover:bg-accent"
+          className="min-h-[44px] min-w-[44px] rounded-full border border-border bg-card text-sm font-semibold hover:bg-accent"
         >
           ⌫
         </button>
@@ -102,7 +102,7 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
                 deceased: !prev.deceased,
               }))
             }
-            className={`min-h-[44px] min-w-[44px] rounded-md border text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] min-w-[44px] rounded-full border text-xs font-semibold transition-colors ${
               draft.deceased ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
             }`}
           >
@@ -114,7 +114,7 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
             key={dec}
             type="button"
             onClick={() => onUpdateDraft((prev) => ({ ...prev, age: dec, unit: "", ageUnknown: false }))}
-            className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+            className="min-h-[44px] min-w-[44px] rounded-full border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             {dec}
           </button>
@@ -215,13 +215,13 @@ export function AgeKeypadPopover({
           <span data-testid="age-keypad-draft">{draft.ageUnknown ? "Unknown" : entered || "—"}</span>
         </div>
 
-        <div role="group" aria-label="Age unit" className="grid grid-cols-4 rounded-lg bg-muted p-1">
+        <div role="group" aria-label="Age unit" className="grid grid-cols-4 rounded-full *:rounded-full! bg-muted p-1">
           {units.map(([label, unit]) => (
             <button
               key={label}
               type="button"
               aria-pressed={draft.unit === unit}
-              className="min-h-11 rounded-md text-xs font-semibold text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="min-h-11 rounded-full text-xs font-semibold text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               onClick={() =>
                 setDraft((prev) => ({ ...prev, unit, age: prev.age.endsWith("s") && unit ? "" : prev.age }))
               }
@@ -242,7 +242,7 @@ export function AgeKeypadPopover({
             type="button"
             data-testid="button-age-unknown"
             onClick={() => setDraft((prev) => ({ ...prev, age: "", ageUnknown: true }))}
-            className={`min-h-[44px] rounded-md border text-xs font-medium ${
+            className={`min-h-[44px] rounded-full border text-xs font-medium ${
               draft.ageUnknown ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
             }`}
           >
@@ -251,7 +251,7 @@ export function AgeKeypadPopover({
           <button
             type="button"
             onClick={() => setDraft((prev) => ({ ...prev, age: "", ageUnknown: false }))}
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+            className="min-h-[44px] rounded-full border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Clear
           </button>
@@ -262,7 +262,7 @@ export function AgeKeypadPopover({
             type="button"
             data-age-cancel="true"
             onClick={() => setOpen(false)}
-            className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
+            className="min-h-[44px] rounded-full border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Cancel
           </button>
@@ -270,7 +270,7 @@ export function AgeKeypadPopover({
             type="button"
             data-age-done="true"
             onClick={commitDraft}
-            className="min-h-[44px] rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
+            className="min-h-[44px] rounded-full bg-action text-action-foreground surface-action text-xs font-semibold hover:bg-action-hover"
           >
             Done
           </button>

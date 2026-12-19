@@ -28,7 +28,7 @@ export function PersonFinder({
           data-testid="find-person"
           type="button"
           aria-label="Find a family member"
-          className="flex min-w-0 max-w-80 flex-1 h-11 items-center gap-2 rounded-lg bg-muted px-3 text-sm hover:bg-accent"
+          className="flex min-w-0 max-w-80 flex-1 h-11 items-center gap-2 rounded-xl bg-muted px-3 text-sm hover:bg-accent"
         >
           <Search size={16} className="shrink-0 text-muted-foreground" />
           <span className="truncate">{current?.label || "Find a person"}</span>
@@ -53,7 +53,7 @@ export function PersonFinder({
           placeholder="Name or pedigree number"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-11 w-full rounded-md border bg-background px-3 text-sm"
+          className="h-11 w-full rounded-xl border bg-background px-3 text-sm"
         />
         <div className="max-h-[45vh] overflow-y-auto">
           {(() => {

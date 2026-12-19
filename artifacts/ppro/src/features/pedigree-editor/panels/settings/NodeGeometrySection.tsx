@@ -12,7 +12,7 @@ export function NodeGeometrySection() {
       <div className="space-y-4">
         {/* Node Configuration Group */}
         <div className="p-3 rounded-lg border border-border/50 bg-card/50 space-y-3.5 shadow-xs animate-in fade-in duration-200">
-          <div className="text-[10px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5 border-b border-border/40 pb-1.5 mb-1">
+          <div className="text-[11px] font-medium text-foreground/80 flex items-center gap-1.5 border-b border-border/40 pb-1.5 mb-1">
             Node Configuration
           </div>
 
@@ -20,9 +20,7 @@ export function NodeGeometrySection() {
           <div className="space-y-1 border-b border-border/35 pb-4 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                  Node Size
-                </span>
+                <span className="text-[11px] text-muted-foreground font-medium">Node Size</span>
                 {config.nodeSize !== DEFAULT_CANVAS_CONFIG.nodeSize && (
                   <button
                     type="button"
@@ -62,9 +60,7 @@ export function NodeGeometrySection() {
           <div className="space-y-1 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                  Carrier Dot Size
-                </span>
+                <span className="text-[11px] text-muted-foreground font-medium">Carrier Dot Size</span>
                 {config.carrierDotRadius !== DEFAULT_CANVAS_CONFIG.carrierDotRadius && (
                   <button
                     type="button"
@@ -91,9 +87,7 @@ export function NodeGeometrySection() {
 
           {/* Node Border Color */}
           <div className="space-y-2.5 pt-1.5 pb-1">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
-              Node Border Color
-            </span>
+            <span className="text-[11px] text-muted-foreground font-medium block">Node Border Color</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -136,7 +130,7 @@ export function NodeGeometrySection() {
 
         {/* Edge Configuration Group */}
         <div className="p-3 rounded-lg border border-border/50 bg-card/50 space-y-3 shadow-xs animate-in fade-in duration-200">
-          <div className="text-[10px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5 border-b border-border/40 pb-1.5 mb-1">
+          <div className="text-[11px] font-medium text-foreground/80 flex items-center gap-1.5 border-b border-border/40 pb-1.5 mb-1">
             Edge Configuration
           </div>
 
@@ -144,9 +138,7 @@ export function NodeGeometrySection() {
           <div className="space-y-1 border-b border-border/35 pb-4 pt-1">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                  Edge Width
-                </span>
+                <span className="text-[11px] text-muted-foreground font-medium">Edge Width</span>
                 {config.edgeWidthNormal !== DEFAULT_CANVAS_CONFIG.edgeWidthNormal && (
                   <button
                     type="button"
@@ -173,9 +165,7 @@ export function NodeGeometrySection() {
 
           {/* Edge Color */}
           <div className="space-y-2.5 pt-1.5 pb-1">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
-              Edge Color
-            </span>
+            <span className="text-[11px] text-muted-foreground font-medium block">Edge Color</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"

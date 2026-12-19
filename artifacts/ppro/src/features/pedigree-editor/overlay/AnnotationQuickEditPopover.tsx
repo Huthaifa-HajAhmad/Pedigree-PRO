@@ -217,7 +217,7 @@ export function AnnotationQuickEditPopover({
             <button
               type="button"
               onClick={toggleBold}
-              className={`flex-1 h-7 rounded-md text-xs font-bold border transition-all ${
+              className={`flex-1 h-7 rounded-md text-xs font-semibold border transition-all ${
                 resolvedBold
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-border text-muted-foreground hover:bg-accent/40"
@@ -231,7 +231,7 @@ export function AnnotationQuickEditPopover({
               onClick={() => onUpdateAnnotation({ italic: !annotation.italic })}
               className={`flex-1 h-7 rounded-md text-xs italic border transition-all ${
                 annotation.italic
-                  ? "border-primary bg-primary/10 text-primary font-bold"
+                  ? "border-primary bg-primary/10 text-primary font-semibold"
                   : "border-border text-muted-foreground hover:bg-accent/40"
               }`}
               title="Toggle Italic"
@@ -243,7 +243,7 @@ export function AnnotationQuickEditPopover({
               onClick={toggleUppercase}
               className={`flex-1 h-7 rounded-md text-[9px] uppercase border transition-all ${
                 resolvedUppercase
-                  ? "border-primary bg-primary/10 text-primary font-bold"
+                  ? "border-primary bg-primary/10 text-primary font-semibold"
                   : "border-border text-muted-foreground hover:bg-accent/40"
               }`}
               title="Toggle Uppercase"
@@ -296,7 +296,7 @@ export function AnnotationQuickEditPopover({
       {annotation.nodeId && (
         <div className="space-y-1.5">
           <label className="text-[10px] font-semibold text-foreground/80 block">Position Relative to Node</label>
-          <div className="grid grid-cols-4 gap-1 bg-muted/20 p-1 rounded-lg border border-border/40">
+          <div className="grid grid-cols-4 gap-1 bg-muted/20 p-1 rounded-full *:rounded-full! border border-border/40">
             {ANNOTATION_POSITIONS.map((p) => {
               const isActive = annotation.position === p;
               return (
@@ -324,7 +324,7 @@ export function AnnotationQuickEditPopover({
         <button
           type="button"
           onClick={() => onUpdateAnnotation({ hidden: !annotation.hidden })}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground py-1 px-2.5 rounded-lg hover:bg-accent/40 transition-all"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground py-1 px-2.5 rounded-full hover:bg-accent/40 transition-all"
         >
           {annotation.hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           <span>{annotation.hidden ? "Hidden" : "Visible"}</span>
@@ -336,7 +336,7 @@ export function AnnotationQuickEditPopover({
             onDeleteAnnotation();
             onClose();
           }}
-          className="flex items-center gap-1.5 text-xs text-destructive hover:bg-destructive/10 py-1 px-2.5 rounded-lg transition-all"
+          className="flex items-center gap-1.5 text-xs text-destructive hover:bg-destructive/10 py-1 px-2.5 rounded-full transition-all"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Remove Note</span>

@@ -43,25 +43,25 @@ export function ActivityToneIcon({ tone }: { tone: ActivityTone }) {
   switch (tone) {
     case "created":
       return (
-        <span className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
       );
     case "deleted":
       return (
-        <span className="w-7 h-7 rounded-lg bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
       );
     case "profile":
       return (
-        <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
       );
     case "updated":
       return (
-        <span className="w-7 h-7 rounded-lg bg-muted text-muted-foreground border border-border flex items-center justify-center shrink-0">
+        <span className="w-8 h-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
       );

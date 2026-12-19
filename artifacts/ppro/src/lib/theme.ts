@@ -22,8 +22,8 @@ export const THEMES: Theme[] = [
     desc: "Clean professional light",
     isDark: false,
     accent: "#2563EB",
-    bg: "#F5F7FA",
-    fg: "#0F172A",
+    bg: "#FCFCFD",
+    fg: "#151519",
   },
   {
     id: "dark",
@@ -31,8 +31,8 @@ export const THEMES: Theme[] = [
     desc: "Modern immersive dark",
     isDark: true,
     accent: "#6475F7",
-    bg: "#0B0D18",
-    fg: "#EAECF4",
+    bg: "#151517",
+    fg: "#F2F2F3",
   },
 ];
 

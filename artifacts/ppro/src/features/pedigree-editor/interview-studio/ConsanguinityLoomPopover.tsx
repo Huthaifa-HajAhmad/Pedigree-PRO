@@ -136,7 +136,7 @@ function LoomContent({
           type="button"
           aria-label="Close relationship loom"
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="w-4 h-4" />
         </button>

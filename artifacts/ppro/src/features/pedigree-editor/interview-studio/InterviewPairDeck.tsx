@@ -81,7 +81,7 @@ export function InterviewPairDeck({
           type="button"
           aria-label="Clear selection"
           onClick={clear}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -95,7 +95,7 @@ export function InterviewPairDeck({
             ref={statusRef}
             tabIndex={-1}
             role="status"
-            className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <HeartHandshake className="h-4 w-4" aria-hidden="true" />
             {UNION_LABEL[description.unionType ?? "couple"]}
@@ -112,7 +112,7 @@ export function InterviewPairDeck({
               linkClickedRef.current = true;
               onLinkCouple(a.id, b.id);
             }}
-            className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-full bg-action px-4 text-sm font-semibold text-action-foreground surface-action hover:bg-action-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
             <HeartHandshake className="h-4 w-4" aria-hidden="true" />
             {linkLabel}
@@ -122,7 +122,7 @@ export function InterviewPairDeck({
           type="button"
           data-testid="button-pair-paths"
           onClick={onShowPaths}
-          className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium text-teal-700 hover:bg-teal-500/10 dark:text-teal-300"
+          className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium text-teal-700 hover:bg-teal-500/10 dark:text-teal-300"
         >
           <Route className="h-4 w-4" aria-hidden="true" />
           All paths

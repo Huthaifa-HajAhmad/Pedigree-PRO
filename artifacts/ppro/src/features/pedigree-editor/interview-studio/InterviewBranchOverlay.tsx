@@ -30,7 +30,7 @@ export function BranchLegend({ map, arabic }: { map: BranchMap; arabic: boolean 
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="grid h-5 min-w-5 px-1 place-items-center rounded-full bg-[#095f69] font-bold text-white"
+                className="grid h-5 min-w-5 px-1 place-items-center rounded-full bg-[#095f69] font-semibold text-white"
               >
                 {review.questions.length}
               </span>
@@ -147,7 +147,7 @@ function ReviewBadge({
       <circle
         r={hitR}
         fill="transparent"
-        className="group-focus-visible:stroke-blue-600 group-hover:stroke-slate-400"
+        className="group-focus-visible:stroke-blue-600 group-hover:stroke-zinc-400"
         strokeWidth={2}
       />
       {mark.questions.length > 0 && (

@@ -24,8 +24,8 @@ export function GenotypesSection() {
             {/* Font Size Slider */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground font-semibold uppercase tracking-wider">Genotype Size</span>
-                <span className="font-mono text-primary font-bold">{config.genotypeFontSize ?? 12}px</span>
+                <span className="text-muted-foreground font-medium">Genotype Size</span>
+                <span className="text-foreground font-medium tabular-nums">{config.genotypeFontSize ?? 12}px</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-[10px] text-muted-foreground">8px</span>
@@ -51,8 +51,8 @@ export function GenotypesSection() {
             {/* Offset Slider */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground font-semibold uppercase tracking-wider">Genotype Offset</span>
-                <span className="font-mono text-primary font-bold">{config.genotypeOffset ?? 3}px</span>
+                <span className="text-muted-foreground font-medium">Genotype Offset</span>
+                <span className="text-foreground font-medium tabular-nums">{config.genotypeOffset ?? 3}px</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-[10px] text-muted-foreground">0px</span>
@@ -77,9 +77,7 @@ export function GenotypesSection() {
 
             {/* Colors */}
             <div className="space-y-2">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold block">
-                Genotype Colors
-              </span>
+              <span className="text-[11px] text-muted-foreground font-medium block">Genotype Colors</span>
               <div className="grid grid-cols-3 gap-2.5">
                 {[
                   { key: "genotypeMutantColor" as const, label: "Mutant (+)", defaultVal: "#EF4444" },

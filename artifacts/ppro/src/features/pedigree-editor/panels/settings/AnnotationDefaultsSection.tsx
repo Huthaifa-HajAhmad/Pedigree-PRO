@@ -13,7 +13,7 @@ export function AnnotationDefaultsSection() {
         {/* Font Size */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Font Size</span>
+            <span className="text-[11px] text-muted-foreground font-medium">Font Size</span>
             <span className="font-mono text-foreground">{config.annFontSize ?? 12}px</span>
           </div>
           <div className="flex gap-1">
@@ -46,7 +46,7 @@ export function AnnotationDefaultsSection() {
 
         {/* Font Family */}
         <div className="space-y-1.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Font Family</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Font Family</span>
           <div className="grid grid-cols-2 gap-1">
             {[
               { id: "Inter, sans-serif", label: "Inter" },
@@ -73,7 +73,7 @@ export function AnnotationDefaultsSection() {
 
         {/* Style */}
         <div className="space-y-1.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Style</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Style</span>
           <div className="flex gap-1">
             <button
               type="button"
@@ -102,9 +102,7 @@ export function AnnotationDefaultsSection() {
 
         {/* Default Position */}
         <div className="space-y-1.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-            Default Position
-          </span>
+          <span className="text-[11px] text-muted-foreground font-medium">Default Position</span>
           <div className="grid grid-cols-2 gap-1">
             {(["above", "below", "left", "right"] as const).map((p) => (
               <button

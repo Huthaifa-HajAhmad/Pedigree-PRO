@@ -149,7 +149,7 @@ export function HelpCenterDialog({ open, onOpenChange, initialTab = "features" }
                           key={tId}
                           type="button"
                           onClick={() => setTab(tId)}
-                          className="inline-flex items-center px-3 py-1 rounded-md border border-border bg-muted/50 hover:bg-muted text-foreground text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex items-center px-3 py-1 rounded-full border border-border bg-muted/50 hover:bg-muted text-foreground text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {TABS.find((t) => t.id === tId)?.label}
                         </button>

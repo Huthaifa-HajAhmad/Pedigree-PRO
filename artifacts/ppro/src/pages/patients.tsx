@@ -9,11 +9,12 @@ import {
   getBackendInitError,
   type Patient,
 } from "@workspace/api-client-react";
-import { Plus, Trash2, Eye, Activity, Pencil, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, Eye, Users, Pencil, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "wouter";
 import { z } from "zod";
+import { PatientSexGlyph } from "@/components/dashboard/glyphs";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorDialog } from "@/components/shared/ErrorDialog";
@@ -164,28 +165,15 @@ export default function Patients() {
     setConfirmOpen(true);
   };
 
-  const sexBadge = (sex: string | null, showDot = false) => {
-    if (!sex)
-      return showDot ? (
-        <>
-          <span className="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1" />—
-        </>
-      ) : (
-        "—"
-      );
-    const colorMap: Record<string, string> = { male: "bg-blue-400", female: "bg-pink-400", unknown: "bg-gray-400" };
-    const classMap: Record<string, string> = {
-      male: "text-blue-400",
-      female: "text-pink-400",
-      unknown: "text-gray-400",
-    };
-    return (
-      <span className={`capitalize ${classMap[sex] ?? "text-gray-400"}`}>
-        {showDot && <span className={`inline-block w-2 h-2 rounded-full ${colorMap[sex] ?? "bg-gray-400"} mr-1`} />}
+  const sexBadge = (sex: string | null) =>
+    sex ? (
+      <span className="inline-flex items-center gap-1.5 capitalize">
+        <PatientSexGlyph sex={sex} />
         {sex}
       </span>
+    ) : (
+      "—"
     );
-  };
 
   const toggleSort = (field: PatientSortField) => {
     if (sortField === field) {
@@ -280,9 +268,9 @@ export default function Patients() {
   return (
     <section className="p-6">
       <PageHeader
-        icon={Activity}
+        icon={Users}
         title="Patients"
-        subtitle={`Patient registry — ${patients?.length ?? 0} records`}
+        subtitle={`${patients?.length ?? 0} ${patients?.length === 1 ? "patient" : "patients"}`}
         actions={
           <FormLayout
             open={dialogOpen}
@@ -393,12 +381,12 @@ export default function Patients() {
         testId="input-search-patients"
       />
 
-      <div className="border border-border rounded overflow-hidden bg-card">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 border-b border-border text-xs text-muted-foreground uppercase tracking-widest">
+      <div className="border border-border rounded-2xl bg-card surface-raised overflow-hidden">
+        <div className="grid grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_14.5rem] gap-4 px-4 py-3 border-b border-border text-xs text-muted-foreground">
           <button
             type="button"
             onClick={() => toggleSort("name")}
-            className="col-span-2 flex items-center gap-1 hover:text-foreground transition-colors"
+            className="col-span-2 md:col-span-1 flex items-center gap-1 hover:text-foreground transition-colors"
           >
             Name
             <SortIcon field="name" />
@@ -411,19 +399,19 @@ export default function Patients() {
           {isLoading ? (
             <TableSkeleton rows={5} cols={5} />
           ) : sortedPatients.length === 0 ? (
-            <EmptyState icon={Activity} title="No patients found" description="Create your first patient record." />
+            <EmptyState icon={Users} title="No patients found" description="Create your first patient record." />
           ) : (
             sortedPatients.map((p) => (
               <div
                 key={p.id}
                 data-testid={`row-patient-${p.id}`}
-                className="grid grid-cols-2 md:grid-cols-5 gap-4 px-4 py-3 text-sm hover:bg-accent transition-colors items-center"
+                className="grid grid-cols-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_14.5rem] gap-4 px-4 py-3 text-sm hover:bg-muted transition-colors items-center"
               >
-                <div className="col-span-2 font-medium">
+                <div className="col-span-2 md:col-span-1 font-medium">
                   {p.last_name}, {p.first_name}
                 </div>
                 <div className="text-muted-foreground text-xs flex items-center gap-1.5">
-                  {sexBadge(p.sex, true)}
+                  {sexBadge(p.sex)}
                   <span className="text-muted-foreground/60" title={p.date_of_birth ?? undefined}>
                     {(() => {
                       const a = calculateAgeFromDob(p.date_of_birth);
@@ -434,12 +422,12 @@ export default function Patients() {
                 <div className="text-muted-foreground text-xs truncate" title={p.ethnicity ?? undefined}>
                   {p.ethnicity || "—"}
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     data-testid={`button-edit-patient-${p.id}`}
                     onClick={() => openEdit(p)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-border text-muted-foreground hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-colors"
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-full border border-border bg-card surface-raised text-foreground cursor-pointer hover:bg-muted transition-colors"
                     title="Edit patient"
                     aria-label={`Edit patient ${p.first_name} ${p.last_name}`}
                   >
@@ -450,7 +438,7 @@ export default function Patients() {
                     <button
                       type="button"
                       data-testid={`button-view-patient-${p.id}`}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-border text-muted-foreground hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-colors"
+                      className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-full border border-border bg-card surface-raised text-foreground cursor-pointer hover:bg-muted transition-colors"
                       title="View patient details"
                       aria-label={`View patient ${p.first_name} ${p.last_name}`}
                     >
@@ -462,7 +450,7 @@ export default function Patients() {
                     type="button"
                     data-testid={`button-delete-patient-${p.id}`}
                     onClick={() => handleDelete(p.id, `${p.first_name} ${p.last_name}`)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-border text-muted-foreground hover:border-destructive/40 hover:text-destructive hover:bg-destructive/5 transition-colors"
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-full border border-border bg-card surface-raised text-foreground cursor-pointer hover:border-destructive/40 hover:text-destructive hover:bg-destructive/5 transition-colors"
                     title="Delete patient"
                     aria-label={`Delete patient ${p.first_name} ${p.last_name}`}
                   >

@@ -74,14 +74,14 @@ export function ProfileMenu({
           <div
             role="group"
             aria-label="Color theme"
-            className="inline-flex items-center rounded-lg bg-muted border border-border p-0.5"
+            className="inline-flex items-center rounded-full *:rounded-full! bg-muted border border-border p-0.5"
           >
             <button
               type="button"
               data-testid="profile-menu-theme-light"
               aria-pressed={themeId === "light"}
               onClick={() => onSetTheme("light")}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
                 themeId === "light"
                   ? "bg-card text-foreground border border-border font-semibold"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -95,7 +95,7 @@ export function ProfileMenu({
               data-testid="profile-menu-theme-dark"
               aria-pressed={themeId === "dark"}
               onClick={() => onSetTheme("dark")}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer ${
                 themeId === "dark"
                   ? "bg-card text-foreground border border-border font-semibold"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -111,9 +111,7 @@ export function ProfileMenu({
       {/* Profile Switcher (only when > 1 profile exists) */}
       {hasMultipleProfiles && (
         <div className="py-1 border-b border-border/70">
-          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Switch Profile
-          </div>
+          <div className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Switch Profile</div>
           <div className="space-y-0.5 max-h-32 overflow-y-auto">
             {profiles.map((p) => {
               const isCurrent = p.id === activeProfile.id;

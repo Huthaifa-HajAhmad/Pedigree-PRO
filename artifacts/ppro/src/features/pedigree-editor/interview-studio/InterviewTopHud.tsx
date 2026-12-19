@@ -46,7 +46,7 @@ export function InterviewTopHud({
           title="Undo (Ctrl+Z)"
           disabled={!canUndo}
           onClick={onUndo}
-          className="grid size-11 place-items-center rounded-md transition-colors hover:bg-accent disabled:opacity-35"
+          className="grid size-11 place-items-center rounded-full transition-colors hover:bg-accent disabled:opacity-35"
         >
           <Undo2 size={17} />
         </button>
@@ -56,7 +56,7 @@ export function InterviewTopHud({
           title="Redo (Ctrl+Y)"
           disabled={!canRedo}
           onClick={onRedo}
-          className="grid size-11 place-items-center rounded-md transition-colors hover:bg-accent disabled:opacity-35"
+          className="grid size-11 place-items-center rounded-full transition-colors hover:bg-accent disabled:opacity-35"
         >
           <Redo2 size={17} />
         </button>
@@ -65,7 +65,7 @@ export function InterviewTopHud({
           data-testid="button-interview-spotlight"
           aria-pressed={spotlightOn}
           onClick={onToggleSpotlight}
-          className={`min-h-[44px] min-w-[44px] px-3 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors active:scale-[0.97] ${
+          className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors active:scale-[0.97] ${
             spotlightOn ? "bg-primary/10 text-primary" : "bg-transparent text-foreground hover:bg-accent"
           }`}
         >
@@ -79,7 +79,7 @@ export function InterviewTopHud({
           aria-label="Exit family interview"
           title="Exit Family Interview"
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors active:scale-[0.97]"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-colors active:scale-[0.97]"
         >
           <X className="w-4 h-4" />
         </button>

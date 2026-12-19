@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { InbreedingInfoModal } from "../modals/InbreedingInfoModal";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
+import { SelectField } from "@/components/ui/select-field";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import { calculateInbreeding, createKinshipEvaluator } from "@/lib/inbreeding";
 import { computeAutoLabels } from "@/lib/pedigree-labels";
@@ -51,7 +52,7 @@ export function RiskCalculatorPanel({
   return (
     <div className="space-y-4">
       {/* Mode tabs - styled as a segmented control */}
-      <div className="bg-muted/60 border border-border/60 rounded-lg p-1">
+      <div className="bg-muted/60 border border-border/60 rounded-full *:rounded-full! p-1">
         <div className="grid grid-cols-4 gap-1">
           {MODES.map((m) => (
             <button
@@ -80,7 +81,7 @@ export function RiskCalculatorPanel({
               <div className="flex justify-between items-center mb-1.5">
                 <span className="text-xs font-medium text-foreground leading-tight pr-2">{e.label}</span>
                 <span
-                  className="text-xs font-bold flex-shrink-0 px-1.5 py-0.5 rounded bg-background border border-border/50"
+                  className="text-xs font-semibold flex-shrink-0 px-1.5 py-0.5 rounded bg-background border border-border/50"
                   style={{ color: colors.text }}
                 >
                   {e.percent}
@@ -112,7 +113,7 @@ export function RiskCalculatorPanel({
 
         {result.mathSteps && result.mathSteps.length > 0 && (
           <details className="pt-2 mt-2 border-t border-border/40">
-            <summary className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground outline-none select-none">
+            <summary className="text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground outline-none select-none">
               Calculation Math Steps
             </summary>
             <div className="mt-2 pl-2 border-l border-primary/30 space-y-1.5">
@@ -255,10 +256,10 @@ export function RiskPanelSidebar({
             ] as const
           ).map(({ label, value, color }) => (
             <div key={label} className="border border-border/80 rounded-lg p-2 text-center bg-card/50">
-              <div className="text-xl font-bold" style={{ color: color ?? "inherit" }}>
+              <div className="text-xl font-semibold" style={{ color: color ?? "inherit" }}>
                 {value}
               </div>
-              <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">{label}</div>
+              <div className="text-[11px] text-muted-foreground font-medium">{label}</div>
             </div>
           ))}
         </div>
@@ -267,31 +268,16 @@ export function RiskPanelSidebar({
       {mode === "AR" && (
         <PanelSection title="Carrier Settings">
           <div className="space-y-1.5">
-            <label
-              htmlFor="carrier-rate-select"
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider"
-            >
+            <label htmlFor="carrier-rate-select" className="text-[11px] font-medium text-muted-foreground">
               Population Carrier Rate
             </label>
-            <select
+            <SelectField
               id="carrier-rate-select"
-              value={CARRIER_RATES.some((r) => Math.abs(r.value - carrierRate) < 0.0001) ? carrierRate : -1}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value);
-                if (val !== -1) {
-                  setCarrierRate(val);
-                } else {
-                  setCarrierRate(1 / 100);
-                }
-              }}
-              className="w-full text-xs bg-background border border-border/80 rounded-lg px-2.5 py-1.5 text-foreground outline-none hover:bg-accent/20 focus:border-muted-foreground/45 transition-all duration-200"
-            >
-              {CARRIER_RATES.map((r) => (
-                <option key={r.label} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
+              value={String(CARRIER_RATES.find((r) => Math.abs(r.value - carrierRate) < 0.0001)?.value ?? -1)}
+              onValueChange={(next) => setCarrierRate(next === "-1" ? 1 / 100 : Number(next))}
+              className="text-xs"
+              options={CARRIER_RATES.map((r) => ({ value: String(r.value), label: r.label }))}
+            />
 
             {!CARRIER_RATES.slice(0, 4).some((r) => Math.abs(r.value - carrierRate) < 0.0001) && (
               <div className="flex gap-2 items-center mt-1.5">
@@ -319,20 +305,20 @@ export function RiskPanelSidebar({
           <p className="text-xs text-muted-foreground italic">No individuals on canvas yet.</p>
         ) : (
           <>
-            <select
+            <SelectField
               id="risk-individual-select"
+              aria-label="Individual"
               value={effectiveFocusId ?? ""}
-              onChange={(e) => setFocusId(e.target.value || null)}
-              className="w-full text-xs bg-background border border-border/80 rounded-lg px-2.5 py-1.5 mb-2 text-foreground outline-none hover:bg-accent/20 focus:border-muted-foreground/45 focus-visible:ring-0 transition-all duration-200"
-            >
-              <option value="">— select individual —</option>
-              {validNodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {getDisplayName(n)}
-                  {n.proband ? " (Proband)" : n.affected ? " (Aff)" : n.carrier ? " (Carrier)" : ""}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setFocusId(next || null)}
+              className="mb-2 text-xs"
+              options={[
+                { value: "", label: "Select individual" },
+                ...validNodes.map((n) => ({
+                  value: n.id,
+                  label: `${getDisplayName(n)}${n.proband ? " (Proband)" : n.affected ? " (Aff)" : n.carrier ? " (Carrier)" : ""}`,
+                })),
+              ]}
+            />
 
             {focusResult && focusNode && (
               <RiskCalculatorPanel result={focusResult} mode={mode} onModeChange={onModeChange} />
@@ -411,7 +397,7 @@ export function RiskPanelSidebar({
                       ({ id: res.nodeId, type: "unknown", label: res.label } as any),
                   )}
                 </span>
-                <span className="text-xs font-bold text-primary bg-background border border-border/50 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-semibold text-primary bg-background border border-border/50 px-1.5 py-0.5 rounded">
                   F = {(res.fValue * 100).toFixed(2)}%
                 </span>
               </div>
@@ -437,7 +423,7 @@ export function RiskPanelSidebar({
       )}
 
       <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg p-3 space-y-1 mt-4 mx-3 mb-2">
-        <div className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+        <div className="text-[11px] font-medium text-amber-600 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5" /> Clinical Disclaimer
         </div>
         <p className="text-[10px] text-muted-foreground leading-relaxed font-sans">

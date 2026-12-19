@@ -87,7 +87,7 @@ function Finding({
       {(item.kind === "children" || item.kind === "siblings") && (
         <button
           type="button"
-          className="min-h-11 rounded-lg border px-3 text-xs font-medium hover:bg-muted"
+          className="min-h-11 rounded-full border px-3 text-xs font-medium hover:bg-muted"
           onClick={() => onUpdateNode(item.id, (n) => ({ ...n, interview: { ...n.interview, [field]: undefined } }))}
         >
           Clear “none” answer
@@ -97,7 +97,7 @@ function Finding({
         <button
           type="button"
           data-testid={"review-mark-parents-unknown-" + item.id}
-          className="min-h-11 rounded-lg border px-3 text-xs font-medium hover:bg-muted"
+          className="min-h-11 rounded-full border px-3 text-xs font-medium hover:bg-muted"
           onClick={() =>
             onUpdateNode(item.id, (n) => ({
               ...n,

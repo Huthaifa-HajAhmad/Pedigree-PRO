@@ -44,7 +44,6 @@ export function PropertiesPanel({
           canvasNodes={canvasNodes}
           canvasEdges={canvasEdges}
           autoLabels={autoLabels}
-          onUpdateSelectedNode={onUpdateSelectedNode}
           onBulkUpdate={onBulkUpdate}
           onDeleteSelected={onDeleteSelected}
           onAlignSelected={onAlignSelected}

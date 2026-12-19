@@ -14,17 +14,17 @@ export function RecentPatients({ patients, totalCount, pedigreeCountByPatient }:
   if (patients.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="rounded-2xl border border-border bg-card surface-raised overflow-hidden">
       <div className="h-12 px-4 border-b border-border flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-sm font-semibold text-foreground truncate">Patients</h2>
-          <span className="text-[11px] font-medium text-muted-foreground border border-border bg-muted px-1.5 py-0.5 rounded-md tabular-nums">
+          <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">
             {totalCount}
           </span>
         </div>
         <Link
           href="/patients"
-          className="h-7 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-7 px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           All
           <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -40,16 +40,16 @@ export function RecentPatients({ patients, totalCount, pedigreeCountByPatient }:
               href={`/patients/${patient.id}`}
               className="px-4 py-2.5 flex items-center gap-3 hover:bg-muted transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <span className="w-7 h-7 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
                 <PatientSexGlyph sex={patient.sex} />
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-medium text-foreground truncate">{formatPatientName(patient)}</div>
+                <div className="text-[13px] font-medium text-foreground truncate">{formatPatientName(patient)}</div>
                 {patient.referral_reason && (
-                  <div className="text-[11px] text-muted-foreground truncate mt-0.5">{patient.referral_reason}</div>
+                  <div className="text-xs text-muted-foreground truncate mt-0.5">{patient.referral_reason}</div>
                 )}
               </div>
-              <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+              <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                 {chartCount} {chartCount === 1 ? "chart" : "charts"}
               </span>
               <ChevronRight

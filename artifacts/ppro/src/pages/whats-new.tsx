@@ -1,20 +1,6 @@
 import { Heart, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { RELEASE_SINCE_1_5_1, type ReleaseEntry, type ReleaseSection } from "@/data/release-since-1-5-1";
 import { getAppVersion } from "@/lib/version";
-
-interface ReleaseEntry {
-  title: string;
-  tag?: "Editor & UI" | "Clinical" | "Security" | "Export & Sync";
-  description: ReactNode;
-}
-
-interface ReleaseSection {
-  version: string;
-  date: string;
-  isLatest?: boolean;
-  summary?: string;
-  entries: ReleaseEntry[];
-}
 
 const CODE_CLS = "font-mono text-[11px] px-1 py-0.5 rounded bg-muted text-foreground";
 
@@ -26,10 +12,10 @@ const TAG_STYLES: Record<NonNullable<ReleaseEntry["tag"]>, string> = {
 };
 
 const CHANGELOG_RELEASES: ReleaseSection[] = [
+  RELEASE_SINCE_1_5_1,
   {
     version: "Version 1.5.1",
     date: "December 2026",
-    isLatest: true,
     summary: "Universal macOS desktop packaging fix and full cross-platform 1.5 release parity.",
     entries: [
       {
@@ -395,8 +381,8 @@ export default function WhatsNewPage() {
     <section className="max-w-3xl mx-auto px-5 sm:px-7 py-6 sm:py-8 space-y-8">
       <header className="flex items-start justify-between gap-4 border-b border-border/70 pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4.5 h-4.5 text-primary" aria-hidden="true" />
+          <div className="w-10 h-10 rounded-[12px] bg-action text-action-foreground surface-action flex items-center justify-center shrink-0">
+            <Sparkles className="w-4.5 h-4.5" aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">What&apos;s New</h1>
@@ -405,7 +391,7 @@ export default function WhatsNewPage() {
             </p>
           </div>
         </div>
-        <span className="font-mono text-[11px] text-muted-foreground bg-muted/70 border border-border/70 px-2 py-1 rounded-md shrink-0 tabular-nums">
+        <span className="text-xs font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full shrink-0 tabular-nums">
           {getAppVersion()}
         </span>
       </header>
@@ -427,7 +413,7 @@ export default function WhatsNewPage() {
             <div className="flex items-center flex-wrap gap-2">
               <h2 className="text-sm font-semibold text-foreground tracking-tight">{release.version}</h2>
               {release.isLatest && (
-                <span className="bg-primary/10 text-primary border border-primary/20 text-[10px] px-1.5 py-0.5 rounded-md font-semibold uppercase tracking-wider">
+                <span className="bg-primary/10 text-primary border border-primary/20 text-[11px] px-2 py-0.5 rounded-full font-medium">
                   Latest
                 </span>
               )}
@@ -452,7 +438,7 @@ export default function WhatsNewPage() {
                       <strong className="font-semibold text-foreground">{entry.title}</strong>
                       {entry.tag && (
                         <span
-                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none ${TAG_STYLES[entry.tag]}`}
+                          className={`text-[10px] font-medium px-2 py-0.5 rounded-full border leading-none ${TAG_STYLES[entry.tag]}`}
                         >
                           {entry.tag}
                         </span>

@@ -1,48 +1,53 @@
 /* ─── Base Styles (Neutral Foundations) ───────────────────────────────── */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
   /* Default Light Mode Base */
-  --background: 210 33% 97%;
-  --foreground: 222 47% 11%;
-  --border: 214 32% 88%;
-  --input: 214 32% 88%;
+  --background: 240 14% 99%;
+  --foreground: 240 8% 9%;
+  --border: 240 6% 90%;
+  --input: 240 6% 88%;
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 25% 85%;
+  --card-foreground: 240 8% 9%;
+  --card-border: 240 6% 88%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 85%;
-  --secondary: 210 40% 93%;
-  --secondary-foreground: 215 25% 27%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 19% 40%;
-  --destructive: 0 72% 51%;
+  --popover-foreground: 240 8% 9%;
+  --popover-border: 240 6% 88%;
+  --secondary: 240 6% 94%;
+  --secondary-foreground: 240 6% 20%;
+  --muted: 240 7% 95.5%;
+  --muted-foreground: 240 4% 41%;
+  --destructive: 0 72% 44%;
   --destructive-foreground: 0 0% 98%;
-  --sidebar: 210 40% 95%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 214 25% 86%;
-  --sidebar-accent: 214 32% 91%;
-  --sidebar-accent-foreground: 215 25% 27%;
+  --sidebar: 240 7% 96%;
+  --sidebar-foreground: 240 8% 9%;
+  --sidebar-border: 240 6% 89%;
+  --sidebar-accent: 240 6% 92%;
+  --sidebar-accent-foreground: 240 6% 20%;
 
-  --secondary-border: hsl(214 30% 80%);
-  --muted-border: hsl(214 25% 82%);
+  /* Main action buttons use ink, so the accent colour is free to mean "selected" or "data". */
+  --action: 240 7% 13%;
+  --action-foreground: 0 0% 100%;
+  --action-hover: 240 6% 21%;
+
+  --secondary-border: hsl(240 6% 88%);
+  --muted-border: hsl(240 6% 87%);
   --destructive-border: hsl(0 72% 44%);
-  --sidebar-accent-border: hsl(214 30% 80%);
+  --sidebar-accent-border: hsl(240 6% 87%);
 
   /* Default Blue Accent (Light) */
   --accent-hex: #2563eb;
   --glow-strong: rgba(37, 99, 235, 0.45);
   --glow-soft: rgba(37, 99, 235, 0.18);
   --grid-line: rgba(37, 99, 235, 0.05);
-  --glass-bg: rgba(238, 240, 244, 0.92);
+  --glass-bg: rgba(246, 246, 248, 0.92);
   --glass-bdr: rgba(37, 99, 235, 0.12);
-  --button-outline: rgba(37, 99, 235, 0.12);
+  --button-outline: hsl(240 6% 88%);
   --badge-outline: rgba(37, 99, 235, 0.07);
-  --elevate-1: rgba(37, 99, 235, 0.04);
-  --elevate-2: rgba(37, 99, 235, 0.08);
+  --elevate-1: rgba(20, 20, 24, 0.035);
+  --elevate-2: rgba(20, 20, 24, 0.07);
   --ring: 221 83% 53%;
   --primary: 221 83% 53%;
   --primary-foreground: 0 0% 100%;
@@ -55,99 +60,80 @@
   --accent-border: hsl(214 80% 85%);
   --sidebar-primary-border: hsl(221 83% 45%);
 
-  --shadow-2xs: 0px 1px 0px 0px rgba(37, 99, 235, 0.05);
-  --shadow-xs: 0px 1px 2px 0px rgba(37, 99, 235, 0.07);
-  --shadow-sm: 0px 1px 3px 0px rgba(37, 99, 235, 0.09);
-  --shadow: 0px 2px 6px 0px rgba(37, 99, 235, 0.09);
-  --shadow-md: 0px 4px 10px 0px rgba(37, 99, 235, 0.11);
-  --shadow-lg: 0px 8px 16px 0px rgba(37, 99, 235, 0.13);
+  --shadow-2xs: 0px 1px 0px 0px rgba(20, 20, 24, 0.05);
+  --shadow-xs: 0px 1px 2px 0px rgba(20, 20, 24, 0.07);
+  --shadow-sm: 0px 1px 3px 0px rgba(20, 20, 24, 0.09);
+  --shadow: 0px 2px 6px 0px rgba(20, 20, 24, 0.09);
+  --shadow-md: 0px 4px 10px 0px rgba(20, 20, 24, 0.11);
+  --shadow-lg: 0px 8px 16px 0px rgba(20, 20, 24, 0.13);
 }
 
 .dark {
   /* Dark Mode Base */
-  --background: 222 28% 6.5%;
-  --foreground: 220 14% 93%;
-  --border: 222 22% 17%;
-  --input: 222 22% 17%;
-  --card: 222 26% 9%;
-  --card-foreground: 220 14% 93%;
-  --card-border: 222 22% 19%;
-  --popover: 222 28% 8%;
-  --popover-foreground: 220 14% 93%;
-  --popover-border: 222 22% 18%;
-  --secondary: 222 20% 14%;
-  --secondary-foreground: 220 12% 78%;
-  --muted: 222 22% 11%;
-  --muted-foreground: 220 12% 55%;
-  --destructive: 0 68% 55%;
-  --destructive-foreground: 0 0% 100%;
-  --sidebar: 222 30% 5.5%;
-  --sidebar-foreground: 220 12% 85%;
-  --sidebar-border: 222 22% 14%;
-  --sidebar-accent: 222 22% 12%;
-  --sidebar-accent-foreground: 220 12% 75%;
+  --background: 240 5% 8.5%;
+  --foreground: 240 6% 95%;
+  --border: 240 4% 18%;
+  --input: 240 4% 22%;
+  --card: 240 4% 11%;
+  --card-foreground: 240 6% 95%;
+  --card-border: 240 4% 20%;
+  --popover: 240 4% 12%;
+  --popover-foreground: 240 6% 95%;
+  --popover-border: 240 4% 21%;
+  --secondary: 240 4% 17%;
+  --secondary-foreground: 240 5% 84%;
+  --muted: 240 4% 14.5%;
+  --muted-foreground: 240 4% 64%;
+  --destructive: 0 80% 69%;
+  --destructive-foreground: 240 8% 9%;
+  --sidebar: 240 6% 5.5%;
+  --sidebar-foreground: 240 5% 90%;
+  --sidebar-border: 240 4% 16%;
+  --sidebar-accent: 240 4% 13%;
+  --sidebar-accent-foreground: 240 5% 82%;
 
-  --secondary-border: hsl(222 20% 22%);
-  --muted-border: hsl(222 18% 20%);
+  --action: 240 6% 92%;
+  --action-foreground: 240 8% 9%;
+  --action-hover: 0 0% 100%;
+
+  --secondary-border: hsl(240 4% 24%);
+  --muted-border: hsl(240 4% 22%);
   --destructive-border: hsl(0 68% 45%);
-  --sidebar-accent-border: hsl(222 20% 18%);
+  --sidebar-accent-border: hsl(240 4% 20%);
 
   /* Default Indigo Accent (Dark) */
   --accent-hex: #6475f7;
   --glow-strong: rgba(100, 117, 247, 0.55);
   --glow-soft: rgba(100, 117, 247, 0.22);
   --grid-line: rgba(100, 117, 247, 0.035);
-  --glass-bg: rgba(22, 24, 40, 0.9);
+  --glass-bg: rgba(26, 26, 29, 0.9);
   --glass-bdr: rgba(100, 117, 247, 0.14);
-  --button-outline: rgba(100, 117, 247, 0.14);
+  --button-outline: hsl(240 4% 24%);
   --badge-outline: rgba(100, 117, 247, 0.08);
-  --elevate-1: rgba(100, 117, 247, 0.05);
-  --elevate-2: rgba(100, 117, 247, 0.1);
+  --elevate-1: rgba(255, 255, 255, 0.045);
+  --elevate-2: rgba(255, 255, 255, 0.09);
   --ring: 235 75% 62%;
   --primary: 235 75% 62%;
-  --primary-foreground: 0 0% 100%;
+  /* Accent colours are light in dark mode, so text on top of them is dark. */
+  --primary-foreground: 240 8% 9%;
   --accent: 235 40% 18%;
   --accent-foreground: 235 75% 75%;
   --sidebar-primary: 235 75% 62%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary-foreground: 240 8% 9%;
   --sidebar-ring: 235 75% 62%;
   --primary-border: hsl(235 75% 52%);
   --accent-border: hsl(235 30% 26%);
   --sidebar-primary-border: hsl(235 75% 52%);
 
-  --shadow-2xs: 0px 1px 0px 0px rgba(100, 117, 247, 0.06);
-  --shadow-xs: 0px 1px 2px 0px rgba(100, 117, 247, 0.08);
-  --shadow-sm: 0px 1px 3px 0px rgba(100, 117, 247, 0.1);
-  --shadow: 0px 2px 6px 0px rgba(100, 117, 247, 0.12);
-  --shadow-md: 0px 4px 10px 0px rgba(100, 117, 247, 0.14);
-  --shadow-lg: 0px 8px 20px 0px rgba(100, 117, 247, 0.16);
+  --shadow-2xs: 0px 1px 0px 0px rgba(0, 0, 0, 0.4);
+  --shadow-xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.4);
+  --shadow: 0px 2px 6px 0px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0px 4px 10px 0px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0px 8px 20px 0px rgba(0, 0, 0, 0.4);
 }
 
-/* Force Light-Theme override context for Canvas elements */
+/* The chart itself. Its light colours come from .canvas-spared, which always surrounds it. */
 .theme-light-canvas {
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-  --border: 214 32% 88%;
-  --input: 214 32% 88%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 25% 85%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 85%;
-  --secondary: 210 40% 93%;
-  --secondary-foreground: 215 25% 27%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --destructive: 0 72% 51%;
-  --destructive-foreground: 0 0% 98%;
-  --sidebar: 0 0% 96%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 214 25% 86%;
-  --sidebar-accent: 210 40% 92%;
-  --sidebar-accent-foreground: 215 25% 27%;
-  --secondary-border: hsl(214 30% 80%);
-  --muted-border: hsl(214 25% 82%);
-  --destructive-border: hsl(0 72% 44%);
-  --sidebar-accent-border: hsl(214 30% 80%);
+  border: 1px solid var(--glass-bdr);
 }

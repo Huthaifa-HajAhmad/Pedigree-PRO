@@ -1,6 +1,8 @@
 import { ArrowRight, ClipboardList, LayoutTemplate, Wand2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
+import { KeyboardGuide } from "@/features/pedigree-editor/overlay/launchpad/KeyboardGuide";
+import { TrackpadGuide } from "@/features/pedigree-editor/overlay/launchpad/TrackpadGuide";
 import { HelpCenterDialog } from "@/features/pedigree-editor/toolbar/groups/help/HelpCenterDialog";
 import { PedigreeWizardDialog } from "@/features/pedigree-editor/toolbar/groups/PedigreeWizardDialog";
 
@@ -31,14 +33,6 @@ function focusCanvasIfStranded() {
   canvas.focus({ preventScroll: true });
 }
 
-function Key({ children }: { children: string }) {
-  return (
-    <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-border bg-muted px-1.5 font-mono text-xs font-medium text-foreground">
-      {children}
-    </kbd>
-  );
-}
-
 /**
  * First-run guidance that lives inside the empty canvas instead of a modal.
  * The canvas and ribbon stay fully usable around it, and it disappears as soon as
@@ -63,13 +57,13 @@ export function EmptyCanvasLaunchpad({
   );
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4">
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4 [container-type:size]">
       <section
         aria-labelledby={headingId}
         // The delayed fade hides the single frame where an existing pedigree is
         // still empty before its saved canvas hydrates.
         style={{ animationDelay: "120ms", animationFillMode: "backwards" }}
-        className="pointer-events-auto w-full max-w-[34rem] rounded-xl border border-border bg-card p-6 shadow-[0_18px_40px_-24px_rgba(15,23,42,0.35)] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-7"
+        className="pointer-events-auto max-h-full w-full max-w-[40rem] overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-[0_18px_40px_-24px_rgba(15,23,42,0.35)] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-7"
       >
         <h2 id={headingId} className="text-lg font-semibold tracking-tight text-foreground">
           Start this pedigree
@@ -82,7 +76,7 @@ export function EmptyCanvasLaunchpad({
           type="button"
           data-testid="button-start-family-interview"
           onClick={onStartInterview}
-          className="group mt-5 flex w-full items-center gap-4 rounded-lg bg-primary p-4 text-left text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="group mt-5 flex w-full items-center gap-4 rounded-lg bg-action p-4 text-left text-action-foreground surface-action transition-colors hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-foreground/15">
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
@@ -137,29 +131,10 @@ export function EmptyCanvasLaunchpad({
               All shortcuts
             </button>
           </div>
-          <dl data-testid="launchpad-keys" className="mt-2.5 space-y-2 text-sm text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <dt className="sr-only">Add a person</dt>
-              <dd className="flex items-center gap-1.5">
-                <Key>M</Key>
-                <Key>F</Key>
-                <Key>U</Key>
-                <span className="ml-1">add a male, female or unknown person</span>
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <dt className="whitespace-nowrap">With one selected</dt>
-              <dd className="flex items-center gap-1.5 whitespace-nowrap">
-                <Key>R</Key> partner
-              </dd>
-              <dd className="flex items-center gap-1.5 whitespace-nowrap">
-                <Key>B</Key> sibling
-              </dd>
-              <dd className="flex items-center gap-1.5 whitespace-nowrap">
-                <Key>C</Key> child
-              </dd>
-            </div>
-          </dl>
+          <div className="mt-2 grid gap-x-8 gap-y-4 @2xl:grid-cols-[auto_minmax(0,1fr)]">
+            <KeyboardGuide />
+            <TrackpadGuide />
+          </div>
         </div>
       </section>
 

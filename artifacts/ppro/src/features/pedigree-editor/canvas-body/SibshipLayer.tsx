@@ -2,6 +2,7 @@ import React, { memo, useMemo } from "react";
 import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
 import type { CanvasRoutingIndex } from "@/features/pedigree-editor/canvas/canvasUtils";
 import type { PedigreeNode, CanvasData, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
+import type { BentLineTarget } from "@/features/pedigree-editor/hooks/use-bent-line-fixes";
 import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
 
@@ -16,6 +17,7 @@ export const SibshipLayer = memo(function SibshipLayer({
   onSibshipDoubleClick,
   onShowHint,
   onHideHint,
+  onBentLineOpen,
   effectivePlaceholderIds,
   routingIndex,
   spotlightNeighborIds,
@@ -31,6 +33,7 @@ export const SibshipLayer = memo(function SibshipLayer({
   onSibshipDoubleClick?: (e: React.MouseEvent) => void;
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
+  onBentLineOpen?: (target: BentLineTarget) => void;
   effectivePlaceholderIds?: ReadonlySet<string>;
   routingIndex?: CanvasRoutingIndex;
   spotlightNeighborIds?: ReadonlySet<string> | null;
@@ -121,6 +124,7 @@ export const SibshipLayer = memo(function SibshipLayer({
               onDoubleClick={onSibshipDoubleClick}
               onShowHint={onShowHint}
               onHideHint={onHideHint}
+              onBentLineOpen={onBentLineOpen}
               effectivePlaceholderIds={effectivePlaceholderIds}
               routingIndex={routingIndex}
             />

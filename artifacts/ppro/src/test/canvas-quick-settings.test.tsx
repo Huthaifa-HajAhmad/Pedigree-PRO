@@ -107,7 +107,7 @@ describe("CanvasQuickSettingsPopover", () => {
       </CanvasConfigProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Consang." }));
+    fireEvent.click(screen.getByRole("button", { name: "Consanguinity" }));
     expect(onUpdateEdgeType).toHaveBeenCalledWith("e1", "consanguinity");
 
     fireEvent.change(screen.getByLabelText("Line thickness"), { target: { value: "3" } });
