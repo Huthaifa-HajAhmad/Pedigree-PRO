@@ -21,6 +21,7 @@ All notable changes to the Pedigree PRO project.
 ### Changed
 
 - **Share links leave out earlier versions**: tick "Include earlier versions" to send them. A .ppro file export still includes them.
+- **Deleting a pedigree turns its share links off**: the delete window says how many links still work. Tick "Keep the links working" to leave them open until they expire. If a link cannot be turned off, the pedigree is not deleted.
 - **Viewing a shared pedigree needs no profile**: the app asks for one only when you save the pedigree.
 - **The .ppro export is described correctly**: the file is not encrypted, and the Export window now says so.
 - **Clearer fields and dropdown lists**: text fields have a softer focus ring, and every dropdown list in the app now opens in the app's own style.

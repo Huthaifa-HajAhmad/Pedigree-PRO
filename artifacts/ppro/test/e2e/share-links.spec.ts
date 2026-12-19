@@ -92,6 +92,30 @@ test.describe("Sharing a pedigree by link", () => {
     expect(relay.shares.size).toBe(1);
   });
 
+  test("deleting a pedigree turns its links off, and never leaves them behind by accident", async ({ page }) => {
+    await openShareWindow(page, "To delete");
+    const id = page.url().split("/").pop()!;
+    await createLink(page);
+    await page.keyboard.press("Escape");
+    await page.getByTestId("button-delete-pedigree").click();
+    const dialog = page.getByRole("dialog", { name: "Delete pedigree" });
+    await expect(dialog.getByText("1 share link still works.")).toBeVisible();
+
+    relay.online = false;
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("the pedigree was not deleted");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    // The same question is asked on the Pedigrees page.
+    relay.online = true;
+    await page.evaluate(() => window.history.pushState(null, "", "/pedigrees"));
+    await page.getByTestId(`button-delete-${id}`).click();
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId(`button-delete-${id}`)).toHaveCount(0);
+    expect(relay.shares.size).toBe(0);
+  });
+
   test("without the relay no link is made and the file export is offered", async ({ page }) => {
     relay.online = false;
     await openShareWindow(page, "Offline");

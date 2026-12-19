@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListPedigrees,
-  useDeletePedigree,
   useCreatePedigree,
   useListPatients,
   useListProfiles,
@@ -17,8 +16,8 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation } from "wouter";
 import { z } from "zod";
 import { ImportDialog } from "@/components/ImportDialog";
+import { DeletePedigreeDialog } from "@/components/share/DeletePedigreeDialog";
 import { OpenShareLinkDialog } from "@/components/share/OpenShareLinkDialog";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorDialog } from "@/components/shared/ErrorDialog";
 import { FormLayout } from "@/components/shared/FormLayout";
@@ -63,10 +62,7 @@ export default function Pedigrees() {
   }, [search]);
   const [open, setOpen] = useState(false);
   const [isPreparingSubmit, setIsPreparingSubmit] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmProps, setConfirmProps] = useState<{ title: string; message: string; onConfirm: () => void } | null>(
-    null,
-  );
+  const [pedigreeToDelete, setPedigreeToDelete] = useState<{ id: number; title: string } | null>(null);
   const [errorDialog, setErrorDialog] = useState<{
     open: boolean;
     title: string;
@@ -86,7 +82,6 @@ export default function Pedigrees() {
   const { data: pedigrees, isLoading } = useListPedigrees({ search: debouncedSearch || undefined });
   const { data: patients } = useListPatients();
   const { data: profiles } = useListProfiles();
-  const deletePedigree = useDeletePedigree();
   const createPedigree = useCreatePedigree();
   const { openTab, closeTab, pruneStaleTabs } = usePedigreeTabs();
 
@@ -213,31 +208,6 @@ export default function Pedigrees() {
     ) : (
       <ArrowDown className="w-3 h-3 text-primary" />
     );
-  };
-
-  const handleDelete = (id: number, title: string) => {
-    setConfirmProps({
-      title: "Delete pedigree",
-      message: `Delete "${title}"? This cannot be undone.`,
-      onConfirm: () => {
-        deletePedigree.mutate(id, {
-          onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
-            closeTab(id);
-            setConfirmOpen(false);
-          },
-          onError: (error) => {
-            setConfirmOpen(false);
-            showErrorDialog(
-              "Failed to delete pedigree",
-              "The pedigree could not be deleted. See details below.",
-              error,
-            );
-          },
-        });
-      },
-    });
-    setConfirmOpen(true);
   };
 
   return (
@@ -403,7 +373,7 @@ export default function Pedigrees() {
                   <button
                     type="button"
                     data-testid={`button-delete-${p.id}`}
-                    onClick={() => handleDelete(p.id, p.title)}
+                    onClick={() => setPedigreeToDelete({ id: p.id, title: p.title })}
                     className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10"
                     title="Delete pedigree"
                     aria-label={`Delete pedigree ${p.title}`}
@@ -417,17 +387,13 @@ export default function Pedigrees() {
         </div>
       </div>
 
-      {confirmProps && (
-        <ConfirmDialog
-          open={confirmOpen}
-          title={confirmProps.title}
-          message={confirmProps.message}
-          variant="destructive"
-          confirmLabel="Delete"
-          isPending={deletePedigree.isPending}
-          onConfirm={confirmProps.onConfirm}
-          onCancel={() => {
-            if (!deletePedigree.isPending) setConfirmOpen(false);
+      {pedigreeToDelete && (
+        <DeletePedigreeDialog
+          pedigree={pedigreeToDelete}
+          onClose={() => setPedigreeToDelete(null)}
+          onDeleted={(id) => {
+            closeTab(id);
+            setPedigreeToDelete(null);
           }}
         />
       )}
