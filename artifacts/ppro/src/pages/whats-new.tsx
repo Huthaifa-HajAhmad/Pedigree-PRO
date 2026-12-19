@@ -1,20 +1,6 @@
 import { Heart, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { RELEASE_SINCE_1_5_1, type ReleaseEntry, type ReleaseSection } from "@/data/release-since-1-5-1";
 import { getAppVersion } from "@/lib/version";
-
-interface ReleaseEntry {
-  title: string;
-  tag?: "Editor & UI" | "Clinical" | "Security" | "Export & Sync";
-  description: ReactNode;
-}
-
-interface ReleaseSection {
-  version: string;
-  date: string;
-  isLatest?: boolean;
-  summary?: string;
-  entries: ReleaseEntry[];
-}
 
 const CODE_CLS = "font-mono text-[11px] px-1 py-0.5 rounded bg-muted text-foreground";
 
@@ -26,10 +12,10 @@ const TAG_STYLES: Record<NonNullable<ReleaseEntry["tag"]>, string> = {
 };
 
 const CHANGELOG_RELEASES: ReleaseSection[] = [
+  RELEASE_SINCE_1_5_1,
   {
     version: "Version 1.5.1",
     date: "December 2026",
-    isLatest: true,
     summary: "Universal macOS desktop packaging fix and full cross-platform 1.5 release parity.",
     entries: [
       {

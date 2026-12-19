@@ -19,12 +19,16 @@ All notable changes to the Pedigree PRO project.
 - **Share log**: the app's database now records each new link and each revoked link, on desktop and in the browser.
 - **Keyboard and trackpad guide on an empty chart**: a small keyboard shows the drawing keys, and an animated trackpad plays each gesture the chart supports: move around, zoom, select people, open the person menu. Pick a gesture to keep it on show. It stays still if your system asks for less motion.
 
+- **Symptom suggestions that work offline**: adding a feature in the interview suggests terms from the Human Phenotype Ontology (HPO, release v2026-12-09). Nothing typed leaves the device.
+
 ### Changed
 
 - **Share links leave out earlier versions**: tick "Include earlier versions" to send them. A .ppro file export still includes them.
 - **Deleting a pedigree turns its share links off**: the delete window says how many links still work. Tick "Keep the links working" to leave them open until they expire. If a link cannot be turned off, the pedigree is not deleted.
 - **Viewing a shared pedigree needs no profile**: the app asks for one only when you save the pedigree.
-- **The .ppro export is described correctly**: the file is not encrypted, and the Export window now says so.
+- **The .ppro export is described correctly**: without a password the file is not encrypted, and the Export window now says so.
+- **Some risk results differ from 1.5.1**: in recessive mode an affected parent now always passes the variant on, and an unaffected parent whose own parents are both carriers counts as a 2 in 3 carrier. People with unknown status are no longer treated as unaffected. Uncle–niece and aunt–nephew couples are accepted, with a warning.
+- **Faster large charts**: dragging, panning, automatic layout and risk results are much quicker on large families.
 - **Clearer fields and dropdown lists**: text fields have a softer focus ring, and every dropdown list in the app now opens in the app's own style.
 - **Simpler sidebar status line**: it shows "Encrypted on this device" and the version. "Online" is gone, because a banner already tells you when you are offline.
 - **New look across the app**: neutral greys, a framed white page inside a grey shell, round buttons, near-black main buttons, and the accent colour kept for selections and data. It covers every page, dialog and editor panel, in light and dark mode.
