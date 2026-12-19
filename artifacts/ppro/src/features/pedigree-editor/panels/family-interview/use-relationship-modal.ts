@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import {
   tryApplyCoupleRelationship,
@@ -79,7 +79,10 @@ export function useRelationshipModal(
 ) {
   const [open, setOpen] = useState(false);
   const [flow, setFlow] = useState<ModalFlowState>(INITIAL_FLOW);
-  const analysis = analyzeCoupleLineage(canvas, nodeId, partnerId);
+  const analysis = useMemo(
+    () => (open ? analyzeCoupleLineage(canvas, nodeId, partnerId) : null),
+    [open, canvas, nodeId, partnerId],
+  );
 
   const commit = (kind: CoupleRelationshipKind, opts: CoupleRelationshipOptions = {}) => {
     const preview = tryApplyCoupleRelationship(canvas, nodeId, partnerId, kind, opts);
@@ -87,7 +90,9 @@ export function useRelationshipModal(
       setFlow({ ...INITIAL_FLOW, errorReason: preview.reason });
       return;
     }
-    onUpdateCanvas((prev) => tryApplyCoupleRelationship(prev, nodeId, partnerId, kind, opts).canvas);
+    onUpdateCanvas((prev) =>
+      prev === canvas ? preview.canvas : tryApplyCoupleRelationship(prev, nodeId, partnerId, kind, opts).canvas,
+    );
     setFlow(INITIAL_FLOW);
     setOpen(false);
   };
@@ -99,7 +104,8 @@ export function useRelationshipModal(
   };
 
   const handleChoice = (kind: CoupleRelationshipKind) => {
-    const next = resolveInitialChoice(analysis, canvas, nodeId, partnerId, kind);
+    const activeAnalysis = analysis ?? analyzeCoupleLineage(canvas, nodeId, partnerId);
+    const next = resolveInitialChoice(activeAnalysis, canvas, nodeId, partnerId, kind);
     if (next.action === "commit") return commit(next.kind, next.opts);
     setFlow({ pendingKind: next.pendingKind, olderPartnerId: next.olderPartnerId, errorReason: null });
   };
@@ -114,7 +120,7 @@ export function useRelationshipModal(
       ? flow.olderPartnerId === nodeId
         ? partnerId
         : nodeId
-      : (analysis.anchoredPartnerId ?? nodeId);
+      : (analysis?.anchoredPartnerId ?? nodeId);
 
   return { ...flow, sideTargetId, open, handleOpenChange, handleChoice, handleOlderSelected, commit };
 }

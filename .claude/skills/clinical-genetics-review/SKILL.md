@@ -10,7 +10,7 @@ Clinical genetics code in Pedigree PRO directly informs genetic counseling and m
 ## Mathematical Models (`inbreeding.ts`, `risk-calculator.ts`)
 
 - **Kinship & Inbreeding (`inbreeding.ts`):**
-  - Use topological-order memoized tabular kinship (`phi(i, j)` via `createKinshipEvaluator`), accounting for `(1 + F_A)` across multi-generation loops.
+  - Use topological-order lazy-memoized tabular kinship (`phi(i, j)` via `createKinshipEvaluator`), accounting for `(1 + F_A)` across multi-generation loops. When evaluating risk or kinship across multiple family members (`RiskCalculatorPanel.tsx`), build one `KinshipEvaluator` once and pass `{ preStripped: true, kinshipEvaluator }` to `computeRisk` so the pedigree DAG is not rebuilt $N$ times.
   - Cycles must return `0` safely without infinite recursion.
 - **Hardy-Weinberg & Recessive Equilibrium (`risk-calculator.ts`):**
   - Derive mutant allele frequency under Wright's equilibrium `q^2(1 - F) + qF`, `P(Aa) = 2pq(1 - F)` when carrier prevalence `P_c <= 0.5`.

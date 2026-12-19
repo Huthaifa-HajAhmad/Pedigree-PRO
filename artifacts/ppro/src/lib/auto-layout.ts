@@ -37,9 +37,18 @@ import {
   swapCouplePartners,
   collectSubtree,
   detectRowCollisions,
+  getRowTolerance,
 } from "./layout-engine";
 import { minimizeCrossings } from "./crossing-minimization";
-import { computeNodeStructuralHash, getCacheEntry, setCacheEntry, checkAndClearCache } from "./layout-cache";
+import {
+  computeNodeStructuralHash,
+  computeWholeGraphLayoutSignature,
+  getCacheEntry,
+  getLastWholeGraphSignature,
+  setCacheEntry,
+  setLastWholeGraphSignature,
+  checkAndClearCache,
+} from "./layout-cache";
 
 function getTwinInfo(
   nodeId: string,
@@ -90,7 +99,61 @@ export function computeAutoLayout<T extends LayoutNode>(
   // ── Adjacency and Generation maps (consolidated) ─────────────────────────
   const adj = buildAdjacency(nodes, edges);
   const { childrenOf, parentsOf, couplesOf, twinTypeOf, twinGroupOf } = adj;
-  const genOf = buildGenerations(nodes, edges);
+
+  const coupleEdgeMap = new Map<string, LayoutEdge>();
+  for (const e of edges) {
+    if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
+      const key = e.sourceId < e.targetId ? `${e.sourceId}|${e.targetId}` : `${e.targetId}|${e.sourceId}`;
+      coupleEdgeMap.set(key, e);
+    }
+  }
+
+  let graphSig: string | null = null;
+  let nodeHashes: Map<string, string> | null = null;
+  if (cfg.enableCache !== false) {
+    const configKey = [
+      nodeGap,
+      genGrid,
+      hSpacing,
+      coupleSpacing,
+      groupGap,
+      twinGapMono,
+      twinGapDizygotic,
+      cfg.canvasCenterX,
+      canvasWidth ?? "",
+    ].join("|");
+    graphSig = computeWholeGraphLayoutSignature(nodes, edges, respectPinned, configKey);
+    nodeHashes = new Map<string, string>();
+    for (const n of nodes) {
+      nodeHashes.set(n.id, computeNodeStructuralHash(n.id, adj));
+    }
+
+    if (graphSig === getLastWholeGraphSignature()) {
+      let allHit = true;
+      const cachedPositions = new Map<string, { x: number; y: number }>();
+      for (const n of nodes) {
+        if (respectPinned && n.pinned) continue;
+        const cached = getCacheEntry(n.id);
+        const hash = nodeHashes.get(n.id);
+        if (!cached || cached.hash !== hash || !isFinite(cached.x) || !isFinite(cached.y)) {
+          allHit = false;
+          break;
+        }
+        cachedPositions.set(n.id, { x: cached.x, y: cached.y });
+      }
+      if (allHit) {
+        const cachedResult = nodes.map((n) => {
+          if (respectPinned && n.pinned) return n;
+          const pos = cachedPositions.get(n.id)!;
+          return { ...n, x: pos.x, y: pos.y };
+        }) as T[];
+        assertLayoutPostconditions(cachedResult, nodes.length);
+        return cachedResult;
+      }
+    }
+  }
+
+  const genOf = buildGenerations(nodes, edges, adj);
 
   // ── Group by generation ─────────────────────────────────────────────────
   const genGroups = new Map<number, string[]>();
@@ -277,16 +340,21 @@ export function computeAutoLayout<T extends LayoutNode>(
       founderGroups.push({ key, ids: groupIds });
     }
 
-    // 4. Build connection graph between founder groups based on child marriages
-    const childrenOfFg = new Map<string, Set<string>>();
+    // 4. Build connection graph between founder groups in O(N + E) via inverted child index
+    const fgKeysByChild = new Map<string, string[]>();
     for (const fg of founderGroups) {
-      const childSet = new Set<string>();
       for (const memberId of fg.ids) {
         for (const childId of childrenOf.get(memberId) ?? []) {
-          childSet.add(childId);
+          let list = fgKeysByChild.get(childId);
+          if (!list) {
+            list = [];
+            fgKeysByChild.set(childId, list);
+          }
+          if (!list.includes(fg.key)) {
+            list.push(fg.key);
+          }
         }
       }
-      childrenOfFg.set(fg.key, childSet);
     }
 
     const adjFg = new Map<string, Set<string>>();
@@ -294,29 +362,17 @@ export function computeAutoLayout<T extends LayoutNode>(
       adjFg.set(fg.key, new Set());
     }
 
-    for (let i = 0; i < founderGroups.length; i++) {
-      for (let j = i + 1; j < founderGroups.length; j++) {
-        const fgA = founderGroups[i]!;
-        const fgB = founderGroups[j]!;
-
-        const childrenA = childrenOfFg.get(fgA.key)!;
-        const childrenB = childrenOfFg.get(fgB.key)!;
-
-        let connected = false;
-        for (const childA of childrenA) {
-          const partners = couplesOf.get(childA) ?? [];
-          for (const partner of partners) {
-            if (childrenB.has(partner)) {
-              connected = true;
-              break;
+    for (const [childA, fgAs] of fgKeysByChild) {
+      for (const partner of couplesOf.get(childA) ?? []) {
+        const fgBs = fgKeysByChild.get(partner);
+        if (!fgBs) continue;
+        for (const keyA of fgAs) {
+          for (const keyB of fgBs) {
+            if (keyA !== keyB) {
+              adjFg.get(keyA)!.add(keyB);
+              adjFg.get(keyB)!.add(keyA);
             }
           }
-          if (connected) break;
-        }
-
-        if (connected) {
-          adjFg.get(fgA.key)!.add(fgB.key);
-          adjFg.get(fgB.key)!.add(fgA.key);
         }
       }
     }
@@ -497,6 +553,7 @@ export function computeAutoLayout<T extends LayoutNode>(
         effectiveCenterX,
         twinGroupOf,
         twinTypeOf,
+        coupleEdgeMap,
       );
 
       let totalWidth = 0;
@@ -608,9 +665,10 @@ export function computeAutoLayout<T extends LayoutNode>(
             y: pos.y,
             type: nodeMap.get(id)?.type ?? "male",
           }));
+          const rowTolerance = getRowTolerance(allNodesList, genGrid);
 
           for (const touchedY of touchedYs) {
-            const collisions = detectRowCollisions(allNodesList, touchedY, nodeGap, undefined, undefined, adj);
+            const collisions = detectRowCollisions(allNodesList, touchedY, nodeGap, rowTolerance, undefined, adj);
             if (collisions.length > 0) {
               hasCollision = true;
               break;
@@ -664,14 +722,10 @@ export function computeAutoLayout<T extends LayoutNode>(
     }
   }
 
-  // ── Apply initial positions (seeding from cache where structure is unchanged) ──
+  // ── Fallback check for any unplaced unpinned nodes ──
   const unpinnedNodes = nodes.filter((n) => !(respectPinned && n.pinned));
   for (const n of unpinnedNodes) {
-    const currentHash = computeNodeStructuralHash(n.id, adj);
-    const cached = cfg.enableCache !== false ? getCacheEntry(n.id) : undefined;
-    if (cached && cached.hash === currentHash) {
-      knownPos.set(n.id, { x: cached.x, y: cached.y });
-    } else if (!knownPos.has(n.id)) {
+    if (!knownPos.has(n.id)) {
       console.warn(`Node ${n.id} is missing from knownPos, assigning default position.`);
       const gen = genOf.get(n.id) ?? 0;
       const y = genYOf.get(gen) ?? genGrid;
@@ -722,16 +776,16 @@ export function computeAutoLayout<T extends LayoutNode>(
 
   const result = recenterAllFamilies(swappedNodes, edges, pinnedIds, nodeGap, genGrid, genOf, canvasWidth) as T[];
 
-  // Update layout cache with finalized coordinates
-  if (cfg.enableCache !== false) {
+  // Update layout cache with finalized coordinates and whole-graph signature
+  if (cfg.enableCache !== false && nodeHashes) {
     for (const resNode of result) {
-      const currentHash = computeNodeStructuralHash(resNode.id, adj);
       setCacheEntry(resNode.id, {
         x: resNode.x,
         y: resNode.y,
-        hash: currentHash,
+        hash: nodeHashes.get(resNode.id) ?? computeNodeStructuralHash(resNode.id, adj),
       });
     }
+    setLastWholeGraphSignature(graphSig);
   }
 
   assertLayoutPostconditions(result, nodes.length);
@@ -778,12 +832,16 @@ function orderNodesForGen(
   effectiveCenterX: number,
   twinGroupOf: Map<string, string | undefined>,
   twinTypeOf: Map<string, "m" | "d" | undefined>,
+  prebuiltCoupleEdgeMap?: Map<string, LayoutEdge>,
 ): string[] {
-  const coupleEdgeMap = new Map<string, LayoutEdge>();
-  for (const e of edges) {
-    if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
-      const key = e.sourceId < e.targetId ? `${e.sourceId}|${e.targetId}` : `${e.targetId}|${e.sourceId}`;
-      coupleEdgeMap.set(key, e);
+  let coupleEdgeMap = prebuiltCoupleEdgeMap;
+  if (!coupleEdgeMap) {
+    coupleEdgeMap = new Map<string, LayoutEdge>();
+    for (const e of edges) {
+      if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
+        const key = e.sourceId < e.targetId ? `${e.sourceId}|${e.targetId}` : `${e.targetId}|${e.sourceId}`;
+        coupleEdgeMap.set(key, e);
+      }
     }
   }
 
@@ -898,45 +956,39 @@ function orderNodesForGen(
 
   const indexMap = new Map<string, number>(nodeIds.map((id, i) => [id, i]));
 
+  const sortMeta = new Map<string[], { spouseOffset: number; avgX: number; siblingIdx: number; originalIdx: number }>();
+  for (const g of mergedGroups) {
+    const indices = g.map((id) => {
+      const pIds = parentsOf.get(id) ?? [];
+      if (pIds.length === 0) return 999;
+      const pid = pIds[0]!;
+      const children = childrenOf.get(pid) ?? [];
+      const idx = children.indexOf(id);
+      return idx !== -1 ? idx : 999;
+    });
+    const minSib = Math.min(...indices);
+    const originalIdx = Math.min(...g.map((id) => indexMap.get(id) ?? 999));
+    sortMeta.set(g, {
+      spouseOffset: getSpouseOffset(g),
+      avgX: avgParentX(g, parentsOf, couplesOf, knownPos, nodeMap, effectiveCenterX),
+      siblingIdx: minSib === 999 ? originalIdx : minSib,
+      originalIdx,
+    });
+  }
+
   mergedGroups.sort((a, b) => {
-    const aOffset = getSpouseOffset(a);
-    const bOffset = getSpouseOffset(b);
-    if (Math.abs(aOffset - bOffset) > 1) {
-      return aOffset - bOffset;
+    const ma = sortMeta.get(a)!;
+    const mb = sortMeta.get(b)!;
+    if (Math.abs(ma.spouseOffset - mb.spouseOffset) > 1) {
+      return ma.spouseOffset - mb.spouseOffset;
     }
-
-    const aX = avgParentX(a, parentsOf, couplesOf, knownPos, nodeMap, effectiveCenterX);
-    const bX = avgParentX(b, parentsOf, couplesOf, knownPos, nodeMap, effectiveCenterX);
-    if (Math.abs(aX - bX) > 1) {
-      return aX - bX;
+    if (Math.abs(ma.avgX - mb.avgX) > 1) {
+      return ma.avgX - mb.avgX;
     }
-
-    // Tie-breaker: preserve canonical sibling order from parent-child edges
-    const getGroupSiblingIndex = (groupIds: string[]): number => {
-      const indices = groupIds.map((id) => {
-        const pIds = parentsOf.get(id) ?? [];
-        if (pIds.length === 0) return 999;
-        const pid = pIds[0]!;
-        const children = childrenOf.get(pid) ?? [];
-        const idx = children.indexOf(id);
-        return idx !== -1 ? idx : 999;
-      });
-      const minIdx = Math.min(...indices);
-      if (minIdx === 999) {
-        return Math.min(...groupIds.map((id) => indexMap.get(id) ?? 999));
-      }
-      return minIdx;
-    };
-
-    const idxA = getGroupSiblingIndex(a);
-    const idxB = getGroupSiblingIndex(b);
-
-    if (idxA === idxB) {
-      const originalIdxA = Math.min(...a.map((id) => indexMap.get(id) ?? 999));
-      const originalIdxB = Math.min(...b.map((id) => indexMap.get(id) ?? 999));
-      return originalIdxA - originalIdxB;
+    if (ma.siblingIdx === mb.siblingIdx) {
+      return ma.originalIdx - mb.originalIdx;
     }
-    return idxA - idxB;
+    return ma.siblingIdx - mb.siblingIdx;
   });
 
   return mergedGroups.flat();

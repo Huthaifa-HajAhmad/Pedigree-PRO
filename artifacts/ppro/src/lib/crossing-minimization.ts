@@ -1,5 +1,19 @@
 import { LayoutNode, EdgeSubset, buildAdjacency } from "./layout-shared";
 
+export interface CrossingMinimizationResult<T extends LayoutNode> {
+  nodes: T[];
+  didSwap: boolean;
+}
+
+interface IndexedEdge<T extends LayoutNode> {
+  sourceId: string;
+  targetId: string;
+  source: T;
+  target: T;
+  minY: number;
+  maxY: number;
+}
+
 function lineSegmentsCross(
   ax: number,
   ay: number,
@@ -19,97 +33,190 @@ function lineSegmentsCross(
   );
 }
 
-function countIncidentCrossings(nodes: LayoutNode[], edges: EdgeSubset[], dynamicNodeIds: Set<string>): number {
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const dynamicSegments: { ax: number; ay: number; bx: number; by: number }[] = [];
-  const staticSegments: { ax: number; ay: number; bx: number; by: number }[] = [];
+function segmentsCrossFast<T extends LayoutNode>(s1: IndexedEdge<T>, s2: IndexedEdge<T>): boolean {
+  const ax = s1.source.x;
+  const ay = s1.source.y;
+  const bx = s1.target.x;
+  const by = s1.target.y;
+  const cx = s2.source.x;
+  const cy = s2.source.y;
+  const dx = s2.target.x;
+  const dy = s2.target.y;
 
-  for (const e of edges) {
-    const n1 = nodeMap.get(e.sourceId);
-    const n2 = nodeMap.get(e.targetId);
-    if (n1 && n2) {
-      const isDynamic = dynamicNodeIds.has(e.sourceId) || dynamicNodeIds.has(e.targetId);
-      const seg = { ax: n1.x, ay: n1.y, bx: n2.x, by: n2.y };
-      if (isDynamic) {
-        dynamicSegments.push(seg);
-      } else {
-        staticSegments.push(seg);
-      }
-    }
+  if ((ax === cx && ay === cy) || (ax === dx && ay === dy) || (bx === cx && by === cy) || (bx === dx && by === dy)) {
+    return false;
   }
 
-  let crossings = 0;
+  // Strictly disjoint bounding boxes cannot cross (fast AABB rejection preserves exact ccw semantics).
+  const s1MinX = ax < bx ? ax : bx;
+  const s1MaxX = ax > bx ? ax : bx;
+  const s2MinX = cx < dx ? cx : dx;
+  const s2MaxX = cx > dx ? cx : dx;
+  if (s1MaxX < s2MinX || s2MaxX < s1MinX) return false;
+  if (s1.maxY < s2.minY || s2.maxY < s1.minY) return false;
 
-  // 1. Crossings between dynamic segments and static segments
-  for (const s1 of dynamicSegments) {
-    for (const s2 of staticSegments) {
-      if (s1.ax === s2.ax && s1.ay === s2.ay) continue;
-      if (s1.ax === s2.bx && s1.ay === s2.by) continue;
-      if (s1.bx === s2.ax && s1.by === s2.ay) continue;
-      if (s1.bx === s2.bx && s1.by === s2.by) continue;
-
-      if (lineSegmentsCross(s1.ax, s1.ay, s1.bx, s1.by, s2.ax, s2.ay, s2.bx, s2.by)) {
-        crossings++;
-      }
-    }
-  }
-
-  // 2. Crossings between two dynamic segments
-  for (let i = 0; i < dynamicSegments.length; i++) {
-    const s1 = dynamicSegments[i]!;
-    for (let j = i + 1; j < dynamicSegments.length; j++) {
-      const s2 = dynamicSegments[j]!;
-      if (s1.ax === s2.ax && s1.ay === s2.ay) continue;
-      if (s1.ax === s2.bx && s1.ay === s2.by) continue;
-      if (s1.bx === s2.ax && s1.by === s2.ay) continue;
-      if (s1.bx === s2.bx && s1.by === s2.by) continue;
-
-      if (lineSegmentsCross(s1.ax, s1.ay, s1.bx, s1.by, s2.ax, s2.ay, s2.bx, s2.by)) {
-        crossings++;
-      }
-    }
-  }
-
-  return crossings;
+  return lineSegmentsCross(ax, ay, bx, by, cx, cy, dx, dy);
 }
 
-export function minimizeCrossings<T extends LayoutNode>(
+/**
+ * Minimizes edge crossings per generation via adjacent cluster swaps and returns both
+ * the updated node positions and whether any cluster swap actually occurred.
+ */
+export function minimizeCrossingsWithMeta<T extends LayoutNode>(
   nodes: T[],
   edges: EdgeSubset[],
   genIndexOf?: Map<string, number>,
   excludeIds?: Set<string>,
   maxSweeps = 15,
-): T[] {
-  if (!genIndexOf) return nodes;
+): CrossingMinimizationResult<T> {
+  if (!genIndexOf) return { nodes, didSwap: false };
 
   const adj = buildAdjacency(nodes, edges);
   const result = nodes.map((n) => ({ ...n }));
   const resultNodeMap = new Map(result.map((n) => [n.id, n]));
-
-  const getResultCrossings = (dynamicNodeIds: Set<string>) => {
-    return countIncidentCrossings(result, edges, dynamicNodeIds);
-  };
-
   const activeExclude = excludeIds ?? new Set<string>();
+
+  // Pre-resolve valid edges against mutable cloned node objects (C1: build once at entry).
+  // Node Y coordinates are invariant during crossing minimization, so edge [minY, maxY] is static.
+  const indexedEdges: IndexedEdge<T>[] = [];
+  const incidentByNode = new Map<string, number[]>();
+  for (const e of edges) {
+    const s = resultNodeMap.get(e.sourceId);
+    const t = resultNodeMap.get(e.targetId);
+    if (!s || !t) continue;
+    const idx = indexedEdges.length;
+    indexedEdges.push({
+      sourceId: e.sourceId,
+      targetId: e.targetId,
+      source: s,
+      target: t,
+      minY: s.y < t.y ? s.y : t.y,
+      maxY: s.y > t.y ? s.y : t.y,
+    });
+    let sList = incidentByNode.get(e.sourceId);
+    if (!sList) {
+      sList = [];
+      incidentByNode.set(e.sourceId, sList);
+    }
+    sList.push(idx);
+    if (e.targetId !== e.sourceId) {
+      let tList = incidentByNode.get(e.targetId);
+      if (!tList) {
+        tList = [];
+        incidentByNode.set(e.targetId, tList);
+      }
+      tList.push(idx);
+    }
+  }
+
+  // Reusable marker buffers to avoid Set/segment allocations in inner swap loop.
+  const dynamicMark = new Int32Array(indexedEdges.length);
+  let dynamicStamp = 0;
+  const dynamicEdgeIndices: number[] = [];
+
+  const countDynamicCrossings = (c1: T[], c2: T[], bandEdgeIndices: number[]): number => {
+    dynamicStamp++;
+    const stamp = dynamicStamp;
+    dynamicEdgeIndices.length = 0;
+
+    for (let k = 0; k < c1.length; k++) {
+      const inc = incidentByNode.get(c1[k]!.id);
+      if (!inc) continue;
+      for (let m = 0; m < inc.length; m++) {
+        const edgeIdx = inc[m]!;
+        if (dynamicMark[edgeIdx] !== stamp) {
+          dynamicMark[edgeIdx] = stamp;
+          dynamicEdgeIndices.push(edgeIdx);
+        }
+      }
+    }
+    for (let k = 0; k < c2.length; k++) {
+      const inc = incidentByNode.get(c2[k]!.id);
+      if (!inc) continue;
+      for (let m = 0; m < inc.length; m++) {
+        const edgeIdx = inc[m]!;
+        if (dynamicMark[edgeIdx] !== stamp) {
+          dynamicMark[edgeIdx] = stamp;
+          dynamicEdgeIndices.push(edgeIdx);
+        }
+      }
+    }
+
+    const dynCount = dynamicEdgeIndices.length;
+    if (dynCount === 0) return 0;
+
+    let crossings = 0;
+    // 1. Dynamic segments vs static segments whose Y-span overlaps this generation band
+    for (let a = 0; a < dynCount; a++) {
+      const s1 = indexedEdges[dynamicEdgeIndices[a]!]!;
+      for (let b = 0; b < bandEdgeIndices.length; b++) {
+        const s2Idx = bandEdgeIndices[b]!;
+        if (dynamicMark[s2Idx] === stamp) continue;
+        if (segmentsCrossFast(s1, indexedEdges[s2Idx]!)) {
+          crossings++;
+        }
+      }
+    }
+
+    // 2. Dynamic segments vs other dynamic segments
+    for (let a = 0; a < dynCount; a++) {
+      const s1 = indexedEdges[dynamicEdgeIndices[a]!]!;
+      for (let b = a + 1; b < dynCount; b++) {
+        if (segmentsCrossFast(s1, indexedEdges[dynamicEdgeIndices[b]!]!)) {
+          crossings++;
+        }
+      }
+    }
+
+    return crossings;
+  };
 
   // Group nodes by generation
   const genGroups = new Map<number, T[]>();
   for (const n of nodes) {
     const gen = genIndexOf.get(n.id);
     if (gen !== undefined) {
-      if (!genGroups.has(gen)) genGroups.set(gen, []);
-      genGroups.get(gen)!.push(n);
+      let group = genGroups.get(gen);
+      if (!group) {
+        group = [];
+        genGroups.set(gen, group);
+      }
+      group.push(n);
     }
   }
 
+  let didSwap = false;
+
   for (const [gen, genNodes] of genGroups.entries()) {
     if (genNodes.length <= 1) continue;
+
+    // Precompute generation Y-envelope of incident edges so only overlapping edges are tested
+    let bandMinY = Infinity;
+    let bandMaxY = -Infinity;
+    for (const gn of genNodes) {
+      const inc = incidentByNode.get(gn.id);
+      if (!inc) continue;
+      for (let m = 0; m < inc.length; m++) {
+        const edge = indexedEdges[inc[m]!]!;
+        if (edge.minY < bandMinY) bandMinY = edge.minY;
+        if (edge.maxY > bandMaxY) bandMaxY = edge.maxY;
+      }
+    }
+    if (bandMinY > bandMaxY) continue;
+
+    const bandEdgeIndices: number[] = [];
+    for (let idx = 0; idx < indexedEdges.length; idx++) {
+      const edge = indexedEdges[idx]!;
+      if (edge.maxY >= bandMinY && edge.minY <= bandMaxY) {
+        bandEdgeIndices.push(idx);
+      }
+    }
+    if (bandEdgeIndices.length <= 1) continue;
 
     // Group into contiguous clusters (couples and twins)
     const visited = new Set<string>();
     const clusters: T[][] = [];
 
-    // Sort initially by X coordinate
     const sortedGenNodes = [...genNodes].sort((a, b) => {
       const na = resultNodeMap.get(a.id)!;
       const nb = resultNodeMap.get(b.id)!;
@@ -130,15 +237,19 @@ export function minimizeCrossings<T extends LayoutNode>(
 
         const partners = adj.couplesOf.get(currId) ?? [];
         const twins = adj.twinsOf.get(currId) ?? [];
-        const neighbors = [...partners, ...twins];
 
-        for (const neighId of neighbors) {
-          if (!visited.has(neighId)) {
-            const neighNode = resultNodeMap.get(neighId);
-            if (neighNode && genIndexOf.get(neighId) === gen) {
-              visited.add(neighId);
-              queue.push(neighId);
-            }
+        for (let k = 0; k < partners.length; k++) {
+          const neighId = partners[k]!;
+          if (!visited.has(neighId) && resultNodeMap.has(neighId) && genIndexOf.get(neighId) === gen) {
+            visited.add(neighId);
+            queue.push(neighId);
+          }
+        }
+        for (let k = 0; k < twins.length; k++) {
+          const neighId = twins[k]!;
+          if (!visited.has(neighId) && resultNodeMap.has(neighId) && genIndexOf.get(neighId) === gen) {
+            visited.add(neighId);
+            queue.push(neighId);
           }
         }
       }
@@ -161,21 +272,27 @@ export function minimizeCrossings<T extends LayoutNode>(
           c1.some((n) => n.pinned || activeExclude.has(n.id)) || c2.some((n) => n.pinned || activeExclude.has(n.id));
         if (hasPinned) continue;
 
-        const dynamicNodeIds = new Set<string>();
-        c1.forEach((n) => dynamicNodeIds.add(n.id));
-        c2.forEach((n) => dynamicNodeIds.add(n.id));
+        const initialCrossings = countDynamicCrossings(c1, c2, bandEdgeIndices);
+        // Zero crossings cannot be reduced below 0 — skip trial mutation + second scan
+        if (initialCrossings === 0) continue;
 
-        const initialCrossings = getResultCrossings(dynamicNodeIds);
+        let minX1 = Infinity;
+        let maxX1 = -Infinity;
+        for (let k = 0; k < c1.length; k++) {
+          const x = c1[k]!.x;
+          if (x < minX1) minX1 = x;
+          if (x > maxX1) maxX1 = x;
+        }
+        let minX2 = Infinity;
+        let maxX2 = -Infinity;
+        for (let k = 0; k < c2.length; k++) {
+          const x = c2[k]!.x;
+          if (x < minX2) minX2 = x;
+          if (x > maxX2) maxX2 = x;
+        }
 
-        const c1Xs = c1.map((n) => n.x);
-        const c2Xs = c2.map((n) => n.x);
-        const minX1 = Math.min(...c1Xs);
-        const maxX1 = Math.max(...c1Xs);
-        const minX2 = Math.min(...c2Xs);
-        const maxX2 = Math.max(...c2Xs);
-
-        const c1Offsets = c1.map((n) => n.x - minX1);
-        const c2Offsets = c2.map((n) => n.x - minX2);
+        const c1OrigXs = c1.map((n) => n.x);
+        const c2OrigXs = c2.map((n) => n.x);
 
         const totalWidth2 = maxX2 - minX2;
         const gap = minX2 - maxX1;
@@ -183,30 +300,42 @@ export function minimizeCrossings<T extends LayoutNode>(
         const newMinX2 = minX1;
         const newMinX1 = minX1 + totalWidth2 + gap;
 
-        c1.forEach((n, idx) => {
-          n.x = newMinX1 + c1Offsets[idx]!;
-        });
-        c2.forEach((n, idx) => {
-          n.x = newMinX2 + c2Offsets[idx]!;
-        });
+        for (let idx = 0; idx < c1.length; idx++) {
+          c1[idx]!.x = newMinX1 + (c1OrigXs[idx]! - minX1);
+        }
+        for (let idx = 0; idx < c2.length; idx++) {
+          c2[idx]!.x = newMinX2 + (c2OrigXs[idx]! - minX2);
+        }
 
-        const swappedCrossings = getResultCrossings(dynamicNodeIds);
+        const swappedCrossings = countDynamicCrossings(c1, c2, bandEdgeIndices);
 
         if (swappedCrossings < initialCrossings) {
           clusters[i] = c2;
           clusters[i + 1] = c1;
           changed = true;
+          didSwap = true;
         } else {
-          c1.forEach((n, idx) => {
-            n.x = minX1 + c1Offsets[idx]!;
-          });
-          c2.forEach((n, idx) => {
-            n.x = minX2 + c2Offsets[idx]!;
-          });
+          // Restore exact original floating-point X coordinates
+          for (let idx = 0; idx < c1.length; idx++) {
+            c1[idx]!.x = c1OrigXs[idx]!;
+          }
+          for (let idx = 0; idx < c2.length; idx++) {
+            c2[idx]!.x = c2OrigXs[idx]!;
+          }
         }
       }
     }
   }
 
-  return result;
+  return { nodes: result, didSwap };
+}
+
+export function minimizeCrossings<T extends LayoutNode>(
+  nodes: T[],
+  edges: EdgeSubset[],
+  genIndexOf?: Map<string, number>,
+  excludeIds?: Set<string>,
+  maxSweeps = 15,
+): T[] {
+  return minimizeCrossingsWithMeta(nodes, edges, genIndexOf, excludeIds, maxSweeps).nodes;
 }

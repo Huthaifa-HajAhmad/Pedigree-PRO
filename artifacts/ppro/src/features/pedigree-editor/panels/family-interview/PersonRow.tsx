@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { AgeKeypadPopover } from "./AgeKeypadPopover";
 import { FeatureChipsEditor, type FamilyFeatureChip } from "./FeatureChipsEditor";
 import { MoreDetailsSection } from "./MoreDetailsSection";
@@ -96,7 +96,7 @@ function PersonRowExpandedBody({ props, isStatusUnknown }: { props: PersonRowPro
   );
 }
 
-export function PersonRow(props: PersonRowProps) {
+export const PersonRow = memo(function PersonRow(props: PersonRowProps) {
   const { node, roleLabel, autoLabel, expanded, rowRef, onSelect } = props;
   const isStatusUnknown = Boolean(node.interview?.statusUnknown) && !node.affected;
 
@@ -118,4 +118,4 @@ export function PersonRow(props: PersonRowProps) {
       {expanded && <PersonRowExpandedBody props={props} isStatusUnknown={isStatusUnknown} />}
     </div>
   );
-}
+});

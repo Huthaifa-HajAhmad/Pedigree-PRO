@@ -36,6 +36,7 @@ interface UsePedigreeCanvasParams {
   spaceHeldRef: React.MutableRefObject<boolean>;
   preDragCanvasRef: React.MutableRefObject<CanvasData | null>;
   rafRef: React.MutableRefObject<number | null>;
+  panRafRef?: React.MutableRefObject<number | null>;
   pendingAnnDragRef: React.MutableRefObject<{
     annId: string;
     startSVG: { x: number; y: number };
@@ -57,10 +58,13 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
     spaceHeldRef,
     preDragCanvasRef,
     rafRef,
+    panRafRef,
     pendingAnnDragRef,
     justCtrlSelectedNodeIdRef,
   } = params;
 
+  const fallbackPanRafRef = useRef<number | null>(null);
+  const activePanRafRef = panRafRef ?? fallbackPanRafRef;
   const draggingRef = useRef<DragState | null>(null);
   const isDraggingRef = useRef(false);
   const dragStartTimeRef = useRef<number>(0);
@@ -68,6 +72,7 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
   const initialSnapPositionsRef = useRef<Record<string, { x: number; y: number }>>({});
   const lassoCTMInverseRef = useRef<DOMMatrix | null>(null);
   const lastDragEndTimeRef = useRef(0);
+  const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
 
   const getSVGCoords = useCallback((e: { clientX: number; clientY: number }): { x: number; y: number } | null => {
     const svg = svgRef.current;
@@ -569,10 +574,18 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
       if (s.panning) {
         const dx = (e.clientX - s.panning.startX) * s.viewBox.zoom;
         const dy = (e.clientY - s.panning.startY) * s.viewBox.zoom;
-        dispatch({
-          type: "SET_STATE",
-          patch: { viewBox: { ...s.viewBox, x: s.panning.vbX - dx, y: s.panning.vbY - dy, zoom: s.viewBox.zoom } },
-        });
+        pendingPanRef.current = { x: s.panning.vbX - dx, y: s.panning.vbY - dy };
+        if (activePanRafRef.current === null) {
+          activePanRafRef.current = requestAnimationFrame(() => {
+            activePanRafRef.current = null;
+            const nextPan = pendingPanRef.current;
+            pendingPanRef.current = null;
+            if (nextPan) {
+              const curVb = stateRef.current.viewBox;
+              dispatch({ type: "SET_STATE", patch: { viewBox: { ...curVb, x: nextPan.x, y: nextPan.y } } });
+            }
+          });
+        }
       }
       if (lassoRef.current) {
         const ctmInv = lassoCTMInverseRef.current;
@@ -603,13 +616,35 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
         }
       }
     },
-    [getSVGCoords, dispatch, stateRef, rafRef, lassoRef, isLassoingRef, lassoRectRef, lassoCTMInverseRef],
+    [
+      getSVGCoords,
+      dispatch,
+      stateRef,
+      rafRef,
+      activePanRafRef,
+      lassoRef,
+      isLassoingRef,
+      lassoRectRef,
+      lassoCTMInverseRef,
+    ],
   );
 
   const handleMouseUp = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (activePanRafRef.current !== null) {
+      cancelAnimationFrame(activePanRafRef.current);
+      activePanRafRef.current = null;
+    }
+    if (pendingPanRef.current) {
+      const curVb = stateRef.current.viewBox;
+      dispatch({
+        type: "SET_STATE",
+        patch: { viewBox: { ...curVb, x: pendingPanRef.current.x, y: pendingPanRef.current.y } },
+      });
+      pendingPanRef.current = null;
     }
     const s = stateRef.current;
 
@@ -763,7 +798,17 @@ export function usePedigreeCanvas(params: UsePedigreeCanvasParams) {
     setTimeout(() => {
       justCtrlSelectedNodeIdRef.current = null;
     }, 50);
-  }, [stateRef, dispatch, rafRef, preDragCanvasRef, lassoRef, isLassoingRef, lassoRectRef, justCtrlSelectedNodeIdRef]);
+  }, [
+    stateRef,
+    dispatch,
+    rafRef,
+    activePanRafRef,
+    preDragCanvasRef,
+    lassoRef,
+    isLassoingRef,
+    lassoRectRef,
+    justCtrlSelectedNodeIdRef,
+  ]);
 
   const handleSVGMouseDown = useCallback(
     (e: React.MouseEvent) => {

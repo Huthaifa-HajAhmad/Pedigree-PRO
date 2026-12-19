@@ -4,7 +4,7 @@ import { InbreedingInfoModal } from "../modals/InbreedingInfoModal";
 import { PanelSection } from "@/components/shared/panels/PanelSection";
 import { PanelShell } from "@/components/shared/panels/PanelShell";
 import type { PedigreeNode, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
-import { calculateInbreeding } from "@/lib/inbreeding";
+import { calculateInbreeding, createKinshipEvaluator } from "@/lib/inbreeding";
 import { computeAutoLabels } from "@/lib/pedigree-labels";
 import { stripPlaceholders } from "@/lib/placeholderFilter";
 import { computeRisk, type InheritanceMode, type RiskResult } from "@/lib/risk-calculator";
@@ -186,12 +186,23 @@ export function RiskPanelSidebar({
     };
   }, [filteredCanvas.nodes]);
 
+  const kinshipEvaluator = useMemo(
+    () =>
+      mode === "AR"
+        ? createKinshipEvaluator(filteredCanvas.nodes, filteredCanvas.edges, { preStripped: true })
+        : undefined,
+    [filteredCanvas.nodes, filteredCanvas.edges, mode],
+  );
+
   const focusResult = useMemo(
     () =>
       effectiveFocusId
-        ? computeRisk(filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate)
+        ? computeRisk(filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate, {
+            preStripped: true,
+            kinshipEvaluator,
+          })
         : null,
-    [filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate],
+    [filteredCanvas.nodes, filteredCanvas.edges, effectiveFocusId, mode, carrierRate, kinshipEvaluator],
   );
 
   const memberRisks = useMemo(
@@ -199,11 +210,14 @@ export function RiskPanelSidebar({
       filteredCanvas.nodes
         .filter((n) => n.type !== "sab" && n.type !== "pregnancy")
         .map((n) => {
-          const result = computeRisk(filteredCanvas.nodes, filteredCanvas.edges, n.id, mode, carrierRate);
+          const result = computeRisk(filteredCanvas.nodes, filteredCanvas.edges, n.id, mode, carrierRate, {
+            preStripped: true,
+            kinshipEvaluator,
+          });
           return { node: n, topEntry: result.entries[0] ?? null };
         })
         .sort((a, b) => (b.topEntry?.value ?? 0) - (a.topEntry?.value ?? 0)),
-    [filteredCanvas.nodes, filteredCanvas.edges, mode, carrierRate],
+    [filteredCanvas.nodes, filteredCanvas.edges, mode, carrierRate, kinshipEvaluator],
   );
 
   const validNodes = filteredCanvas.nodes.filter((n) => n.type !== "sab" && n.type !== "pregnancy");

@@ -4,6 +4,7 @@ import {
   computeRelationDropY,
   computeEdgeLoopTrack,
   computeCrossingXCoordinates,
+  type CanvasRoutingIndex,
 } from "./canvasUtils";
 import type { PedigreeEdge, PedigreeNode, PedigreeAnnotation } from "./types";
 import { useCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
@@ -22,6 +23,7 @@ interface EdgeLineProps {
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
   effectivePlaceholderIds?: ReadonlySet<string>;
+  routingIndex?: CanvasRoutingIndex;
 }
 
 export const EdgeLine = memo(function EdgeLine({
@@ -37,10 +39,11 @@ export const EdgeLine = memo(function EdgeLine({
   onShowHint,
   onHideHint,
   effectivePlaceholderIds,
+  routingIndex,
 }: EdgeLineProps) {
   const cfg = useCanvasConfig();
-  const src = nodes.find((n) => n.id === edge.sourceId);
-  const tgt = nodes.find((n) => n.id === edge.targetId);
+  const src = routingIndex ? routingIndex.nodeMap.get(edge.sourceId) : nodes.find((n) => n.id === edge.sourceId);
+  const tgt = routingIndex ? routingIndex.nodeMap.get(edge.targetId) : nodes.find((n) => n.id === edge.targetId);
   if (!src || !tgt) return null;
   const S = cfg.config.nodeSize;
   const edgeStroke = invalid
@@ -62,41 +65,52 @@ export const EdgeLine = memo(function EdgeLine({
   const rightX = right.x,
     rightY = right.y + rightOff + S / 2;
 
-  const intermediateNodes = getIntermediateNodes(left, right, nodes, renderOffsets);
+  const loopInfo = routingIndex?.getLoopEdgeInfo(edge.id);
+  const intermediateNodes = routingIndex
+    ? (loopInfo?.intermediateNodes ?? [])
+    : getIntermediateNodes(left, right, nodes, renderOffsets);
   const hasIntermediate = intermediateNodes.length > 0;
   const baseDropY = hasIntermediate
-    ? computeRelationDropY(
-        left,
-        right,
-        intermediateNodes,
-        nodes,
-        annotations,
-        S,
-        renderOffsets,
-        showAutoLabels,
-        autoLabels,
-        cfg.config,
-      )
-    : 0;
-  const trackIndex = hasIntermediate ? computeEdgeLoopTrack(edge.id, edges, nodes, renderOffsets) : 0;
-  const yDrop = baseDropY + trackIndex * 8;
-
-  const showBridges = cfg.config.showEdgeBridges !== false;
-  const crossings =
-    hasIntermediate && showBridges
-      ? computeCrossingXCoordinates(
-          edge,
-          yDrop,
-          leftX,
-          rightX,
-          edges,
+    ? loopInfo
+      ? loopInfo.baseDropY
+      : computeRelationDropY(
+          left,
+          right,
+          intermediateNodes,
           nodes,
-          renderOffsets,
+          annotations,
           S,
+          renderOffsets,
           showAutoLabels,
           autoLabels,
           cfg.config,
         )
+    : 0;
+  const trackIndex = hasIntermediate
+    ? loopInfo
+      ? loopInfo.trackIndex
+      : computeEdgeLoopTrack(edge.id, edges, nodes, renderOffsets)
+    : 0;
+  const yDrop = loopInfo ? loopInfo.yDrop : baseDropY + trackIndex * 8;
+
+  const showBridges = cfg.config.showEdgeBridges !== false;
+  const crossings =
+    hasIntermediate && showBridges
+      ? routingIndex
+        ? routingIndex.getHorizontalCrossingXs(edge.id, yDrop, leftX, rightX)
+        : computeCrossingXCoordinates(
+            edge,
+            yDrop,
+            leftX,
+            rightX,
+            edges,
+            nodes,
+            renderOffsets,
+            S,
+            showAutoLabels,
+            autoLabels,
+            cfg.config,
+          )
       : [];
 
   const buildPath = (
@@ -243,9 +257,11 @@ export const EdgeLine = memo(function EdgeLine({
         }
       }
 
-      const hasChildren = edges.some(
-        (e) => e.type === "parent-child" && (e.sourceId === edge.sourceId || e.sourceId === edge.targetId),
-      );
+      const hasChildren = routingIndex
+        ? routingIndex.parentNodeIds.has(edge.sourceId) || routingIndex.parentNodeIds.has(edge.targetId)
+        : edges.some(
+            (e) => e.type === "parent-child" && (e.sourceId === edge.sourceId || e.sourceId === edge.targetId),
+          );
       const slashX = hasChildren ? midX - 15 : midX;
 
       if (suppressSlash) {

@@ -41,10 +41,11 @@ Zero-server, local-first clinical pedigree editor running identically in **Tauri
 - `.ppro` import must verify `canvas_hash` candidates and Ed25519 signatures against raw payload bytes _before_ schema normalization or UI edge normalization (`toDomainEdge`).
 - Never emit string PHI (`label`, `notes`, names, DOBs, HPO terms, variants) into console logs, error boundaries, or `diagnostics.ts` ring-buffer metrics.
 
-## Layout Engine (`artifacts/ppro/src/lib/layout-engine.ts` & `auto-layout.ts`)
+## Layout Engine (`artifacts/ppro/src/lib/layout-engine.ts`, `crossing-minimization.ts` & `auto-layout.ts`)
 
-- **C1–C5 Partition:** Per-edit hot path (`resolveAllCollisions`, `recenterAllFamilies`, `recenterAllChildren`, `recenterParents`, `evenOutSiblingSpacing`, `swapCouplePartners`, `insertNodeWithCollisionResolution`, `resolveAndRecenter`) keeps O(1) collision-loop lookups, O(N log N) sweep-line detection, owned-clone updates, and <=~1.5x C4 fixture latency (`large-pedigree.json`, 100-node row, wide single-gen row). Dev/test DbC invariant checks run only at exit boundaries, never inside collision loops.
+- **C1–C5 Partition:** Per-edit hot path (`resolveAllCollisions`, `recenterAllFamilies`, `recenterAllChildren`, `recenterParents`, `evenOutSiblingSpacing`, `swapCouplePartners`, `insertNodeWithCollisionResolution`, `resolveAndRecenter`, `minimizeCrossingsWithMeta`) keeps O(1) collision/crossing-loop lookups, O(R) stack-based 1D VPSC merges, O(N log N) sweep-line detection, owned-clone updates, whole-graph signature caching (`layout-cache.ts`), and `CanvasRoutingIndex` (`buildCanvasRoutingIndex` in `canvasUtils.ts`) single-pass SVG bridge routing. Dev/test DbC invariant checks run only at exit boundaries, never inside inner loops.
 - Keep couples rigid (`NODE_GAP`), pass `genIndexOf` into `resolveAllCollisions`, quantize convergence oscillation hashes at `EPSILON` (`0.05`), and keep `N*4` blow-up guards as last-resort fallbacks only.
+- Preserve `CanvasConfigContext` reference stability (e.g. shared empty config constants) and per-node handler memoization in `PedigreeCanvasBody.tsx`, keep reducer edge arrays reference-stable when drag frames do not change couple inversion or consanguinity, and share a single `KinshipEvaluator` (`createKinshipEvaluator`) for multi-member AR risk calculations.
 - Unsupported incestuous unions (`sibling_marriage`, `incest_union` via ancestor BFS) are rejected in `validate-pedigree.ts` and dropped before layout in `import-pedigree.ts` (surfaced via `droppedSummary`); layout degrades boundedly if malformed data slips in.
 
 ## Destructive Git Operations

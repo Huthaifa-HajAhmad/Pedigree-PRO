@@ -1,6 +1,6 @@
 import { computeHash } from "@workspace/crypto";
 import { z } from "zod";
-import { exec, query, queryOne, wipeBrowserDatabase } from "../db";
+import { exec, query, queryOne, wipeBrowserDatabase, withTransaction } from "../db";
 import { get_pedigree, create_pedigree } from "./pedigreeCommands";
 import type { LegacyImportSummary, PproVersionEntry, PproExport, Pedigree } from "./types";
 
@@ -679,69 +679,71 @@ export async function import_pedigree_native(args: { path: string; importer_key?
   const signatureStillValid =
     !!data.provenance?.creator_signature && !!sanitizedHash && sanitizedHash === provenanceHash;
 
-  const created = create_pedigree({
-    title: ped.title,
-    patient_id: null,
-    canvas_data: canvasStr,
-    notes: ped.notes ?? null,
-    creator_key: args.importer_key ?? data.provenance?.creator_key ?? "imported",
-    creator_signature: signatureStillValid ? data.provenance!.creator_signature : null,
+  return withTransaction(() => {
+    const created = create_pedigree({
+      title: ped.title,
+      patient_id: null,
+      canvas_data: canvasStr,
+      notes: ped.notes ?? null,
+      creator_key: args.importer_key ?? data.provenance?.creator_key ?? "imported",
+      creator_signature: signatureStillValid ? data.provenance!.creator_signature : null,
+    });
+
+    if (ped.node_annotations && ped.node_annotations.length > 0) {
+      for (const ann of ped.node_annotations) {
+        exec(
+          "INSERT INTO pedigree_node_annotations (pedigree_id, node_id, hpo_terms, omim_ids, variant_hgvs, test_results, clinical_notes, affected_status, carrier_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
+          [
+            created.id,
+            ann.node_id ?? "",
+            ann.hpo_terms ?? null,
+            ann.omim_ids ?? null,
+            ann.variant_hgvs ?? null,
+            ann.test_results ?? null,
+            ann.clinical_notes ?? null,
+            ann.affected_status ?? "unknown",
+            ann.carrier_status ?? "unknown",
+          ],
+        );
+      }
+    }
+
+    if (ped.phenotypes && ped.phenotypes.length > 0) {
+      for (const ph of ped.phenotypes) {
+        exec(
+          "INSERT INTO pedigree_phenotypes (pedigree_id, condition_name, omim_id, hpo_terms, inheritance_mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
+          [
+            created.id,
+            ph.condition_name ?? "",
+            ph.omim_id ?? null,
+            ph.hpo_terms ?? null,
+            ph.inheritance_mode ?? null,
+            ph.notes ?? null,
+          ],
+        );
+      }
+    }
+
+    if (ped.version_history && ped.version_history.length > 0) {
+      for (const v of ped.version_history) {
+        exec(
+          "INSERT INTO pedigree_versions (pedigree_id, version_number, label, canvas_data, canvas_hash, saver_key, saver_signature, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [
+            created.id,
+            v.version_number,
+            v.label ?? null,
+            v.canvas_data,
+            v.canvas_hash ?? null,
+            v.saver_key ?? null,
+            v.saver_signature ?? null,
+            v.created_at ?? new Date().toISOString(),
+          ],
+        );
+      }
+    }
+
+    return created;
   });
-
-  if (ped.node_annotations && ped.node_annotations.length > 0) {
-    for (const ann of ped.node_annotations) {
-      exec(
-        "INSERT INTO pedigree_node_annotations (pedigree_id, node_id, hpo_terms, omim_ids, variant_hgvs, test_results, clinical_notes, affected_status, carrier_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
-        [
-          created.id,
-          ann.node_id ?? "",
-          ann.hpo_terms ?? null,
-          ann.omim_ids ?? null,
-          ann.variant_hgvs ?? null,
-          ann.test_results ?? null,
-          ann.clinical_notes ?? null,
-          ann.affected_status ?? "unknown",
-          ann.carrier_status ?? "unknown",
-        ],
-      );
-    }
-  }
-
-  if (ped.phenotypes && ped.phenotypes.length > 0) {
-    for (const ph of ped.phenotypes) {
-      exec(
-        "INSERT INTO pedigree_phenotypes (pedigree_id, condition_name, omim_id, hpo_terms, inheritance_mode, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
-        [
-          created.id,
-          ph.condition_name ?? "",
-          ph.omim_id ?? null,
-          ph.hpo_terms ?? null,
-          ph.inheritance_mode ?? null,
-          ph.notes ?? null,
-        ],
-      );
-    }
-  }
-
-  if (ped.version_history && ped.version_history.length > 0) {
-    for (const v of ped.version_history) {
-      exec(
-        "INSERT INTO pedigree_versions (pedigree_id, version_number, label, canvas_data, canvas_hash, saver_key, saver_signature, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-          created.id,
-          v.version_number,
-          v.label ?? null,
-          v.canvas_data,
-          v.canvas_hash ?? null,
-          v.saver_key ?? null,
-          v.saver_signature ?? null,
-          v.created_at ?? new Date().toISOString(),
-        ],
-      );
-    }
-  }
-
-  return created;
 }
 
 export function import_pedigree_legacy(args: { path: string }): LegacyImportSummary {

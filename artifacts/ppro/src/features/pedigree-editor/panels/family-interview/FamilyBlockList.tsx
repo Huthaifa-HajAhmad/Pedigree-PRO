@@ -1,9 +1,12 @@
 import { SlidersHorizontal } from "lucide-react";
-import type React from "react";
+import { useCallback, type ReactNode } from "react";
 import { PersonRow } from "./PersonRow";
 import { countParents, getPartnersForNode, getSiblingsForNode } from "./panel-helpers";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
 import type { FamilyBlock } from "@/features/pedigree-editor/utils/interview-mutations";
+
+const EMPTY_NODES: PedigreeNode[] = [];
+const EMPTY_CHIPS: NonNullable<CanvasData["familyFeatureChips"]> = [];
 
 function EmptyBlocksFallback({
   mode,
@@ -54,8 +57,8 @@ export interface FamilyBlockListProps {
   onAddPartner?: (sourceId: string) => void;
   onAddParents?: (sourceId: string) => void;
   onOpenAdvanced: () => void;
-  renderFeaturesSlot?: (node: PedigreeNode) => React.ReactNode;
-  renderMoreSlot?: (node: PedigreeNode) => React.ReactNode;
+  renderFeaturesSlot?: (node: PedigreeNode) => ReactNode;
+  renderMoreSlot?: (node: PedigreeNode) => ReactNode;
 }
 
 export function FamilyBlockList({
@@ -79,6 +82,19 @@ export function FamilyBlockList({
   renderFeaturesSlot,
   renderMoreSlot,
 }: FamilyBlockListProps) {
+  const handleSelect = useCallback((id: string) => onSelectNode?.(id), [onSelectNode]);
+  const handleUpdateNode = useCallback(
+    (id: string, updater: (node: PedigreeNode) => PedigreeNode) => onUpdateNode?.(id, updater),
+    [onUpdateNode],
+  );
+  const handleAddSibling = useCallback((id: string, sex: "female" | "male") => onAddSibling?.(id, sex), [onAddSibling]);
+  const handleAddChild = useCallback(
+    (id: string, sex?: PedigreeNode["type"], pid?: string) => onAddChild?.(id, sex, pid),
+    [onAddChild],
+  );
+  const handleAddPartner = useCallback((id: string) => onAddPartner?.(id), [onAddPartner]);
+  const handleAddParents = useCallback((id: string) => onAddParents?.(id), [onAddParents]);
+
   if (blocks.length === 0) {
     return <EmptyBlocksFallback mode={mode} selectedCount={selectedCount} onOpenAdvanced={onOpenAdvanced} />;
   }
@@ -91,33 +107,36 @@ export function FamilyBlockList({
             {block.title}
           </h3>
           <div className="space-y-1.5">
-            {block.items.map(({ node, roleLabel }) => (
-              <PersonRow
-                key={node.id}
-                node={node}
-                roleLabel={roleLabel}
-                autoLabel={autoLabels?.get(node.id)}
-                expanded={Boolean(selectedIds?.has(node.id))}
-                canvas={canvas}
-                partners={canvas ? getPartnersForNode(canvas, node.id) : []}
-                siblings={canvas ? getSiblingsForNode(canvas, node.id) : []}
-                parentCount={canvas ? countParents(canvas, node.id) : 0}
-                familyFeatureChips={canvas?.familyFeatureChips ?? []}
-                rowRef={bindRowRef(node.id)}
-                onSelect={(id) => onSelectNode?.(id)}
-                onUpdateNode={(id, updater) => onUpdateNode?.(id, updater)}
-                onUpdateCanvas={onUpdateCanvas}
-                onMarkAsTwins={onMarkAsTwins}
-                onUnmarkTwins={onUnmarkTwins}
-                onAddSibling={(id, sex) => onAddSibling?.(id, sex)}
-                onAddChild={(id, sex, pid) => onAddChild?.(id, sex, pid)}
-                onAddPartner={(id) => onAddPartner?.(id)}
-                onAddParents={(id) => onAddParents?.(id)}
-                onOpenAdvanced={onOpenAdvanced}
-                featuresSlot={renderFeaturesSlot?.(node)}
-                moreSlot={renderMoreSlot?.(node)}
-              />
-            ))}
+            {block.items.map(({ node, roleLabel }) => {
+              const expanded = Boolean(selectedIds?.has(node.id));
+              return (
+                <PersonRow
+                  key={node.id}
+                  node={node}
+                  roleLabel={roleLabel}
+                  autoLabel={autoLabels?.get(node.id)}
+                  expanded={expanded}
+                  canvas={expanded ? canvas : undefined}
+                  partners={expanded && canvas ? getPartnersForNode(canvas, node.id) : EMPTY_NODES}
+                  siblings={expanded && canvas ? getSiblingsForNode(canvas, node.id) : EMPTY_NODES}
+                  parentCount={expanded && canvas ? countParents(canvas, node.id) : 0}
+                  familyFeatureChips={canvas?.familyFeatureChips ?? EMPTY_CHIPS}
+                  rowRef={bindRowRef(node.id)}
+                  onSelect={handleSelect}
+                  onUpdateNode={handleUpdateNode}
+                  onUpdateCanvas={onUpdateCanvas}
+                  onMarkAsTwins={onMarkAsTwins}
+                  onUnmarkTwins={onUnmarkTwins}
+                  onAddSibling={handleAddSibling}
+                  onAddChild={handleAddChild}
+                  onAddPartner={handleAddPartner}
+                  onAddParents={handleAddParents}
+                  onOpenAdvanced={onOpenAdvanced}
+                  featuresSlot={expanded ? renderFeaturesSlot?.(node) : undefined}
+                  moreSlot={expanded ? renderMoreSlot?.(node) : undefined}
+                />
+              );
+            })}
           </div>
         </section>
       ))}

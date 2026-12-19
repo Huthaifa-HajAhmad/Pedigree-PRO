@@ -1,10 +1,11 @@
-import React, { useMemo } from "react";
+import React, { memo, useMemo } from "react";
 import { SibshipGroup } from "@/features/pedigree-editor/canvas/SibshipGroup";
-import type { PedigreeNode, CanvasData } from "@/features/pedigree-editor/canvas/types";
+import type { CanvasRoutingIndex } from "@/features/pedigree-editor/canvas/canvasUtils";
+import type { PedigreeNode, CanvasData, PedigreeEdge } from "@/features/pedigree-editor/canvas/types";
 import type { CanvasHoverHintRequest } from "@/features/pedigree-editor/overlay/quick-settings/types";
 import { groupFamiliesByParents } from "@/lib/layout-shared";
 
-export function SibshipLayer({
+export const SibshipLayer = memo(function SibshipLayer({
   edges,
   nodes,
   invalidEdgeIds,
@@ -16,6 +17,7 @@ export function SibshipLayer({
   onShowHint,
   onHideHint,
   effectivePlaceholderIds,
+  routingIndex,
 }: {
   edges: CanvasData["edges"];
   nodes: PedigreeNode[];
@@ -29,34 +31,66 @@ export function SibshipLayer({
   onShowHint?: (req: CanvasHoverHintRequest) => void;
   onHideHint?: () => void;
   effectivePlaceholderIds?: ReadonlySet<string>;
+  routingIndex?: CanvasRoutingIndex;
 }) {
   const groups = useMemo(() => {
-    const pcEdges = edges.filter((e) => e.type === "parent-child");
     const childParents = new Map<string, string[]>();
-    for (const e of pcEdges) {
-      if (!childParents.has(e.targetId)) childParents.set(e.targetId, []);
-      childParents.get(e.targetId)!.push(e.sourceId);
+    const coupleEdgeByPair = new Map<string, PedigreeEdge>();
+    const pcEdgesByChild = new Map<string, PedigreeEdge[]>();
+
+    for (const e of edges) {
+      if (e.type === "parent-child") {
+        let pList = childParents.get(e.targetId);
+        if (!pList) {
+          pList = [];
+          childParents.set(e.targetId, pList);
+        }
+        pList.push(e.sourceId);
+
+        let eList = pcEdgesByChild.get(e.targetId);
+        if (!eList) {
+          eList = [];
+          pcEdgesByChild.set(e.targetId, eList);
+        }
+        eList.push(e);
+      } else if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
+        const pairKey = e.sourceId < e.targetId ? `${e.sourceId}|${e.targetId}` : `${e.targetId}|${e.sourceId}`;
+        if (!coupleEdgeByPair.has(pairKey)) {
+          coupleEdgeByPair.set(pairKey, e);
+        }
+      }
     }
+
     const familyList = groupFamiliesByParents(childParents);
     return familyList.map(({ parentIds, childIds }) => {
-      const key = [...parentIds].sort().join("|");
-      const allEdges = pcEdges.filter((e) => parentIds.includes(e.sourceId) && childIds.includes(e.targetId));
-      const coupleEdge = edges.find(
-        (e) =>
-          (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") &&
-          parentIds.includes(e.sourceId) &&
-          parentIds.includes(e.targetId),
-      );
+      const sortedParents = parentIds.length > 1 ? [...parentIds].sort() : parentIds;
+      const key = sortedParents.join("|");
+      const parentSet = new Set(parentIds);
+
+      let invalid = false;
+      for (const cid of childIds) {
+        const childEdges = pcEdgesByChild.get(cid);
+        if (!childEdges) continue;
+        for (const pe of childEdges) {
+          if (parentSet.has(pe.sourceId) && invalidEdgeIds.has(pe.id)) {
+            invalid = true;
+            break;
+          }
+        }
+        if (invalid) break;
+      }
+
+      const coupleEdge =
+        sortedParents.length === 2 ? coupleEdgeByPair.get(`${sortedParents[0]!}|${sortedParents[1]!}`) : undefined;
       return {
         key: `family-${key}`,
         parentIds,
         childIds,
-        nodes,
-        invalid: allEdges.some((e) => invalidEdgeIds.has(e.id)),
+        invalid,
         edgeType: (coupleEdge?.type as "couple" | "consanguinity" | "divorced" | "separated") ?? "couple",
       };
     });
-  }, [edges, nodes, invalidEdgeIds]);
+  }, [edges, invalidEdgeIds]);
 
   return (
     <g>
@@ -65,7 +99,7 @@ export function SibshipLayer({
           key={g.key}
           parentIds={g.parentIds}
           childIds={g.childIds}
-          nodes={g.nodes}
+          nodes={nodes}
           edges={edges}
           invalid={g.invalid}
           edgeType={g.edgeType}
@@ -78,8 +112,9 @@ export function SibshipLayer({
           onShowHint={onShowHint}
           onHideHint={onHideHint}
           effectivePlaceholderIds={effectivePlaceholderIds}
+          routingIndex={routingIndex}
         />
       ))}
     </g>
   );
-}
+});

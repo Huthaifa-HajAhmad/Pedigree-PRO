@@ -2,7 +2,7 @@ import type { PedigreeNode, PedigreeAnnotation, PedigreeEdge } from "./types";
 import { getModuleCanvasConfig } from "@/features/pedigree-editor/context/CanvasConfigContext";
 import { getNodeFeatures } from "@/features/pedigree-editor/utils/features";
 import { ROW_TOLERANCE, buildAdjacency } from "@/lib/layout-engine";
-import { groupFamiliesByParents } from "@/lib/layout-shared";
+import { groupFamiliesByParents, type AdjacencyMaps, type FamilyGroup } from "@/lib/layout-shared";
 
 /**
  * ARC CROSSING DRAWING CONVENTION:
@@ -392,9 +392,9 @@ export function computeCrossingXCoordinates(
     );
 
     let maxNodeBottom = -Infinity;
-    for (const n of [...parentIds.map((id) => nodeMap.get(id)), ...intermediateNodeIds].filter(
-      Boolean,
-    ) as PedigreeNode[]) {
+    for (const id of [...parentIds, ...intermediateNodeIds]) {
+      const n = nodeMap.get(id);
+      if (!n) continue;
       const nOff = renderOffsets?.get(n.id) ?? 0;
       const autoLabel = showAutoLabels ? autoLabels?.get(n.id) : undefined;
       const bottom = n.y + nOff + S / 2 + computeLabelBelowHeight(n, autoLabel, config);
@@ -511,6 +511,8 @@ export function computeVerticalCrossingYCoordinates(
     }
   }
 
+  const adj = buildAdjacency(nodes, allEdges);
+
   // 2. Sibling horizontal bars crossings
   const pcEdges = allEdges.filter((e) => e.type === "parent-child");
   const childParents = new Map<string, string[]>();
@@ -593,7 +595,6 @@ export function computeVerticalCrossingYCoordinates(
       midParentX = parent1.x;
     }
 
-    const adj = buildAdjacency(nodes, allEdges);
     const twinGroups = new Map<string, PedigreeNode[]>();
     for (const c of familyChildren) {
       const tg = adj.twinGroupOf.get(c.id);
@@ -793,4 +794,763 @@ export function computeSibshipGroupTrack(
   childOffsets?: Map<string, number>,
 ): number {
   return computeSibshipGroupTrackAndMax(parentIds, childIds, allEdges, nodes, parentOffsets, childOffsets).track;
+}
+
+// ── Precomputed O(E + F) SVG Routing Index ────────────────────────────────────
+
+export interface CanvasRoutingConfig {
+  showGenotypes: boolean;
+  genotypeFontSize: number;
+  genotypeOffset: number;
+  autoLabelFontSize?: number;
+  showAge?: boolean;
+  ageFontSize?: number;
+  sibshipDropHeight?: number;
+}
+
+export interface LoopEdgeRoutingInfo {
+  edge: PedigreeEdge;
+  left: PedigreeNode;
+  right: PedigreeNode;
+  leftX: number;
+  rightX: number;
+  sy: number;
+  ty: number;
+  intermediateNodes: PedigreeNode[];
+  trackIndex: number;
+  baseDropY: number;
+  yDrop: number;
+  yDropForHorizCross: number;
+  yDropForVertCross: number;
+}
+
+export interface FamilyRoutingInfo {
+  key: string;
+  parentIds: string[];
+  childIds: string[];
+  parents: PedigreeNode[];
+  children: PedigreeNode[];
+  coupleEdge: PedigreeEdge | undefined;
+  intermediateNodes: PedigreeNode[];
+  maxNodeBottom: number;
+  maxAnnBottom: number;
+  maxBottom: number;
+  track: number;
+  maxTrack: number;
+  maxLoopTrackOnRow: number;
+  sibshipBarY: number;
+  barYForHorizCross: number;
+  barYForVertCross: number;
+  midXForHorizCross: number;
+  coupleYForHorizCross: number;
+  midParentX: number;
+  hasBarXs: boolean;
+  barLeft: number;
+  barRight: number;
+  childCenter: number;
+  isStepped: boolean;
+  twinMap: Map<string, { twinGroup: string; twinType?: "m" | "d" }>;
+  twinGroups: Map<string, PedigreeNode[]>;
+  twinChildIds: Set<string>;
+}
+
+/**
+ * Single-pass precomputed geometric routing index for SVG edge loops, sibship bars,
+ * and crossover bridges. Replaces repeated O(N^3-N^4) per-child-drop scans with
+ * one O(N log N + E + F) build per canvas render frame and O(L + F) numeric queries.
+ */
+export interface CanvasRoutingIndex {
+  nodeMap: Map<string, PedigreeNode>;
+  adj: AdjacencyMaps;
+  parentNodeIds: Set<string>;
+  getIntermediateNodes: (n1: PedigreeNode, n2: PedigreeNode) => PedigreeNode[];
+  getLoopEdgeInfo: (edgeId: string) => LoopEdgeRoutingInfo | undefined;
+  getMaxLoopTrackOnRow: (rowY: number) => number;
+  getSibshipGroupTrackAndMax: (parentIds: string[], childIds: string[]) => { track: number; maxTrack: number };
+  getFamilyInfo: (parentIds: string[]) => FamilyRoutingInfo | undefined;
+  getHorizontalCrossingXs: (edgeId: string, yDrop: number, leftX: number, rightX: number) => number[];
+  getVerticalCrossingYs: (midX: number, topY: number, bottomY: number, ownEdgeId?: string) => number[];
+}
+
+export interface BuildCanvasRoutingIndexOptions {
+  nodes: PedigreeNode[];
+  edges: PedigreeEdge[];
+  annotations?: PedigreeAnnotation[];
+  nodeSize: number;
+  showAutoLabels?: boolean;
+  autoLabels?: Map<string, string>;
+  parentOffsets?: Map<string, number>;
+  childOffsets?: Map<string, number>;
+  config?: CanvasRoutingConfig;
+}
+
+interface PositionedNode {
+  node: PedigreeNode;
+  effY: number;
+  idx: number;
+}
+
+function greedyLoopTracksForCandidates(candidates: Array<{ id: string; minX: number; maxX: number }>): {
+  trackMap: Map<string, number>;
+  maxTrack: number;
+} {
+  const sorted = [...candidates].sort((a, b) => b.minX - a.minX || a.maxX - a.minX - (b.maxX - b.minX));
+  const trackMap = new Map<string, number>();
+  let maxTrack = 0;
+
+  for (const item of sorted) {
+    let track = 0;
+    while (true) {
+      let conflict = false;
+      for (const other of sorted) {
+        if (trackMap.get(other.id) === track) {
+          if (Math.max(item.minX, other.minX) < Math.min(item.maxX, other.maxX) - 5) {
+            conflict = true;
+            break;
+          }
+        }
+      }
+      if (!conflict) {
+        trackMap.set(item.id, track);
+        if (track > maxTrack) maxTrack = track;
+        break;
+      }
+      track++;
+    }
+  }
+
+  return { trackMap, maxTrack };
+}
+
+function greedySibshipTracksForIntervals(intervals: Array<{ key: string; minX: number; maxX: number }>): {
+  trackMap: Map<string, number>;
+  maxTrack: number;
+} {
+  const sorted = [...intervals].sort((a, b) => a.minX - b.minX || a.maxX - a.minX - (b.maxX - b.minX));
+  const trackMap = new Map<string, number>();
+  let maxTrack = 0;
+
+  for (const item of sorted) {
+    let track = 0;
+    while (true) {
+      let conflict = false;
+      for (const other of sorted) {
+        if (trackMap.get(other.key) === track) {
+          if (Math.max(item.minX, other.minX) <= Math.min(item.maxX, other.maxX) + 5) {
+            conflict = true;
+            break;
+          }
+        }
+      }
+      if (!conflict) {
+        trackMap.set(item.key, track);
+        if (track > maxTrack) maxTrack = track;
+        break;
+      }
+      track++;
+    }
+  }
+
+  return { trackMap, maxTrack };
+}
+
+function computeBarXsFromTwins(
+  children: PedigreeNode[],
+  pcTwinMap: Map<string, string>,
+): {
+  barXs: number[];
+  twinGroups: Map<string, PedigreeNode[]>;
+  twinChildIds: Set<string>;
+} {
+  const twinGroups = new Map<string, PedigreeNode[]>();
+  for (const c of children) {
+    const tg = pcTwinMap.get(c.id);
+    if (tg) {
+      let list = twinGroups.get(tg);
+      if (!list) {
+        list = [];
+        twinGroups.set(tg, list);
+      }
+      list.push(c);
+    }
+  }
+  const twinChildIds = new Set<string>();
+  const twinDropMidXs: number[] = [];
+  for (const members of twinGroups.values()) {
+    if (members.length >= 2) {
+      let sumX = 0;
+      for (const m of members) {
+        twinChildIds.add(m.id);
+        sumX += m.x;
+      }
+      twinDropMidXs.push(sumX / members.length);
+    }
+  }
+  const nonTwinXs: number[] = [];
+  for (const c of children) {
+    if (!twinChildIds.has(c.id)) nonTwinXs.push(c.x);
+  }
+  return { barXs: [...nonTwinXs, ...twinDropMidXs], twinGroups, twinChildIds };
+}
+
+/**
+ * Builds an immutable per-frame geometric routing index for SVG edges, sibship groups,
+ * loop track indices, and arc crossover bridge coordinates.
+ */
+export function buildCanvasRoutingIndex(options: BuildCanvasRoutingIndexOptions): CanvasRoutingIndex {
+  const {
+    nodes,
+    edges,
+    annotations = [],
+    nodeSize: S,
+    showAutoLabels = false,
+    autoLabels,
+    parentOffsets,
+    childOffsets,
+    config,
+  } = options;
+
+  const nodeMap = new Map<string, PedigreeNode>();
+  const positioned: PositionedNode[] = new Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]!;
+    nodeMap.set(n.id, n);
+    positioned[i] = { node: n, effY: n.y + (parentOffsets?.get(n.id) ?? 0), idx: i };
+  }
+  positioned.sort((a, b) => a.node.x - b.node.x);
+
+  const adj = buildAdjacency(nodes, edges);
+
+  // Fast binary-search intermediate node lookup preserving original `nodes` order
+  const getIntermediateNodesFast = (n1: PedigreeNode, n2: PedigreeNode): PedigreeNode[] => {
+    const y1 = n1.y + (parentOffsets?.get(n1.id) ?? 0);
+    const y2 = n2.y + (parentOffsets?.get(n2.id) ?? 0);
+    if (Math.abs(y1 - y2) > ROW_TOLERANCE) return [];
+
+    const minX = Math.min(n1.x, n2.x);
+    const maxX = Math.max(n1.x, n2.x);
+    const loBound = minX + 5;
+    const hiBound = maxX - 5;
+    if (loBound >= hiBound) return [];
+
+    let lo = 0;
+    let hi = positioned.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (positioned[mid]!.node.x <= loBound) lo = mid + 1;
+      else hi = mid;
+    }
+
+    const matches: PositionedNode[] = [];
+    for (let i = lo; i < positioned.length; i++) {
+      const item = positioned[i]!;
+      if (item.node.x >= hiBound) break;
+      if (item.node.id === n1.id || item.node.id === n2.id) continue;
+      if (Math.abs(item.effY - y1) <= ROW_TOLERANCE) {
+        matches.push(item);
+      }
+    }
+    if (matches.length <= 1) return matches.map((m) => m.node);
+    matches.sort((a, b) => a.idx - b.idx);
+    return matches.map((m) => m.node);
+  };
+
+  // Precompute per-node label height and below-annotation bottoms once
+  const labelWithCfgCache = new Map<string, number>();
+  const labelNoCfgCache = new Map<string, number>();
+  const getLabelHWithCfg = (n: PedigreeNode): number => {
+    let v = labelWithCfgCache.get(n.id);
+    if (v === undefined) {
+      v = computeLabelBelowHeight(n, showAutoLabels ? autoLabels?.get(n.id) : undefined, config);
+      labelWithCfgCache.set(n.id, v);
+    }
+    return v;
+  };
+  const getLabelHNoCfg = (n: PedigreeNode): number => {
+    let v = labelNoCfgCache.get(n.id);
+    if (v === undefined) {
+      v = computeLabelBelowHeight(n, showAutoLabels ? autoLabels?.get(n.id) : undefined, undefined);
+      labelNoCfgCache.set(n.id, v);
+    }
+    return v;
+  };
+
+  const annBottomByNodeWithCfg = new Map<string, number>();
+  const annBottomByNodeNoCfg = new Map<string, number>();
+  if (annotations.length > 0) {
+    const annsByNode = new Map<string, PedigreeAnnotation[]>();
+    for (const ann of annotations) {
+      if (ann.position === "below" && !ann.hidden) {
+        let list = annsByNode.get(ann.nodeId);
+        if (!list) {
+          list = [];
+          annsByNode.set(ann.nodeId, list);
+        }
+        list.push(ann);
+      }
+    }
+    for (const [nid, anns] of annsByNode) {
+      const p = nodeMap.get(nid);
+      if (!p) continue;
+      const pOff = parentOffsets?.get(nid) ?? 0;
+
+      const calcBottom = (labelH: number): number => {
+        let stackY = p.y + pOff + S / 2 + labelH + 4;
+        let maxB = -Infinity;
+        for (const ann of anns) {
+          const boxH = (ann.fontSize ?? 12) + 8;
+          const bottom = stackY + boxH;
+          if (bottom > maxB) maxB = bottom;
+          stackY += boxH + 5;
+        }
+        return maxB;
+      };
+
+      annBottomByNodeWithCfg.set(nid, calcBottom(getLabelHWithCfg(p)));
+      annBottomByNodeNoCfg.set(nid, calcBottom(getLabelHNoCfg(p)));
+    }
+  }
+
+  // Partition edges and collect parent IDs + couple lookup + loop edge candidates
+  const parentNodeIds = new Set<string>();
+  const pcEdges: PedigreeEdge[] = [];
+  const pcTwinMap = new Map<string, string>();
+  const twinMetaByChild = new Map<string, { twinGroup: string; twinType?: "m" | "d" }>();
+  const coupleEdgeByPair = new Map<string, PedigreeEdge>();
+
+  interface RawLoopEdge {
+    edge: PedigreeEdge;
+    sNode: PedigreeNode;
+    tNode: PedigreeNode;
+    left: PedigreeNode;
+    right: PedigreeNode;
+    leftX: number;
+    rightX: number;
+    sy: number;
+    ty: number;
+    intermediates: PedigreeNode[];
+  }
+  const rawLoopEdges: RawLoopEdge[] = [];
+
+  for (const e of edges) {
+    if (e.type === "parent-child") {
+      pcEdges.push(e);
+      parentNodeIds.add(e.sourceId);
+      if (e.twinGroup) {
+        pcTwinMap.set(e.targetId, e.twinGroup);
+        twinMetaByChild.set(e.targetId, { twinGroup: e.twinGroup, twinType: e.twinType });
+      }
+      continue;
+    }
+
+    const sNode = nodeMap.get(e.sourceId);
+    const tNode = nodeMap.get(e.targetId);
+    if (!sNode || !tNode) continue;
+
+    if (e.type === "couple" || e.type === "consanguinity" || e.type === "divorced" || e.type === "separated") {
+      const pairKey = e.sourceId < e.targetId ? `${e.sourceId}|${e.targetId}` : `${e.targetId}|${e.sourceId}`;
+      if (!coupleEdgeByPair.has(pairKey)) coupleEdgeByPair.set(pairKey, e);
+    }
+
+    const sy = sNode.y + (parentOffsets?.get(sNode.id) ?? 0);
+    const ty = tNode.y + (parentOffsets?.get(tNode.id) ?? 0);
+    if (Math.abs(sy - ty) > ROW_TOLERANCE) continue;
+
+    const intermediates = getIntermediateNodesFast(sNode, tNode);
+    if (intermediates.length === 0) continue;
+
+    const [left, right] = sNode.x <= tNode.x ? [sNode, tNode] : [tNode, sNode];
+    rawLoopEdges.push({
+      edge: e,
+      sNode,
+      tNode,
+      left,
+      right,
+      leftX: left.x,
+      rightX: right.x,
+      sy,
+      ty,
+      intermediates,
+    });
+  }
+
+  // Greedy track allocation per row Y (memoized by rowY & matching edge subset)
+  const loopTrackCacheByRowKey = new Map<number, { trackMap: Map<string, number>; maxTrack: number }>();
+  const getLoopTracksForRow = (rowY: number): { trackMap: Map<string, number>; maxTrack: number } => {
+    const qKey = Math.round(rowY * 100);
+    const cached = loopTrackCacheByRowKey.get(qKey);
+    if (cached) return cached;
+
+    const matching: Array<{ id: string; minX: number; maxX: number }> = [];
+    for (const le of rawLoopEdges) {
+      if (Math.abs(le.sy - rowY) <= ROW_TOLERANCE && Math.abs(le.ty - rowY) <= ROW_TOLERANCE) {
+        matching.push({ id: le.edge.id, minX: le.leftX, maxX: le.rightX });
+      }
+    }
+    const res = matching.length > 0 ? greedyLoopTracksForCandidates(matching) : { trackMap: new Map(), maxTrack: 0 };
+    loopTrackCacheByRowKey.set(qKey, res);
+    return res;
+  };
+
+  const loopEdgesList: LoopEdgeRoutingInfo[] = [];
+  const loopEdgeById = new Map<string, LoopEdgeRoutingInfo>();
+  for (const le of rawLoopEdges) {
+    const { trackMap } = getLoopTracksForRow(le.sy);
+    const trackIndex = trackMap.get(le.edge.id) ?? 0;
+
+    let maxBottomWithCfg = -Infinity;
+    let maxBottomNoCfg = -Infinity;
+    let maxAnnWithCfg = -Infinity;
+
+    const checkNode = (n: PedigreeNode) => {
+      const nOff = parentOffsets?.get(n.id) ?? 0;
+      const bCfg = n.y + nOff + S / 2 + getLabelHWithCfg(n);
+      const bNoCfg = n.y + nOff + S / 2 + getLabelHNoCfg(n);
+      if (bCfg > maxBottomWithCfg) maxBottomWithCfg = bCfg;
+      if (bNoCfg > maxBottomNoCfg) maxBottomNoCfg = bNoCfg;
+      const annB = annBottomByNodeWithCfg.get(n.id);
+      if (annB !== undefined && annB > maxAnnWithCfg) maxAnnWithCfg = annB;
+    };
+
+    checkNode(le.left);
+    checkNode(le.right);
+    for (const inter of le.intermediates) {
+      checkNode(inter);
+    }
+
+    const baseDropY = Math.max(maxBottomWithCfg, maxAnnWithCfg) + 12;
+    const baseDropHoriz = maxBottomWithCfg + 12;
+    const baseDropVert = maxBottomNoCfg + 12;
+
+    const info: LoopEdgeRoutingInfo = {
+      edge: le.edge,
+      left: le.left,
+      right: le.right,
+      leftX: le.leftX,
+      rightX: le.rightX,
+      sy: le.sy,
+      ty: le.ty,
+      intermediateNodes: le.intermediates,
+      trackIndex,
+      baseDropY,
+      yDrop: baseDropY + trackIndex * 8,
+      yDropForHorizCross: baseDropHoriz + trackIndex * 8,
+      yDropForVertCross: baseDropVert + trackIndex * 8,
+    };
+    loopEdgesList.push(info);
+    loopEdgeById.set(le.edge.id, info);
+  }
+
+  // Group families once from pcEdges
+  const childParents = new Map<string, string[]>();
+  for (const e of pcEdges) {
+    let list = childParents.get(e.targetId);
+    if (!list) {
+      list = [];
+      childParents.set(e.targetId, list);
+    }
+    list.push(e.sourceId);
+  }
+  const rawFamilies: FamilyGroup[] = groupFamiliesByParents(childParents);
+
+  const sibTrackCacheByRowKey = new Map<number, { trackMap: Map<string, number>; maxTrack: number }>();
+  const sibTrackParentCacheByRowKey = new Map<number, { trackMap: Map<string, number>; maxTrack: number }>();
+
+  const computeSibTracksForRow = (
+    targetChildY: number,
+    offsetsMap: Map<string, number> | undefined,
+    cache: Map<number, { trackMap: Map<string, number>; maxTrack: number }>,
+  ): { trackMap: Map<string, number>; maxTrack: number } => {
+    const qKey = Math.round(targetChildY * 100);
+    const cached = cache.get(qKey);
+    if (cached) return cached;
+
+    const childParentsRow = new Map<string, string[]>();
+    for (const e of pcEdges) {
+      const cNode = nodeMap.get(e.targetId);
+      if (!cNode) continue;
+      const cy = cNode.y + (offsetsMap?.get(e.targetId) ?? 0);
+      if (Math.abs(cy - targetChildY) > ROW_TOLERANCE) continue;
+      let list = childParentsRow.get(e.targetId);
+      if (!list) {
+        list = [];
+        childParentsRow.set(e.targetId, list);
+      }
+      list.push(e.sourceId);
+    }
+    const rowFamilies = groupFamiliesByParents(childParentsRow);
+    if (rowFamilies.length <= 1) {
+      const emptyRes = { trackMap: new Map<string, number>(), maxTrack: 0 };
+      cache.set(qKey, emptyRes);
+      return emptyRes;
+    }
+
+    const intervals: Array<{ key: string; minX: number; maxX: number }> = [];
+    for (const rf of rowFamilies) {
+      const famChildren = rf.childIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+      if (famChildren.length === 0) continue;
+      const { barXs } = computeBarXsFromTwins(famChildren, pcTwinMap);
+      const parents = rf.parentIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+      if (parents.length > 0) {
+        const parentCenter = parents.length === 2 ? (parents[0]!.x + parents[1]!.x) / 2 : parents[0]!.x;
+        barXs.push(parentCenter);
+      }
+      if (barXs.length === 0) continue;
+      intervals.push({
+        key: [...rf.parentIds].sort().join("|"),
+        minX: Math.min(...barXs),
+        maxX: Math.max(...barXs),
+      });
+    }
+
+    const res = greedySibshipTracksForIntervals(intervals);
+    cache.set(qKey, res);
+    return res;
+  };
+
+  const getSibTracksForChildY = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } =>
+    computeSibTracksForRow(targetChildY, childOffsets, sibTrackCacheByRowKey);
+
+  // Sibling track solver variant using parentOffsets as childOffsets (used by vertical/horizontal crossing helpers)
+  const getSibTracksWithParentOffsets = (targetChildY: number): { trackMap: Map<string, number>; maxTrack: number } =>
+    childOffsets === parentOffsets
+      ? getSibTracksForChildY(targetChildY)
+      : computeSibTracksForRow(targetChildY, parentOffsets, sibTrackParentCacheByRowKey);
+
+  const dropHeight = config?.sibshipDropHeight ?? 30;
+  const familiesList: FamilyRoutingInfo[] = [];
+  const familyByKey = new Map<string, FamilyRoutingInfo>();
+
+  for (const fam of rawFamilies) {
+    const famKey = [...fam.parentIds].sort().join("|");
+    const parents = fam.parentIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+    const children = fam.childIds.map((id) => nodeMap.get(id)).filter((n): n is PedigreeNode => !!n);
+    if (parents.length === 0 || children.length === 0) continue;
+
+    let coupleEdge: PedigreeEdge | undefined;
+    let intermediateNodes: PedigreeNode[] = [];
+    if (fam.parentIds.length === 2) {
+      const pA = fam.parentIds[0]!;
+      const pB = fam.parentIds[1]!;
+      const pairKey = pA < pB ? `${pA}|${pB}` : `${pB}|${pA}`;
+      coupleEdge = coupleEdgeByPair.get(pairKey);
+      if (parents.length === 2) {
+        intermediateNodes = getIntermediateNodesFast(parents[0]!, parents[1]!);
+      }
+    }
+
+    let maxNodeBottomWithCfg = -Infinity;
+    let maxNodeBottomNoCfg = -Infinity;
+    let maxAnnWithCfg = -Infinity;
+    let maxAnnNoCfg = -Infinity;
+
+    const consider = (n: PedigreeNode) => {
+      const nOff = parentOffsets?.get(n.id) ?? 0;
+      const bCfg = n.y + nOff + S / 2 + getLabelHWithCfg(n);
+      const bNoCfg = n.y + nOff + S / 2 + getLabelHNoCfg(n);
+      if (bCfg > maxNodeBottomWithCfg) maxNodeBottomWithCfg = bCfg;
+      if (bNoCfg > maxNodeBottomNoCfg) maxNodeBottomNoCfg = bNoCfg;
+      const aCfg = annBottomByNodeWithCfg.get(n.id);
+      const aNoCfg = annBottomByNodeNoCfg.get(n.id);
+      if (aCfg !== undefined && aCfg > maxAnnWithCfg) maxAnnWithCfg = aCfg;
+      if (aNoCfg !== undefined && aNoCfg > maxAnnNoCfg) maxAnnNoCfg = aNoCfg;
+    };
+
+    for (const p of parents) consider(p);
+    for (const inter of intermediateNodes) consider(inter);
+
+    const maxBottomWithAnn = Math.max(maxNodeBottomWithCfg, maxAnnWithCfg);
+    const maxBottomVert = Math.max(maxNodeBottomNoCfg, maxAnnNoCfg);
+
+    const rowY = parents[0]!.y + (parentOffsets?.get(parents[0]!.id) ?? 0);
+    const { maxTrack: maxLoopTrackOnRow } = getLoopTracksForRow(rowY);
+
+    const firstChild = children[0]!;
+    const sibChildY = firstChild.y + (childOffsets?.get(firstChild.id) ?? 0);
+    const sibRes = getSibTracksForChildY(sibChildY);
+    const track = sibRes.trackMap.get(famKey) ?? 0;
+    const maxTrack = sibRes.maxTrack;
+
+    const sibParentOffsetChildY = firstChild.y + (parentOffsets?.get(firstChild.id) ?? 0);
+    const sibResPO =
+      sibRes && sibParentOffsetChildY === sibChildY && childOffsets === parentOffsets
+        ? sibRes
+        : getSibTracksWithParentOffsets(sibParentOffsetChildY);
+    const trackPO = sibResPO.trackMap.get(famKey) ?? 0;
+    const maxTrackPO = sibResPO.maxTrack;
+
+    let childTopY = Infinity;
+    let childTopYWithParentOffsets = Infinity;
+    for (const c of children) {
+      const cy = c.y + (childOffsets?.get(c.id) ?? 0) - S / 2;
+      const cyPO = c.y + (parentOffsets?.get(c.id) ?? 0) - S / 2;
+      if (cy < childTopY) childTopY = cy;
+      if (cyPO < childTopYWithParentOffsets) childTopYWithParentOffsets = cyPO;
+    }
+
+    const sibshipBarY = Math.max(
+      childTopY - dropHeight - track * 12,
+      maxBottomWithAnn + 22 + maxLoopTrackOnRow * 8 + (maxTrack - track) * 12,
+    );
+    const barYForHorizCross = Math.max(
+      childTopYWithParentOffsets - 30 - trackPO * 12,
+      maxNodeBottomWithCfg + 22 + maxLoopTrackOnRow * 8 + (maxTrackPO - trackPO) * 12,
+    );
+    const barYForVertCross = Math.max(
+      childTopYWithParentOffsets - 30 - trackPO * 12,
+      maxBottomVert + 22 + maxLoopTrackOnRow * 8 + (maxTrackPO - trackPO) * 12,
+    );
+
+    const twinMap = new Map<string, { twinGroup: string; twinType?: "m" | "d" }>();
+    for (const c of children) {
+      const tm = twinMetaByChild.get(c.id);
+      if (tm) twinMap.set(c.id, tm);
+    }
+
+    const { barXs, twinGroups, twinChildIds } = computeBarXsFromTwins(children, pcTwinMap);
+    const minChildX = barXs.length > 0 ? Math.min(...barXs) : 0;
+    const maxChildX = barXs.length > 0 ? Math.max(...barXs) : 0;
+
+    let midXForHorizCross = 0;
+    let coupleYForHorizCross = 0;
+    let midParentX = 0;
+    if (parents.length >= 2) {
+      const sortedParents = parents[0]!.x <= parents[1]!.x ? [parents[0]!, parents[1]!] : [parents[1]!, parents[0]!];
+      const p1 = sortedParents[0]!;
+      const p2 = sortedParents[1]!;
+      midXForHorizCross = (p1.x + S / 2 + p2.x - S / 2) / 2;
+      midParentX = (parents[0]!.x + parents[1]!.x) / 2;
+      const loopInfo = coupleEdge ? loopEdgeById.get(coupleEdge.id) : undefined;
+      coupleYForHorizCross =
+        intermediateNodes.length > 0
+          ? maxNodeBottomWithCfg + 12 + (loopInfo ? loopInfo.trackIndex : 0) * 8
+          : (p1.y + (parentOffsets?.get(p1.id) ?? 0) + p2.y + (parentOffsets?.get(p2.id) ?? 0)) / 2;
+    } else {
+      midXForHorizCross = parents[0]!.x;
+      midParentX = parents[0]!.x;
+      coupleYForHorizCross = parents[0]!.y + (parentOffsets?.get(parents[0]!.id) ?? 0) + S / 2;
+    }
+
+    const barLeft = Math.min(midParentX, minChildX);
+    const barRight = Math.max(midParentX, maxChildX);
+    const childCenter = (minChildX + maxChildX) / 2;
+    const isStepped = barXs.length > 0 && (midParentX < minChildX || midParentX > maxChildX);
+
+    const famInfo: FamilyRoutingInfo = {
+      key: famKey,
+      parentIds: fam.parentIds,
+      childIds: fam.childIds,
+      parents,
+      children,
+      coupleEdge,
+      intermediateNodes,
+      maxNodeBottom: maxNodeBottomWithCfg,
+      maxAnnBottom: maxAnnWithCfg,
+      maxBottom: maxBottomWithAnn,
+      track,
+      maxTrack,
+      maxLoopTrackOnRow,
+      sibshipBarY,
+      barYForHorizCross,
+      barYForVertCross,
+      midXForHorizCross,
+      coupleYForHorizCross,
+      midParentX,
+      hasBarXs: barXs.length > 0,
+      barLeft,
+      barRight,
+      childCenter,
+      isStepped,
+      twinMap,
+      twinGroups,
+      twinChildIds,
+    };
+
+    familiesList.push(famInfo);
+    familyByKey.set(famKey, famInfo);
+  }
+
+  return {
+    nodeMap,
+    adj,
+    parentNodeIds,
+    getIntermediateNodes: getIntermediateNodesFast,
+    getLoopEdgeInfo: (edgeId) => loopEdgeById.get(edgeId),
+    getMaxLoopTrackOnRow: (rowY) => getLoopTracksForRow(rowY).maxTrack,
+    getSibshipGroupTrackAndMax: (parentIds, childIds) => {
+      const fam = familyByKey.get([...parentIds].sort().join("|"));
+      if (fam) return { track: fam.track, maxTrack: fam.maxTrack };
+      const c = childIds[0] ? nodeMap.get(childIds[0]) : undefined;
+      if (!c) return { track: 0, maxTrack: 0 };
+      const res = getSibTracksForChildY(c.y + (childOffsets?.get(c.id) ?? 0));
+      const key = [...parentIds].sort().join("|");
+      return { track: res.trackMap.get(key) ?? 0, maxTrack: res.maxTrack };
+    },
+    getFamilyInfo: (parentIds) => familyByKey.get([...parentIds].sort().join("|")),
+    getHorizontalCrossingXs: (edgeId, yDrop, leftX, rightX) => {
+      const own = loopEdgeById.get(edgeId);
+      if (!own) return [];
+      const targetY = own.sy;
+      const crossXs: number[] = [];
+
+      for (const other of loopEdgesList) {
+        if (other.edge.id === edgeId) continue;
+        if (Math.abs(other.sy - targetY) > ROW_TOLERANCE || Math.abs(other.ty - targetY) > ROW_TOLERANCE) continue;
+        const nodeY = targetY + S / 2;
+        const minVal = Math.min(nodeY, other.yDropForHorizCross);
+        const maxVal = Math.max(nodeY, other.yDropForHorizCross);
+        if (yDrop > minVal && yDrop < maxVal) {
+          if (other.leftX > leftX + 5 && other.leftX < rightX - 5) crossXs.push(other.leftX);
+          if (other.rightX > leftX + 5 && other.rightX < rightX - 5) crossXs.push(other.rightX);
+        }
+      }
+
+      for (const fam of familiesList) {
+        const py = fam.parents[0]!.y + (parentOffsets?.get(fam.parents[0]!.id) ?? 0);
+        if (Math.abs(py - targetY) > ROW_TOLERANCE) continue;
+        if (fam.midXForHorizCross > leftX + 5 && fam.midXForHorizCross < rightX - 5) {
+          if (yDrop > fam.coupleYForHorizCross && yDrop < fam.barYForHorizCross) {
+            crossXs.push(fam.midXForHorizCross);
+          }
+        }
+      }
+
+      if (crossXs.length <= 1) return crossXs;
+      return Array.from(new Set(crossXs)).sort((a, b) => a - b);
+    },
+    getVerticalCrossingYs: (midX, topY, bottomY, ownEdgeId) => {
+      const crossYs: number[] = [];
+
+      for (const le of loopEdgesList) {
+        if (le.edge.id === ownEdgeId) continue;
+        if (midX < le.leftX - 1 || midX > le.rightX + 1) continue;
+        const yDrop = le.yDropForVertCross;
+        if (yDrop > topY + 5 && yDrop < bottomY - 5) {
+          crossYs.push(yDrop);
+        }
+      }
+
+      for (const fam of familiesList) {
+        if (!fam.hasBarXs) continue;
+        if (midX > fam.barLeft + 1 && midX < fam.barRight - 1) {
+          if (fam.barYForVertCross > topY + 5 && fam.barYForVertCross < bottomY - 5) {
+            crossYs.push(fam.barYForVertCross);
+          }
+        }
+        if (fam.isStepped) {
+          const stepY = fam.barYForVertCross - 15;
+          const stepLeft = Math.min(fam.midParentX, fam.childCenter);
+          const stepRight = Math.max(fam.midParentX, fam.childCenter);
+          if (midX > stepLeft + 1 && midX < stepRight - 1) {
+            if (stepY > topY + 5 && stepY < bottomY - 5) {
+              crossYs.push(stepY);
+            }
+          }
+        }
+      }
+
+      if (crossYs.length <= 1) return crossYs;
+      return Array.from(new Set(crossYs)).sort((a, b) => a - b);
+    },
+  };
 }

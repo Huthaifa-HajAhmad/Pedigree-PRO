@@ -18,8 +18,10 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
   const [showDraftBanner, setShowDraftBanner] = useState(false);
   const [draftData, setDraftData] = useState<CanvasData | null>(null);
 
-  const lastSerializedRef = useRef<string>("");
+  const lastCanvasObjRef = useRef<CanvasData | null>(null);
+  const lastCanvasJsonRef = useRef<string>("");
   const encryptedDraftRef = useRef<string>("");
+  const draftEpochRef = useRef(0);
 
   // Keep draftKeyRef in sync
   useEffect(() => {
@@ -32,7 +34,9 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     draftEnabledRef.current = false;
     setShowDraftBanner(false);
     setDraftData(null);
-    lastSerializedRef.current = "";
+    draftEpochRef.current += 1;
+    lastCanvasObjRef.current = null;
+    lastCanvasJsonRef.current = "";
     encryptedDraftRef.current = "";
   }, [id]);
 
@@ -103,17 +107,27 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     checkDraft();
   }, [pedigreeData, draftKey]);
 
-  // Background draft encryption and auto-save helper
+  // Background draft encryption and auto-save helper (O(1) skip on unchanged reference)
   useEffect(() => {
     const interval = setInterval(async () => {
-      if (!draftEnabledRef.current || !canvasRef.current) return;
+      const currentCanvas = canvasRef.current;
+      if (!draftEnabledRef.current || !currentCanvas) return;
+      if (currentCanvas === lastCanvasObjRef.current) return;
+      const epochAtStart = draftEpochRef.current;
+      const keyAtStart = draftKeyRef.current;
       try {
-        const payload = JSON.stringify({ canvas: canvasRef.current, at: Date.now() });
-        if (payload !== lastSerializedRef.current) {
-          lastSerializedRef.current = payload;
-          const enc = await encryptDraft(payload);
-          encryptedDraftRef.current = enc;
-          safeSetItem(draftKeyRef.current, enc);
+        const canvasJson = JSON.stringify(currentCanvas);
+        if (canvasJson === lastCanvasJsonRef.current) {
+          lastCanvasObjRef.current = currentCanvas;
+          return;
+        }
+        const payload = JSON.stringify({ canvas: currentCanvas, at: Date.now() });
+        const enc = await encryptDraft(payload);
+        if (draftEpochRef.current !== epochAtStart || draftKeyRef.current !== keyAtStart) return;
+        encryptedDraftRef.current = enc;
+        if (safeSetItem(keyAtStart, enc)) {
+          lastCanvasObjRef.current = currentCanvas;
+          lastCanvasJsonRef.current = canvasJson;
         }
       } catch (err) {
         console.error("Auto-save draft failed:", err);
@@ -139,11 +153,35 @@ export function usePedigreeDraft({ id, pedigreeData, canvasRef, draftKeyRef }: U
     };
   }, [draftKeyRef]);
 
-  const clearDraft = useCallback(() => {
-    safeRemoveItem(draftKeyRef.current);
-    lastSerializedRef.current = "";
-    encryptedDraftRef.current = "";
-  }, [draftKeyRef]);
+  const clearDraft = useCallback(
+    (persistedCanvas?: CanvasData, persistedJson?: string) => {
+      if (!persistedCanvas) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = null;
+        lastCanvasJsonRef.current = "";
+        return;
+      }
+      const resolvedJson = persistedJson ?? JSON.stringify(persistedCanvas);
+      if (canvasRef.current === persistedCanvas) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = persistedCanvas;
+        lastCanvasJsonRef.current = resolvedJson;
+        return;
+      }
+      if (lastCanvasObjRef.current !== canvasRef.current) {
+        draftEpochRef.current += 1;
+        safeRemoveItem(draftKeyRef.current);
+        encryptedDraftRef.current = "";
+        lastCanvasObjRef.current = persistedCanvas;
+        lastCanvasJsonRef.current = resolvedJson;
+      }
+    },
+    [canvasRef, draftKeyRef],
+  );
 
   const handleRestoreDraft = useCallback(
     (

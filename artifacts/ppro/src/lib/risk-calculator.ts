@@ -1,5 +1,12 @@
-import { calculateKinship } from "./inbreeding";
+import { calculateKinship, type KinshipEvaluator } from "./inbreeding";
 import { stripPlaceholders } from "./placeholderFilter";
+
+export interface ComputeRiskOptions {
+  /** Skip redundant placeholder filtering when callers already pass stripped data. */
+  preStripped?: boolean;
+  /** Shared memoized kinship graph to avoid rebuilding O(N^2) kinship tables per member. */
+  kinshipEvaluator?: KinshipEvaluator;
+}
 
 // ─── Minimal canvas shape types ───────────────────────────────────────────────
 
@@ -538,6 +545,7 @@ function calcAR(
   safeEdges: RCalcEdge[],
   byId: Map<string, RCalcNode>,
   POP_CARRIER: number,
+  kinshipEvaluator?: KinshipEvaluator,
 ): RiskResult {
   const boundedPc = Math.min(1, Math.max(0, POP_CARRIER));
   const basis: string[] = [];
@@ -565,7 +573,9 @@ function calcAR(
   if (node.carrier) {
     const partnerId = getPartner(node.id, safeEdges);
     if (partnerId) {
-      partnerF = calculateKinship(node.id, partnerId, safeNodes, safeEdges);
+      partnerF = kinshipEvaluator
+        ? kinshipEvaluator.phi(node.id, partnerId)
+        : calculateKinship(node.id, partnerId, safeNodes, safeEdges);
     }
   }
 
@@ -608,7 +618,12 @@ function calcAR(
 
   noteAffectedSiblingBasis(siblings, p0, p1, p0State, p1State, safeEdges, basis);
 
-  const F = p0 && p1 ? calculateKinship(p0.id, p1.id, safeNodes, safeEdges) : 0;
+  const F =
+    p0 && p1
+      ? kinshipEvaluator
+        ? kinshipEvaluator.phi(p0.id, p1.id)
+        : calculateKinship(p0.id, p1.id, safeNodes, safeEdges)
+      : 0;
   const unknown = isStatusUnknown(node);
 
   if (p0State.transmitProb > 0 && p1State.transmitProb > 0) {
@@ -1200,6 +1215,8 @@ function calcXLD(
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
+const KNOWN_NODE_TYPES = new Set(["male", "female", "unknown", "pregnancy", "sab"]);
+
 export function computeRisk(
   nodes: {
     id: string;
@@ -1214,15 +1231,20 @@ export function computeRisk(
   nodeId: string,
   mode: InheritanceMode,
   popCarrier?: number,
+  options?: ComputeRiskOptions,
 ): RiskResult {
-  const filtered = stripPlaceholders(nodes, edges);
-  const KNOWN_NODE_TYPES = new Set(["male", "female", "unknown", "pregnancy", "sab"]);
-  const safeNodes = filtered.nodes
-    .filter((n): n is RCalcNode => KNOWN_NODE_TYPES.has(n.type))
-    .map((n) => n as RCalcNode);
+  const filtered = options?.preStripped ? { nodes, edges } : stripPlaceholders(nodes, edges);
+  const safeNodes: RCalcNode[] = [];
+  const byId = new Map<string, RCalcNode>();
+  for (const rawNode of filtered.nodes) {
+    if (KNOWN_NODE_TYPES.has(rawNode.type)) {
+      const rn = rawNode as RCalcNode;
+      safeNodes.push(rn);
+      byId.set(rn.id, rn);
+    }
+  }
   const safeEdges = filtered.edges as RCalcEdge[];
 
-  const byId = new Map(safeNodes.map((n) => [n.id, n]));
   const node = byId.get(nodeId);
   if (!node) return { entries: [], basis: ["Node not found."], confidence: "assumed" };
 
@@ -1237,7 +1259,7 @@ export function computeRisk(
     case "AD":
       return calcAD(node, parents, siblings, safeEdges);
     case "AR":
-      return calcAR(node, parents, siblings, safeNodes, safeEdges, byId, POP_CARRIER);
+      return calcAR(node, parents, siblings, safeNodes, safeEdges, byId, POP_CARRIER, options?.kinshipEvaluator);
     case "XLR":
       return calcXLR(node, parents, siblings, safeEdges, byId);
     case "XLD":
