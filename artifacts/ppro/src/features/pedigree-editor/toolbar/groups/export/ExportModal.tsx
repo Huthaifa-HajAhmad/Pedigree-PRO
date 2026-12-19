@@ -103,12 +103,12 @@ export function ExportModal({
     },
     {
       title: "Data exchange",
-      description: "Encrypted archive and bioinformatics formats",
+      description: "Pedigree PRO files and bioinformatics formats",
       items: [
         {
           id: "ppro",
           name: "PRO Backup (.ppro)",
-          description: "Signed archive with nodes, edges, history, and notes.",
+          description: "The full chart with earlier versions and notes. Not encrypted.",
           icon: FileJson,
           action: handleExportPPRO,
         },

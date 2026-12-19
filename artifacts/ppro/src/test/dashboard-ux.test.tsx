@@ -76,6 +76,7 @@ vi.mock("@workspace/api-client-react", () => ({
     dashboardStats: ["dashboard", "stats"],
     recentActivity: ["activity"],
   },
+  useOpenShareLink: () => () => undefined,
   useGetDashboardStats: () => ({
     data: {
       total_patients: 1,

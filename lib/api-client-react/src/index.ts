@@ -4,7 +4,10 @@
 export { apiCall, detectApiMode, isTauriRuntime, getBackendInitError } from "./adapter";
 export type { ApiMode, CommandName, IpcArgs, IpcContract, IpcResult } from "./adapter";
 export { IPC_COMMAND_NAMES } from "./ipc-contract";
-export { getShareFragment, getShareSymmetricKey, resetShareFragmentCache } from "./share-fragment";
+export { getShareFragment, rememberShareFragment } from "./share-fragment";
+export { parseShareLink } from "./share-link";
+export { createShareLink, revokeShareLink } from "./share-create";
+export type { CreatedShareLink } from "./share-create";
 
 // Direct API functions (for imperative calls, not React Query)
 export {
@@ -31,7 +34,7 @@ export {
   getPreferences,
   savePreferences,
   sharePedigree,
-  importShared,
+  logShareEvent,
   importPedigreeFromJson,
   relayShare,
   relayReceive,
@@ -102,16 +105,20 @@ export {
   useClearActivity,
   useGetPreferences,
   useSavePreferences,
-  useSharePedigree,
-  useImportShared,
   useExportPedigreePpro,
   useImportPedigreeNative,
   useImportPedigreeLegacy,
   useBackupDatabase,
   useRestoreDatabase,
   useRotateKey,
-  useGetSharedPedigree,
   queryKeys,
 } from "./hooks";
 
-export type { SharedPedigreeView } from "./hooks";
+export {
+  useCreateShareLink,
+  useRevokeShareLink,
+  useOpenShareLink,
+  useGetSharedPedigree,
+  useImportShared,
+} from "./share-hooks";
+export type { SharedPedigreeView } from "@workspace/browser-backend";

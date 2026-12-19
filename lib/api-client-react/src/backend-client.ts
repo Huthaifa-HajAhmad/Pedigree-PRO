@@ -9,6 +9,7 @@
  * Per ADR-004 §3.1: The adapter routes to the appropriate backend automatically.
  */
 
+import type { ShareEventInput } from "@workspace/browser-backend";
 import { apiCall, detectApiMode } from "./adapter";
 
 // =============================================================================
@@ -319,20 +320,16 @@ export interface ShareResult {
   expires_at?: string;
 }
 
-export async function sharePedigree(pedigreeId: number, recipientKey: string): Promise<ShareResult> {
-  const res = await apiCall("share_pedigree", { pedigree_id: pedigreeId, recipient_key: recipientKey });
-  if (typeof res === "string") {
-    throw new Error("Tauri share_pedigree returns raw JSON; use useSharePedigree.");
-  }
-  return res;
+/** Returns the unencrypted JSON for a share link. Encrypt it before it leaves the device. */
+export function sharePedigree(
+  pedigreeId: number,
+  options: { exporter_key: string; sender_name?: string; include_versions?: boolean },
+): Promise<string> {
+  return apiCall("share_pedigree", { pedigree_id: pedigreeId, ...options });
 }
 
-export async function importShared(shareToken: string, importerKey?: string): Promise<RelayPayload> {
-  const res = await apiCall("import_shared", { share_token: shareToken, importer_key: importerKey });
-  if ("ciphertext" in res) {
-    return res;
-  }
-  throw new Error("Browser import_shared returns Pedigree directly.");
+export function logShareEvent(event: ShareEventInput): Promise<void> {
+  return apiCall("log_share_event", { ...event });
 }
 
 export function importPedigreeFromJson(jsonContent: string, importerKey: string): Promise<Pedigree> {

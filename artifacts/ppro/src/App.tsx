@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useListProfiles } from "@workspace/api-client-react";
 import { Loader2, RotateCw } from "lucide-react";
 import { Suspense, lazy, useEffect } from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useRoute } from "wouter";
 import { Layout } from "@/components/Layout";
 import { AutoLockModal } from "@/components/shared/AutoLockModal";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
@@ -28,6 +28,8 @@ const Settings = lazy(() => import("@/pages/settings"));
 const About = lazy(() => import("@/pages/about"));
 const WhatsNew = lazy(() => import("@/pages/whats-new"));
 const Onboarding = lazy(() => import("@/components/Onboarding"));
+
+const SHARE_PATH = "/share/:token";
 
 function PageLoader() {
   return (
@@ -65,11 +67,22 @@ const queryClient = new QueryClient({
 
 function Router() {
   const gate = useFirstRunGate(useListProfiles());
+  const [isShareLink] = useRoute(SHARE_PATH);
 
   // In Tauri desktop mode, add a top border to visually separate the native
   // title bar from the web toolbar / ribbon. This prevents the title bar
   // from visually blending into the app chrome on Windows.
   const isTauri = detectRuntime() === "desktop";
+
+  // Anyone with a share link can look at it. Only saving it needs a profile, and
+  // the share page asks for one at that point.
+  if (isShareLink) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <Route path={SHARE_PATH} component={PedigreeShare} />
+      </Suspense>
+    );
+  }
 
   if (gate.view === "loading") {
     return <PageLoader />;
@@ -80,8 +93,8 @@ function Router() {
   }
 
   if (gate.view === "setup") {
-    // Setup renders outside the router, so the URL the clinician opened (a share
-    // link, a pedigree) is still there when they choose "Open workspace".
+    // Setup renders outside the router, so the URL the clinician opened is still
+    // there when they choose "Open workspace".
     return (
       <>
         {isTauri && (
@@ -102,7 +115,6 @@ function Router() {
       <Suspense fallback={<PageLoader />}>
         <Switch>
           <Route path="/pedigrees/:id" component={PedigreeCanvas} />
-          <Route path="/share/:token" component={PedigreeShare} />
           <Route>
             <Layout>
               <Switch>

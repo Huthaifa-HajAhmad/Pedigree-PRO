@@ -314,10 +314,10 @@ pub fn import_pedigree_ppro(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn setup_in_memory_db() -> Mutex<Connection> {
+    pub(crate) fn setup_in_memory_db() -> Mutex<Connection> {
         let conn = Connection::open_in_memory().unwrap();
         for sql in [
             include_str!("../../../../lib/db/migrations/001_initial.sql"),

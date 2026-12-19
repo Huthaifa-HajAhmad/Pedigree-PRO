@@ -15,7 +15,6 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiCall } from "./adapter";
 import {
   listProfiles,
   createProfile,
@@ -41,20 +40,14 @@ import {
   clearActivityLog,
   getPreferences,
   savePreferences,
-  sharePedigree,
-  importShared,
-  importPedigreeFromJson,
-  relayShare,
   exportPedigreePpro,
   importPedigreeNative,
   importPedigreeLegacy,
   backupDatabase,
   restoreDatabase,
   rotateEncryptionKey,
-  listProfilePrivateKeys,
 } from "./backend-client";
 import type { CreateProfileInput, CreatePatientInput, CreatePedigreeInput, SaveVersionInput } from "./backend-client";
-import { getShareFragment, getShareSymmetricKey } from "./share-fragment";
 
 // =============================================================================
 // Query Key Helpers
@@ -70,6 +63,7 @@ export const queryKeys = {
   dashboardStats: ["dashboard", "stats"] as const,
   recentActivity: ["activity"] as const,
   preferences: ["preferences"] as const,
+  shared: (token: string) => ["shared", token] as const,
 };
 
 // =============================================================================
@@ -353,159 +347,6 @@ export function useSavePreferences() {
 }
 
 // =============================================================================
-// Sharing Hooks
-// =============================================================================
-
-export function useSharePedigree() {
-  return useMutation({
-    mutationFn: async ({ pedigreeId, recipientKey }: { pedigreeId: number; recipientKey: string }) => {
-      const { detectApiMode } = await import("./adapter");
-      const mode = detectApiMode();
-
-      if (mode === "browser") {
-        return sharePedigree(pedigreeId, recipientKey);
-      }
-
-      // Tauri mode: the Rust share_pedigree command only returns raw JSON.
-      // Orchestrate the full sharing flow in JS: export, compress, encrypt, relay upload.
-      const pproJson = await exportPedigreePpro(pedigreeId, recipientKey);
-
-      let payload: string;
-      let keyFragment = "";
-      const hasKey = recipientKey && recipientKey !== "anonymous";
-      if (hasKey) {
-        const { sodiumSealBox } = await import("@workspace/crypto");
-        payload = await sodiumSealBox(pproJson, recipientKey);
-      } else {
-        const { generateSymmetricKey, encryptAesGcm, bytesToBase64url } = await import("@workspace/crypto");
-        const symKey = generateSymmetricKey();
-        const { ciphertext, nonce } = await encryptAesGcm(pproJson, symKey);
-        payload = JSON.stringify({ v: "symmetric-gcm", nonce, ciphertext });
-        keyFragment = `#key=${bytesToBase64url(symKey)}`;
-      }
-
-      const { compressString, toBase64url, bytesToBase64 } = await import("@workspace/browser-backend");
-      const compressed = await compressString(payload);
-      const compressedBase64 = toBase64url(bytesToBase64(compressed));
-
-      try {
-        const { share_token, revoke_token, expires_at } = await relayShare(compressedBase64, "", 168);
-        return {
-          share_token,
-          share_url: `https://pedigree-pro.pages.dev/share/${share_token}${keyFragment}`,
-          revoke_token,
-          expires_at,
-        };
-      } catch {
-        // Relay offline — fall back to self-contained token in URL fragment
-        const token = compressedBase64;
-        return {
-          share_token: token,
-          share_url: `https://pedigree-pro.pages.dev/share/${encodeURIComponent(token)}${keyFragment}`,
-        };
-      }
-    },
-  });
-}
-
-async function decryptRelayPayload(
-  ciphertext: string,
-): Promise<{ raw: string; encrypted: boolean; decryptError?: string }> {
-  const stdBase64 = ciphertext.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = stdBase64 + "=".repeat((4 - (stdBase64.length % 4)) % 4);
-  const rawBytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
-
-  // Decompress if gzip-compressed
-  let raw: string;
-  const { isGzipCompressed, decompressBytes, SHARE_LOCKED_MESSAGE } = await import("@workspace/browser-backend");
-  if (isGzipCompressed(rawBytes)) {
-    raw = await decompressBytes(rawBytes);
-  } else {
-    raw = new TextDecoder().decode(rawBytes);
-  }
-
-  // Check the cached share-link fragment for the symmetric key first. The
-  // fragment is captured on first read so it survives address-bar scrubbing.
-  const symKeyBase64url = getShareSymmetricKey();
-
-  if (symKeyBase64url) {
-    try {
-      const parsedEnvelope = JSON.parse(raw);
-      if (parsedEnvelope?.v === "symmetric-gcm" && parsedEnvelope.ciphertext && parsedEnvelope.nonce) {
-        const { decryptAesGcm, base64urlToBytes } = await import("@workspace/crypto");
-        const decrypted = await decryptAesGcm(
-          parsedEnvelope.ciphertext,
-          parsedEnvelope.nonce,
-          base64urlToBytes(symKeyBase64url),
-        );
-        return { raw: decrypted, encrypted: false };
-      }
-    } catch {}
-  }
-
-  // Try recipient-encrypted decryption (libsodium sealed box)
-  const { sodiumOpenSealedBox } = await import("@workspace/crypto");
-
-  const privateKeys = await listProfilePrivateKeys();
-  for (const { privateKey } of privateKeys) {
-    try {
-      const decrypted = await sodiumOpenSealedBox(raw, privateKey);
-      return { raw: decrypted, encrypted: false };
-    } catch {
-      // Sealed for a different profile: try the next one.
-    }
-  }
-
-  return { raw: "", encrypted: true, decryptError: SHARE_LOCKED_MESSAGE };
-}
-
-export function useImportShared() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (shareToken: string) => {
-      const { detectApiMode } = await import("./adapter");
-      const mode = detectApiMode();
-
-      let importerKey: string | undefined;
-      try {
-        const profiles = await listProfiles();
-        const active = profiles.find((p: any) => p.active);
-        if (active?.public_key) {
-          importerKey = active.public_key;
-        }
-      } catch {
-        /* ignore */
-      }
-
-      if (mode === "browser") {
-        const res = await apiCall("import_shared", {
-          share_token: shareToken,
-          fallback_token: getShareFragment(),
-          importer_key: importerKey,
-        });
-        if ("ciphertext" in res) {
-          throw new Error("Unexpected relay payload in browser import_shared");
-        }
-        return res;
-      }
-
-      // Tauri mode: fetch payload from relay, decrypt/decompress, then import
-      const payload = await importShared(shareToken, importerKey);
-      const decrypted = await decryptRelayPayload(payload.ciphertext);
-      if (decrypted.decryptError) {
-        throw new Error(decrypted.decryptError);
-      }
-      return importPedigreeFromJson(decrypted.raw, importerKey ?? "imported");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pedigrees });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboardStats });
-      queryClient.invalidateQueries({ queryKey: queryKeys.recentActivity });
-    },
-  });
-}
-
-// =============================================================================
 // Export & Import Hooks
 // =============================================================================
 
@@ -560,77 +401,5 @@ export function useRestoreDatabase() {
 export function useRotateKey() {
   return useMutation({
     mutationFn: () => rotateEncryptionKey(),
-  });
-}
-
-// =============================================================================
-// Share View Hook
-// =============================================================================
-
-export interface SharedPedigreeView {
-  title: string;
-  canvas_data: string | null;
-  notes: string | null;
-  updated_at: string;
-  encrypted: boolean;
-  decryptError?: string;
-}
-
-export function useGetSharedPedigree(token: string) {
-  return useQuery<SharedPedigreeView>({
-    queryKey: ["shared", token],
-    queryFn: async () => {
-      const { detectApiMode } = await import("./adapter");
-      const mode = detectApiMode();
-
-      if (mode === "browser") {
-        const backend = await import("@workspace/browser-backend");
-        await backend.initDb();
-
-        return backend.decode_shared_pedigree({
-          share_token: token,
-          fallback_token: getShareFragment(),
-        });
-      }
-
-      // Tauri mode: fetch payload from relay, decrypt/decompress, then return view
-      const payload = await importShared(token);
-      const decrypted = await decryptRelayPayload(payload.ciphertext);
-      if (decrypted.decryptError) {
-        return {
-          title: "",
-          canvas_data: null,
-          notes: null,
-          updated_at: new Date().toISOString(),
-          encrypted: true,
-          decryptError: decrypted.decryptError,
-        } satisfies SharedPedigreeView;
-      }
-
-      try {
-        const data = JSON.parse(decrypted.raw);
-        if (data?.pedigree) {
-          return {
-            title: data.pedigree.title ?? "",
-            canvas_data: data.pedigree.canvas_data ? JSON.stringify(data.pedigree.canvas_data) : null,
-            notes: data.pedigree.notes ?? null,
-            updated_at: data.provenance?.exported_at ?? new Date().toISOString(),
-            encrypted: false,
-          } satisfies SharedPedigreeView;
-        }
-      } catch {
-        /* not JSON */
-      }
-
-      return {
-        title: "",
-        canvas_data: null,
-        notes: null,
-        updated_at: new Date().toISOString(),
-        encrypted: false,
-        decryptError: "Invalid share data format",
-      } satisfies SharedPedigreeView;
-    },
-    enabled: !!token,
   });
 }

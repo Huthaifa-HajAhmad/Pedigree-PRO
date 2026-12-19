@@ -1187,19 +1187,8 @@ pub fn save_preferences(state: State<AppState>, theme: String) -> Result<Prefere
 }
 
 // =============================================================================
-// Sharing Commands (Stubs — implemented in relay.rs)
+// Relay Commands (implemented in relay.rs; share links are built in share.rs)
 // =============================================================================
-
-#[tauri::command(rename_all = "snake_case")]
-pub async fn share_pedigree(
-    state: State<'_, AppState>,
-    pedigree_id: i64,
-    _recipient_key: String,
-) -> Result<String, String> {
-    let ppro_json =
-        crate::export::export_pedigree_ppro_inner(&state.db, pedigree_id, &_recipient_key)?;
-    Ok(ppro_json)
-}
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn relay_share(

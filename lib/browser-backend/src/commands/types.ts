@@ -142,6 +142,15 @@ export interface SharedPedigreeView {
   updated_at: string;
   encrypted: boolean;
   decryptError?: string;
+  /** The name the sender wrote into the share. Nothing proves it, so never show it as a fact. */
+  sender_name?: string;
+}
+
+export interface ShareEventInput {
+  pedigree_id: number;
+  action: "shared" | "revoked";
+  recipient_public_key?: string;
+  encrypted_by_key: string;
 }
 
 export interface SafetySnapshot {
@@ -183,6 +192,8 @@ export interface PproProvenance {
   creator_signature: string | null;
   exported_at: string;
   exported_by_key: string;
+  /** Only in share links: the name the sender gives. It is a claim, not proof. */
+  exported_by_name?: string;
   export_signature: string | null;
 }
 

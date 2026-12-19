@@ -6,6 +6,7 @@
 //   export.rs         — Encrypted Export (Ed25519 + AES-256-GCM)
 //   signatures.rs     — Ed25519 Keypair Generation & Signature Verification
 //   relay.rs          — Zero-Knowledge Relay Client (libsodium sealed box)
+//   share.rs          — Share Link Contents & Share Log
 //   import_native.rs  — Native .ppro Import (same format as export)
 //   import_legacy.rs  — Legacy SQLite migration
 
@@ -16,6 +17,7 @@ mod import_common;
 mod import_legacy;
 mod import_native;
 mod relay;
+mod share;
 mod signatures;
 
 use std::sync::Mutex;
@@ -105,7 +107,8 @@ pub fn run() {
             commands::rotate_key,
             commands::wipe_all_data,
             // ─── Sharing ──────────────────────────────────────
-            commands::share_pedigree,
+            share::share_pedigree,
+            share::log_share_event,
             commands::relay_share,
             commands::relay_receive,
             commands::relay_revoke,

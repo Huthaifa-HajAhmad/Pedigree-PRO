@@ -11,12 +11,13 @@ import {
   getProfilePrivateKey,
 } from "@workspace/api-client-react";
 import { signData, computeHash } from "@workspace/crypto";
-import { Plus, Trash2, Dna, Upload, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, Dna, Link2, Upload, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation } from "wouter";
 import { z } from "zod";
 import { ImportDialog } from "@/components/ImportDialog";
+import { OpenShareLinkDialog } from "@/components/share/OpenShareLinkDialog";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorDialog } from "@/components/shared/ErrorDialog";
@@ -246,12 +247,17 @@ export default function Pedigrees() {
         title="Pedigrees"
         subtitle={`${pedigrees?.length ?? 0} family trees`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ImportDialog>
               <Button variant="outline" data-testid="button-import-pedigree">
                 <Upload className="w-4 h-4" /> Import
               </Button>
             </ImportDialog>
+            <OpenShareLinkDialog>
+              <Button variant="outline">
+                <Link2 className="w-4 h-4" /> Open shared link
+              </Button>
+            </OpenShareLinkDialog>
             <FormLayout
               open={open}
               onOpenChange={setOpen}
