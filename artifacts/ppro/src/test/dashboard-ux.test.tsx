@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActivityItem, LocalProfile, Patient, PedigreeSummary } from "@workspace/api-client-react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Layout } from "@/components/Layout";
@@ -442,6 +442,17 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
     // Unhandled Escape closes the drawer
     fireEvent.keyDown(window, { key: "Escape" });
     expect(main).not.toHaveAttribute("inert");
+  });
+
+  it("lists what changed since 1.5.1 first and marks only that section as latest", () => {
+    render(<WhatsNewPage />);
+
+    const newest = screen.getAllByRole("article")[0]!;
+    expect(within(newest).getByRole("heading", { name: "New since 1.5.1" })).toBeInTheDocument();
+    expect(within(newest).getByText("Family Interview Studio")).toBeInTheDocument();
+    expect(within(newest).getByText("Some risk results differ from 1.5.1")).toBeInTheDocument();
+    expect(screen.getAllByText("Latest")).toHaveLength(1);
+    expect(within(newest).getByText("Latest")).toBeInTheDocument();
   });
 
   it("renders refreshed What's New changelog without raw markdown or LaTeX syntax", () => {
