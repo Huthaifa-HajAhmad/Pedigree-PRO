@@ -1,4 +1,4 @@
-import { useRevokeShareLink } from "@workspace/api-client-react";
+import { useListColleagues, useRevokeShareLink } from "@workspace/api-client-react";
 import { AlertTriangle, Check, Clock, Copy, ExternalLink, Link2, Loader2, Lock, Mail, ShieldX, X } from "lucide-react";
 import { isSelfContained, type ShareLinkRecord } from "./share-storage";
 import { buildShareEmailUrl, formatRemainingExpiry, openShareExternalUrl } from "./share-utils";
@@ -18,7 +18,8 @@ function describeExpiry(link: ShareLinkRecord): string {
   return link.expiresAt ? formatRemainingExpiry(link.expiresAt) : "Expiry date unknown";
 }
 
-function describeRecipient(link: ShareLinkRecord): string {
+function describeRecipient(link: ShareLinkRecord, name: string | undefined): string {
+  if (name) return `Only for ${name}`;
   return link.recipientKey ? `Only for key ${formatKeyFingerprint(link.recipientKey)}` : "Anyone with the link";
 }
 
@@ -26,6 +27,8 @@ function describeRecipient(link: ShareLinkRecord): string {
 export function ShareLinkRow({ pedigreeId, link, sender, onRemoved }: ShareLinkRowProps) {
   const { copied, copy } = useCopyFeedback();
   const revoke = useRevokeShareLink();
+  const { data: colleagues } = useListColleagues();
+  const recipientName = colleagues?.find((c) => link.recipientKey && c.public_key === link.recipientKey)?.display_name;
   const selfContained = isSelfContained(link);
 
   const handleRevoke = () =>
@@ -57,7 +60,7 @@ export function ShareLinkRow({ pedigreeId, link, sender, onRemoved }: ShareLinkR
           <Link2 className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-xs font-medium text-foreground">{describeRecipient(link)}</p>
+          <p className="text-xs font-medium text-foreground">{describeRecipient(link, recipientName)}</p>
           <p className="truncate font-mono text-[11px] text-muted-foreground" title={link.shareUrl}>
             {link.shareUrl}
           </p>

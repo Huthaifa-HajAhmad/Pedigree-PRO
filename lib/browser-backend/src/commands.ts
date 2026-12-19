@@ -11,6 +11,7 @@ export * from "./commands/pedigreeCommands";
 export * from "./commands/versionCommands";
 export * from "./commands/auditCommands";
 export * from "./commands/importExportCommands";
+export * from "./commands/colleagueCommands";
 export * from "./commands/relayCommands";
 export * from "./commands/shareCodec";
 export * from "./commands/shareReader";

@@ -20,7 +20,8 @@ export function rememberShareFragment(token: string, fragment: string | undefine
 
 function fragmentInAddressBar(token: string): string | undefined {
   if (typeof window === "undefined" || window.location.hash.length < 2) return undefined;
-  if (!window.location.pathname.endsWith(`/share/${token}`)) return undefined;
+  if (!/\/(share|invite)\/[^/]+$/.test(window.location.pathname)) return undefined;
+  if (!window.location.pathname.endsWith(`/${token}`)) return undefined;
   const raw = window.location.hash.slice(1);
   try {
     return decodeURIComponent(raw);

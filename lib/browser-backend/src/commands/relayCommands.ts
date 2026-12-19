@@ -85,3 +85,17 @@ export async function relay_revoke(args: { share_token: string; revoke_token?: s
   );
   if (!response.ok) throw new Error(await relayErrorText(response));
 }
+
+/** Leaves an encrypted reply to a share. Only its sender can collect it. */
+export async function relay_reply(args: { share_token: string; ciphertext: string }): Promise<void> {
+  const response = await postToRelay("reply", args, REQUEST_TIMEOUT_MS);
+  if (!response.ok) throw new Error(await relayErrorText(response));
+}
+
+/** Collects the reply to one of my shares. Null means there is no reply yet. */
+export async function relay_read_reply(args: { share_token: string; revoke_token: string }): Promise<string | null> {
+  const response = await postToRelay("reply/read", args, REQUEST_TIMEOUT_MS);
+  if (!response.ok) throw new Error(await relayErrorText(response));
+  const data = await response.json();
+  return typeof data?.ciphertext === "string" ? data.ciphertext : null;
+}

@@ -327,6 +327,7 @@ pub(crate) mod tests {
             include_str!("../../../../lib/db/migrations/005_share_links.sql"),
             include_str!("../../../../lib/db/migrations/006_nodes_couple_counts.sql"),
             include_str!("../../../../lib/db/migrations/007_patients_clinician_key_index.sql"),
+            include_str!("../../../../lib/db/migrations/008_colleagues.sql"),
         ] {
             conn.execute_batch(sql).unwrap();
         }

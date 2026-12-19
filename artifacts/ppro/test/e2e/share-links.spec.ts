@@ -196,7 +196,7 @@ test.describe("Sharing a pedigree by link", () => {
     };
 
     await paste("https://example.com/not-a-share");
-    await expect(page.getByText("This is not a complete Pedigree PRO share link.")).toBeVisible();
+    await expect(page.getByText("This is not a complete Pedigree PRO link.")).toBeVisible();
 
     // The host of the pasted link is never contacted: only the token and the key are used.
     await paste(first.replace("http://127.0.0.1:4173", "https://unknown-host.example"));

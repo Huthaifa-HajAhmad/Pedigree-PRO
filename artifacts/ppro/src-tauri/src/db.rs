@@ -789,6 +789,11 @@ fn run_migrations(conn: &Connection) -> Result<(), String> {
             "007_patients_clinician_key_index",
             include_str!("../../../../lib/db/migrations/007_patients_clinician_key_index.sql"),
         ),
+        (
+            8,
+            "008_colleagues",
+            include_str!("../../../../lib/db/migrations/008_colleagues.sql"),
+        ),
     ];
 
     for (version, name, sql) in &migrations {

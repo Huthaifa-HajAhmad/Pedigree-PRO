@@ -76,6 +76,11 @@ export {
   relay_share,
   relay_receive,
   relay_revoke,
+  relay_reply,
+  relay_read_reply,
+  list_colleagues,
+  save_colleague,
+  delete_colleague,
 } from "./commands";
 
 export {
@@ -107,6 +112,8 @@ export type {
   ShareResult,
   SharedPedigreeView,
   ShareEventInput,
+  Colleague,
+  SaveColleagueInput,
   ShareLinkParts,
   ShareAccess,
   LegacyImportSummary,

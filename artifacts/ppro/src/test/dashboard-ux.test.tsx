@@ -445,15 +445,16 @@ describe("Dashboard, Profile Dock & What's New UI", () => {
     expect(main).not.toHaveAttribute("inert");
   });
 
-  it("lists what changed since 1.5.1 first and marks only that section as latest", () => {
+  it("lists the sharing update first, then 1.5.1 news, and marks only the first as latest", () => {
     render(<WhatsNewPage />);
 
-    const newest = screen.getAllByRole("article")[0]!;
-    expect(within(newest).getByRole("heading", { name: "New since 1.5.1" })).toBeInTheDocument();
-    expect(within(newest).getByText("Family Interview Studio")).toBeInTheDocument();
-    expect(within(newest).getByText("Some risk results differ from 1.5.1")).toBeInTheDocument();
+    const [newest, previous] = screen.getAllByRole("article");
+    expect(within(newest!).getByRole("heading", { name: "Sharing update" })).toBeInTheDocument();
+    expect(within(newest!).getByText("Latest")).toBeInTheDocument();
+    expect(within(previous!).getByRole("heading", { name: "New since 1.5.1" })).toBeInTheDocument();
+    expect(within(previous!).getByText("Family Interview Studio")).toBeInTheDocument();
+    expect(within(previous!).getByText("Some risk results differ from 1.5.1")).toBeInTheDocument();
     expect(screen.getAllByText("Latest")).toHaveLength(1);
-    expect(within(newest).getByText("Latest")).toBeInTheDocument();
   });
 
   it("renders refreshed What's New changelog without raw markdown or LaTeX syntax", () => {

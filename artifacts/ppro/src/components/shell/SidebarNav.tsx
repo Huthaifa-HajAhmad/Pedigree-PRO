@@ -1,5 +1,5 @@
 import { useGetDashboardStats } from "@workspace/api-client-react";
-import { Dna, LayoutDashboard, Settings, ShieldCheck, Sparkles, UserCircle, Users } from "lucide-react";
+import { Contact, Dna, LayoutDashboard, Settings, ShieldCheck, Sparkles, UserCircle, Users } from "lucide-react";
 import { Link } from "wouter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/pedigrees", label: "Pedigrees", icon: Dna },
   { path: "/patients", label: "Patients", icon: Users },
+  { path: "/colleagues", label: "Colleagues", icon: Contact },
   { path: "/profiles", label: "Profiles", icon: UserCircle },
   { path: "/settings", label: "Settings", icon: Settings },
   { path: "/whats-new", label: "What's New", icon: Sparkles },

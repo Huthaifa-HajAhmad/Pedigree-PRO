@@ -11,6 +11,7 @@ All notable changes to the Pedigree PRO project.
 - **Quick search**: press Ctrl+K (Cmd+K on a Mac) or use the sidebar search to open any pedigree or patient. The sidebar also lists the charts open in the editor.
 - **Bent lines can be fixed with one click**: a line that cannot go straight down to a child gets a faint highlight. Click it to see the fixes that work for it: move the child, put a partner on the other side, make room, or tidy the whole chart. The highlight never appears in exports.
 - **Relatives not asked about yet are explained**: after you close the Family interview, a small note says how many dashed relatives are left and that risk results and exports leave them out. Resume the interview or remove them with one click.
+- **Colleagues**: send an invite link once, and after your colleague accepts, choose their name in the Share window. Only they can open such a link, even if it is forwarded. Both of you see the same 24-digit code, which you compare by phone to be sure nobody stepped in between.
 - **Open shared link**: paste a share link on the dashboard or the Pedigrees page to open it inside the app. Desktop users need this for links locked to their key, which a web browser cannot open.
 - **Every active share link is listed**: the Share window shows each link with its own expiry and its own Revoke button. Creating another link no longer makes you lose the earlier one.
 - **Choose when a share link expires**: 1 hour, 1 day, 7 days (as before) or 30 days.

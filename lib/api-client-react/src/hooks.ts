@@ -64,6 +64,9 @@ export const queryKeys = {
   recentActivity: ["activity"] as const,
   preferences: ["preferences"] as const,
   shared: (token: string) => ["shared", token] as const,
+  colleagues: ["colleagues"] as const,
+  inviteReplies: ["invite-replies"] as const,
+  invite: (token: string) => ["invite", token] as const,
 };
 
 // =============================================================================

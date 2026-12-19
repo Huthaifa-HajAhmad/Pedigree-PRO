@@ -95,6 +95,14 @@ export interface IpcContract {
   >;
   relay_receive: IpcCommandDef<{ share_token: string }, Promise<{ ciphertext: string; encrypted_key: string }>>;
   relay_revoke: IpcCommandDef<{ share_token: string; revoke_token?: string }, Promise<void>>;
+  relay_reply: IpcCommandDef<{ share_token: string; ciphertext: string }, Promise<void>>;
+  relay_read_reply: IpcCommandDef<{ share_token: string; revoke_token: string }, Promise<string | null>>;
+
+  // ─── Colleagues ──────────────────────────────────────────────────────────
+  list_colleagues: IpcCommandDef<undefined, BrowserBackend.Colleague[]>;
+  save_colleague: IpcCommandDef<{ input: BrowserBackend.SaveColleagueInput }, Promise<BrowserBackend.Colleague>>;
+  delete_colleague: IpcCommandDef<{ id: number }, Promise<void>>;
+
   import_shared: IpcCommandDef<
     { share_token: string; fallback_token?: string; importer_key?: string },
     Promise<BrowserBackend.Pedigree | { ciphertext: string; encrypted_key: string }>
@@ -154,6 +162,11 @@ const COMMAND_NAME_SET: Record<CommandName, true> = {
   relay_share: true,
   relay_receive: true,
   relay_revoke: true,
+  relay_reply: true,
+  relay_read_reply: true,
+  list_colleagues: true,
+  save_colleague: true,
+  delete_colleague: true,
   import_shared: true,
   get_dashboard_stats: true,
   get_recent_activity: true,

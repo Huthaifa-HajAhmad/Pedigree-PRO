@@ -1,12 +1,12 @@
-import { useCreateShareLink } from "@workspace/api-client-react";
-import { Key, Link2, Loader2 } from "lucide-react";
+import { useCreateShareLink, useListColleagues } from "@workspace/api-client-react";
+import { Link2, Loader2 } from "lucide-react";
 import { useId, useState } from "react";
 import { OwnSharingKey } from "./OwnSharingKey";
+import { ANYONE, PASTED_KEY, RecipientField } from "./RecipientField";
 import { ShareFailureNotice } from "./ShareFailureNotice";
 import type { ShareLinkRecord } from "./share-storage";
 import { shareAppUrl, validateRecipientPublicKey } from "./share-utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/ui/select-field";
 
@@ -38,7 +38,9 @@ export function ShareComposeView({
 }: ShareComposeViewProps) {
   const id = useId();
   const createLink = useCreateShareLink();
-  const [recipientKey, setRecipientKey] = useState("");
+  const { data: colleagues } = useListColleagues();
+  const [choice, setChoice] = useState<string>(ANYONE);
+  const [pastedKey, setPastedKey] = useState("");
   const [keyError, setKeyError] = useState<string | null>(null);
   const [expiryHours, setExpiryHours] = useState(DEFAULT_EXPIRY_HOURS);
   const [includeVersions, setIncludeVersions] = useState(false);
@@ -50,6 +52,15 @@ export function ShareComposeView({
   };
 
   const handleCreate = async () => {
+    const colleague = colleagues?.find(({ id: colleagueId }) => String(colleagueId) === choice);
+    const recipientKey = choice === PASTED_KEY ? pastedKey.trim() : (colleague?.public_key ?? "");
+    // An empty key would make a link that anyone can open, so it is allowed only when that was chosen.
+    if (choice !== ANYONE && !recipientKey) {
+      setKeyError(
+        choice === PASTED_KEY ? "Paste your colleague's sharing key." : "Choose who can open the link again.",
+      );
+      return;
+    }
     const recipient = validateRecipientPublicKey(recipientKey, sender.key);
     setKeyError(recipient.ok ? null : recipient.error);
     if (!recipient.ok || isBusy) return;
@@ -81,35 +92,19 @@ export function ShareComposeView({
         void handleCreate();
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-key`} className="text-xs flex items-center gap-1.5">
-          <Key className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-          Recipient&rsquo;s sharing key (optional)
-        </Label>
-        <Input
-          id={`${id}-key`}
-          value={recipientKey}
-          onChange={(e) => {
-            setRecipientKey(e.target.value);
-            setKeyError(null);
-          }}
-          placeholder="Paste your colleague's key…"
-          autoComplete="off"
-          aria-invalid={Boolean(keyError)}
-          aria-describedby={`${id}-key-hint`}
-          className="font-mono text-xs"
-        />
-        <p
-          id={`${id}-key-hint`}
-          role={keyError ? "alert" : undefined}
-          className={`text-[11px] leading-relaxed ${keyError ? "text-destructive" : "text-muted-foreground"}`}
-        >
-          {keyError ??
-            (recipientKey.trim()
-              ? "Only the person who owns this key can open the link."
-              : "Without a key, anyone who has the link can open it.")}
-        </p>
-      </div>
+      <RecipientField
+        choice={choice}
+        onChoiceChange={(next) => {
+          setChoice(next);
+          setKeyError(null);
+        }}
+        pastedKey={pastedKey}
+        onPastedKeyChange={(next) => {
+          setPastedKey(next);
+          setKeyError(null);
+        }}
+        error={keyError}
+      />
 
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-expiry`} className="text-xs">
@@ -153,7 +148,7 @@ export function ShareComposeView({
         </p>
       )}
 
-      {sender.key && <OwnSharingKey publicKey={sender.key} />}
+      {sender.key && choice === PASTED_KEY && <OwnSharingKey publicKey={sender.key} />}
     </form>
   );
 }

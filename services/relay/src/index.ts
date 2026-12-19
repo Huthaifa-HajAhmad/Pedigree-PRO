@@ -12,6 +12,9 @@
  * 5. Auto-Expiration: KV records auto-expire after TTL (default 7 days, max 30 days).
  */
 
+import { readReply, replyKey, saveReply } from "./replies";
+import { constantTimeEqual } from "./tokens";
+
 export interface KVNamespace {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
@@ -64,18 +67,6 @@ function checkRateLimit(ip: string, limit = 60, windowMs = 60_000): boolean {
   }
   entry.count += 1;
   return true;
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const aBytes = enc.encode(a);
-  const bBytes = enc.encode(b);
-  const maxLen = Math.max(aBytes.length, bBytes.length);
-  let diff = aBytes.length ^ bBytes.length;
-  for (let i = 0; i < maxLen; i++) {
-    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
-  }
-  return diff === 0;
 }
 
 interface ParsedShareBody {
@@ -273,6 +264,18 @@ export default {
         });
       }
 
+      // ── Reply to an invite (POST /api/relay/reply), collect it (POST /api/relay/reply/read) ──
+      if ((path === "/api/relay/reply" || path === "/api/relay/reply/read") && method === "POST") {
+        const rawJson = await readJsonBody(request);
+        if (!rawJson.ok) return rawJson.response;
+        const body = (rawJson.value && typeof rawJson.value === "object" ? rawJson.value : {}) as Record<
+          string,
+          unknown
+        >;
+        const result = await (path.endsWith("/read") ? readReply : saveReply)(env.RELAY_KV, body);
+        return jsonResponse(result.body, result.status);
+      }
+
       // ── Revoke (POST /api/relay/revoke or DELETE /api/relay/revoke/:token) ──
       if (path === "/api/relay/revoke" && method === "POST") {
         const rawJson = await readJsonBody(request);
@@ -300,6 +303,7 @@ export default {
         }
 
         await env.RELAY_KV.delete(body.share_token);
+        await env.RELAY_KV.delete(replyKey(body.share_token));
         return new Response(null, { status: 204, headers: securityHeaders() });
       }
 
@@ -325,6 +329,7 @@ export default {
         }
 
         await env.RELAY_KV.delete(token);
+        await env.RELAY_KV.delete(replyKey(token));
         return new Response(null, { status: 204, headers: securityHeaders() });
       }
 

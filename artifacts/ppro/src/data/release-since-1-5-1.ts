@@ -15,7 +15,6 @@ export interface ReleaseSection {
 export const RELEASE_SINCE_1_5_1: ReleaseSection = {
   version: "New since 1.5.1",
   date: "December 2026",
-  isLatest: true,
   summary: "A bilingual family interview, a new look across the app, and clearer charts and reports.",
   entries: [
     {

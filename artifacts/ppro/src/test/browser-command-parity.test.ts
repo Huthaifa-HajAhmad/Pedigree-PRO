@@ -41,7 +41,7 @@ describe("3-Way IPC Contract Parity (IpcContract === Browser Backend === Tauri R
     const tauriCommands = readTauriHandlerCommands();
 
     expect(contractCommands).toEqual(tauriCommands);
-    expect(contractCommands.length).toBe(45);
+    expect(contractCommands.length).toBe(50);
   });
 
   it("exports the sharing and key commands directly from @workspace/browser-backend", () => {
@@ -49,6 +49,8 @@ describe("3-Way IPC Contract Parity (IpcContract === Browser Backend === Tauri R
       "relay_share",
       "relay_receive",
       "relay_revoke",
+      "relay_reply",
+      "relay_read_reply",
       "store_profile_key",
       "get_profile_key",
       "delete_profile_key",

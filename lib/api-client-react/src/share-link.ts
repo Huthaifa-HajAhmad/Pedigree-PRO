@@ -33,13 +33,23 @@ function readFragment(hash: string): { fragment?: string } | null {
  * opened or fetched, so a link to a strange site can do no harm.
  */
 export function parseShareLink(input: string): ShareLinkParts | null {
+  return parseLink(input, /\/share\/([^/]+)\/?$/);
+}
+
+/** Reads a pasted colleague invite in the same careful way. An invite always carries its key. */
+export function parseInviteLink(input: string): ShareLinkParts | null {
+  const link = parseLink(input, /\/invite\/([^/]+)\/?$/);
+  return link?.fragment?.startsWith("key=") ? link : null;
+}
+
+function parseLink(input: string, path: RegExp): ShareLinkParts | null {
   const text = input.trim();
   if (!URL.canParse(text)) return null;
 
   const url = new URL(text);
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
 
-  const token = /\/share\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+  const token = path.exec(url.pathname)?.[1];
   const rest = readFragment(url.hash);
   if (!token || !TOKEN.test(token) || !rest) return null;
   return { token, fragment: rest.fragment };

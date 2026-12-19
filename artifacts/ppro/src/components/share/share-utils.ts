@@ -107,6 +107,14 @@ export function buildShareEmailUrl(senderName: string, shareUrl: string): string
   return `mailto:?subject=${subject}&body=${body}`;
 }
 
+export function buildInviteEmailUrl(senderName: string, url: string): string {
+  const subject = encodeURIComponent(`${senderName} invites you to connect — Pedigree PRO`);
+  const body = encodeURIComponent(
+    `Open this link to connect, so we can send each other pedigrees that only we can open:\n\n${url}\n\nUsing the Pedigree PRO desktop app? Choose "Open shared link" on the dashboard and paste this link.\n\nAfterwards, let's compare the check code by phone.`,
+  );
+  return `mailto:?subject=${subject}&body=${body}`;
+}
+
 /** Address of the web app that links point to. The desktop app has no public address of its own. */
 export function shareAppUrl(): string {
   const url = isTauriRuntime()
