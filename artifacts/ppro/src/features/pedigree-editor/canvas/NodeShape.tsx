@@ -536,7 +536,7 @@ export const NodeShape = memo(function NodeShape({
       {/* Labels */}
       {(() => {
         const autoLabelSize = cfg.config.autoLabelFontSize ?? 12;
-        const showStatusUnknown = Boolean(node.interview?.statusUnknown) && !node.affected;
+        const showStatusUnknown = !isEffectivePlaceholder && Boolean(node.interview?.statusUnknown) && !node.affected;
         const unknownH = showStatusUnknown ? 12 : 0;
         const labelStartY = S / 2 + unknownH;
         let labelHeight = unknownH;

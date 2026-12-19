@@ -1183,7 +1183,40 @@ export function evenOutSiblingSpacing<T extends LayoutNode>(
     const firstX = siblings[0]!.x;
     const lastX = siblings[siblings.length - 1]!.x;
     const totalSpan = lastX - firstX;
-    const step = totalSpan / (siblings.length - 1);
+
+    // Each adjacent pair needs at least one slot plus the width of any partner that
+    // sits between them on this row (couples are rigid). Only the space left over
+    // is shared out equally. Copying the widest forced gap onto every pair used to
+    // stretch sibships, e.g. pushing a new sister a whole slot away from a married
+    // brother's family.
+    const sameRow = (a: T, b: T) => {
+      const ga = genIndexOf?.get(a.id);
+      const gb = genIndexOf?.get(b.id);
+      // Compare generation indices when both are known; otherwise fall back to Y.
+      return ga !== undefined && gb !== undefined ? ga === gb : Math.abs(a.y - b.y) < genGrid / 2;
+    };
+    const sameRowPartners = (sib: T) =>
+      (adj.couplesOf.get(sib.id) ?? []).map((pid) => nodeMap.get(pid)).filter((p): p is T => !!p && sameRow(p, sib));
+    const unitExtent = (sib: T) => {
+      let left = sib.x;
+      let right = sib.x;
+      for (const partner of sameRowPartners(sib)) {
+        left = Math.min(left, partner.x);
+        right = Math.max(right, partner.x);
+      }
+      return { left, right };
+    };
+    const extents = siblings.map(unitExtent);
+    const requiredGaps = siblings
+      .slice(1)
+      .map((sib, i) => extents[i]!.right - siblings[i]!.x + nodeGap + (sib.x - extents[i + 1]!.left));
+    const freeSpace = totalSpan - requiredGaps.reduce((sum, g) => sum + g, 0);
+    if (freeSpace < -0.05) continue;
+    const sharedFree = Math.max(0, freeSpace) / (siblings.length - 1);
+    const targetXs = [firstX];
+    for (let i = 0; i < requiredGaps.length; i++) {
+      targetXs.push(targetXs[i]! + requiredGaps[i]! + sharedFree);
+    }
 
     const siblingIdToTargetX = new Map<string, number>();
     let siblingShiftsSucceeded = true;
@@ -1204,7 +1237,7 @@ export function evenOutSiblingSpacing<T extends LayoutNode>(
 
     for (let i = 1; i < siblings.length - 1; i++) {
       const sib = siblings[i]!;
-      const targetX = firstX + i * step;
+      const targetX = targetXs[i]!;
       const shiftAmount = targetX - sib.x;
       if (Math.abs(shiftAmount) < 0.1) continue;
 
@@ -1222,6 +1255,14 @@ export function evenOutSiblingSpacing<T extends LayoutNode>(
         return node?.pinned || excludeIds?.has(id);
       });
       if (hasPinnedOrExcluded) {
+        siblingShiftsSucceeded = false;
+        break;
+      }
+
+      // The gap maths assumes every same-row partner moves with the sibling. A
+      // married-in partner who has their own recorded parents is anchored by
+      // collectSubtree and would be left behind, so leave this family as it is.
+      if (sameRowPartners(sib).some((p) => !subtree.has(p.id))) {
         siblingShiftsSucceeded = false;
         break;
       }

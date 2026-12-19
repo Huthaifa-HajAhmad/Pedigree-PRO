@@ -56,6 +56,12 @@ permissive open-source licenses:
    jsPDF: Copyright (c) 2010-2024 James Hall, Parvez Khokhar, and contributors. (MIT)
    pptxgenjs: Copyright (c) 2015-2024 Brent Ely. (MIT)
 
+10. Cairo font (static Regular and Bold, used by the PDF exports)
+   Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)
+   Licensed under the SIL Open Font License, Version 1.1.
+   Modified from the variable font by scripts/build-report-fonts.py; the license
+   is at artifacts/ppro/src/assets/fonts/Cairo-OFL.txt.
+
 ================================================================================
 Clinical & Statutory Notice
 ================================================================================

@@ -105,6 +105,24 @@ describe("exportPED", () => {
     expect(clicked).toBe(true);
   });
 
+  it("keeps the PED family ID plain ASCII, while the file name keeps the title's letters", async () => {
+    let passedBlob: Blob | null = null;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      passedBlob = blob;
+      return "blob:mock-url";
+    });
+    const person = { id: "p1", type: "male", affected: false, carrier: false, deceased: false, proband: true };
+
+    await exportPED({ title: "عائلة 2", patientId: null, notes: null }, {
+      nodes: [{ ...person, label: "", age: "", x: 0, y: 0 }],
+      edges: [],
+    } as ExportCanvas);
+
+    // PLINK and similar tools expect plain ASCII identifiers.
+    expect((await (passedBlob as any).text()).split("\t")[0]).toBe("______2");
+    expect(createdElement.download).toBe("عائلة_2.ped");
+  });
+
   it("emits missing phenotype code 0 for statusUnknown nodes in dataExporters.exportPED", async () => {
     const canvas: ExportCanvas = {
       nodes: [

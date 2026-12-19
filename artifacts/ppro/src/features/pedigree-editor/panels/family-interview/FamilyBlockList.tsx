@@ -103,9 +103,9 @@ export function FamilyBlockList({
     <>
       {blocks.map((block) => (
         <section key={block.key} className="space-y-1.5">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
             {block.title}
-          </h3>
+          </h2>
           <div className="space-y-1.5">
             {block.items.map(({ node, roleLabel }) => {
               const expanded = Boolean(selectedIds?.has(node.id));

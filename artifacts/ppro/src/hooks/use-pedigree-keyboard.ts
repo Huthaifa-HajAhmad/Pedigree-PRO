@@ -36,8 +36,26 @@ export interface UsePedigreeKeyboardParams {
   W: number;
   H: number;
   isPreviewMode?: boolean;
+  familyPanelOpen?: boolean;
   copySelectedNodes?: () => void;
   pasteNodes?: () => void;
+}
+
+const INTERACTIVE_CONTROL =
+  'button, a[href], summary, [role="button"], [role="tab"], [role="checkbox"], [role="switch"]';
+
+/**
+ * True when focus sits on an interactive control that the user reached by
+ * keyboard. Mouse-focused buttons (e.g. a ribbon tool just clicked) return false
+ * so Space keeps panning the canvas for pointer users.
+ */
+function isKeyboardFocusedControl(el: Element | null): boolean {
+  if (!el?.closest?.(INTERACTIVE_CONTROL)) return false;
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return false;
+  }
 }
 
 export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
@@ -197,6 +215,9 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
       }
 
       if (e.code === "Space") {
+        // A keyboard-focused control (launchpad, ribbon) must activate on Space as
+        // usual; only pan when focus is not a keyboard-focused interactive element.
+        if (isKeyboardFocusedControl(activeEl)) return;
         e.preventDefault();
         k.spaceHeldRef.current = true;
         k.setSpaceHeld(true);
@@ -234,7 +255,7 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         k.navigateArrow(e.key as "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight");
         return;
       }
-      if (/^[0-9]$/.test(e.key) && !e.code.startsWith("Numpad") && k.selectedNode) {
+      if (/^[0-9]$/.test(e.key) && !e.code.startsWith("Numpad") && k.selectedNode && !k.familyPanelOpen) {
         e.preventDefault();
         k.updateSelectedNode({ insideText: e.key });
         return;
@@ -286,6 +307,7 @@ export function usePedigreeKeyboard(params: UsePedigreeKeyboardParams) {
         return;
       }
       if (e.altKey) return;
+      if (k.familyPanelOpen) return;
       if (e.key === "l" || e.key === "L") {
         k.runAutoLayout(true, true);
         return;

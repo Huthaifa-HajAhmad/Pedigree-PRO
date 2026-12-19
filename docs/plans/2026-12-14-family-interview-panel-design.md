@@ -295,3 +295,12 @@ export interface NodeInterviewMeta {
 - **Older browser `.ppro` re-import:** Importing a new `.ppro` file into an older browser build strips new fields in `sanitizeNode()` and `sanitizeCanvasData()` (`CanvasDataSchema` lacks `.passthrough()`) and clears `creator_signature` (mitigated by keeping `node.condition` populated).
 - **Offline HPO gaps:** A trimmed local HPO dictionary will not cover every rare term; free-text entry must stay effortless.
 - **Unresolved placeholders at export time:** Clinicians may overlook an unpromoted placeholder if they export mid-interview; a subtle `"N unasked placeholders excluded"` indicator at export prevents confusion.
+
+## 14. Living Pedigree Studio
+
+Family Interview opens the pedigree canvas with a person finder and four tabs. The interview panel sits beside the canvas on wide screens and below it when space is limited.
+
+- **Build family** lets the interviewer add relatives, edit personal details and record relationships between partners.
+- **Questions** adapts to the recorded family structure, age and prior answers. An explicit unknown answer counts as answered.
+- **Relations** shows English and optional Arabic kinship terms. The route explorer lists connections shortest first, including partnerships. It pauses long searches and keeps earlier routes visible when the interviewer continues.
+- **Summary** separates conflicting details from unanswered questions and optional family link checks. Select a marker to open the person's details. Interview markers and spotlight dimming are excluded from the exported drawing.

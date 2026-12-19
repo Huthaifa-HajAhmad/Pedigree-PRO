@@ -11,6 +11,8 @@ import initSqlJs, { type SqlJsDatabase, type SqlJsDatabaseConstructor } from "sq
 import { getOrCreateDbKey, encryptDbBlob, decryptDbBlob } from "./crypto-store";
 import { MIGRATIONS } from "./migrations.generated";
 
+declare const __SQLJS_WASM_VERSION__: string | undefined;
+
 const DB_STORE = createStore("pedigree-pro-db", "database");
 const DB_KEY = "sqlcipher-data";
 
@@ -54,15 +56,44 @@ export async function initDb(): Promise<void> {
       ).process;
       const isNodeOrTest =
         typeof proc !== "undefined" && (proc.versions?.node != null || proc.env?.NODE_ENV === "test");
-      const SQL = await initSqlJs(
-        !isNodeOrTest && typeof window !== "undefined"
-          ? {
-              locateFile: (file: string) => {
-                return file.includes("sql-wasm") ? "/sql-wasm-browser.wasm" : `/${file}`;
-              },
-            }
-          : undefined,
-      );
+      const useBrowserWasmUrl = !isNodeOrTest && typeof window !== "undefined";
+      const wasmVer = typeof __SQLJS_WASM_VERSION__ !== "undefined" ? __SQLJS_WASM_VERSION__ : "1.17.0";
+      const SQL = await new Promise<Awaited<ReturnType<typeof initSqlJs>>>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error("Timed out loading sql.js WASM runtime."));
+        }, 15_000);
+
+        initSqlJs({
+          ...(useBrowserWasmUrl
+            ? {
+                locateFile: (file: string) =>
+                  file.includes("sql-wasm") ? `/sql-wasm-browser.wasm?v=${wasmVer}` : `/${file}`,
+              }
+            : {}),
+          onAbort: (reason) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(reason instanceof Error ? reason : new Error(`sql.js WASM aborted: ${String(reason)}`));
+          },
+        }).then(
+          (loaded) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(loaded);
+          },
+          (err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+          },
+        );
+      });
 
       dbCtor = SQL.Database;
 

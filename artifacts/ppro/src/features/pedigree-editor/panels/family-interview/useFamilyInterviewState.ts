@@ -13,6 +13,9 @@ export interface UseFamilyInterviewStateParams {
   selectedIds?: Set<string>;
   answeredCount: number;
   totalCount: number;
+  skippedQuestionIds?: ReadonlySet<string>;
+  onSkipQuestion?: (questionId: string) => void;
+  onResetSkipped?: () => void;
   onSelectNode?: (nodeId: string) => void;
   onClose: () => void;
 }
@@ -26,23 +29,29 @@ export function useFamilyInterviewState({
   selectedIds,
   answeredCount,
   totalCount,
+  skippedQuestionIds,
+  onSkipQuestion,
+  onResetSkipped,
   onSelectNode,
   onClose,
 }: UseFamilyInterviewStateParams) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const selectedId = selectedIds && selectedIds.size === 1 ? [...selectedIds][0] : undefined;
-  const [skippedIds, setSkippedIds] = useState<Set<string>>(() => new Set());
+  const [internalSkippedIds, setInternalSkippedIds] = useState<Set<string>>(() => new Set());
   const prevSweepQRef = useRef<string | null>(null);
+
+  const activeSkippedIds = skippedQuestionIds ?? internalSkippedIds;
 
   const sweepQueue = useMemo(
     () => (canvas ? buildSweepQueue(canvas) : { totalCount: 0, answeredCount: 0, openQuestions: [] }),
     [canvas],
   );
   const visibleOpen = useMemo(
-    () => sweepQueue.openQuestions.filter((q) => !skippedIds.has(q.id)),
-    [sweepQueue.openQuestions, skippedIds],
+    () => sweepQueue.openQuestions.filter((q) => !activeSkippedIds.has(q.id)),
+    [sweepQueue.openQuestions, activeSkippedIds],
   );
+  const activeSkippedCount = sweepQueue.openQuestions.length - visibleOpen.length;
   const activeQuestion = visibleOpen[0] ?? null;
   const effectiveAnswered = canvas ? sweepQueue.answeredCount : answeredCount;
   const effectiveTotal = canvas ? sweepQueue.totalCount : totalCount;
@@ -126,9 +135,15 @@ export function useFamilyInterviewState({
     pct,
     targetNode,
     blocks,
-    skippedCount: sweepQueue.openQuestions.length - visibleOpen.length,
-    skipQuestion: (qId: string) => setSkippedIds((prev) => new Set(prev).add(qId)),
-    resetSkipped: () => setSkippedIds(new Set()),
+    skippedCount: activeSkippedCount,
+    skipQuestion: (qId: string) => {
+      if (onSkipQuestion) onSkipQuestion(qId);
+      else setInternalSkippedIds((prev) => new Set(prev).add(qId));
+    },
+    resetSkipped: () => {
+      if (onResetSkipped) onResetSkipped();
+      else setInternalSkippedIds(new Set());
+    },
     handleTouchStart,
     handleTouchEnd,
     bindRowRef,

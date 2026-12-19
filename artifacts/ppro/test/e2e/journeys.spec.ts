@@ -62,13 +62,6 @@ async function seedProfileAndPedigree(
   );
 }
 
-async function dismissTourIfPresent(page: Page) {
-  const skipBtn = page.getByRole("button", { name: "Skip", exact: true });
-  if (await skipBtn.isVisible().catch(() => false)) {
-    await skipBtn.click();
-  }
-}
-
 test.describe("Pedigree PRO clinical & persistence E2E journeys", () => {
   test("persists canvas edits into encrypted IndexedDB across full page reload", async ({ page }) => {
     const { pedigreeId } = await seedProfileAndPedigree(page, "Reload Persistence E2E", {
@@ -80,7 +73,6 @@ test.describe("Pedigree PRO clinical & persistence E2E journeys", () => {
     await page.goto(`/pedigrees/${pedigreeId}`);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
-    await dismissTourIfPresent(page);
 
     await page.locator('[data-canvas-background="true"]').click({ force: true });
     await page.keyboard.press("KeyM");
@@ -95,7 +87,6 @@ test.describe("Pedigree PRO clinical & persistence E2E journeys", () => {
     await page.reload();
     await page.waitForLoadState("networkidle");
     await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
-    await dismissTourIfPresent(page);
     await expect(page.locator('g[role="img"]')).toHaveCount(2);
   });
 
@@ -189,7 +180,6 @@ test.describe("Pedigree PRO clinical & persistence E2E journeys", () => {
     await page.goto(`/pedigrees/${roundtripResult.imported.id}`);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
-    await dismissTourIfPresent(page);
     await expect(page.locator('g[role="img"]')).toHaveCount(3);
   });
 
@@ -242,7 +232,6 @@ test.describe("Pedigree PRO clinical & persistence E2E journeys", () => {
     await page.goto(`/pedigrees/${pedigreeId}`);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("svg[data-pedigree-canvas]")).toBeVisible({ timeout: 10_000 });
-    await dismissTourIfPresent(page);
 
     await page.getByRole("button", { name: "Risk calculator panel" }).click();
     await expect(page.getByText("Risk Calculator")).toBeVisible();

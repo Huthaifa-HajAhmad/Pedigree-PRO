@@ -43,11 +43,18 @@ export async function createProfile(input: CreateProfileInput): Promise<LocalPro
       ...input,
       public_key: publicKey,
     });
-    // Store private key in IndexedDB for browser mode (no OS keychain)
-    await apiCall("store_profile_key", {
-      profile_id: result.id,
-      private_key: privateKey,
-    });
+    // Store private key in IndexedDB for browser mode (no OS keychain). If that
+    // fails (quota, private browsing), remove the profile row again so a retry
+    // does not leave an unsigned duplicate profile behind.
+    try {
+      await apiCall("store_profile_key", {
+        profile_id: result.id,
+        private_key: privateKey,
+      });
+    } catch (err) {
+      await apiCall("delete_profile", { profile_id: result.id }).catch(() => undefined);
+      throw err;
+    }
     return result;
   }
   // Tauri mode: backend generates keypair, stores private key in OS Keychain, returns profile

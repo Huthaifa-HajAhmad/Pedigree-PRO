@@ -152,7 +152,14 @@ export function prepareSvgForExport(
   clone.querySelectorAll('rect[data-canvas-background="true"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[fill="url(#grid-pattern)"]').forEach((el) => el.remove());
   clone.querySelectorAll('rect[data-grid-rect="true"]').forEach((el) => el.remove());
-  clone.querySelectorAll('[data-placeholder="true"], [data-placeholder-edge="true"]').forEach((el) => el.remove());
+  clone
+    .querySelectorAll('[data-placeholder="true"], [data-placeholder-edge="true"], [data-export-exclude="true"]')
+    .forEach((el) => el.remove());
+  clone.querySelectorAll('[data-spotlight-dimmed="true"]').forEach((el) => {
+    el.removeAttribute("data-spotlight-dimmed");
+    el.removeAttribute("opacity");
+    if (el instanceof SVGElement) el.style.opacity = "";
+  });
 
   clone.querySelectorAll("line").forEach((el) => {
     const dash = el.getAttribute("stroke-dasharray");

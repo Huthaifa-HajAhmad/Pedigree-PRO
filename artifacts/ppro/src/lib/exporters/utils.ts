@@ -1,10 +1,15 @@
 import type { ExportNode, ExportEdge } from "./types";
 
+/** Names Windows keeps for devices, whatever the extension. */
+const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i;
+
 export function safeFilename(title: string): string {
-  return title
-    .replace(/[^a-z0-9\-_. ]/gi, "_")
-    .replace(/\s+/g, "_")
-    .slice(0, 60);
+  // Cut by whole characters: some letters take two UTF-16 code units.
+  const name = [...title.replace(/[^\p{L}\p{M}\p{N}\-_. ]/gu, "_").replace(/\s+/g, "_")]
+    .slice(0, 60)
+    .join("")
+    .replace(/\.+$/, "");
+  return name.replace(RESERVED_NAME, "$1_") || "pedigree";
 }
 
 export function browserDownload(blob: Blob, filename: string): void {

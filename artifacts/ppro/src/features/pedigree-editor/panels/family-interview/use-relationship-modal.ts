@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CanvasData } from "@/features/pedigree-editor/canvas/types";
 import {
   tryApplyCoupleRelationship,
@@ -110,10 +110,10 @@ export function useRelationshipModal(
     setFlow({ pendingKind: next.pendingKind, olderPartnerId: next.olderPartnerId, errorReason: null });
   };
 
-  const handleOpenChange = (next: boolean) => {
+  const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next);
     if (!next) setFlow(INITIAL_FLOW);
-  };
+  }, []);
 
   const sideTargetId =
     flow.pendingKind === "uncle_niece"

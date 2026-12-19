@@ -1,296 +1,199 @@
 import { useCreateProfile } from "@workspace/api-client-react";
-import {
-  Shield,
-  Lock,
-  User,
-  KeyRound,
-  Sparkles,
-  ArrowRight,
-  ArrowLeft,
-  Check,
-  Loader2,
-  ChevronsUpDown,
-  Dna,
-} from "lucide-react";
-import { useState, useEffect } from "react";
+import { AlertCircle, ArrowRight, Dna, HardDrive, Loader2, PenLine, Send } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { SetupConfirmation } from "@/components/onboarding/SetupConfirmation";
+import { SignaturePreview } from "@/components/onboarding/SignaturePreview";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { detectRuntime, type AppRuntime } from "@/lib/runtime";
 
-export default function Onboarding() {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+const ROLES = [
+  "Clinical Geneticist",
+  "Genetic Counselor",
+  "Rare Disease Specialist",
+  "Pedigree Analyst",
+  "Medical Oncologist",
+  "Pediatrician",
+  "Research Fellow",
+] as const;
+const OTHER_ROLE = "Other";
+
+const TRUST_FACTS = [
+  {
+    icon: HardDrive,
+    text: "Patient records stay on this device. No account needed; nothing leaves it unless you share.",
+  },
+  { icon: PenLine, text: "Saves are signed with a key created for you here." },
+  { icon: Send, text: "Shared pedigrees are encrypted for one recipient you choose." },
+] as const;
+
+// Matches components/ui/input so the native select sits in the same visual system.
+const SELECT_CLASS =
+  "flex h-11 w-full cursor-pointer rounded-md border border-input bg-transparent px-3 text-base text-foreground shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
+
+interface OnboardingProps {
+  /** Called once the profile exists, so the app keeps setup open for the confirmation. */
+  onCreated?: () => void;
+  /** Called when the clinician leaves the confirmation and enters the workspace. */
+  onComplete: () => void;
+  /** Overrides runtime detection (tests). */
+  runtime?: AppRuntime;
+}
+
+export default function Onboarding({ onCreated, onComplete, runtime = detectRuntime() }: OnboardingProps) {
   const [name, setName] = useState("");
-  const [selectedRole, setSelectedRole] = useState("Clinical Geneticist");
+  const [role, setRole] = useState<string>(ROLES[0]);
   const [customRole, setCustomRole] = useState("");
-  const [creationStarted, setCreationStarted] = useState(false);
   const [publicKey, setPublicKey] = useState<string | null>(null);
-
+  const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const roleRef = useRef<HTMLSelectElement>(null);
   const createProfile = useCreateProfile();
 
-  const handleNextToStep2 = () => setStep(2);
-  const handleBackToStep1 = () => setStep(1);
+  const roleLabel = role === OTHER_ROLE ? customRole.trim() : role;
+  const canSubmit = name.trim().length > 0 && roleLabel.length > 0 && !createProfile.isPending;
 
-  const handleCreateProfile = () => {
-    if (!name.trim()) return;
-    setStep(3);
-    setCreationStarted(true);
+  const handleRoleChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const leavingOther = role === OTHER_ROLE && e.target.value !== OTHER_ROLE;
+    setRole(e.target.value);
+    // The specialty field unmounts when leaving "Other"; keep focus on Role instead of <body>.
+    if (leavingOther) roleRef.current?.focus();
   };
 
-  useEffect(() => {
-    if (creationStarted && !createProfile.isPending && !createProfile.isSuccess && !createProfile.isError) {
-      createProfile.mutate(
-        {
-          display_name: name.trim(),
-          role_label: selectedRole === "Other Specialist" ? customRole.trim() : selectedRole,
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setFailed(false);
+    createProfile.mutate(
+      { display_name: name.trim(), role_label: roleLabel },
+      {
+        onSuccess: (data) => {
+          onCreated?.();
+          setPublicKey(data.public_key);
+          setDone(true);
         },
-        {
-          onSuccess: (data) => {
-            setPublicKey(data.public_key);
-          },
-          onError: () => {
-            setCreationStarted(false);
-            setStep(2);
-          },
-        },
-      );
-    }
-  }, [creationStarted, name, selectedRole, customRole, createProfile]);
+        onError: () => setFailed(true),
+      },
+    );
+  };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center p-4 bg-background relative overflow-hidden">
-      {/* Background ambient glows */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full filter blur-[80px] -z-10 animate-pulse duration-[8000ms]" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-500/5 rounded-full filter blur-[80px] -z-10 animate-pulse duration-[6000ms]" />
-
-      <div className="w-full max-w-xl border border-border bg-card rounded-2xl shadow-2xl p-8 flex flex-col items-center justify-between relative overflow-hidden transition-all duration-300">
-        {/* Step Indicator */}
-        <div className="flex items-center gap-1.5 mb-8">
-          <div
-            className={`h-1.5 rounded-full transition-all duration-300 ${step === 1 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
-          />
-          <div
-            className={`h-1.5 rounded-full transition-all duration-300 ${step === 2 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
-          />
-          <div
-            className={`h-1.5 rounded-full transition-all duration-300 ${step === 3 ? "w-8 bg-primary" : "w-2 bg-muted-foreground/30"}`}
-          />
+    <main className="grid min-h-dvh bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <section className="flex flex-col px-6 py-8 sm:px-10 lg:px-16">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+            <Dna className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <span className="text-sm font-semibold tracking-tight text-foreground">Pedigree PRO</span>
         </div>
 
-        {/* Step 1: Welcome Screen */}
-        {step === 1 && (
-          <div className="w-full flex-1 flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="w-16 h-16 rounded-2xl bg-primary/[0.08] flex items-center justify-center mb-6 shadow-md shadow-primary/4 p-3.5">
-              <Dna className="w-full h-full text-primary animate-pulse" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Welcome to Pedigree PRO</h1>
-            <p className="text-muted-foreground text-sm mt-2 max-w-md">
-              A modern, offline-first clinical pedigree editor designed for Genomic researchers and Healthcare
-              professionals.
-            </p>
-
-            <div className="w-full space-y-4 my-8 text-left max-w-md">
-              <div className="flex gap-4 p-3 rounded-lg border border-border/55 bg-muted/20 hover:bg-muted/40 transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center shrink-0">
-                  <Lock className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">100% Local Privacy</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Your data is saved securely on your local computer. There are no cloud servers, and your patients'
-                    sensitive files are never transferred over the internet.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-4 p-3 rounded-lg border border-border/55 bg-muted/20 hover:bg-muted/40 transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
-                  <Shield className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">Secure Access Control</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Your profile is secured on your device, ensuring your edits are properly saved and allowing you to
-                    make safe backups without needing complex passwords.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-4 p-3 rounded-lg border border-border/55 bg-muted/20 hover:bg-muted/40 transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">Private Collaborative Sharing</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Share pedigrees securely with other colleagues. The files are locked so that only the recipient you
-                    choose can open and view them.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <Button onClick={handleNextToStep2} className="w-full max-w-md gap-2" size="lg">
-              Set Up Profile
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
-        )}
-
-        {/* Step 2: Form Input */}
-        {step === 2 && (
-          <div className="w-full flex-1 flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
-              <User className="w-6 h-6 text-primary" />
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground text-center">Create Your Profile</h2>
-            <p className="text-muted-foreground text-xs text-center mt-1 max-w-sm">
-              Your profile attributes your pedigree saves, organizes patient folders, and secures your local data file.
-            </p>
-
-            <div className="w-full space-y-4 my-8 max-w-md text-left">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Display Name
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-colors"
-                  placeholder="Dr. Sarah Chen"
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Role / Specialty
-                </label>
-                <div className="relative">
-                  <select
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value)}
-                    className="w-full bg-muted border border-border rounded-lg pl-3 pr-10 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-colors appearance-none cursor-pointer"
-                  >
-                    <option value="Clinical Geneticist">Clinical Geneticist</option>
-                    <option value="Genetic Counselor">Genetic Counselor</option>
-                    <option value="Rare Disease Specialist">Rare Disease Specialist</option>
-                    <option value="Pedigree Analyst">Pedigree Analyst</option>
-                    <option value="Medical Oncologist">Medical Oncologist</option>
-                    <option value="Pediatrician">Pediatrician</option>
-                    <option value="Research Fellow">Research Fellow</option>
-                    <option value="Other Specialist">Other Specialist</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground/60">
-                    <ChevronsUpDown className="w-4 h-4" />
-                  </div>
-                </div>
-
-                {selectedRole === "Other Specialist" && (
-                  <div className="mt-3 animate-in fade-in slide-in-from-top-1 duration-150">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                      Custom Specialty / Role
-                    </label>
-                    <input
-                      type="text"
-                      value={customRole}
-                      onChange={(e) => setCustomRole(e.target.value)}
-                      className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-colors"
-                      placeholder="e.g. Cardiologist"
-                      required
-                      autoFocus
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="w-full max-w-md flex gap-3">
-              <Button variant="outline" onClick={handleBackToStep1} className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Back
-              </Button>
-              <Button
-                onClick={handleCreateProfile}
-                disabled={!name.trim() || (selectedRole === "Other Specialist" && !customRole.trim())}
-                className="flex-1 gap-2"
-              >
-                Create My Profile
-                <KeyRound className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: Key Generation & Completion */}
-        {step === 3 && (
-          <div className="w-full flex-1 flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
-            {createProfile.isPending ? (
-              <>
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-8 relative">
-                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                  <KeyRound className="w-4 h-4 text-primary absolute" />
-                </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">Securing Your Workspace...</h2>
-                <p className="text-muted-foreground text-xs mt-3 max-w-xs leading-normal">
-                  Creating your secure profile and setting up your local database. This happens completely on your
-                  device.
-                </p>
-              </>
-            ) : createProfile.isSuccess ? (
-              <>
-                <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-6">
-                  <Check className="w-8 h-8 text-green-500" />
-                </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">Profile Successfully Created!</h2>
-                <p className="text-muted-foreground text-xs mt-1.5 max-w-xs">
-                  Your secure profile is now active. Your sharing key is listed below:
-                </p>
-
-                <div className="w-full max-w-md my-6 p-3 bg-muted rounded-lg border border-border flex flex-col items-start gap-1">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                    Your Public Sharing Key
-                  </span>
-                  <code className="text-[11px] font-mono text-muted-foreground text-left break-all select-all">
-                    {publicKey ?? "Generating..."}
-                  </code>
-                </div>
-
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 text-[10px] text-left leading-relaxed text-amber-600 dark:text-amber-400 max-w-md mb-8">
-                  <Lock className="w-3.5 h-3.5 text-amber-500 inline mr-1.5 shrink-0" />
-                  All keys and records are stored directly on this device. Do not clear browser site data or cookies
-                  without saving pedigree exports, as your data is kept locally.
-                </div>
-
-                <Button
-                  onClick={() => {
-                    // Triggers the state update by reloading,
-                    // which causes the router to recheck and enter the app.
-                    window.location.reload();
-                  }}
-                  className="w-full max-w-md gap-2"
-                  size="lg"
-                >
-                  Enter Pedigree PRO
-                  <Sparkles className="w-4 h-4" />
-                </Button>
-              </>
+        <div className="flex flex-1 items-center">
+          <div className="mx-auto w-full max-w-[26rem] py-12 lg:mx-0">
+            {done ? (
+              <SetupConfirmation name={name.trim()} publicKey={publicKey} runtime={runtime} onComplete={onComplete} />
             ) : (
               <>
-                <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-6">
-                  <Lock className="w-8 h-8 text-destructive" />
-                </div>
-                <h2 className="text-xl font-bold tracking-tight text-destructive">Generation Failed</h2>
-                <p className="text-muted-foreground text-sm mt-2">
-                  There was an error creating your profile. Please try again.
+                <h1 className="text-balance text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">
+                  Set up your clinician profile
+                </h1>
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+                  Your name and role appear on every pedigree you save here. You can edit them later in Profiles.
                 </p>
-                <Button onClick={() => setStep(2)} className="mt-6">
-                  Retry
-                </Button>
+
+                <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-name">Your name</Label>
+                    <Input
+                      id="onboarding-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Dr. Sarah Chen"
+                      autoComplete="name"
+                      autoFocus
+                      required
+                      disabled={createProfile.isPending}
+                      className="h-11"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="onboarding-role">Role</Label>
+                    <select
+                      id="onboarding-role"
+                      ref={roleRef}
+                      value={role}
+                      onChange={handleRoleChange}
+                      disabled={createProfile.isPending}
+                      className={SELECT_CLASS}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                      <option value={OTHER_ROLE}>Other…</option>
+                    </select>
+                  </div>
+
+                  {role === OTHER_ROLE && (
+                    <div className="space-y-2">
+                      <Label htmlFor="onboarding-custom-role">Your specialty</Label>
+                      <Input
+                        id="onboarding-custom-role"
+                        value={customRole}
+                        onChange={(e) => setCustomRole(e.target.value)}
+                        placeholder="e.g. Cardiologist"
+                        autoFocus
+                        required
+                        disabled={createProfile.isPending}
+                        className="h-11"
+                      />
+                    </div>
+                  )}
+
+                  {failed && (
+                    <div
+                      role="alert"
+                      className="flex gap-2.5 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>We couldn&rsquo;t create your profile. Your details are still here, so try again.</span>
+                    </div>
+                  )}
+
+                  <Button type="submit" size="lg" className="h-11 w-full gap-2" disabled={!canSubmit}>
+                    {createProfile.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Creating your key…
+                      </>
+                    ) : (
+                      <>
+                        Create profile
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+
+                <ul className="mt-10 space-y-3 border-t border-border pt-6">
+                  {TRUST_FACTS.map(({ icon: Icon, text }) => (
+                    <li key={text} className="flex gap-3 text-sm leading-snug text-muted-foreground">
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      {text}
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </section>
+
+      <aside className="hidden items-center justify-center border-l border-border bg-muted/40 p-12 lg:flex">
+        <SignaturePreview name={name} role={roleLabel} publicKey={publicKey} />
+      </aside>
+    </main>
   );
 }

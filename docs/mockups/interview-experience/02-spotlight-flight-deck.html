@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Concept B — Spotlight Camera &amp; Flight Deck</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+        color: var(--foreground, #0f172a);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mockup-root {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .constellation {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--secondary, #f1f5f9);
+        border: 1px solid var(--border, #cbd5e1);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        flex-wrap: wrap;
+      }
+
+      .gen-cluster {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .gen-tag {
+        font-family: var(--font-mono, monospace);
+        font-weight: 700;
+        color: var(--muted-foreground, #64748b);
+        margin-right: 1px;
+      }
+
+      .c-dot {
+        width: 14px;
+        height: 14px;
+        min-height: 14px;
+        padding: 0;
+        border-radius: 999px;
+        border: 1.5px solid var(--foreground, #0f172a);
+        background: var(--card, #ffffff);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 8px;
+        font-weight: 800;
+        cursor: pointer;
+        transition:
+          transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+          border-color 130ms ease;
+      }
+      .c-dot.male {
+        border-radius: 3px;
+      }
+      .c-dot.unasked {
+        border-style: dashed;
+        border-color: var(--muted-foreground, #64748b);
+        opacity: 0.65;
+      }
+      .c-dot.affected {
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+      }
+      .c-dot.unknown {
+        border-color: var(--warning, #d97706);
+        color: var(--warning, #d97706);
+      }
+      .c-dot.active {
+        box-shadow: 0 0 0 2px var(--primary, #2563eb);
+        transform: scale(1.15);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid var(--border, #cbd5e1);
+        background: var(--card, #ffffff);
+        color: var(--foreground, #0f172a);
+        border-radius: calc(var(--radius, 8px) - 2px);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 10px;
+        min-height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition:
+          transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+          background-color 130ms ease,
+          border-color 130ms ease;
+        user-select: none;
+      }
+
+      button:hover:not(:disabled) {
+        background: var(--accent, #eff6ff);
+        border-color: var(--primary, #2563eb);
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ring, var(--primary, #2563eb));
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.active-toggle {
+        background: var(--primary, #2563eb);
+        color: var(--primary-foreground, #ffffff);
+        border-color: var(--primary, #2563eb);
+      }
+
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 508px;
+        background: var(--card, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        padding: 16px;
+        overflow: hidden;
+      }
+
+      svg#ped-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+        user-select: none;
+      }
+
+      #camera {
+        transform-origin: 0 0;
+        transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .ped-node {
+        cursor: pointer;
+        transition:
+          transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 220ms ease-out;
+      }
+
+      .ped-node.dimmed {
+        opacity: 0.3;
+      }
+
+      .ped-edge {
+        fill: none;
+        stroke: var(--foreground, #0f172a);
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        transition:
+          opacity 220ms ease,
+          stroke 180ms ease;
+      }
+
+      .ped-edge.placeholder-edge {
+        stroke: var(--muted-foreground, #64748b);
+        stroke-dasharray: 4 3;
+        opacity: 0.48;
+      }
+
+      .ped-edge.dimmed {
+        opacity: 0.25;
+      }
+
+      .ped-edge.pulse-edge {
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2.8;
+        opacity: 1;
+      }
+
+      .ped-edge.ghost-edge {
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2;
+        stroke-dasharray: 5 4;
+        opacity: 0.85;
+      }
+
+      .cov-ring-bg {
+        fill: none;
+        stroke: var(--border, #cbd5e1);
+        stroke-width: 2;
+        opacity: 0.45;
+      }
+
+      .cov-ring-fill {
+        fill: none;
+        stroke: var(--primary, #2563eb);
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 220ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .node-label {
+        font-size: 10.5px;
+        font-weight: 600;
+        fill: var(--foreground, #0f172a);
+      }
+      .node-label.ph {
+        fill: var(--muted-foreground, #64748b);
+        font-weight: 500;
+      }
+      .node-sub {
+        font-size: 9px;
+        fill: var(--muted-foreground, #475569);
+        font-variant-numeric: tabular-nums;
+      }
+      .node-feat {
+        font-size: 8.8px;
+        font-weight: 600;
+        fill: var(--primary, #2563eb);
+      }
+      .node-id {
+        font-size: 9px;
+        font-family: var(--font-mono, monospace);
+        fill: var(--muted-foreground, #64748b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Spotlight label badge in top-right of stage */
+      .camera-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 6;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--secondary, #f1f5f9);
+        border: 1px solid var(--border, #cbd5e1);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--secondary-foreground, #1e293b);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Fixed Bottom Flight Deck */
+      .flight-deck {
+        position: absolute;
+        left: 50%;
+        bottom: 10px;
+        transform: translateX(-50%);
+        z-index: 15;
+        width: min(660px, calc(100% - 24px));
+        background: var(--popover, #ffffff);
+        color: var(--popover-foreground, #0f172a);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: var(--radius, 10px);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .deck-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .seg-tabs {
+        display: inline-flex;
+        background: var(--muted, #f1f5f9);
+        padding: 3px;
+        border-radius: calc(var(--radius, 8px) - 1px);
+        gap: 3px;
+      }
+
+      .seg-tab {
+        border: none;
+        background: transparent;
+        color: var(--muted-foreground, #64748b);
+        font-size: 11.5px;
+        font-weight: 600;
+        min-height: 26px;
+        padding: 3px 10px;
+        border-radius: calc(var(--radius, 8px) - 3px);
+      }
+      .seg-tab.active {
+        background: var(--card, #ffffff);
+        color: var(--foreground, #0f172a);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      }
+
+      .shorthand-wrap {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .shorthand-input {
+        flex: 1;
+        min-width: 0;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: calc(var(--radius, 8px) - 2px);
+        background: var(--background, #f8fafc);
+        color: var(--foreground, #0f172a);
+        font-family: var(--font-mono, monospace);
+        font-size: 12px;
+      }
+      .shorthand-input:focus {
+        outline: 2px solid var(--ring, var(--primary, #2563eb));
+        outline-offset: 1px;
+      }
+
+      .preset-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+
+      .preset-pill {
+        min-height: 25px;
+        padding: 2px 8px;
+        font-size: 11px;
+        border-radius: 999px;
+        background: var(--secondary, #f1f5f9);
+        color: var(--secondary-foreground, #1e293b);
+      }
+
+      .stamp-pill {
+        min-height: 26px;
+        padding: 2px 9px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .stamp-pill.on-ink {
+        background: var(--foreground, #0f172a);
+        color: var(--background, #ffffff);
+        border-color: var(--foreground, #0f172a);
+      }
+
+      .stamp-pill.on-warn {
+        background: var(--warning-surface, rgba(245, 158, 11, 0.16));
+        border-color: var(--warning, #d97706);
+      }
+
+      .sweep-q-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .sweep-prompt {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--foreground, #0f172a);
+      }
+
+      .sweep-degree {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--secondary, #f1f5f9);
+        color: var(--muted-foreground, #475569);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sweep-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+
+      .sweep-ans {
+        min-height: 38px;
+        justify-content: space-between;
+        padding: 5px 9px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .kbd-cap {
+        font-family: var(--font-mono, monospace);
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid var(--border, #cbd5e1);
+        background: var(--muted, #f1f5f9);
+        color: var(--muted-foreground, #64748b);
+      }
+
+      .sweep-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--muted-foreground, #64748b);
+      }
+
+      .finale-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+
+      .finale-stat {
+        padding: 6px 8px;
+        border-radius: calc(var(--radius, 8px) - 2px);
+        background: var(--muted, #f1f5f9);
+        border: 1px solid var(--border, #cbd5e1);
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .finale-val {
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--foreground, #0f172a);
+      }
+
+      .finale-lbl {
+        font-size: 10px;
+        color: var(--muted-foreground, #64748b);
+      }
+
+      .finale-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .preview-badge {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--primary, #2563eb);
+      }
+
+      .hint-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--muted-foreground, #64748b);
+      }
+
+      @media (max-width: 520px) {
+        .sweep-grid,
+        .finale-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #camera,
+        .ped-node,
+        .ped-edge,
+        .cov-ring-fill,
+        button {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-root">
+      <div class="topbar">
+        <div class="constellation" id="constellation" aria-label="Generation coverage navigator"></div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-spotlight" class="active-toggle">Spotlight: ON</button>
+          <button type="button" id="btn-undo" disabled>Undo</button>
+          <button type="button" id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="camera-badge" id="camera-badge">Focusing: Proband (III-1)</div>
+
+        <svg id="ped-svg" viewBox="0 0 696 476" aria-label="Spotlight Pedigree Stage">
+          <g id="camera">
+            <g id="edge-layer"></g>
+            <g id="ghost-layer"></g>
+            <g id="node-layer"></g>
+          </g>
+        </svg>
+
+        <div class="flight-deck" id="flight-deck">
+          <div class="deck-tabs">
+            <div class="seg-tabs">
+              <button type="button" class="seg-tab" id="tab-listen">Listen · Shorthand</button>
+              <button type="button" class="seg-tab active" id="tab-sweep">
+                <span>Sweep · Guided (<span id="sweep-count">0</span>)</span>
+              </button>
+              <button type="button" class="seg-tab" id="tab-finale">Finale Summary</button>
+            </div>
+            <span class="preview-badge" id="deck-feedback"></span>
+          </div>
+
+          <!-- Listen View -->
+          <div id="view-listen" style="display: none; flex-direction: column; gap: 7px">
+            <div class="shorthand-wrap">
+              <input
+                type="text"
+                class="shorthand-input"
+                id="shorthand-input"
+                placeholder="Try: 2sis 1bro  |  aff seizure 6y  |  d.64  |  parents 1c"
+              />
+              <button type="button" class="active-toggle" id="btn-apply-shorthand">Apply ↵</button>
+            </div>
+            <div class="preset-row">
+              <span style="font-size: 10.5px; color: var(--muted-foreground, #64748b)">1-tap bursts:</span>
+              <button type="button" class="preset-pill" data-cmd="2sis 1bro">2 sisters, 1 brother</button>
+              <button type="button" class="preset-pill" data-cmd="aff seizure 6y">Affected · Seizure 6y</button>
+              <button type="button" class="preset-pill" data-cmd="d.64">Deceased d.64</button>
+              <button type="button" class="preset-pill" data-cmd="parents 1c">Parents: 1st Cousins</button>
+            </div>
+            <div class="preset-row" id="quick-stamps">
+              <button type="button" class="stamp-pill" data-qstamp="affected">■ Affected</button>
+              <button type="button" class="stamp-pill" data-qstamp="unaffected">□ Unaffected</button>
+              <button type="button" class="stamp-pill" data-qstamp="deceased">⧄ Deceased</button>
+              <button type="button" class="stamp-pill" data-qstamp="unknown">? Unknown</button>
+              <button type="button" class="stamp-pill" data-qfeat="Seizure">+ Seizure</button>
+              <button type="button" class="stamp-pill" data-qfeat="Short stature">+ Short stature</button>
+            </div>
+          </div>
+
+          <!-- Sweep View -->
+          <div id="view-sweep" style="display: flex; flex-direction: column; gap: 7px">
+            <div class="sweep-q-row">
+              <span class="sweep-prompt" id="sweep-prompt">Is Mother (II-2) affected with the primary phenotype?</span>
+              <span class="sweep-degree" id="sweep-degree">1st-degree · II-2</span>
+            </div>
+            <div class="sweep-grid" id="sweep-buttons"></div>
+            <div class="sweep-footer">
+              <span
+                >Hotkeys: <strong>1–4</strong> answer · <strong>S</strong> skip · click any constellation dot
+                above</span
+              >
+              <div style="display: flex; gap: 8px">
+                <button type="button" id="btn-skip" style="min-height: 24px; padding: 2px 8px; font-size: 11px">
+                  Skip [S]
+                </button>
+                <button type="button" id="btn-jump-finale" style="min-height: 24px; padding: 2px 8px; font-size: 11px">
+                  Finish &amp; Finale ▸
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Finale View -->
+          <div id="view-finale" style="display: none; flex-direction: column; gap: 8px">
+            <div class="finale-grid" id="finale-stats"></div>
+            <div class="finale-actions">
+              <span style="font-size: 11px; color: var(--muted-foreground, #64748b)" id="finale-phenos"
+                >Phenotypes: Seizure</span
+              >
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <button type="button" id="btn-review-skipped" style="min-height: 28px; font-size: 11.5px">
+                  Review Skipped
+                </button>
+                <button type="button" id="btn-run-risk" style="min-height: 28px; font-size: 11.5px">Run Risk</button>
+                <button
+                  type="button"
+                  id="btn-export-ppro"
+                  class="active-toggle"
+                  style="min-height: 28px; font-size: 11.5px"
+                >
+                  Export .ppro
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <span
+          >Each symbol wears a 4-part coverage ring that closes as questions are answered — the Flight Deck stays locked
+          in thumb reach.</span
+        >
+        <span>Keys: 1–4 &amp; S in Sweep</span>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const S = 28;
+        const HALF = S / 2;
+
+        function makeBase() {
+          return {
+            nodes: {
+              pgf: {
+                id: "pgf",
+                role: "Pat. GF",
+                sex: "male",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                age: "",
+                ageAsked: false,
+                features: [],
+                parents: [],
+                partner: "pgm",
+                sibsAsked: false,
+              },
+              pgm: {
+                id: "pgm",
+                role: "Pat. GM",
+                sex: "female",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                age: "",
+                ageAsked: false,
+                features: [],
+                parents: [],
+                partner: "pgf",
+                sibsAsked: false,
+              },
+              mgf: {
+                id: "mgf",
+                role: "Mat. GF",
+                sex: "male",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                age: "",
+                ageAsked: false,
+                features: [],
+                parents: [],
+                partner: "mgm",
+                sibsAsked: false,
+              },
+              mgm: {
+                id: "mgm",
+                role: "Mat. GM",
+                sex: "female",
+                gen: 1,
+                placeholder: true,
+                status: "unasked",
+                deceased: false,
+                age: "",
+                ageAsked: false,
+                features: [],
+                parents: [],
+                partner: "mgf",
+                sibsAsked: false,
+              },
+              f: {
+                id: "f",
+                role: "Father",
+                sex: "male",
+                gen: 2,
+                placeholder: false,
+                status: "unaffected",
+                deceased: false,
+                age: "39",
+                ageAsked: true,
+                features: [],
+                parents: ["pgf", "pgm"],
+                partner: "m",
+                sibsAsked: false,
+              },
+              m: {
+                id: "m",
+                role: "Mother",
+                sex: "female",
+                gen: 2,
+                placeholder: false,
+                status: "unasked",
+                deceased: false,
+                age: "",
+                ageAsked: false,
+                features: [],
+                parents: ["mgf", "mgm"],
+                partner: "f",
+                sibsAsked: false,
+              },
+              pro: {
+                id: "pro",
+                role: "Proband",
+                sex: "female",
+                gen: 3,
+                placeholder: false,
+                proband: true,
+                status: "affected",
+                deceased: false,
+                age: "8",
+                ageAsked: true,
+                features: ["Seizure"],
+                parents: ["f", "m"],
+                partner: null,
+                sibsAsked: false,
+              },
+            },
+            order: ["pgf", "pgm", "mgf", "mgm", "f", "m", "pro"],
+            consanguinity: false,
+            activeId: "m",
+            mode: "sweep", // listen | sweep | finale
+            spotlight: true,
+            skipped: [],
+            pulseEdgeTo: null,
+            shorthandText: "",
+            feedback: "",
+            nextId: 1,
+          };
+        }
+
+        let state = makeBase();
+        let history = [];
+
+        function saveHistory() {
+          history.push(JSON.parse(JSON.stringify(state)));
+          if (history.length > 25) history.shift();
+        }
+
+        function promoteAncestors(id) {
+          const q = [id];
+          const seen = new Set();
+          while (q.length) {
+            const cur = q.shift();
+            if (seen.has(cur)) continue;
+            seen.add(cur);
+            const n = state.nodes[cur];
+            if (!n) continue;
+            n.placeholder = false;
+            (n.parents || []).forEach((p) => q.push(p));
+          }
+        }
+
+        function computeLayout() {
+          const nMap = state.nodes;
+          const pos = {};
+          const edges = [];
+          const hasRoot = Boolean(nMap.ggf);
+          const genY = hasRoot ? { 0: 36, 1: 104, 2: 176, 3: 248 } : { 1: 50, 2: 138, 3: 226 };
+
+          const cx = 348;
+          const proSibs = state.order.filter((id) => nMap[id] && nMap[id].gen === 3);
+          const sibGap = 62;
+          const sibW = (proSibs.length - 1) * sibGap;
+          const sibStart = cx - sibW / 2;
+          proSibs.forEach((id, i) => {
+            pos[id] = { x: sibStart + i * sibGap, y: genY[3] };
+          });
+
+          const fX = cx - 58;
+          const mX = cx + 58;
+          pos.f = { x: fX, y: genY[2] };
+          pos.m = { x: mX, y: genY[2] };
+
+          const pMid = fX - 30;
+          const mMid = mX + 30;
+          pos.pgf = { x: pMid - 34, y: genY[1] };
+          pos.pgm = { x: pMid + 34, y: genY[1] };
+          pos.mgf = { x: mMid - 34, y: genY[1] };
+          pos.mgm = { x: mMid + 34, y: genY[1] };
+
+          if (hasRoot) {
+            const rootMid = (pos.pgm.x + pos.mgf.x) / 2;
+            pos.ggf = { x: rootMid - 32, y: genY[0] };
+            pos.ggm = { x: rootMid + 32, y: genY[0] };
+            edges.push({
+              from: "ggf",
+              to: "ggm",
+              type: "couple",
+              x1: pos.ggf.x + HALF,
+              y1: pos.ggf.y,
+              x2: pos.ggm.x - HALF,
+              y2: pos.ggm.y,
+              ph: false,
+            });
+            const barY = (genY[0] + genY[1]) / 2;
+            edges.push({
+              from: "ggf",
+              to: "pgm",
+              type: "line",
+              x1: rootMid,
+              y1: genY[0],
+              x2: rootMid,
+              y2: barY,
+              ph: false,
+            });
+            edges.push({
+              from: "pgm",
+              to: "mgf",
+              type: "line",
+              x1: pos.pgm.x,
+              y1: barY,
+              x2: pos.mgf.x,
+              y2: barY,
+              ph: false,
+            });
+            edges.push({
+              from: "pgm",
+              to: "pgm",
+              type: "line",
+              x1: pos.pgm.x,
+              y1: barY,
+              x2: pos.pgm.x,
+              y2: pos.pgm.y - HALF,
+              ph: false,
+            });
+            edges.push({
+              from: "mgf",
+              to: "mgf",
+              type: "line",
+              x1: pos.mgf.x,
+              y1: barY,
+              x2: pos.mgf.x,
+              y2: pos.mgf.y - HALF,
+              ph: false,
+            });
+          }
+
+          // Couples
+          edges.push({
+            from: "pgf",
+            to: "pgm",
+            type: "couple",
+            x1: pos.pgf.x + HALF,
+            y1: pos.pgf.y,
+            x2: pos.pgm.x - HALF,
+            y2: pos.pgm.y,
+            ph: nMap.pgf.placeholder && nMap.pgm.placeholder,
+          });
+          edges.push({
+            from: "mgf",
+            to: "mgm",
+            type: "couple",
+            x1: pos.mgf.x + HALF,
+            y1: pos.mgf.y,
+            x2: pos.mgm.x - HALF,
+            y2: pos.mgm.y,
+            ph: nMap.mgf.placeholder && nMap.mgm.placeholder,
+          });
+          edges.push({
+            from: "f",
+            to: "m",
+            type: state.consanguinity ? "consang" : "couple",
+            x1: pos.f.x + HALF,
+            y1: pos.f.y,
+            x2: pos.m.x - HALF,
+            y2: pos.m.y,
+            ph: false,
+          });
+
+          // Parent drops
+          edges.push({
+            from: "pgf",
+            to: "f",
+            type: "line",
+            x1: pMid,
+            y1: genY[1],
+            x2: pMid,
+            y2: genY[1] + 44,
+            ph: nMap.f.placeholder,
+          });
+          edges.push({
+            from: "pgf",
+            to: "f",
+            type: "line",
+            x1: pMid,
+            y1: genY[1] + 44,
+            x2: fX,
+            y2: genY[1] + 44,
+            ph: nMap.f.placeholder,
+          });
+          edges.push({
+            from: "pgf",
+            to: "f",
+            type: "line",
+            x1: fX,
+            y1: genY[1] + 44,
+            x2: fX,
+            y2: genY[2] - HALF,
+            ph: nMap.f.placeholder,
+          });
+
+          edges.push({
+            from: "mgf",
+            to: "m",
+            type: "line",
+            x1: mMid,
+            y1: genY[1],
+            x2: mMid,
+            y2: genY[1] + 44,
+            ph: nMap.m.placeholder,
+          });
+          edges.push({
+            from: "mgf",
+            to: "m",
+            type: "line",
+            x1: mMid,
+            y1: genY[1] + 44,
+            x2: mX,
+            y2: genY[1] + 44,
+            ph: nMap.m.placeholder,
+          });
+          edges.push({
+            from: "mgf",
+            to: "m",
+            type: "line",
+            x1: mX,
+            y1: genY[1] + 44,
+            x2: mX,
+            y2: genY[2] - HALF,
+            ph: nMap.m.placeholder,
+          });
+
+          const cMid = (fX + mX) / 2;
+          const cBarY = genY[2] + (genY[3] - genY[2]) * 0.54;
+          edges.push({ from: "f", to: "pro", type: "line", x1: cMid, y1: genY[2], x2: cMid, y2: cBarY, ph: false });
+          const minSx = Math.min(cMid, ...proSibs.map((id) => pos[id].x));
+          const maxSx = Math.max(cMid, ...proSibs.map((id) => pos[id].x));
+          if (proSibs.length > 1 || Math.abs(minSx - maxSx) > 1) {
+            edges.push({ from: "f", to: "pro", type: "line", x1: minSx, y1: cBarY, x2: maxSx, y2: cBarY, ph: false });
+          }
+          proSibs.forEach((id) => {
+            edges.push({
+              from: "m",
+              to: id,
+              type: "line",
+              x1: pos[id].x,
+              y1: cBarY,
+              x2: pos[id].x,
+              y2: genY[3] - HALF,
+              ph: nMap[id].placeholder,
+            });
+          });
+
+          // Auto IDs
+          const autoIds = {};
+          const gens = [...new Set(Object.values(nMap).map((n) => n.gen))].sort((a, b) => a - b);
+          const ROMAN = ["I", "II", "III", "IV"];
+          gens.forEach((g, idx) => {
+            const list = Object.keys(pos)
+              .filter((id) => nMap[id].gen === g)
+              .sort((a, b) => pos[a].x - pos[b].x);
+            list.forEach((id, j) => {
+              autoIds[id] = `${ROMAN[idx]}-${j + 1}`;
+            });
+          });
+
+          return { pos, edges, autoIds, gens, ROMAN };
+        }
+
+        function buildSweepQueue() {
+          const qs = [];
+          const nMap = state.nodes;
+          const orderIds = [
+            "m",
+            "f",
+            "pro",
+            "mgm",
+            "mgf",
+            "pgm",
+            "pgf",
+            ...state.order.filter((id) => id.startsWith("sib_")),
+          ];
+          const seen = new Set();
+
+          orderIds.forEach((id) => {
+            if (seen.has(id) || !nMap[id]) return;
+            seen.add(id);
+            const n = nMap[id];
+            const deg = id === "m" || id === "f" || id === "pro" || id.startsWith("sib_") ? 1 : 2;
+            if (n.status === "unasked") {
+              qs.push({
+                qid: `${id}:status`,
+                nodeId: id,
+                kind: "status",
+                degree: deg,
+                prompt: `Is ${n.role} affected with the primary condition?`,
+              });
+            }
+            if (!n.ageAsked && !n.placeholder) {
+              qs.push({
+                qid: `${id}:age`,
+                nodeId: id,
+                kind: "age",
+                degree: deg,
+                prompt: `Approximate age of ${n.role}?`,
+              });
+            }
+            if (id === "pro" && !n.sibsAsked) {
+              qs.push({
+                qid: `${id}:sibs`,
+                nodeId: "pro",
+                kind: "sibs",
+                degree: 1,
+                prompt: `Does Proband have any brothers or sisters?`,
+              });
+            }
+          });
+
+          return qs;
+        }
+
+        function nodeCoverage(n) {
+          let score = 0;
+          if (!n.placeholder) score += 0.25;
+          if (n.status !== "unasked") score += 0.35;
+          if (n.ageAsked) score += 0.25;
+          if (n.id !== "pro" || n.sibsAsked) score += 0.15;
+          return Math.min(1, score);
+        }
+
+        function neighborSet(focusId) {
+          const set = new Set([focusId]);
+          const n = state.nodes[focusId];
+          if (!n) return set;
+          if (n.partner) set.add(n.partner);
+          (n.parents || []).forEach((p) => set.add(p));
+          Object.values(state.nodes).forEach((other) => {
+            if ((other.parents || []).includes(focusId)) set.add(other.id);
+            if (n.parents && n.parents.length && other.parents && other.parents[0] === n.parents[0]) set.add(other.id);
+          });
+          return set;
+        }
+
+        function parseShorthand(raw) {
+          const t = raw.toLowerCase().trim();
+          if (!t) return null;
+          const ops = [];
+          const sisM = t.match(/(\d+)\s*sis/);
+          const broM = t.match(/(\d+)\s*bro/);
+          if (sisM) ops.push({ type: "add-sib", sex: "female", count: Math.min(4, Number(sisM[1])) });
+          if (broM) ops.push({ type: "add-sib", sex: "male", count: Math.min(4, Number(broM[1])) });
+          if (/\baff/.test(t)) ops.push({ type: "status", val: "affected" });
+          else if (/\bunaff|healthy/.test(t)) ops.push({ type: "status", val: "unaffected" });
+          else if (/\bunk|\?/.test(t)) ops.push({ type: "status", val: "unknown" });
+
+          const dMatch = t.match(/d\.?\s*(\d+)/);
+          if (dMatch) {
+            ops.push({ type: "deceased", age: `d.${dMatch[1]}` });
+          } else {
+            const ageM = t.match(/\b(\d+)\s*y\b/);
+            if (ageM) ops.push({ type: "age", val: ageM[1] });
+          }
+
+          if (/seizure/.test(t)) ops.push({ type: "feat", val: "Seizure" });
+          if (/short/.test(t)) ops.push({ type: "feat", val: "Short stature" });
+          if (/ataxia/.test(t)) ops.push({ type: "feat", val: "Ataxia" });
+          if (/1c|cousin/.test(t)) ops.push({ type: "consang" });
+
+          return ops.length ? ops : null;
+        }
+
+        function applyShorthand(raw) {
+          const ops = parseShorthand(raw);
+          if (!ops) return;
+          saveHistory();
+          const target = state.nodes[state.activeId] || state.nodes.pro;
+          const summary = [];
+
+          ops.forEach((op) => {
+            if (op.type === "add-sib") {
+              for (let i = 0; i < op.count; i++) {
+                const id = `sib_${state.nextId++}`;
+                state.nodes[id] = {
+                  id,
+                  role: op.sex === "female" ? "Sister" : "Brother",
+                  sex: op.sex,
+                  gen: 3,
+                  placeholder: false,
+                  status: "unasked",
+                  deceased: false,
+                  age: "",
+                  ageAsked: false,
+                  features: [],
+                  parents: ["f", "m"],
+                  partner: null,
+                };
+                if (op.sex === "female") {
+                  const pIdx = state.order.indexOf("pro");
+                  state.order.splice(pIdx, 0, id);
+                } else {
+                  state.order.push(id);
+                }
+              }
+              state.nodes.pro.sibsAsked = true;
+              summary.push(`+${op.count} ${op.sex === "female" ? "Sis" : "Bro"}`);
+            } else if (op.type === "status") {
+              target.status = op.val;
+              promoteAncestors(target.id);
+              summary.push(op.val);
+            } else if (op.type === "deceased") {
+              target.deceased = true;
+              target.age = op.age;
+              target.ageAsked = true;
+              promoteAncestors(target.id);
+              summary.push(op.age);
+            } else if (op.type === "age") {
+              target.age = op.val;
+              target.ageAsked = true;
+              promoteAncestors(target.id);
+              summary.push(`${op.val}y`);
+            } else if (op.type === "feat") {
+              if (!target.features.includes(op.val)) target.features.push(op.val);
+              promoteAncestors(target.id);
+              summary.push(op.val);
+            } else if (op.type === "consang") {
+              state.consanguinity = true;
+              if (!state.nodes.ggf) {
+                state.nodes.ggf = {
+                  id: "ggf",
+                  role: "Shared GGF",
+                  sex: "male",
+                  gen: 0,
+                  placeholder: false,
+                  status: "unaffected",
+                  deceased: true,
+                  age: "",
+                  ageAsked: true,
+                  features: [],
+                  parents: [],
+                  partner: "ggm",
+                };
+                state.nodes.ggm = {
+                  id: "ggm",
+                  role: "Shared GGM",
+                  sex: "female",
+                  gen: 0,
+                  placeholder: false,
+                  status: "unaffected",
+                  deceased: true,
+                  age: "",
+                  ageAsked: true,
+                  features: [],
+                  parents: [],
+                  partner: "ggf",
+                };
+                state.order.unshift("ggf", "ggm");
+              }
+              state.nodes.pgm.placeholder = false;
+              state.nodes.mgf.placeholder = false;
+              summary.push("1st cousins (F=1/16)");
+            }
+          });
+
+          state.shorthandText = "";
+          document.getElementById("shorthand-input").value = "";
+          state.feedback = `Applied: ${summary.join(" · ")}`;
+          render();
+        }
+
+        function render() {
+          const layout = computeLayout();
+          const allQs = buildSweepQueue();
+          const openQs = allQs.filter((q) => !state.skipped.includes(q.qid));
+          const activeQ = openQs[0] || null;
+
+          if (state.mode === "sweep" && activeQ && state.nodes[activeQ.nodeId]) {
+            state.activeId = activeQ.nodeId;
+          }
+
+          const focusId = state.activeId;
+          const focusNode = state.nodes[focusId];
+          const inSpotlight = state.spotlight && state.mode !== "finale";
+          const neighbors = inSpotlight ? neighborSet(focusId) : null;
+
+          // 1. Camera Transform (place focused node cleanly above bottom Flight Deck)
+          const camera = document.getElementById("camera");
+          if (inSpotlight && layout.pos[focusId]) {
+            const fp = layout.pos[focusId];
+            const sc = 1.15;
+            const tx = 348 - fp.x * sc;
+            const ty = 136 - fp.y * sc;
+            camera.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sc})`;
+          } else {
+            camera.style.transform = "translate(0px, 0px) scale(1)";
+          }
+
+          document.getElementById("camera-badge").textContent =
+            state.mode === "finale"
+              ? "Full Family Overview"
+              : focusNode
+                ? `Focusing: ${focusNode.role} (${layout.autoIds[focusId] || ""})`
+                : "Full Tree";
+
+          // 2. Edges
+          let edgeHtml = "";
+          layout.edges.forEach((e) => {
+            const dim = inSpotlight && !neighbors.has(e.from) && !neighbors.has(e.to);
+            const pulse = state.pulseEdgeTo && (e.to === state.pulseEdgeTo || e.from === state.pulseEdgeTo);
+            const cls = `ped-edge${e.ph ? " placeholder-edge" : ""}${dim ? " dimmed" : ""}${pulse ? " pulse-edge" : ""}`;
+            if (e.type === "consang") {
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1 - 2.5}" x2="${e.x2}" y2="${e.y2 - 2.5}"/>`;
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1 + 2.5}" x2="${e.x2}" y2="${e.y2 + 2.5}"/>`;
+            } else {
+              edgeHtml += `<line class="${cls}" x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}"/>`;
+            }
+          });
+          document.getElementById("edge-layer").innerHTML = edgeHtml;
+
+          // 3. Live Shorthand Ghost Preview
+          let ghostHtml = "";
+          if (state.mode === "listen" && state.shorthandText.trim()) {
+            const parsed = parseShorthand(state.shorthandText);
+            if (parsed && layout.pos.pro) {
+              let offset = 1;
+              parsed.forEach((op) => {
+                if (op.type === "add-sib") {
+                  for (let i = 0; i < op.count; i++) {
+                    const gx = layout.pos.pro.x + (op.sex === "female" ? -1 : 1) * (54 * offset++);
+                    const gy = layout.pos.pro.y;
+                    ghostHtml +=
+                      op.sex === "female"
+                        ? `<circle cx="${gx}" cy="${gy}" r="${HALF}" fill="var(--accent,#eff6ff)" stroke="var(--primary,#2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>`
+                        : `<rect x="${gx - HALF}" y="${gy - HALF}" width="${S}" height="${S}" fill="var(--accent,#eff6ff)" stroke="var(--primary,#2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>`;
+                  }
+                }
+                if (op.type === "consang" && layout.pos.f && layout.pos.m) {
+                  ghostHtml += `<line class="ped-edge ghost-edge" x1="${layout.pos.f.x + HALF}" y1="${layout.pos.f.y + 4}" x2="${layout.pos.m.x - HALF}" y2="${layout.pos.m.y + 4}"/>`;
+                }
+              });
+            }
+          }
+          document.getElementById("ghost-layer").innerHTML = ghostHtml;
+
+          // 4. Nodes + Coverage Rings
+          const R_COV = 20;
+          const C_COV = 2 * Math.PI * R_COV;
+          let nodesHtml = "";
+          state.order.forEach((id) => {
+            const n = state.nodes[id];
+            const p = layout.pos[id];
+            if (!n || !p) return;
+            const dim = inSpotlight && !neighbors.has(id);
+            const isFocused = id === focusId && state.mode !== "finale";
+            const ph = n.placeholder;
+            const isAff = n.status === "affected";
+            const fill = isAff ? "var(--foreground, #0f172a)" : "var(--card, #ffffff)";
+            const stroke = ph ? "var(--muted-foreground, #64748b)" : "var(--foreground, #0f172a)";
+            const cov = nodeCoverage(n);
+            const dashOff = (C_COV * (1 - cov)).toFixed(1);
+
+            let shape = "";
+            if (n.sex === "male") {
+              shape = `<rect x="${-HALF}" y="${-HALF}" width="${S}" height="${S}" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${ph ? 1.5 : 2}" ${ph ? 'stroke-dasharray="5 3"' : ""} opacity="${ph ? 0.55 : 1}"/>`;
+            } else {
+              shape = `<circle cx="0" cy="0" r="${HALF}" fill="${fill}" stroke="${stroke}" stroke-width="${ph ? 1.5 : 2}" ${ph ? 'stroke-dasharray="5 3"' : ""} opacity="${ph ? 0.55 : 1}"/>`;
+            }
+
+            const dec = n.deceased
+              ? `<line x1="${-HALF - 5}" y1="${HALF + 5}" x2="${HALF + 5}" y2="${-HALF - 5}" stroke="var(--foreground, #0f172a)" stroke-width="2" stroke-linecap="round"/>`
+              : "";
+            const proArr = n.proband
+              ? `<path d="M${-HALF - 15},${HALF + 13} L${-HALF - 3},${HALF + 2}" stroke="var(--foreground,#0f172a)" stroke-width="1.8" stroke-linecap="round"/><polygon points="${-HALF - 2},${HALF + 1} ${-HALF - 9},${HALF + 2} ${-HALF - 4},${HALF + 8}" fill="var(--foreground,#0f172a)"/>`
+              : "";
+
+            const ageStr = n.age ? (/^\d+$/.test(n.age) ? `${n.age}y` : n.age) : "";
+            const featStr = n.features.slice(0, 2).join(" · ");
+
+            nodesHtml += `
+        <g class="ped-node${dim ? " dimmed" : ""}" data-node-id="${id}" style="transform: translate(${p.x}px, ${p.y}px)">
+          <circle class="cov-ring-bg" cx="0" cy="0" r="${R_COV}"/>
+          <circle class="cov-ring-fill" cx="0" cy="0" r="${R_COV}" stroke-dasharray="${C_COV.toFixed(1)}" stroke-dashoffset="${dashOff}" transform="rotate(-90)"/>
+          ${isFocused ? `<circle cx="0" cy="0" r="${R_COV + 4}" fill="none" stroke="var(--primary,#2563eb)" stroke-width="1.75" stroke-dasharray="4 3"/>` : ""}
+          ${shape}${dec}${proArr}
+          ${n.status === "unknown" ? `<text x="0" y="${HALF + 11}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--warning,#d97706)">?</text>` : ""}
+          <text class="node-id" x="${HALF + 6}" y="${-HALF - 4}">${layout.autoIds[id] || ""}</text>
+          <text class="node-label${ph ? " ph" : ""}" x="0" y="${HALF + (n.status === "unknown" ? 21 : 13)}" text-anchor="middle">${n.role}</text>
+          ${ageStr ? `<text class="node-sub" x="0" y="${HALF + (n.status === "unknown" ? 31 : 23)}" text-anchor="middle">${ageStr}</text>` : ""}
+          ${featStr ? `<text class="node-feat" x="0" y="${HALF + (ageStr ? 33 : 23)}" text-anchor="middle">${featStr}</text>` : ""}
+        </g>
+      `;
+          });
+          document.getElementById("node-layer").innerHTML = nodesHtml;
+
+          // 5. Constellation matrix in topbar
+          const constEl = document.getElementById("constellation");
+          constEl.innerHTML = layout.gens
+            .map((g, idx) => {
+              const nodesInGen = state.order.filter((id) => state.nodes[id] && state.nodes[id].gen === g);
+              const dots = nodesInGen
+                .map((id) => {
+                  const n = state.nodes[id];
+                  const cls = [
+                    "c-dot",
+                    n.sex === "male" ? "male" : "",
+                    n.placeholder ? "unasked" : "",
+                    n.status === "affected" ? "affected" : "",
+                    n.status === "unknown" ? "unknown" : "",
+                    id === focusId && state.mode !== "finale" ? "active" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return `<button type="button" class="${cls}" data-jump-id="${id}" title="${n.role} (${layout.autoIds[id]})">${n.status === "unknown" ? "?" : ""}</button>`;
+                })
+                .join("");
+              return `<span class="gen-cluster"><span class="gen-tag">${layout.ROMAN[idx]}</span>${dots}</span>`;
+            })
+            .join("");
+
+          // 6. Deck Tabs & Active View
+          document.getElementById("sweep-count").textContent = openQs.length;
+          document.getElementById("tab-listen").classList.toggle("active", state.mode === "listen");
+          document.getElementById("tab-sweep").classList.toggle("active", state.mode === "sweep");
+          document.getElementById("tab-finale").classList.toggle("active", state.mode === "finale");
+          document.getElementById("view-listen").style.display = state.mode === "listen" ? "flex" : "none";
+          document.getElementById("view-sweep").style.display = state.mode === "sweep" ? "flex" : "none";
+          document.getElementById("view-finale").style.display = state.mode === "finale" ? "flex" : "none";
+          document.getElementById("deck-feedback").textContent = state.feedback;
+
+          // Listen stamps sync
+          if (focusNode) {
+            document.querySelectorAll("#quick-stamps [data-qstamp]").forEach((b) => {
+              const qs = b.dataset.qstamp;
+              b.classList.toggle(
+                "on-ink",
+                (qs === "affected" && focusNode.status === "affected") ||
+                  (qs === "unaffected" && focusNode.status === "unaffected") ||
+                  (qs === "deceased" && focusNode.deceased),
+              );
+              b.classList.toggle("on-warn", qs === "unknown" && focusNode.status === "unknown");
+            });
+          }
+
+          // Sweep content
+          if (state.mode === "sweep") {
+            if (!activeQ) {
+              state.mode = "finale";
+              render();
+              return;
+            }
+            const n = state.nodes[activeQ.nodeId];
+            document.getElementById("sweep-prompt").textContent = activeQ.prompt;
+            document.getElementById("sweep-degree").textContent =
+              `${activeQ.degree === 1 ? "1st-degree" : "2nd-degree"} · ${layout.autoIds[n.id] || ""}`;
+
+            const btns = document.getElementById("sweep-buttons");
+            if (activeQ.kind === "status") {
+              btns.innerHTML = `
+          <button type="button" class="sweep-ans" data-sw="unaff"><span>□ Unaffected</span><span class="kbd-cap">1</span></button>
+          <button type="button" class="sweep-ans" data-sw="aff"><span>■ Affected</span><span class="kbd-cap">2</span></button>
+          <button type="button" class="sweep-ans" data-sw="unk"><span>? Unknown</span><span class="kbd-cap">3</span></button>
+          <button type="button" class="sweep-ans" data-sw="dec"><span>⧄ ${n.deceased ? "Living" : "Deceased"}</span><span class="kbd-cap">4</span></button>
+        `;
+            } else if (activeQ.kind === "age") {
+              btns.innerHTML = `
+          <button type="button" class="sweep-ans" data-sw="age:10s"><span>Child / 10s</span><span class="kbd-cap">1</span></button>
+          <button type="button" class="sweep-ans" data-sw="age:30s"><span>20s–40s</span><span class="kbd-cap">2</span></button>
+          <button type="button" class="sweep-ans" data-sw="age:60s"><span>60s+</span><span class="kbd-cap">3</span></button>
+          <button type="button" class="sweep-ans" data-sw="age:?"><span>? Unknown</span><span class="kbd-cap">4</span></button>
+        `;
+            } else {
+              btns.innerHTML = `
+          <button type="button" class="sweep-ans" data-sw="sib:0"><span>None (0)</span><span class="kbd-cap">1</span></button>
+          <button type="button" class="sweep-ans" data-sw="sib:f"><span>+Sister ○</span><span class="kbd-cap">2</span></button>
+          <button type="button" class="sweep-ans" data-sw="sib:m"><span>+Brother □</span><span class="kbd-cap">3</span></button>
+          <button type="button" class="sweep-ans" data-sw="sib:done"><span>Done</span><span class="kbd-cap">4</span></button>
+        `;
+            }
+          }
+
+          // Finale view
+          if (state.mode === "finale") {
+            const confirmed = Object.values(state.nodes).filter((n) => !n.placeholder);
+            const affected = confirmed.filter((n) => n.status === "affected").length;
+            const phenos = [...new Set(confirmed.flatMap((n) => n.features))];
+            document.getElementById("finale-stats").innerHTML = `
+        <div class="finale-stat"><span class="finale-val">${layout.gens.length}</span><span class="finale-lbl">Generations</span></div>
+        <div class="finale-stat"><span class="finale-val">${confirmed.length}</span><span class="finale-lbl">Confirmed Relatives</span></div>
+        <div class="finale-stat"><span class="finale-val">${affected}</span><span class="finale-lbl">Affected</span></div>
+        <div class="finale-stat"><span class="finale-val">${state.consanguinity ? "F = 1/16" : "None"}</span><span class="finale-lbl">Consanguinity Loop</span></div>
+      `;
+            document.getElementById("finale-phenos").textContent =
+              `Phenotypes: ${phenos.length ? phenos.join(" · ") : "None recorded"} · Skipped: ${state.skipped.length}`;
+            document.getElementById("btn-review-skipped").disabled = state.skipped.length === 0;
+          }
+
+          document.getElementById("btn-undo").disabled = history.length === 0;
+          document.getElementById("btn-spotlight").textContent = `Spotlight: ${state.spotlight ? "ON" : "OFF"}`;
+          document.getElementById("btn-spotlight").classList.toggle("active-toggle", state.spotlight);
+        }
+
+        function answerSweep(action) {
+          const allQs = buildSweepQueue().filter((q) => !state.skipped.includes(q.qid));
+          const q = allQs[0];
+          if (!q) return;
+          saveHistory();
+          const n = state.nodes[q.nodeId];
+
+          if (action === "unaff") {
+            n.status = "unaffected";
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: Unaffected`;
+          } else if (action === "aff") {
+            n.status = "affected";
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: Affected`;
+          } else if (action === "unk") {
+            n.status = "unknown";
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: Unknown`;
+          } else if (action === "dec") {
+            n.deceased = !n.deceased;
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: ${n.deceased ? "Deceased" : "Living"}`;
+          } else if (action.startsWith("age:")) {
+            const v = action.slice(4);
+            n.age = v === "?" ? "" : v;
+            n.ageAsked = true;
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: Age ${v}`;
+          } else if (action === "sib:0" || action === "sib:done") {
+            state.nodes.pro.sibsAsked = true;
+            state.feedback = "Sibship recorded";
+          } else if (action === "sib:f" || action === "sib:m") {
+            const sex = action === "sib:f" ? "female" : "male";
+            const id = `sib_${state.nextId++}`;
+            state.nodes[id] = {
+              id,
+              role: sex === "female" ? "Sister" : "Brother",
+              sex,
+              gen: 3,
+              placeholder: false,
+              status: "unasked",
+              deceased: false,
+              age: "",
+              ageAsked: false,
+              features: [],
+              parents: ["f", "m"],
+              partner: null,
+            };
+            if (sex === "female") state.order.splice(state.order.indexOf("pro"), 0, id);
+            else state.order.push(id);
+            state.feedback = `Added ${sex === "female" ? "Sister" : "Brother"}`;
+          }
+
+          const nextOpen = buildSweepQueue().filter((x) => !state.skipped.includes(x.qid))[0];
+          if (nextOpen && nextOpen.nodeId !== q.nodeId) {
+            state.pulseEdgeTo = nextOpen.nodeId;
+            setTimeout(() => {
+              state.pulseEdgeTo = null;
+              render();
+            }, 340);
+          }
+          render();
+        }
+
+        // Event bindings
+        document.getElementById("constellation").addEventListener("click", (e) => {
+          const dot = e.target.closest("[data-jump-id]");
+          if (!dot) return;
+          state.activeId = dot.dataset.jumpId;
+          if (state.mode === "finale") state.mode = "listen";
+          render();
+        });
+
+        document.getElementById("ped-svg").addEventListener("click", (e) => {
+          const node = e.target.closest("[data-node-id]");
+          if (!node) return;
+          state.activeId = node.dataset.nodeId;
+          if (state.mode === "finale") state.mode = "listen";
+          render();
+        });
+
+        document.getElementById("btn-spotlight").addEventListener("click", () => {
+          state.spotlight = !state.spotlight;
+          render();
+        });
+
+        document.getElementById("tab-listen").addEventListener("click", () => {
+          state.mode = "listen";
+          state.feedback = "";
+          render();
+        });
+        document.getElementById("tab-sweep").addEventListener("click", () => {
+          state.mode = "sweep";
+          state.feedback = "";
+          render();
+        });
+        document.getElementById("tab-finale").addEventListener("click", () => {
+          state.mode = "finale";
+          state.feedback = "";
+          render();
+        });
+        document.getElementById("btn-jump-finale").addEventListener("click", () => {
+          state.mode = "finale";
+          state.feedback = "";
+          render();
+        });
+
+        const shInput = document.getElementById("shorthand-input");
+        shInput.addEventListener("input", () => {
+          state.shorthandText = shInput.value;
+          const ops = parseShorthand(shInput.value);
+          state.feedback = ops
+            ? `Preview ready (${ops.length} change${ops.length > 1 ? "s" : ""}) — Enter to apply`
+            : "";
+          render();
+        });
+        shInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyShorthand(shInput.value);
+          }
+        });
+        document.getElementById("btn-apply-shorthand").addEventListener("click", () => applyShorthand(shInput.value));
+
+        document.querySelectorAll("[data-cmd]").forEach((btn) => {
+          btn.addEventListener("click", () => applyShorthand(btn.dataset.cmd));
+        });
+
+        document.getElementById("quick-stamps").addEventListener("click", (e) => {
+          const st = e.target.closest("[data-qstamp]");
+          const ft = e.target.closest("[data-qfeat]");
+          const n = state.nodes[state.activeId];
+          if (!n) return;
+          if (st) {
+            saveHistory();
+            const v = st.dataset.qstamp;
+            if (v === "deceased") n.deceased = !n.deceased;
+            else n.status = v;
+            promoteAncestors(n.id);
+            state.feedback = `${n.role} updated`;
+            render();
+          } else if (ft) {
+            saveHistory();
+            const f = ft.dataset.qfeat;
+            if (!n.features.includes(f)) n.features.push(f);
+            promoteAncestors(n.id);
+            state.feedback = `${n.role}: +${f}`;
+            render();
+          }
+        });
+
+        document.getElementById("sweep-buttons").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-sw]");
+          if (btn) answerSweep(btn.dataset.sw);
+        });
+
+        document.getElementById("btn-skip").addEventListener("click", () => {
+          const q = buildSweepQueue().filter((x) => !state.skipped.includes(x.qid))[0];
+          if (!q) return;
+          saveHistory();
+          state.skipped.push(q.qid);
+          state.feedback = `Skipped ${state.nodes[q.nodeId].role}`;
+          render();
+        });
+
+        document.getElementById("btn-review-skipped").addEventListener("click", () => {
+          state.skipped = [];
+          state.mode = "sweep";
+          state.feedback = "Reviewing skipped items";
+          render();
+        });
+
+        document.getElementById("btn-run-risk").addEventListener("click", () => {
+          state.feedback = "Risk engine ready (AR / AD / X-linked)";
+          render();
+        });
+
+        document.getElementById("btn-export-ppro").addEventListener("click", () => {
+          state.feedback = "Signed .ppro snapshot verified (Ed25519)";
+          render();
+        });
+
+        document.getElementById("btn-undo").addEventListener("click", () => {
+          if (!history.length) return;
+          state = history.pop();
+          render();
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          state = makeBase();
+          history = [];
+          document.getElementById("shorthand-input").value = "";
+          render();
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+          if (state.mode !== "sweep") return;
+          const btns = [...document.querySelectorAll("#sweep-buttons [data-sw]")];
+          if (["1", "2", "3", "4"].includes(e.key)) {
+            const idx = Number(e.key) - 1;
+            if (btns[idx]) {
+              e.preventDefault();
+              answerSweep(btns[idx].dataset.sw);
+            }
+          } else if (e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            document.getElementById("btn-skip").click();
+          }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

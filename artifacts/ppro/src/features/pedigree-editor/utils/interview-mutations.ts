@@ -10,18 +10,26 @@ import {
   ROW_TOLERANCE,
 } from "@/lib/layout-engine";
 import { resolveTargetGenerationY } from "@/lib/layout-shared";
+import { makeSiblingSpace, siblingInsertX } from "./sibling-space";
 
 export { deriveFamilyBlocks, type FamilyBlock, type FamilyBlockItem, type FamilyBlockKey };
 
 const COUPLE_TYPES = new Set(["couple", "consanguinity", "divorced", "separated"]);
 
 let idSeq = 0;
-function nextId(prefix: string): string {
+export function nextInterviewId(prefix: string): string {
   idSeq += 1;
   return `${prefix}_${Date.now()}_${idSeq}_${Math.random().toString(36).slice(2, 6)}`;
 }
+const nextId = nextInterviewId;
 
-function makePerson(id: string, type: PedigreeNode["type"], x: number, y: number, statusUnknown = false): PedigreeNode {
+export function makeInterviewPerson(
+  id: string,
+  type: PedigreeNode["type"],
+  x: number,
+  y: number,
+  statusUnknown = false,
+): PedigreeNode {
   return {
     id,
     type,
@@ -37,6 +45,7 @@ function makePerson(id: string, type: PedigreeNode["type"], x: number, y: number
     ...(statusUnknown ? { interview: { statusUnknown: true } } : {}),
   };
 }
+const makePerson = makeInterviewPerson;
 
 function oppositeSex(type: PedigreeNode["type"]): PedigreeNode["type"] {
   if (type === "male") return "female";
@@ -54,9 +63,15 @@ function getPartnerIds(edges: readonly PedigreeEdge[], nodeId: string): string[]
   return result;
 }
 
-function finalizeLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: CanvasData): CanvasData {
+/** `affected` limits which households may move; without it the whole pedigree can. */
+export function finalizeInterviewLayout(
+  nodes: PedigreeNode[],
+  edges: PedigreeEdge[],
+  canvas: CanvasData,
+  affected?: Set<string>,
+): CanvasData {
   const genIndexOf = buildGenerations(nodes, edges);
-  let resolved = resolveAndRecenter(nodes, edges, undefined, genIndexOf, undefined, undefined, NODE_GAP, GEN_GRID);
+  let resolved = resolveAndRecenter(nodes, edges, undefined, genIndexOf, undefined, affected, NODE_GAP, GEN_GRID);
   const minY = resolved.reduce((min, n) => Math.min(min, n.y), Infinity);
   if (Number.isFinite(minY) && minY < GEN_GRID) {
     const shiftY = GEN_GRID - minY;
@@ -64,6 +79,7 @@ function finalizeLayout(nodes: PedigreeNode[], edges: PedigreeEdge[], canvas: Ca
   }
   return syncPlaceholderFlags({ ...canvas, nodes: resolved, edges });
 }
+const finalizeLayout = finalizeInterviewLayout;
 
 function findClearParentX(nodes: readonly PedigreeNode[], desiredX: number, parentY: number): number {
   const rowNodes = nodes.filter((n) => Math.abs(n.y - parentY) < ROW_TOLERANCE);
@@ -82,7 +98,7 @@ function findClearParentX(nodes: readonly PedigreeNode[], desiredX: number, pare
   return testX;
 }
 
-function createFounderParentPair(
+export function createFounderParentPair(
   canvas: CanvasData,
   child: PedigreeNode,
 ): { nodes: PedigreeNode[]; edges: PedigreeEdge[]; parentIds: [string, string] } {
@@ -131,8 +147,8 @@ export function addInterviewSibling(
   }
 
   const siblingId = nextId("fi_sib");
-  const sibX = source.x + NODE_GAP;
-  const shiftedNodes = makeSpaceAtX(working.nodes, sibX, NODE_GAP);
+  const sibX = siblingInsertX(working, source);
+  const shiftedNodes = makeSiblingSpace(working, sourceId, sibX, NODE_GAP);
   const newSibling = makePerson(siblingId, sex, sibX, source.y, false);
   const sibEdges: PedigreeEdge[] = siblingParentIds.map((pid) => ({
     id: nextId("e_pc"),

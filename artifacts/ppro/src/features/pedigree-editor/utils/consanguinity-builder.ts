@@ -167,16 +167,28 @@ function issueKey(issue: ValidationIssue): string {
   return `${issue.type}:${[...issue.nodeIds].sort().join(",")}`;
 }
 
-function findNewValidationError(baseline: CanvasData, candidate: CanvasData): string | null {
-  const prev = validatePedigree(baseline);
-  const next = validatePedigree(candidate);
-  const prevKeys = new Set(prev.issues.filter((i) => i.severity === "error").map(issueKey));
-  for (const issue of next.issues) {
-    if (issue.severity === "error" && !prevKeys.has(issueKey(issue))) {
-      return issue.detail ?? issue.message;
-    }
+export function findNewValidationError(baseline: CanvasData, candidate: CanvasData): string | null {
+  return findNewValidationIssues(baseline, candidate).error;
+}
+
+/**
+ * Validation issues that `candidate` introduces over `baseline`: the first new error
+ * (blocking) and the messages of new warnings (advisory, e.g. an avuncular union's
+ * elevated recessive risk). Warning messages are generic and carry no person labels.
+ */
+export function findNewValidationIssues(
+  baseline: CanvasData,
+  candidate: CanvasData,
+): { error: string | null; warnings: string[] } {
+  const prevKeys = new Set(validatePedigree(baseline).issues.map(issueKey));
+  let error: string | null = null;
+  const warnings: string[] = [];
+  for (const issue of validatePedigree(candidate).issues) {
+    if (prevKeys.has(issueKey(issue))) continue;
+    if (issue.severity === "error") error ??= issue.detail ?? issue.message;
+    else if (issue.severity === "warning" && !warnings.includes(issue.message)) warnings.push(issue.message);
   }
-  return null;
+  return { error, warnings };
 }
 
 function relayoutCanvas(canvas: CanvasData): CanvasData {

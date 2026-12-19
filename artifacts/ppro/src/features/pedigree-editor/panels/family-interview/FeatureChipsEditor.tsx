@@ -154,7 +154,8 @@ export function FeatureChipsEditor({
               </div>
               <div className="w-28 shrink-0">
                 <AgeKeypadPopover
-                  age={feat.onsetAge ?? ""}
+                  age={feat.onsetAge === "unknown" ? "" : (feat.onsetAge ?? "")}
+                  ageUnknown={feat.onsetAge === "unknown"}
                   labelPrefix="Onset"
                   hideDeceasedShortcut
                   triggerTestId={`button-onset-trigger-${idx}`}

@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { splitAge, qualifiedAge, units, type AgeUnit } from "../../utils/interview-age";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MoveHandle } from "@/features/pedigree-editor/interview-studio/MoveHandle";
 import { formatAgeLabel } from "@/lib/ageFormatting";
 
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
@@ -27,25 +29,16 @@ function appendDigit(current: string, digit: string): string {
 }
 
 function toggleApproxPrefix(current: string): string {
-  const withoutDeath = current.startsWith("d. ") ? current.slice(3) : current;
-  if (withoutDeath.startsWith("~")) return withoutDeath.slice(1);
-  return `~${withoutDeath}`;
-}
-
-function applyDeceasedPrefix(current: string): string {
-  const stripped = current
-    .replace(/^~\s*/, "")
-    .replace(/^d\.\s*/, "")
-    .replace(/s$/, "");
-  return `d. ${stripped}`;
+  return current.startsWith("~") ? current.slice(1) : "~" + current;
 }
 
 function backspaceAge(current: string): string {
-  if (!current || current.endsWith("s") || current === "d. ") return "";
+  if (!current || current.endsWith("s")) return "";
   return current.slice(0, -1);
 }
 
 interface DraftAgeState {
+  unit: AgeUnit;
   age: string;
   deceased: boolean;
   ageUnknown: boolean;
@@ -102,27 +95,25 @@ function KeypadDigitGrid({ draft, hideDeceasedShortcut, onUpdateDraft }: KeypadD
           <button
             type="button"
             aria-pressed={draft.deceased}
-            title="Deceased age at death"
+            title={draft.deceased ? "Switch to current age" : "Switch to age at death"}
             onClick={() =>
               onUpdateDraft((prev) => ({
                 ...prev,
-                age: applyDeceasedPrefix(prev.age),
-                deceased: true,
-                ageUnknown: false,
+                deceased: !prev.deceased,
               }))
             }
             className={`min-h-[44px] min-w-[44px] rounded-md border text-xs font-semibold transition-colors ${
               draft.deceased ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent"
             }`}
           >
-            †
+            † Died
           </button>
         )}
         {DECADES.map((dec) => (
           <button
             key={dec}
             type="button"
-            onClick={() => onUpdateDraft((prev) => ({ ...prev, age: dec, ageUnknown: false }))}
+            onClick={() => onUpdateDraft((prev) => ({ ...prev, age: dec, unit: "", ageUnknown: false }))}
             className="min-h-[44px] min-w-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             {dec}
@@ -143,20 +134,27 @@ export function AgeKeypadPopover({
   onChange,
 }: AgeKeypadPopoverProps) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<DraftAgeState>({ age, deceased, ageUnknown });
+  const initial = () => {
+    const { value, unit } = splitAge(age);
+    return { age: value, unit, deceased, ageUnknown };
+  };
+  const [draft, setDraft] = useState<DraftAgeState>(initial);
+  const caption = (dead: boolean) => (hideDeceasedShortcut ? labelPrefix : dead ? "Age at death" : "Current age");
+  const entered = qualifiedAge(draft.age, draft.unit, draft.deceased);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
-      setDraft({ age, deceased, ageUnknown });
+      setDraft(initial());
     }
     setOpen(nextOpen);
   };
 
   const commitDraft = () => {
-    const changed = draft.age !== age || draft.ageUnknown !== ageUnknown || draft.deceased !== deceased;
+    if (draft.age === "~") return;
+    const changed = entered !== age || draft.ageUnknown !== ageUnknown || draft.deceased !== deceased;
     if (changed) {
       onChange({
-        age: draft.age,
+        age: entered,
         ageUnknown: draft.ageUnknown,
         ...(draft.deceased !== deceased ? { deceased: draft.deceased } : {}),
       });
@@ -170,9 +168,10 @@ export function AgeKeypadPopover({
       e.preventDefault();
       setOpen(false);
     } else if (e.key === "Enter") {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("button") && !el.closest('[data-move-handle="true"], [data-age-done="true"]')) return;
       e.preventDefault();
-      if ((e.target as HTMLElement)?.dataset?.ageCancel === "true") setOpen(false);
-      else commitDraft();
+      commitDraft();
     } else if (/^[0-9]$/.test(e.key)) {
       e.preventDefault();
       setDraft((prev) => ({ ...prev, age: appendDigit(prev.age, e.key), ageUnknown: false }));
@@ -193,21 +192,44 @@ export function AgeKeypadPopover({
         <button
           type="button"
           data-testid={triggerTestId}
-          aria-label={`${labelPrefix}: ${formatted}`}
+          aria-label={`${caption(deceased)}: ${formatted}`}
           className="min-h-[44px] w-full flex items-center justify-between gap-2 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-accent transition-colors"
         >
-          <span className="text-muted-foreground">{labelPrefix}</span>
-          <span className={age || ageUnknown ? "text-foreground font-semibold tabular-nums" : "text-muted-foreground"}>
+          <span className="whitespace-nowrap text-muted-foreground">{caption(deceased)}</span>
+          <span
+            className={`whitespace-nowrap ${age || ageUnknown ? "text-foreground font-semibold tabular-nums" : "text-muted-foreground"}`}
+          >
             {formatted}
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-3 space-y-2" onKeyDown={handleKeyDown}>
+      <PopoverContent
+        align="start"
+        data-family-panel="true"
+        className="w-80 max-h-[min(92dvh,var(--radix-popover-content-available-height))] overflow-y-auto p-3 pt-0 space-y-2"
+        onKeyDown={handleKeyDown}
+      >
+        <MoveHandle label="age keypad" />
         <div className="flex items-center justify-between px-2 py-1.5 rounded bg-muted text-xs font-semibold tabular-nums">
-          <span className="text-muted-foreground">{labelPrefix}</span>
-          <span data-testid="age-keypad-draft">{draft.ageUnknown ? "Unknown" : draft.age || "—"}</span>
+          <span className="text-muted-foreground">{caption(draft.deceased)}</span>
+          <span data-testid="age-keypad-draft">{draft.ageUnknown ? "Unknown" : entered || "—"}</span>
         </div>
 
+        <div role="group" aria-label="Age unit" className="grid grid-cols-4 rounded-lg bg-muted p-1">
+          {units.map(([label, unit]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={draft.unit === unit}
+              className="min-h-11 rounded-md text-xs font-semibold text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              onClick={() =>
+                setDraft((prev) => ({ ...prev, unit, age: prev.age.endsWith("s") && unit ? "" : prev.age }))
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <KeypadDigitGrid
           draft={draft}
           deceased={deceased}
@@ -228,7 +250,7 @@ export function AgeKeypadPopover({
           </button>
           <button
             type="button"
-            onClick={() => setDraft({ age: "", deceased, ageUnknown: false })}
+            onClick={() => setDraft((prev) => ({ ...prev, age: "", ageUnknown: false }))}
             className="min-h-[44px] rounded-md border border-border bg-card text-xs font-medium hover:bg-accent"
           >
             Clear
@@ -246,6 +268,7 @@ export function AgeKeypadPopover({
           </button>
           <button
             type="button"
+            data-age-done="true"
             onClick={commitDraft}
             className="min-h-[44px] rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
           >

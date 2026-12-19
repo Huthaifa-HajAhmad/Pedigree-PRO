@@ -1,4 +1,11 @@
+import { Square, Circle, Diamond } from "lucide-react";
+import { toggleDeceased } from "../../utils/interview-age";
+import { PedigreeSymbolGlyph } from "./PedigreeSymbolGlyph";
 import type { PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import {
+  applyInterviewClinicalStatus,
+  getInterviewClinicalStatus,
+} from "@/features/pedigree-editor/interview-studio/interview-status";
 
 const SEX_PILLS: Array<{ value: "male" | "female" | "unknown"; label: string }> = [
   { value: "male", label: "Male" },
@@ -17,13 +24,14 @@ function applySexChoice(n: PedigreeNode, sex: "male" | "female" | "unknown"): Pe
   return { ...n, type: sex, isPlaceholder: false, interview: restInterview };
 }
 
-function SexPillsGroup({
+export function SexPillsGroup({
   node,
   onUpdateNode,
 }: {
   node: PedigreeNode;
   onUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
 }) {
+  const selected = node.type === "unknown" && !node.interview?.sexUnknown ? null : node.type;
   return (
     <div className="grid grid-cols-3 gap-1" role="group" aria-label="Biological sex">
       {SEX_PILLS.map((pill) => (
@@ -31,14 +39,21 @@ function SexPillsGroup({
           key={pill.value}
           type="button"
           data-testid={`button-family-sex-${pill.value}`}
-          aria-pressed={node.type === pill.value}
+          aria-pressed={selected === pill.value}
           onClick={() => onUpdateNode(node.id, (n) => applySexChoice(n, pill.value))}
-          className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
-            node.type === pill.value
-              ? "border-primary bg-primary/10 text-primary font-semibold"
-              : "border-border bg-card text-muted-foreground hover:bg-accent"
+          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+            selected === pill.value
+              ? "border-primary bg-primary text-primary-foreground font-semibold"
+              : "border-border bg-card text-foreground hover:bg-accent"
           }`}
         >
+          {pill.value === "male" ? (
+            <Square size={14} />
+          ) : pill.value === "female" ? (
+            <Circle size={14} />
+          ) : (
+            <Diamond size={14} />
+          )}{" "}
           {pill.label}
         </button>
       ))}
@@ -46,7 +61,7 @@ function SexPillsGroup({
   );
 }
 
-function ClinicalStatusGroup({
+export function ClinicalStatusGroup({
   node,
   isStatusUnknown,
   onUpdateNode,
@@ -55,40 +70,38 @@ function ClinicalStatusGroup({
   isStatusUnknown: boolean;
   onUpdateNode: (nodeId: string, updater: (node: PedigreeNode) => PedigreeNode) => void;
 }) {
+  const clinicalStatus = getInterviewClinicalStatus(node);
+  const isUnaffected = clinicalStatus === "unaffected";
+
   return (
-    <div className="grid grid-cols-3 gap-1" role="group" aria-label="Clinical status">
+    <div className="grid grid-cols-2 gap-1" role="group" aria-label="Clinical status">
+      <button
+        type="button"
+        data-testid="button-family-status-unaffected"
+        aria-pressed={isUnaffected}
+        onClick={() => onUpdateNode(node.id, (n) => applyInterviewClinicalStatus(n, "unaffected"))}
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+          isUnaffected
+            ? "border-foreground bg-foreground text-background font-semibold"
+            : "border-border bg-card text-foreground hover:bg-accent"
+        }`}
+      >
+        <PedigreeSymbolGlyph type={node.type} status="unaffected" /> Unaffected
+      </button>
       <button
         type="button"
         data-testid="button-family-status-affected"
         aria-pressed={node.affected}
         onClick={() =>
-          onUpdateNode(node.id, (n) => ({
-            ...n,
-            affected: !n.affected,
-            isPlaceholder: false,
-            interview: { ...n.interview, statusUnknown: false, statusAsked: true },
-          }))
+          onUpdateNode(node.id, (n) => applyInterviewClinicalStatus(n, n.affected ? "unaffected" : "affected"))
         }
-        className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
           node.affected
-            ? "border-primary bg-primary text-primary-foreground font-semibold"
-            : "border-border bg-card hover:bg-accent"
+            ? "border-foreground bg-foreground text-background font-semibold"
+            : "border-border bg-card text-foreground hover:bg-accent"
         }`}
       >
-        Affected
-      </button>
-      <button
-        type="button"
-        data-testid="button-family-status-deceased"
-        aria-pressed={node.deceased}
-        onClick={() => onUpdateNode(node.id, (n) => ({ ...n, deceased: !n.deceased, isPlaceholder: false }))}
-        className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
-          node.deceased
-            ? "border-primary bg-primary/10 text-primary font-semibold"
-            : "border-border bg-card hover:bg-accent"
-        }`}
-      >
-        † Deceased
+        <PedigreeSymbolGlyph type={node.type} status="affected" /> Affected
       </button>
       <button
         type="button"
@@ -97,22 +110,29 @@ function ClinicalStatusGroup({
         onClick={() =>
           onUpdateNode(node.id, (n) => {
             const nextUnknown = !(Boolean(n.interview?.statusUnknown) && !n.affected);
-            return {
-              ...n,
-              affected: false,
-              carrier: false,
-              isPlaceholder: false,
-              interview: { ...n.interview, statusUnknown: nextUnknown, statusAsked: true },
-            };
+            return applyInterviewClinicalStatus(n, nextUnknown ? "unknown" : "unaffected");
           })
         }
-        className={`min-h-[44px] rounded-md border text-xs font-medium transition-colors ${
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
           isStatusUnknown
-            ? "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200 font-semibold"
-            : "border-border bg-card hover:bg-accent"
+            ? "border-amber-600 bg-amber-500/20 text-amber-950 dark:text-amber-100 font-semibold"
+            : "border-border bg-card text-foreground hover:bg-accent"
         }`}
       >
-        Unknown
+        <PedigreeSymbolGlyph type={node.type} status="unknown" /> Unknown
+      </button>
+      <button
+        type="button"
+        data-testid="button-family-status-deceased"
+        aria-pressed={node.deceased}
+        onClick={() => onUpdateNode(node.id, toggleDeceased)}
+        className={`flex items-center justify-center gap-1 min-h-[44px] rounded-md border text-xs font-medium transition-colors active:scale-[0.97] ${
+          node.deceased
+            ? "border-foreground bg-foreground text-background font-semibold"
+            : "border-border bg-card text-foreground hover:bg-accent"
+        }`}
+      >
+        <PedigreeSymbolGlyph type={node.type} deceased /> Deceased
       </button>
     </div>
   );

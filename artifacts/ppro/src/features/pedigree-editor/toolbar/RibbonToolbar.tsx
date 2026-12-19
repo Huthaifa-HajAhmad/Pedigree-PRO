@@ -94,17 +94,7 @@ export interface RibbonToolbarProps {
   showVersions: boolean;
   setShowVersions: React.Dispatch<React.SetStateAction<boolean>>;
   setShowShareModal: React.Dispatch<React.SetStateAction<boolean>>;
-  showExportMenu: boolean;
   setShowExportMenu: React.Dispatch<React.SetStateAction<boolean>>;
-  exportingFormat: string | null;
-  handleExportReport: () => void;
-  handleExportPDF: () => void;
-  handleExportPPTX: () => void;
-  handleExportPNG: () => void;
-  handleExportSVG: () => void;
-  handleExportPPRO: () => void;
-  handleExportJSON: () => void;
-  handleExportPED: () => void;
   pedigreeTitle: string;
   onDeletePedigree: () => void;
   clearSelection?: () => void;
@@ -298,20 +288,7 @@ export function RibbonToolbar(props: RibbonToolbarProps) {
 
         <ShareGroup
           setShowShareModal={props.setShowShareModal}
-          showExportMenu={props.showExportMenu}
           setShowExportMenu={props.setShowExportMenu}
-          exportingFormat={props.exportingFormat}
-          handleExportReport={props.handleExportReport}
-          handleExportPDF={props.handleExportPDF}
-          handleExportPPTX={props.handleExportPPTX}
-          handleExportPNG={props.handleExportPNG}
-          handleExportSVG={props.handleExportSVG}
-          handleExportPPRO={props.handleExportPPRO}
-          handleExportJSON={props.handleExportJSON}
-          handleExportPED={props.handleExportPED}
-          pedigreeTitle={props.pedigreeTitle}
-          canvasNodes={props.canvasNodes}
-          canvasEdges={props.canvasEdges}
           labelHidden={hideLabels || compactSecondaries}
         />
 

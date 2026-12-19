@@ -2,6 +2,7 @@ import { PopoverStepBody } from "./RelationshipPromptSteps";
 import { useRelationshipModal } from "./use-relationship-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { MoveHandle } from "@/features/pedigree-editor/interview-studio/MoveHandle";
 
 export interface RelationshipModalPopoverProps {
   canvas: CanvasData;
@@ -38,6 +39,7 @@ export function RelationshipModalPopover({ canvas, node, partner, onUpdateCanvas
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3 space-y-2" onKeyDown={(e) => e.stopPropagation()}>
+        <MoveHandle label="relationship options" />
         {errorReason && (
           <div
             role="alert"

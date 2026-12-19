@@ -45,15 +45,6 @@ export function isAskFieldAnswered(val?: "none" | "unknown" | "done"): boolean {
   return val === "none" || val === "unknown" || val === "done";
 }
 
-function isAdultEligible(node: PedigreeNode): boolean {
-  const raw = node.age?.trim() ?? "";
-  if (!raw) return true;
-  if (raw.endsWith("m")) return false;
-  const match = raw.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return true;
-  return Number(match[1]) >= 18;
-}
-
 export function displayRole(node: PedigreeNode, fallback: string): string {
   return node.label?.trim() || fallback;
 }
@@ -87,7 +78,7 @@ function appendGrandparentQuestions(
         degree: 2,
         kind: "status",
         title: gpLabel,
-        prompt: `Ask about ${gpLabel} (living, affected, or unknown)?`,
+        prompt: `Is ${gpLabel} affected, unaffected, or unknown?`,
         answered: isStatusAnswered(gp),
       });
     }
@@ -137,7 +128,7 @@ function appendNieceNephewQuestions(
 ) {
   for (const sid of getSiblings(probandId, parentsOf, childrenOf)) {
     const sib = byId.get(sid);
-    if (!sib || !isAdultEligible(sib)) continue;
+    if (!sib) continue;
     const sibLabel = displayRole(sib, sib.type === "female" ? "Sister" : "Brother");
     all.push({
       id: `children:${sib.id}`,
@@ -184,7 +175,7 @@ function appendGrandchildQuestions(
 ) {
   for (const cid of childrenOf.get(probandId) ?? []) {
     const ch = byId.get(cid);
-    if (!ch || !isAdultEligible(ch)) continue;
+    if (!ch) continue;
     const chLabel = displayRole(ch, ch.type === "female" ? "Daughter" : "Son");
     all.push({
       id: `children:${ch.id}`,

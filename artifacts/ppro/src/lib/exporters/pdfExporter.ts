@@ -1,4 +1,6 @@
+import { drawText } from "./arabic-text";
 import { computeLegendItems } from "./legend";
+import { loadReportFont } from "./report-font";
 import { capturePedigreeImage } from "./svgCapture";
 import type { ExportCanvas, ExportInfo } from "./types";
 import { safeFilename, triggerDownload } from "./utils";
@@ -81,6 +83,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   const { dataUrl, vb } = await capturePedigreeImage(exportCanvas.nodes, exportCanvas.edges);
   const usePortrait = vb.h / vb.w > 1.3;
   const doc = new jsPDF({ orientation: usePortrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
+  const font = await loadReportFont(doc, [info, canvas]);
   const PW = usePortrait ? 210 : 297;
   const PH = usePortrait ? 297 : 210;
   const M = 12;
@@ -103,17 +106,17 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
 
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(11);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(font, "bold");
   doc.text("PEDIGREE DIAGRAM PRINTOUT", M + 5.5, 12.5);
 
   doc.setTextColor(100, 116, 139);
   doc.setFontSize(6.5);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
   doc.text("GENETIC COUNSELING & FAMILY HEALTH HISTORY", M + 5.5, 16.5);
 
   doc.setTextColor(13, 148, 136);
   doc.setFontSize(6);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(font, "bold");
   doc.text("FAMILY pedigree diagram chart".toUpperCase(), M + 5.5, 20.5);
 
   const cardX = PW - M - 50;
@@ -128,20 +131,20 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   doc.line(cardX + 25, cardY, cardX + 25, cardY + cardH);
 
   doc.setTextColor(100, 116, 139);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
   doc.setFontSize(5.5);
   doc.text("FAMILY ID", cardX + 3, cardY + 4.5);
   doc.setTextColor(15, 23, 42);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(font, "bold");
   doc.setFontSize(6.5);
-  doc.text(info.title, cardX + 3, cardY + 9.5);
+  drawText(doc, info.title, cardX + 3, cardY + 9.5);
 
   doc.setTextColor(100, 116, 139);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
   doc.setFontSize(5.5);
   doc.text("PRINT DATE", cardX + 28, cardY + 4.5);
   doc.setTextColor(15, 23, 42);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(font, "bold");
   doc.setFontSize(6.5);
   doc.text(today, cardX + 28, cardY + 9.5);
 
@@ -159,7 +162,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   const LYc = LEGEND_Y + LEGEND_H / 2;
   const LS = 4;
   doc.setFontSize(7);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
 
   for (const item of legendItems) {
     doc.setFillColor(255, 255, 255);
@@ -205,10 +208,10 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
       doc.circle(lx + LS / 2, LYc - 0.6, LS / 3, "FD");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(6);
-      doc.setFont("helvetica", "bold");
+      doc.setFont(font, "bold");
       doc.text("?", lx + LS / 2, LYc + 2.1, { align: "center" });
       doc.setFontSize(7);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(font, "normal");
     } else if (item.shape === "carrier") {
       doc.circle(lx + LS / 2, LYc, LS / 2, "FD");
       doc.setFillColor(13, 148, 136);
@@ -237,7 +240,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
     }
 
     doc.setTextColor(71, 85, 105);
-    doc.text(item.label, lx + LS + 2, LYc + 1.2);
+    drawText(doc, item.label, lx + LS + 2, LYc + 1.2);
     lx += LS + doc.getTextWidth(item.label) + 8;
     if (lx > PW - 40) break;
   }
@@ -245,7 +248,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
   if (info.notes) {
     doc.setTextColor(148, 163, 184);
     doc.setFontSize(6.5);
-    doc.setFont("helvetica", "italic");
+    doc.setFont(font, "italic");
     doc.text(`Notes: ${info.notes.slice(0, 150)}`, PW - M - 2, LYc + 1.2, { align: "right", maxWidth: 100 });
   }
 
@@ -256,7 +259,7 @@ export async function exportPDF(info: ExportInfo, canvas: ExportCanvas): Promise
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(5.5);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
   doc.text("Pedigree PRO - Generated diagram printout. Licensed clinical use only.", M, fy + 2);
 
   // ── Pedigree image ──────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { PersonRowAddBar } from "./PersonRowAddBar";
 import { PersonRowHeader } from "./PersonRowHeader";
 import { PersonRowStatusControls } from "./PersonRowStatusControls";
 import type { CanvasData, PedigreeNode } from "@/features/pedigree-editor/canvas/types";
+import { getInterviewClinicalStatus } from "@/features/pedigree-editor/interview-studio/interview-status";
 
 export interface PersonRowProps {
   node: PedigreeNode;
@@ -98,7 +99,8 @@ function PersonRowExpandedBody({ props, isStatusUnknown }: { props: PersonRowPro
 
 export const PersonRow = memo(function PersonRow(props: PersonRowProps) {
   const { node, roleLabel, autoLabel, expanded, rowRef, onSelect } = props;
-  const isStatusUnknown = Boolean(node.interview?.statusUnknown) && !node.affected;
+  const clinicalStatus = getInterviewClinicalStatus(node);
+  const isStatusUnknown = clinicalStatus === "unknown";
 
   return (
     <div
@@ -106,7 +108,7 @@ export const PersonRow = memo(function PersonRow(props: PersonRowProps) {
       data-testid={`person-row-${node.id}`}
       className={`rounded-lg border transition-colors ${
         expanded ? "border-primary bg-primary/5" : "border-border bg-card"
-      } ${node.isPlaceholder ? "opacity-75" : ""}`}
+      }`}
     >
       <PersonRowHeader
         node={node}

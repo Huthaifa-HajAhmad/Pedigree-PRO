@@ -2,6 +2,28 @@
 
 All notable changes to the Pedigree PRO project.
 
+## [Unreleased]
+
+### Added
+
+- **Family Interview Studio**: a bilingual (English and Arabic) pedigree interview with adaptive questions, relationship tracing and a consistency review. Select two people (Shift-click, or long press on a tablet) to see how they are related, link them as a couple, set them together, separated or divorced, add their child, or mark siblings as twins.
+- **Arabic in PDF exports**: both PDF exports are set in the Cairo font, so Arabic names, titles and notes print correctly. The clinical roster shows each person's relationship to the proband in English and Arabic.
+
+### Changed
+
+- **First-run setup redesigned**: one screen with linked labels, Enter-to-submit, inline errors and a live "Signed by" pedigree preview. The confirmation (sharing-key fingerprint with copy or reveal, plus a browser-only data warning) now actually stays on screen, and finishing keeps the URL you opened, such as a share link. If the local profile list can't be read, a retry screen appears instead of first-run setup.
+- **Canvas feature tour removed**: empty pedigrees now show a non-blocking "Start this pedigree" panel inside the canvas (Interview the family, Quick-build wizard, Start from a template, real shortcut hints, and All shortcuts, which opens the Help Center on Shortcuts). It disappears once the first person exists.
+
+### Fixed
+
+- Browser-mode profile creation no longer leaves an unsigned duplicate profile when the private key can't be stored.
+- Space activates a keyboard-focused button again instead of starting a canvas pan.
+- Adding a sibling in the interview no longer stretches the sibship or moves partners apart.
+- The clinical report identifies people by their diagram label (such as II:5), shows married-in partners in the right generation, and continues long notes and annotations on the next page.
+- Export file names keep non-Latin letters and avoid names Windows cannot use.
+
+---
+
 ## [1.5.1] — 2026-12-14
 
 ### Fixed

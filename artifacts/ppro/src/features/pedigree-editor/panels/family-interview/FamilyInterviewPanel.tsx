@@ -11,9 +11,9 @@ export { computeWantsPropertiesPanelOpen, type WantsPropertiesPanelInput };
 export interface FamilyInterviewPanelProps {
   open: boolean;
   mode: "listen" | "sweep";
-  width: number;
+  width?: number;
   isOverlay?: boolean;
-  onResizeMouseDown: (e: React.MouseEvent) => void;
+  onResizeMouseDown?: (e: React.MouseEvent) => void;
   onModeChange: (mode: "listen" | "sweep") => void;
   onClose: () => void;
   onOpenAdvanced: () => void;
@@ -36,6 +36,10 @@ export interface FamilyInterviewPanelProps {
   answeredCount?: number;
   totalCount?: number;
   onNextQuestion?: () => void;
+  onSwitchToStudio?: () => void;
+  skippedQuestionIds?: ReadonlySet<string>;
+  onSkipQuestion?: (questionId: string) => void;
+  onResetSkipped?: () => void;
   children?: React.ReactNode;
 }
 
@@ -54,7 +58,7 @@ function FamilyPanelResizeHandle({ onMouseDown }: { onMouseDown: (e: React.Mouse
 }
 
 export function FamilyInterviewPanel(props: FamilyInterviewPanelProps) {
-  const { open, mode, width, isOverlay = false, onResizeMouseDown, onModeChange, onClose, canvas } = props;
+  const { open, mode, width = 360, isOverlay = false, onResizeMouseDown, onModeChange, onClose, canvas } = props;
   const st = useFamilyInterviewState({
     open,
     mode,
@@ -64,6 +68,9 @@ export function FamilyInterviewPanel(props: FamilyInterviewPanelProps) {
     selectedIds: props.selectedIds,
     answeredCount: props.answeredCount ?? 0,
     totalCount: props.totalCount ?? 0,
+    skippedQuestionIds: props.skippedQuestionIds,
+    onSkipQuestion: props.onSkipQuestion,
+    onResetSkipped: props.onResetSkipped,
     onSelectNode: props.onSelectNode,
     onClose,
   });
@@ -81,7 +88,7 @@ export function FamilyInterviewPanel(props: FamilyInterviewPanelProps) {
       data-family-panel="true"
       aria-label="Family Interview"
       className="absolute left-0 top-0 bottom-0 z-30 flex h-full select-none"
-      style={{ width: isOverlay ? "min(85vw, 360px)" : `${width}px` }}
+      style={{ width: props.onSwitchToStudio ? "100%" : isOverlay ? "min(85vw, 360px)" : `${width}px` }}
       onTouchStart={st.handleTouchStart}
       onTouchEnd={st.handleTouchEnd}
     >
@@ -94,9 +101,10 @@ export function FamilyInterviewPanel(props: FamilyInterviewPanelProps) {
           onClose={onClose}
           onModeChange={onModeChange}
           onNextQuestion={handleNextQuestion}
+          onSwitchToStudio={props.onSwitchToStudio}
         />
-        <div className="flex-1 overflow-y-auto p-3 space-y-4" style={{ overscrollBehavior: "contain" }}>
-          {mode === "sweep" && canvas && (
+        {mode === "sweep" && canvas && (
+          <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60 bg-background">
             <SweepCard
               question={st.activeQuestion}
               targetNode={st.targetNode}
@@ -107,12 +115,14 @@ export function FamilyInterviewPanel(props: FamilyInterviewPanelProps) {
               onSkip={st.skipQuestion}
               onResetSkipped={st.resetSkipped}
             />
-          )}
+          </div>
+        )}
+        <div className="flex-1 overflow-y-auto p-3 space-y-4" style={{ overscrollBehavior: "contain" }}>
           {props.children}
           <FamilyBlockList {...props} blocks={st.blocks} bindRowRef={st.bindRowRef} />
         </div>
       </div>
-      {!isOverlay && <FamilyPanelResizeHandle onMouseDown={onResizeMouseDown} />}
+      {!isOverlay && onResizeMouseDown && <FamilyPanelResizeHandle onMouseDown={onResizeMouseDown} />}
     </aside>
   );
 }
